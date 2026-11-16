@@ -28,17 +28,17 @@ const STATUS_META: Record<ScheduleItemStatus, {
   label: string; chip: string; dot: string; node: string; rail: string; card: string; step: string;
 }> = {
   completed: {
-    label: 'Completed', chip: 'bg-[var(--color-success-subtle)] text-[var(--color-success-text)]', dot: '#10b981',
-    node: 'bg-[var(--color-success)] text-[var(--color-text-on-solid)] shadow-xs font-bold', rail: 'bg-[var(--color-success)]',
+    label: 'Completed', chip: 'bg-[var(--color-widget-mild)] text-[var(--color-widget-shade-1)]', dot: 'var(--color-widget-shade-1)',
+    node: 'bg-[var(--color-widget-shade-1)] text-[var(--color-widget-on-solid)] shadow-xs font-bold', rail: 'bg-[var(--color-widget-shade-1)]',
     card: 'border-[var(--color-border)]/80 bg-[var(--color-surface)] hover:border-[var(--color-border-strong)] hover:shadow-xs', step: 'Completed step'
   },
   inProgress: {
-    label: 'In progress', chip: 'bg-[var(--color-accent-subtle)] text-[var(--color-accent)]', dot: '#2563eb',
-    node: 'bg-[var(--color-accent)] text-[var(--color-text-on-solid)] shadow-xs font-bold', rail: 'bg-[var(--color-accent)]',
+    label: 'In progress', chip: 'bg-[var(--color-widget-mild)] text-[var(--color-widget-shade-1)]', dot: 'var(--color-widget-shade-2)',
+    node: 'bg-[var(--color-widget-shade-2)] text-[var(--color-widget-on-solid)] shadow-xs font-bold', rail: 'bg-[var(--color-widget-shade-2)]',
     card: 'border-[var(--color-accent-subtle)] bg-[var(--color-accent-subtle)]/40 shadow-xs', step: 'In progress step'
   },
   upcoming: {
-    label: 'Upcoming', chip: 'bg-[var(--color-surface-secondary)] text-[var(--color-text-secondary)]', dot: '#94a3b8',
+    label: 'Upcoming', chip: 'bg-[var(--color-surface-secondary)] text-[var(--color-text-secondary)]', dot: 'var(--color-widget-shade-4)',
     node: 'border border-[var(--color-border)] bg-[var(--color-surface)] font-semibold text-[var(--color-text-primary)] shadow-2xs', rail: 'bg-[var(--color-border)]',
     card: 'border-[var(--color-border)]/80 bg-[var(--color-surface)] hover:border-[var(--color-border-strong)] hover:shadow-xs', step: 'Step'
   }
@@ -70,6 +70,10 @@ type TimelineRow = TimelineRowBase & (
   // A size container: the row layout follows the card's own width (Small / Large on the grid).
   host: { class: '@container block' },
   templateUrl: './todays-schedule-card.component.html',
+  /* Same scrollbar as the Inbox list: "auto" turns off the standard thin scrollbar (in Chrome it draws arrow buttons), so the
+     global slim, rounded ::-webkit-scrollbar applies. Component CSS, not a Tailwind class: utilities sit in a cascade layer,
+     and the unlayered global "* { scrollbar-width: thin }" would beat them. */
+  styles: [`.tsc-scroll { scrollbar-width: auto; scrollbar-color: auto; }`],
   changeDetection: ChangeDetectionStrategy.OnPush
 })
 export class TodaysScheduleCardComponent implements OnInit {

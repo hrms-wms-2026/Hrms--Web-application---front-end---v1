@@ -20,7 +20,7 @@ import { ProjectDetailStore } from '../../../work/state/project-detail.store';
 import { MeetingFormModalComponent } from '../../../work/meetings/ui/meeting-form-modal/meeting-form-modal.component';
 import { PlannerCreatePopoverComponent } from '../../ui/planner-create-popover/planner-create-popover.component';
 import { MyTeamCapabilitiesStore } from '../../../dashboard/state/my-team-capabilities.store';
-import { CalendarPageComponent } from './calendar-page.component';
+import { CalendarPageComponent, weekMonthLabel } from './calendar-page.component';
 
 /** Planner = Calendar (2026-10-27 design): the calendar page with the planner layer on and off. */
 
@@ -216,17 +216,31 @@ describe('CalendarPageComponent planner layer', () => {
     setup();
     fixture.componentInstance.setView('week');
     await settle();
-    expect(q('planner-period-picker')).toBeNull();
+    const calendar = () => document.querySelector('[role="dialog"][aria-label="Go to date"]') as HTMLElement | null;
+    expect(calendar()).toBeNull();
 
     q('planner-period-button')!.click();
     fixture.detectChanges();
-    expect(q('planner-period-picker')).not.toBeNull();
+    // Only the calendar opens: no date box.
+    expect(calendar()).not.toBeNull();
+    expect(q('planner-period-button')!.getAttribute('aria-expanded')).toBe('true');
+    expect(fixture.nativeElement.querySelector('app-date-picker input')).toBeNull();
 
-    fixture.componentInstance.jumpTo('2026-11-12');
+    const day12 = Array.from(calendar()!.querySelectorAll<HTMLButtonElement>('.dp-day-btn:not(.dp-day-btn--outside)'))
+      .find((b) => b.textContent!.trim() === '12')!;
+    day12.click();
     fixture.detectChanges();
 
-    expect(fixture.componentInstance.viewLabel()).toBe('Week of 2026-11-09');
-    expect(q('planner-period-picker')).toBeNull();
+    expect(fixture.componentInstance.viewLabel()).toBe('November 2026');
+    expect(fixture.componentInstance.dayDate()).toBe('2026-11-12');
+    expect(calendar()).toBeNull();
+    expect(q('planner-period-button')!.getAttribute('aria-expanded')).toBe('false');
+  });
+
+  it('the week label names its month, both months when it crosses one, and both years across New Year', () => {
+    expect(weekMonthLabel('2026-11-09')).toBe('November 2026');
+    expect(weekMonthLabel('2026-11-30')).toBe('Nov – Dec 2026');
+    expect(weekMonthLabel('2026-12-28')).toBe('Dec 2026 – Jan 2027');
   });
 
   it('New event is a single primary button with a plus, and no menu', async () => {

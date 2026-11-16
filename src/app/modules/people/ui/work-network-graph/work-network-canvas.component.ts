@@ -35,7 +35,7 @@ const MAX_ZOOM = 3;
       [attr.viewBox]="viewBox()"
       preserveAspectRatio="xMidYMid meet"
       role="group"
-      aria-label="Work network: projects, modules and open tasks"
+      aria-label="Work network: projects, milestones and open tasks"
       (pointerdown)="startPan($event)"
       (pointermove)="onPointerMove($event)"
       (pointerup)="endGesture()"
@@ -193,25 +193,6 @@ export class WorkNetworkCanvasComponent implements OnDestroy {
     this.stopSimulation();
   }
 
-  zoomIn(): void {
-    this.zoomBy(1.25);
-  }
-
-  zoomOut(): void {
-    this.zoomBy(0.8);
-  }
-
-  resetView(): void {
-    for (const node of this.layout.nodes) {
-      if (node.data.kind !== 'employee') {
-        node.fx = null;
-        node.fy = null;
-      }
-    }
-    this.camera.set({ x: 0, y: 0, scale: 1 });
-    this.simulation?.alpha(0.3).restart();
-  }
-
   nodeClassOf(node: GraphNode): string {
     return nodeClass(node.data);
   }
@@ -256,7 +237,7 @@ export class WorkNetworkCanvasComponent implements OnDestroy {
       case 'project':
         return `Project ${node.label}`;
       case 'module':
-        return `Module ${node.label}, ${node.role ?? 'contributor'}`;
+        return `Milestone ${node.label}, ${node.role ?? 'contributor'}`;
       default:
         return `Task ${node.sublabel ?? ''} ${node.label}, ${node.status === 'active' ? 'active' : 'not started'}`.trim();
     }

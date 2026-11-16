@@ -13,6 +13,7 @@ import { CreateObjectiveRequestDto, EditObjectiveRequestDto } from '../../models
 import { MonitorWarningDto } from '../../models/dto/monitor.dto';
 import { ProjectMonitorApiService } from '../../data-access/project-monitor-api.service';
 import { MonitorWarningCalloutComponent } from '../monitor-warning-callout/monitor-warning-callout.component';
+import { TEXT_LIMITS } from '../../../../shared/constants/text-limits';
 
 /** How long the form waits after the last change before asking the monitor for warnings. */
 export const MONITOR_CHECK_DEBOUNCE_MS = 400;
@@ -27,13 +28,13 @@ interface SelectedMember {
   standalone: true,
   imports: [ModalComponent, InputComponent, ButtonComponent, DateRangePickerComponent, PersonPickerDialogComponent, AssetUploadListComponent, MonitorWarningCalloutComponent],
   template: `
-    <app-modal [open]="open()" [title]="mode() === 'edit' ? 'Module settings' : 'Create sub Module'" size="lg" (closed)="closed.emit()">
+    <app-modal [open]="open()" [title]="mode() === 'edit' ? 'Milestone settings' : 'Create sub Milestone'" size="lg" (closed)="closed.emit()">
       <div class="flex flex-col gap-3">
         <span data-testid="title-field">
           <app-input label="Title" [value]="title()" [error]="errors()['title']" (valueChange)="title.set($event)" />
         </span>
         <span data-testid="description-field">
-          <app-input label="Description" [value]="description()" (valueChange)="description.set($event)" />
+          <app-input label="Description" [maxlength]="limits.subModuleDescription" [value]="description()" (valueChange)="description.set($event)" />
         </span>
         <span data-testid="date-range-field">
           <app-date-range-picker [from]="startDate()" [to]="endDate()" (rangeChange)="onRangeChange($event)" />
@@ -50,7 +51,7 @@ interface SelectedMember {
             <input type="checkbox" id="sub-module-achieved-toggle" [checked]="achieved()" [disabled]="isDefault()" (change)="onAchievedChange($event)" />
             <label for="sub-module-achieved-toggle" class="text-sm text-[var(--color-text-primary)]">Achieved</label>
             @if (isDefault()) {
-              <span class="text-xs text-[var(--color-text-secondary)]">(Achieve the project instead — the Default Module follows the project's own achieved state)</span>
+              <span class="text-xs text-[var(--color-text-secondary)]">(Achieve the project instead — the Default Milestone follows the project's own achieved state)</span>
             }
           </span>
         }
@@ -125,6 +126,7 @@ interface SelectedMember {
   `]
 })
 export class SubModuleFormComponent {
+  readonly limits = TEXT_LIMITS;
   private readonly store = inject(ProjectDetailStore);
   private readonly monitorApi = inject(ProjectMonitorApiService);
   protected readonly directory = inject(EmployeeDirectoryStore);
