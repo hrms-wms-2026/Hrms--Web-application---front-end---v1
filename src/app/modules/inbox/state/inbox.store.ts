@@ -93,6 +93,7 @@ export const InboxStore = signalStore(
   })),
   withMethods((store, api = inject(InboxApiService)) => {
     let detailRequest = 0;
+    let countsInFlight: Promise<void> | null = null;
 
     async function load(): Promise<void> {
       patchState(store, { loading: true, error: null, listLoaded: true });
@@ -104,12 +105,17 @@ export const InboxStore = signalStore(
       }
     }
 
-    async function loadCounts(): Promise<void> {
-      try {
-        patchState(store, { counts: await firstValueFrom(api.counts()) });
-      } catch {
-        // The badge keeps its last value; the next change event retries.
-      }
+    function loadCounts(): Promise<void> {
+      const request = (async () => {
+        try {
+          patchState(store, { counts: await firstValueFrom(api.counts()) });
+        } catch {
+          // The badge keeps its last value; the next change event retries.
+        }
+      })();
+      countsInFlight = request;
+      void request.finally(() => { if (countsInFlight === request) countsInFlight = null; });
+      return request;
     }
 
     async function loadDetail(ref: InboxItemRef, quiet = false): Promise<void> {
@@ -145,6 +151,10 @@ export const InboxStore = signalStore(
     return {
       load,
       loadCounts,
+      /** Counts for a screen that opens: joins a request already in flight (the shell's), else asks as loadCounts does. */
+      ensureCounts(): Promise<void> {
+        return countsInFlight ?? loadCounts();
+      },
       refresh,
       async loadFilters(): Promise<void> {
         try {
@@ -208,9 +218,14 @@ export const InboxStore = signalStore(
     const subscription = new Subscription();
     return {
       onInit(): void {
-        // The rail badge needs counts as soon as the workspace is usable, before the Inbox is opened.
+        // The rail badge needs counts as soon as the workspace is usable, before the Inbox is opened. Readiness
+        // reads several signals (session, modules, tray), so the effect re-runs while it stays true - only the
+        // step to ready loads, and it joins a request a screen has already started.
+        let wasReady = false;
         effect(() => {
-          if (tenantWorkspaceReady(auth, permissions, tray)) untracked(() => void store.loadCounts());
+          const ready = tenantWorkspaceReady(auth, permissions, tray);
+          if (ready && !wasReady) untracked(() => void store.ensureCounts());
+          wasReady = ready;
         });
         subscription.add(merge(realtime.inboxChanged$.pipe(map(() => undefined)), realtime.reconnected$)
           .pipe(debounceTime(REALTIME_DEBOUNCE_MS))
