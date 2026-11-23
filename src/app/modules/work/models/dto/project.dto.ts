@@ -5,7 +5,7 @@ export interface LabelDto {
 }
 
 export interface ProjectMemberAvatarDto {
-  userId: string;
+  employeeId: string;
   displayName: string;
   avatarFileId: string | null;
 }

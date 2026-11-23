@@ -87,7 +87,7 @@ export class ProjectListComponent implements OnInit {
 
   readonly projectMemberPopupItems = computed(() =>
     (this.selectedProject()?.members ?? []).map((member) => ({
-      id: member.userId,
+      id: member.employeeId,
       name: member.displayName,
       avatarFileId: member.avatarFileId
     }))

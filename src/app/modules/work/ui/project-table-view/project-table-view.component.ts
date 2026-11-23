@@ -296,6 +296,7 @@ export class ProjectTableViewComponent {
   avatarStackMembersFor(project: Project) {
     return project.members.map((member) => ({
       ...member,
+      id: member.employeeId,
       avatarUrl: member.avatarFileId ? this.fileApi.getFileUrl(member.avatarFileId) : null
     }));
   }

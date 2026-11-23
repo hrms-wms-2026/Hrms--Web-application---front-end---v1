@@ -107,8 +107,8 @@ describe('MilestoneTreeTabComponent', () => {
       project: () => ({
         id: 'p1',
         members: [
-          { userId: 'e1', displayName: 'Arun Kumar', avatarFileId: 'avatar-1' },
-          { userId: 'e2', displayName: 'Diya', avatarFileId: null }
+          { employeeId: 'e1', displayName: 'Arun Kumar', avatarFileId: 'avatar-1' },
+          { employeeId: 'e2', displayName: 'Diya', avatarFileId: null }
         ]
       }),
       selectedSubtree: () => tree,
