@@ -2521,7 +2521,7 @@ export class TaskFormModalComponent {
   private readonly rosterAssignee = computed(() => {
     const id = this.assigneeEmployeeId();
     if (!id) return null;
-    return this.projectStore.project()?.members.find((m) => m.userId === id) ?? null;
+    return this.projectStore.project()?.members.find((m) => m.employeeId === id) ?? null;
   });
   assigneeName = computed(() => {
     const id = this.assigneeEmployeeId();

@@ -136,7 +136,7 @@ export class MilestoneTreeTabComponent implements AfterViewInit, OnDestroy {
   protected readonly assignableMembers = signal<{ employeeId: string; name: string }[]>([]);
   protected readonly projectRosterMembers = computed<TaskAssigneeAvatarMember[]>(() =>
     (this.store.project()?.members ?? []).map((member) => ({
-      employeeId: member.userId,
+      employeeId: member.employeeId,
       name: member.displayName,
       avatarUrl: member.avatarFileId ? this.fileApi?.getFileUrl(member.avatarFileId) ?? null : null
     }))

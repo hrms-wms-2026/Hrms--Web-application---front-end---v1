@@ -2,7 +2,7 @@ import { Component, computed, input } from '@angular/core';
 import { AvatarComponent, AvatarSize } from '../avatar/avatar.component';
 
 export interface AvatarStackMember {
-  userId: string;
+  id: string;
   displayName: string;
   avatarUrl?: string | null;
 }
@@ -13,7 +13,7 @@ export interface AvatarStackMember {
   imports: [AvatarComponent],
   template: `
     <div class="flex items-center -space-x-2">
-      @for (member of visibleMembers(); track member.userId) {
+      @for (member of visibleMembers(); track member.id) {
         <span class="rounded-full ring-2 ring-[var(--color-surface)]" style="--color-profile-bg: var(--color-accent); --color-text-primary: white;">
           <app-avatar [avatarUrl]="member.avatarUrl ?? null" [userName]="member.displayName" [size]="size()" />
         </span>
