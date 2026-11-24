@@ -17,6 +17,7 @@ import { GoogleSsoConfigDto } from '../models/dto/google-sso-config.dto';
 import { GoogleLoginRequestDto } from '../models/dto/google-login-request.dto';
 import { LoginResultDto, SelectWorkspaceRequestDto } from '../models/dto/workspace-selection.dto';
 
+import { isSingleHostMode, TENANT_HEADER } from '../utils/single-host-tenant';
 import { getRootHostname, isValidTenantSlug } from '../utils/tenant-redirect';
 
 export function getSystemApiUrl(apiUrl: string): string {
@@ -32,6 +33,10 @@ export function getSystemApiUrl(apiUrl: string): string {
 export function getTenantApiUrl(apiUrl: string, tenantSlug: string): string {
   if (!isValidTenantSlug(tenantSlug)) {
     throw new Error('Invalid tenant slug.');
+  }
+
+  if (isSingleHostMode()) {
+    return apiUrl;
   }
 
   const url = new URL(apiUrl);
@@ -134,6 +139,17 @@ export class AuthApiService {
   }
 
   /**
+   * Tenant owner (and other non-employee) invitations. Same body and same tenant-host rule as
+   * acceptEmployeeInvitation(); AcceptInvitationPasswordCommandHandler rejects employee invites.
+   */
+  acceptInvitationPassword(token: string, payload: AcceptEmployeeInvitationRequestDto): Observable<AuthResponseDto> {
+    return this.http.post<AuthResponseDto>(
+      `${environment.apiUrl}${API_ENDPOINTS.auth.acceptInvitationPassword(token)}`,
+      payload
+    );
+  }
+
+  /**
    * Confirmed against AuthSessionController: GET /auth/me, [Authorize(TenantPolicy)],
    * backed by GetCurrentSessionQuery. Response shape on success not yet confirmed beyond
    * the 401-when-unauthenticated ProblemDetails body verified against the dev backend.
@@ -149,7 +165,9 @@ export class AuthApiService {
    */
   meForTenant(tenantSlug: string): Observable<AuthResponseDto> {
     const baseUrl = getTenantApiUrl(environment.apiUrl, tenantSlug);
-    return this.http.get<AuthResponseDto>(`${baseUrl}${API_ENDPOINTS.auth.me}`);
+    // Single-host: no slug is stored on the login page yet, so name the tenant on this request itself.
+    const headers = isSingleHostMode() ? { [TENANT_HEADER]: tenantSlug } : undefined;
+    return this.http.get<AuthResponseDto>(`${baseUrl}${API_ENDPOINTS.auth.me}`, { headers });
   }
 
   /**
