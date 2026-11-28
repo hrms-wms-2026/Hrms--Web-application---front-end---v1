@@ -9,6 +9,7 @@ import { NotificationService } from '../../../../core/services/notification.serv
 import { DashboardLayoutApiService } from '../../data-access/dashboard-layout-api.service';
 import { DashboardBootstrap } from '../../models/dashboard-layout.model';
 import { MyTeamCapabilitiesStore } from '../../state/my-team-capabilities.store';
+import { DASHBOARD_MANIFEST_LOADING } from '../../state/dashboard.store';
 import { DashboardHomeComponent } from './dashboard-home.component';
 
 const BOOTSTRAP: DashboardBootstrap = {
@@ -19,7 +20,7 @@ const BOOTSTRAP: DashboardBootstrap = {
   grid: { breakpoint: 'desktop', columns: 12, rowHeight: 96, gap: 12 },
   widgets: [],
   hasAllowedGatedWidgets: true,
-  capabilitiesUnavailable: false
+  capabilitiesUnavailable: false,
 };
 
 describe('DashboardHomeComponent', () => {
@@ -31,23 +32,40 @@ describe('DashboardHomeComponent', () => {
       listMine: vi.fn(() => of([{ id: 'd1', key: 'my-work', title: 'My Work', layoutVersion: 1 }])),
       bootstrap: vi.fn(() => of(BOOTSTRAP)),
       available: vi.fn(() => of([])),
-      widgetData: vi.fn(() => of())
+      widgetData: vi.fn(() => of()),
     };
     TestBed.configureTestingModule({
       providers: [
         provideRouter([]),
-        { provide: TimeTrackingStore, useValue: { today: signal(null), actionLoading: signal(false), activeAction: signal(null), loadToday: vi.fn(), startBreak: vi.fn(), endBreak: vi.fn() } },
-        { provide: PermissionService, useValue: { hasAnyModule: () => true, hasAnyPermission: () => true } },
+        {
+          provide: TimeTrackingStore,
+          useValue: {
+            today: signal(null),
+            actionLoading: signal(false),
+            activeAction: signal(null),
+            loadToday: vi.fn(),
+            startBreak: vi.fn(),
+            endBreak: vi.fn(),
+          },
+        },
+        {
+          provide: PermissionService,
+          useValue: { hasAnyModule: () => true, hasAnyPermission: () => true },
+        },
+        { provide: DASHBOARD_MANIFEST_LOADING, useValue: false },
         { provide: DashboardLayoutApiService, useValue: api },
         { provide: MyTeamCapabilitiesStore, useValue: { ensureLoaded } },
-        { provide: NotificationService, useValue: { warning: vi.fn(), error: vi.fn(), success: vi.fn() } }
-      ]
+        {
+          provide: NotificationService,
+          useValue: { warning: vi.fn(), error: vi.fn(), success: vi.fn() },
+        },
+      ],
     });
     const fixture = TestBed.createComponent(DashboardHomeComponent);
     for (let i = 0; i < 4; i++) {
       fixture.detectChanges();
       await fixture.whenStable();
-      await new Promise(resolve => setTimeout(resolve));
+      await new Promise((resolve) => setTimeout(resolve));
     }
     const el = fixture.nativeElement as HTMLElement;
     expect(el.querySelector('app-dashboard-shell')).not.toBeNull();

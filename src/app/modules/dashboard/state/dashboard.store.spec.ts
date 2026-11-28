@@ -4,12 +4,25 @@ import { Subject, of, throwError } from 'rxjs';
 import { vi } from 'vitest';
 import { NotificationService } from '../../../core/services/notification.service';
 import { DashboardLayoutApiService } from '../data-access/dashboard-layout-api.service';
-import { AvailableWidget, BootstrapWidget, DashboardBootstrap } from '../models/dashboard-layout.model';
-import { DashboardStore } from './dashboard.store';
+import {
+  AvailableWidget,
+  BootstrapWidget,
+  DashboardBootstrap,
+  DashboardManifest,
+  ManifestWidget,
+} from '../models/dashboard-layout.model';
+import { DASHBOARD_MANIFEST_LOADING, DashboardStore } from './dashboard.store';
 
 const size = { minW: 2, minH: 2, maxW: 12, maxH: 6 };
 
-function widget(instanceId: string, widgetKey: string, x: number, y: number, w = 6, h = 2): BootstrapWidget {
+function widget(
+  instanceId: string,
+  widgetKey: string,
+  x: number,
+  y: number,
+  w = 6,
+  h = 2,
+): BootstrapWidget {
   return {
     instanceId,
     widgetKey,
@@ -17,20 +30,70 @@ function widget(instanceId: string, widgetKey: string, x: number, y: number, w =
     layout: { x, y, w, h },
     size,
     dataState: { status: 'success', fetchedAt: null, error: null },
-    data: null
+    data: null,
   };
 }
 
-function bootstrapOf(widgets: BootstrapWidget[], layoutVersion = 3, breakpoint: 'desktop' | 'tablet' | 'mobile' = 'desktop'): DashboardBootstrap {
+function bootstrapOf(
+  widgets: BootstrapWidget[],
+  layoutVersion = 3,
+  breakpoint: 'desktop' | 'tablet' | 'mobile' = 'desktop',
+): DashboardBootstrap {
   return {
     id: 'dash-1',
     key: 'my-work',
     title: 'My Work',
     layoutVersion,
-    grid: { breakpoint, columns: breakpoint === 'desktop' ? 12 : breakpoint === 'tablet' ? 6 : 4, rowHeight: 96, gap: 12 },
+    grid: {
+      breakpoint,
+      columns: breakpoint === 'desktop' ? 12 : breakpoint === 'tablet' ? 6 : 4,
+      rowHeight: 96,
+      gap: 12,
+    },
     widgets,
     hasAllowedGatedWidgets: true,
-    capabilitiesUnavailable: false
+    capabilitiesUnavailable: false,
+  };
+}
+
+function manifestWidget(
+  instanceId: string,
+  widgetKey: string,
+  dataSource: 'server' | 'client' | 'unsupported',
+  x: number,
+  y: number,
+): ManifestWidget {
+  return {
+    instanceId,
+    widgetKey,
+    title: widgetKey,
+    layout: { x, y, w: 6, h: 2 },
+    size,
+    dataSource,
+  };
+}
+
+function manifestOf(
+  widgets: ManifestWidget[],
+  manifestVersion = 'manifest-1',
+  breakpoint: 'desktop' | 'tablet' | 'mobile' = 'desktop',
+  layoutVersion = 3,
+): DashboardManifest {
+  return {
+    id: 'dash-1',
+    key: 'my-work',
+    title: 'My Work',
+    layoutVersion,
+    manifestVersion,
+    grid: {
+      breakpoint,
+      columns: breakpoint === 'desktop' ? 12 : breakpoint === 'tablet' ? 6 : 4,
+      rowHeight: 96,
+      gap: 12,
+    },
+    widgets,
+    hasAllowedGatedWidgets: true,
+    capabilitiesUnavailable: false,
   };
 }
 
@@ -38,31 +101,51 @@ const availableList: AvailableWidget[] = [
   { key: 'a', title: 'A', description: '', size, defaultW: 6, defaultH: 2, placed: true },
   { key: 'b', title: 'B', description: '', size, defaultW: 6, defaultH: 2, placed: true },
   { key: 'c', title: 'C', description: '', size, defaultW: 4, defaultH: 3, placed: false },
-  { key: 'd', title: 'D', description: '', size, defaultW: 3, defaultH: 2, placed: false }
+  { key: 'd', title: 'D', description: '', size, defaultW: 3, defaultH: 2, placed: false },
 ];
 
 function conflict(): HttpErrorResponse {
-  return new HttpErrorResponse({ status: 409, error: { code: 'VERSION_CONFLICT', currentVersion: 9 } });
+  return new HttpErrorResponse({
+    status: 409,
+    error: { code: 'VERSION_CONFLICT', currentVersion: 9 },
+  });
+}
+
+function manifestStale(): HttpErrorResponse {
+  return new HttpErrorResponse({
+    status: 409,
+    error: { code: 'MANIFEST_STALE', codes: ['MANIFEST_STALE'] },
+  });
 }
 
 describe('DashboardStore', () => {
-  function setup(initial: BootstrapWidget[] = [widget('i-a', 'a', 0, 0), widget('i-b', 'b', 6, 0)]) {
+  function setup(
+    initial: BootstrapWidget[] = [widget('i-a', 'a', 0, 0), widget('i-b', 'b', 6, 0)],
+    manifestLoading = false,
+  ) {
     const api = {
-      listMine: vi.fn().mockReturnValue(of([{ id: 'dash-1', key: 'my-work', title: 'My Work', layoutVersion: 3 }])),
+      listMine: vi
+        .fn()
+        .mockReturnValue(
+          of([{ id: 'dash-1', key: 'my-work', title: 'My Work', layoutVersion: 3 }]),
+        ),
       bootstrap: vi.fn().mockReturnValue(of(bootstrapOf(initial))),
+      manifest: vi.fn(),
       available: vi.fn().mockReturnValue(of(availableList)),
+      widgetData: vi.fn(),
       addWidget: vi.fn(),
       removeWidget: vi.fn(),
       saveLayout: vi.fn(),
-      reset: vi.fn()
+      reset: vi.fn(),
     };
     const notifications = { error: vi.fn(), warning: vi.fn(), info: vi.fn(), success: vi.fn() };
     TestBed.configureTestingModule({
       providers: [
         DashboardStore,
+        { provide: DASHBOARD_MANIFEST_LOADING, useValue: manifestLoading },
         { provide: DashboardLayoutApiService, useValue: api },
-        { provide: NotificationService, useValue: notifications }
-      ]
+        { provide: NotificationService, useValue: notifications },
+      ],
     });
     return { store: TestBed.inject(DashboardStore), api, notifications };
   }
@@ -76,36 +159,365 @@ describe('DashboardStore', () => {
   it('load finds the dashboard by key then bootstraps and fetches available', async () => {
     const { store, api } = await loaded();
     expect(api.bootstrap).toHaveBeenCalledWith('dash-1', 'desktop');
+    expect(api.manifest).not.toHaveBeenCalled();
     expect(api.available).toHaveBeenCalledWith('dash-1', 'desktop');
-    expect(store.widgets().map(w => w.instanceId)).toEqual(['i-a', 'i-b']);
+    expect(store.widgets().map((w) => w.instanceId)).toEqual(['i-a', 'i-b']);
     expect(store.editing()).toBe(false);
+  });
+
+  it('manifest flow publishes geometry before server data settles and reaches ready', async () => {
+    const { store, api } = setup([], true);
+    const data = new Subject<{
+      instanceId: string;
+      status: 'success';
+      fetchedAt: string;
+      payload: unknown;
+    }>();
+    api.manifest.mockReturnValue(
+      of(
+        manifestOf([
+          manifestWidget('i-server', 'server-card', 'server', 0, 0),
+          manifestWidget('i-client', 'client-card', 'client', 6, 0),
+          manifestWidget('i-old', 'retired-card', 'unsupported', 0, 2),
+        ]),
+      ),
+    );
+    api.widgetData.mockReturnValue(data);
+
+    const pending = store.load('my-work');
+    await vi.waitFor(() => expect(store.phase()).toBe('dataLoading'));
+    expect(api.bootstrap).not.toHaveBeenCalled();
+    expect(api.manifest).toHaveBeenCalledWith('dash-1', 'desktop');
+    expect(store.widgets().map((w) => [w.instanceId, w.dataState.status])).toEqual([
+      ['i-server', 'loading'],
+      ['i-client', 'client'],
+      ['i-old', 'error'],
+    ]);
+
+    data.next({
+      instanceId: 'i-server',
+      status: 'success',
+      fetchedAt: '2026-11-28T09:00:00Z',
+      payload: { value: 7 },
+    });
+    data.complete();
+    await pending;
+
+    expect(store.phase()).toBe('ready');
+    expect(store.widgets()[0].data).toEqual({ value: 7 });
+  });
+
+  it('manifest flow reports manifestLoading while the layout request is pending', async () => {
+    const { store, api } = setup([], true);
+    const manifest = new Subject<DashboardManifest>();
+    api.manifest.mockReturnValue(manifest);
+
+    const pending = store.load('my-work');
+    await vi.waitFor(() => expect(api.manifest).toHaveBeenCalled());
+    expect(store.phase()).toBe('manifestLoading');
+
+    manifest.next(manifestOf([]));
+    manifest.complete();
+    await pending;
+    expect(store.phase()).toBe('ready');
+  });
+
+  it('manifest flow runs at most four server widget requests concurrently', async () => {
+    const { store, api } = setup([], true);
+    const gates = new Map<
+      string,
+      Subject<{ instanceId: string; status: 'success'; fetchedAt: string; payload: unknown }>
+    >();
+    const serverWidgets = Array.from({ length: 6 }, (_, index) =>
+      manifestWidget(`i-${index}`, `server-${index}`, 'server', 0, index * 2),
+    );
+    api.manifest.mockReturnValue(of(manifestOf(serverWidgets)));
+    api.widgetData.mockImplementation((instanceId: string) => {
+      const gate = new Subject<{
+        instanceId: string;
+        status: 'success';
+        fetchedAt: string;
+        payload: unknown;
+      }>();
+      gates.set(instanceId, gate);
+      return gate;
+    });
+
+    const pending = store.load('my-work');
+    await vi.waitFor(() => expect(api.widgetData).toHaveBeenCalledTimes(4));
+    expect([...gates.keys()]).toEqual(['i-0', 'i-1', 'i-2', 'i-3']);
+
+    gates.get('i-0')!.next({ instanceId: 'i-0', status: 'success', fetchedAt: 'now', payload: 0 });
+    await vi.waitFor(() => expect(api.widgetData).toHaveBeenCalledTimes(5));
+    gates.get('i-1')!.next({ instanceId: 'i-1', status: 'success', fetchedAt: 'now', payload: 1 });
+    await vi.waitFor(() => expect(api.widgetData).toHaveBeenCalledTimes(6));
+    for (const index of [2, 3, 4, 5]) {
+      gates
+        .get(`i-${index}`)!
+        .next({ instanceId: `i-${index}`, status: 'success', fetchedAt: 'now', payload: index });
+    }
+    await pending;
+
+    expect(store.phase()).toBe('ready');
+    expect(store.widgets().map((w) => w.data)).toEqual([0, 1, 2, 3, 4, 5]);
+  });
+
+  it('one server widget failure stays local while other cards finish', async () => {
+    const { store, api } = setup([], true);
+    api.manifest.mockReturnValue(
+      of(
+        manifestOf([
+          manifestWidget('i-ok', 'ok-card', 'server', 0, 0),
+          manifestWidget('i-bad', 'bad-card', 'server', 6, 0),
+        ]),
+      ),
+    );
+    api.widgetData.mockImplementation((instanceId: string) =>
+      instanceId === 'i-ok'
+        ? of({ instanceId, status: 'success' as const, fetchedAt: 'now', payload: { ok: true } })
+        : throwError(() => new HttpErrorResponse({ status: 500 })),
+    );
+
+    await store.load('my-work');
+
+    expect(
+      store.widgets().map((w) => [w.instanceId, w.dataState.status, w.dataState.error]),
+    ).toEqual([
+      ['i-ok', 'success', null],
+      ['i-bad', 'error', 'REFRESH_FAILED'],
+    ]);
+    expect(store.phase()).toBe('ready');
+  });
+
+  it('keeps unchanged server data through breakpoint, save and reset refetches', async () => {
+    const { store, api } = setup([], true);
+    const card = manifestWidget('i-a', 'server-card', 'server', 0, 0);
+    api.manifest.mockReturnValue(of(manifestOf([card], 'manifest-desktop')));
+    api.widgetData.mockReturnValue(
+      of({
+        instanceId: 'i-a',
+        status: 'success' as const,
+        fetchedAt: '2026-11-28T09:00:00Z',
+        payload: { keep: true },
+      }),
+    );
+    await store.load('my-work');
+    api.widgetData.mockClear();
+
+    api.manifest.mockReturnValue(
+      of(manifestOf([{ ...card, layout: { ...card.layout, w: 4 } }], 'manifest-tablet', 'tablet')),
+    );
+    await store.setBreakpoint('tablet');
+    expect(api.widgetData).not.toHaveBeenCalled();
+    expect(store.widgets()[0].data).toEqual({ keep: true });
+    expect(store.widgets()[0].layout.w).toBe(4);
+
+    api.saveLayout.mockReturnValue(of({ layoutVersion: 4 }));
+    api.manifest.mockReturnValue(
+      of(
+        manifestOf([{ ...card, layout: { ...card.layout, w: 3 } }], 'manifest-saved', 'tablet', 4),
+      ),
+    );
+    store.startEditing();
+    store.resize('i-a', 3, 2);
+    await store.save();
+    expect(api.widgetData).not.toHaveBeenCalled();
+    expect(store.widgets()[0].data).toEqual({ keep: true });
+
+    api.reset.mockReturnValue(of({ layoutVersion: 5 }));
+    api.manifest.mockReturnValue(
+      of(
+        manifestOf([{ ...card, layout: { ...card.layout, w: 6 } }], 'manifest-reset', 'tablet', 5),
+      ),
+    );
+    await store.resetToDefault();
+    expect(api.widgetData).not.toHaveBeenCalled();
+    expect(store.widgets()[0].data).toEqual({ keep: true });
+    expect(store.phase()).toBe('ready');
+  });
+
+  it('breakpoint change cancels the old widget queue and discards its late response', async () => {
+    const { store, api } = setup([], true);
+    const oldData = new Subject<{
+      instanceId: string;
+      status: 'success';
+      fetchedAt: string;
+      payload: unknown;
+    }>();
+    const card = manifestWidget('i-a', 'server-card', 'server', 0, 0);
+    api.manifest
+      .mockReturnValueOnce(of(manifestOf([card], 'manifest-desktop')))
+      .mockReturnValueOnce(
+        of(
+          manifestOf([{ ...card, layout: { ...card.layout, w: 4 } }], 'manifest-mobile', 'mobile'),
+        ),
+      );
+    api.widgetData
+      .mockReturnValueOnce(oldData)
+      .mockReturnValueOnce(
+        of({
+          instanceId: 'i-a',
+          status: 'success' as const,
+          fetchedAt: 'new',
+          payload: 'mobile-data',
+        }),
+      );
+
+    const initial = store.load('my-work');
+    await vi.waitFor(() => expect(oldData.observed).toBe(true));
+    await store.setBreakpoint('mobile');
+
+    expect(oldData.observed).toBe(false);
+    await initial;
+    oldData.next({
+      instanceId: 'i-a',
+      status: 'success',
+      fetchedAt: 'old',
+      payload: 'desktop-data',
+    });
+    expect(store.bootstrap()?.grid.breakpoint).toBe('mobile');
+    expect(store.widgets()[0].data).toBe('mobile-data');
+  });
+
+  it('a manifest-stale widget response refetches the manifest once', async () => {
+    const { store, api } = setup([], true);
+    const card = manifestWidget('i-a', 'server-card', 'server', 0, 0);
+    api.manifest
+      .mockReturnValueOnce(of(manifestOf([card], 'manifest-1')))
+      .mockReturnValueOnce(of(manifestOf([card], 'manifest-2')));
+    api.widgetData
+      .mockReturnValueOnce(throwError(() => manifestStale()))
+      .mockReturnValueOnce(
+        of({ instanceId: 'i-a', status: 'success' as const, fetchedAt: 'new', payload: 'fresh' }),
+      );
+
+    await store.load('my-work');
+
+    expect(api.manifest).toHaveBeenCalledTimes(2);
+    expect(api.widgetData).toHaveBeenCalledTimes(2);
+    expect(api.widgetData.mock.calls.map((call) => call[1])).toEqual(['manifest-1', 'manifest-2']);
+    expect(store.widgets()[0].data).toBe('fresh');
+    expect(store.error()).toBeNull();
+    expect(store.phase()).toBe('ready');
+  });
+
+  it('a second manifest-stale response stops retrying and exposes dashboard error', async () => {
+    const { store, api } = setup([], true);
+    const card = manifestWidget('i-a', 'server-card', 'server', 0, 0);
+    api.manifest
+      .mockReturnValueOnce(of(manifestOf([card], 'manifest-1')))
+      .mockReturnValueOnce(of(manifestOf([card], 'manifest-2')));
+    api.widgetData.mockReturnValue(throwError(() => manifestStale()));
+
+    await store.load('my-work');
+
+    expect(api.manifest).toHaveBeenCalledTimes(2);
+    expect(api.widgetData).toHaveBeenCalledTimes(2);
+    expect(store.error()).toBe('Could not load the dashboard.');
+    expect(store.phase()).toBe('idle');
+  });
+
+  it('an ordinary refetch with a changed authorized widget set revalidates every server card', async () => {
+    const { store, api } = setup([], true);
+    const first = manifestWidget('i-a', 'server-a', 'server', 0, 0);
+    const added = manifestWidget('i-b', 'server-b', 'server', 6, 0);
+    api.manifest.mockReturnValueOnce(of(manifestOf([first], 'manifest-1')));
+    api.widgetData.mockReturnValueOnce(
+      of({ instanceId: 'i-a', status: 'success' as const, fetchedAt: 'old', payload: 'old-a' }),
+    );
+    await store.load('my-work');
+
+    api.manifest.mockReturnValueOnce(of(manifestOf([first, added], 'manifest-2')));
+    api.widgetData.mockClear();
+    api.widgetData.mockImplementation((instanceId: string) =>
+      of({
+        instanceId,
+        status: 'success' as const,
+        fetchedAt: 'new',
+        payload: `new-${instanceId}`,
+      }),
+    );
+    await store.load('my-work');
+
+    expect(api.widgetData.mock.calls.map((call) => call[0])).toEqual(['i-a', 'i-b']);
+    expect(store.widgets().map((w) => w.data)).toEqual(['new-i-a', 'new-i-b']);
+  });
+
+  it('adding a server widget queues only the new instance after save', async () => {
+    const { store, api } = setup([], true);
+    const existing = manifestWidget('i-a', 'a', 'server', 0, 0);
+    api.manifest.mockReturnValueOnce(of(manifestOf([existing], 'manifest-1')));
+    api.widgetData.mockReturnValueOnce(
+      of({ instanceId: 'i-a', status: 'success' as const, fetchedAt: 'old', payload: 'keep-a' }),
+    );
+    await store.load('my-work');
+
+    api.widgetData.mockClear();
+    api.addWidget.mockReturnValue(of({ instanceId: 'i-c', layoutVersion: 4 }));
+    api.saveLayout.mockReturnValue(of({ layoutVersion: 5 }));
+    api.manifest.mockReturnValueOnce(
+      of(
+        manifestOf(
+          [existing, manifestWidget('i-c', 'c', 'server', 6, 0)],
+          'manifest-saved',
+          'desktop',
+          5,
+        ),
+      ),
+    );
+    api.widgetData.mockReturnValue(
+      of({ instanceId: 'i-c', status: 'success' as const, fetchedAt: 'new', payload: 'new-c' }),
+    );
+    store.startEditing();
+    store.add('c');
+    await store.save();
+
+    expect(api.widgetData.mock.calls.map((call) => call[0])).toEqual(['i-c']);
+    expect(store.widgets().map((w) => w.data)).toEqual(['keep-a', 'new-c']);
+  });
+
+  it('does not enter customization while the authoritative manifest is pending', async () => {
+    const { store, api } = setup([], true);
+    api.manifest.mockReturnValueOnce(of(manifestOf([])));
+    await store.load('my-work');
+    const pendingManifest = new Subject<DashboardManifest>();
+    api.manifest.mockReturnValueOnce(pendingManifest);
+
+    const refresh = store.load('my-work');
+    await vi.waitFor(() => expect(store.phase()).toBe('manifestLoading'));
+    store.startEditing();
+    expect(store.editing()).toBe(false);
+
+    pendingManifest.next(manifestOf([]));
+    pendingManifest.complete();
+    await refresh;
   });
 
   it('customizing_packs_like_a_home_screen_and_reorder_makes_the_others_shift_along', async () => {
     const { store } = await loaded([
       widget('i-a', 'a', 0, 0, 4, 2),
       widget('i-b', 'b', 8, 0, 4, 2),
-      widget('i-c', 'c', 0, 5, 4, 2)
+      widget('i-c', 'c', 0, 5, 4, 2),
     ]);
     store.startEditing();
-    const at = (id: string) => store.draft().find(w => w.instanceId === id)!.layout;
+    const at = (id: string) => store.draft().find((w) => w.instanceId === id)!.layout;
     // Gaps close in reading order as soon as customizing starts.
     expect([at('i-a'), at('i-b'), at('i-c')]).toEqual([
       { x: 0, y: 0, w: 4, h: 2 },
       { x: 4, y: 0, w: 4, h: 2 },
-      { x: 8, y: 0, w: 4, h: 2 }
+      { x: 8, y: 0, w: 4, h: 2 },
     ]);
     store.reorder('i-c', 0);
     expect([at('i-c'), at('i-a'), at('i-b')]).toEqual([
       { x: 0, y: 0, w: 4, h: 2 },
       { x: 4, y: 0, w: 4, h: 2 },
-      { x: 8, y: 0, w: 4, h: 2 }
+      { x: 8, y: 0, w: 4, h: 2 },
     ]);
     store.resize('i-c', 6, 2);
     expect([at('i-c'), at('i-a'), at('i-b')]).toEqual([
       { x: 0, y: 0, w: 6, h: 2 },
       { x: 6, y: 0, w: 4, h: 2 },
-      { x: 0, y: 2, w: 4, h: 2 }
+      { x: 0, y: 2, w: 4, h: 2 },
     ]);
     store.remove('i-a');
     expect(at('i-b')).toEqual({ x: 6, y: 0, w: 4, h: 2 });
@@ -117,11 +529,16 @@ describe('DashboardStore', () => {
     store.remove('i-a');
     store.add('c');
     store.reorder('i-b', 0);
-    expect(store.widgets().map(w => w.widgetKey).sort()).toEqual(['b', 'c']);
+    expect(
+      store
+        .widgets()
+        .map((w) => w.widgetKey)
+        .sort(),
+    ).toEqual(['b', 'c']);
     store.cancel();
     expect(store.editing()).toBe(false);
     expect(store.draft()).toEqual([]);
-    expect(store.widgets().map(w => w.instanceId)).toEqual(['i-a', 'i-b']);
+    expect(store.widgets().map((w) => w.instanceId)).toEqual(['i-a', 'i-b']);
     expect(store.widgets()[1].layout).toEqual({ x: 6, y: 0, w: 6, h: 2 });
   });
 
@@ -139,7 +556,11 @@ describe('DashboardStore', () => {
 
   it('no_api_call_during_move_or_resize', async () => {
     const { store, api } = await loaded();
-    const calls = () => api.addWidget.mock.calls.length + api.removeWidget.mock.calls.length + api.saveLayout.mock.calls.length + api.reset.mock.calls.length;
+    const calls = () =>
+      api.addWidget.mock.calls.length +
+      api.removeWidget.mock.calls.length +
+      api.saveLayout.mock.calls.length +
+      api.reset.mock.calls.length;
     store.startEditing();
     store.reorder('i-b', 0);
     store.resize('i-a', 4, 3);
@@ -153,14 +574,14 @@ describe('DashboardStore', () => {
     const { store } = await loaded();
     store.startEditing();
     store.add('c');
-    const added = store.draft().find(w => w.widgetKey === 'c')!;
+    const added = store.draft().find((w) => w.widgetKey === 'c')!;
     expect(added.instanceId).toBe('new:c');
     expect(added.layout.w).toBe(4);
     expect(added.layout.h).toBe(3);
     expect(added.layout.y).toBe(2);
     store.remove('i-a');
     store.remove('i-b');
-    expect(store.draft().find(w => w.widgetKey === 'c')!.layout.y).toBe(0);
+    expect(store.draft().find((w) => w.widgetKey === 'c')!.layout.y).toBe(0);
   });
 
   it('save_sends_deletes_then_adds_then_one_put', async () => {
@@ -178,7 +599,9 @@ describe('DashboardStore', () => {
       order.push(`put:${bp}@${v}`);
       return of({ layoutVersion: v + 1 });
     });
-    api.bootstrap.mockReturnValue(of(bootstrapOf([widget('i-b', 'b', 0, 0), widget('real-c', 'c', 6, 0, 4, 3)], 7)));
+    api.bootstrap.mockReturnValue(
+      of(bootstrapOf([widget('i-b', 'b', 0, 0), widget('real-c', 'c', 6, 0, 4, 3)], 7)),
+    );
 
     store.startEditing();
     store.remove('i-a');
@@ -187,15 +610,21 @@ describe('DashboardStore', () => {
 
     expect(order).toEqual(['del:i-a@3', 'add:c@4:rect', 'put:desktop@5']);
     expect(api.saveLayout).toHaveBeenCalledTimes(1);
-    const items = api.saveLayout.mock.calls[0][3] as { instanceId: string; x: number; y: number; w: number; h: number }[];
-    expect(items.map(i => i.instanceId).sort()).toEqual(['i-b', 'real-c']);
-    expect(items.every(i => !i.instanceId.startsWith('new:'))).toBe(true);
+    const items = api.saveLayout.mock.calls[0][3] as {
+      instanceId: string;
+      x: number;
+      y: number;
+      w: number;
+      h: number;
+    }[];
+    expect(items.map((i) => i.instanceId).sort()).toEqual(['i-b', 'real-c']);
+    expect(items.every((i) => !i.instanceId.startsWith('new:'))).toBe(true);
     const added = api.addWidget.mock.calls[0][3];
     expect(added).toEqual(expect.objectContaining({ w: 4, h: 3 }));
     expect(api.bootstrap).toHaveBeenCalledTimes(2);
     expect(store.editing()).toBe(false);
     expect(store.saving()).toBe(false);
-    expect(store.widgets().map(w => w.instanceId)).toEqual(['i-b', 'real-c']);
+    expect(store.widgets().map((w) => w.instanceId)).toEqual(['i-b', 'real-c']);
   });
 
   it('save_with_no_changes_exits_editing_without_calls', async () => {
@@ -226,7 +655,9 @@ describe('DashboardStore', () => {
     store.startEditing();
     store.remove('i-a');
     await store.save();
-    expect(notifications.warning).toHaveBeenCalledWith('Your dashboard changed in another tab or device — reloaded.');
+    expect(notifications.warning).toHaveBeenCalledWith(
+      'Your dashboard changed in another tab or device — reloaded.',
+    );
     expect(api.bootstrap).toHaveBeenCalledTimes(2);
     expect(store.editing()).toBe(false);
     expect(store.draft()).toEqual([]);
@@ -247,12 +678,12 @@ describe('DashboardStore', () => {
 
   it('available_excludes_placed_and_draft_added', async () => {
     const { store } = await loaded();
-    expect(store.available().map(a => a.key)).toEqual(['c', 'd']);
+    expect(store.available().map((a) => a.key)).toEqual(['c', 'd']);
     store.startEditing();
     store.add('c');
-    expect(store.available().map(a => a.key)).toEqual(['d']);
+    expect(store.available().map((a) => a.key)).toEqual(['d']);
     store.remove('i-a');
-    expect(store.available().map(a => a.key)).toEqual(['a', 'd']);
+    expect(store.available().map((a) => a.key)).toEqual(['a', 'd']);
   });
 
   it('breakpoint change while not editing re-bootstraps; while editing keeps the draft', async () => {
@@ -265,7 +696,7 @@ describe('DashboardStore', () => {
     await store.setBreakpoint('mobile');
     expect(api.bootstrap).not.toHaveBeenCalled();
     expect(store.editing()).toBe(true);
-    expect(store.draft().map(w => w.instanceId)).toEqual(['i-b']);
+    expect(store.draft().map((w) => w.instanceId)).toEqual(['i-b']);
   });
 
   it('resetToDefault calls reset with the current version, re-bootstraps and exits editing', async () => {
@@ -281,7 +712,9 @@ describe('DashboardStore', () => {
   it('keeps the latest refresh when overlapping ones resolve out of order', async () => {
     const { store, api } = await loaded();
     const slow = new Subject<DashboardBootstrap>();
-    api.bootstrap.mockReturnValueOnce(slow).mockReturnValueOnce(of(bootstrapOf([widget('m', 'a', 0, 0, 4, 2)], 5, 'mobile')));
+    api.bootstrap
+      .mockReturnValueOnce(slow)
+      .mockReturnValueOnce(of(bootstrapOf([widget('m', 'a', 0, 0, 4, 2)], 5, 'mobile')));
     const first = store.setBreakpoint('tablet');
     const second = store.setBreakpoint('mobile');
     await second;
@@ -321,13 +754,13 @@ describe('DashboardStore', () => {
     api.saveLayout.mockReturnValue(of({ layoutVersion: 4 }));
     store.startEditing();
     store.reorder('i-b', 0);
-    const savedLayout = store.draft().map(w => ({ id: w.instanceId, layout: w.layout }));
+    const savedLayout = store.draft().map((w) => ({ id: w.instanceId, layout: w.layout }));
     const gate = new Subject<DashboardBootstrap>();
     api.bootstrap.mockReturnValue(gate);
     const pending = store.save();
     await Promise.resolve();
     await Promise.resolve();
-    const snapshot = () => store.widgets().map(w => ({ id: w.instanceId, layout: w.layout }));
+    const snapshot = () => store.widgets().map((w) => ({ id: w.instanceId, layout: w.layout }));
     expect(store.editing()).toBe(false);
     expect(snapshot()).toEqual(savedLayout);
     gate.error(new HttpErrorResponse({ status: 500 }));
@@ -339,7 +772,9 @@ describe('DashboardStore', () => {
   it('a stale refresh failure does not set error after a newer refresh succeeded', async () => {
     const { store, api } = await loaded();
     const slow = new Subject<DashboardBootstrap>();
-    api.bootstrap.mockReturnValueOnce(slow).mockReturnValueOnce(of(bootstrapOf([widget('m', 'a', 0, 0, 4, 2)], 5, 'mobile')));
+    api.bootstrap
+      .mockReturnValueOnce(slow)
+      .mockReturnValueOnce(of(bootstrapOf([widget('m', 'a', 0, 0, 4, 2)], 5, 'mobile')));
     const first = store.setBreakpoint('tablet');
     await store.setBreakpoint('mobile');
     slow.error(new HttpErrorResponse({ status: 500 }));
@@ -355,7 +790,9 @@ describe('DashboardStore', () => {
     const crossing = store.setBreakpoint('tablet');
     store.startEditing(); // user clicks Customize before the tablet bootstrap returns
     store.reorder('i-b', 0);
-    slow.next(bootstrapOf([widget('i-a', 'a', 0, 0, 6, 2), widget('i-b', 'b', 0, 2, 6, 2)], 8, 'tablet'));
+    slow.next(
+      bootstrapOf([widget('i-a', 'a', 0, 0, 6, 2), widget('i-b', 'b', 0, 2, 6, 2)], 8, 'tablet'),
+    );
     slow.complete();
     await crossing;
 
@@ -383,7 +820,7 @@ describe('DashboardStore', () => {
     await store.load('my-work');
     expect(store.editing()).toBe(true);
     expect(store.bootstrap()?.layoutVersion).toBe(3);
-    expect(store.draft().map(w => w.instanceId)).toEqual(['i-a', 'i-b']);
+    expect(store.draft().map((w) => w.instanceId)).toEqual(['i-a', 'i-b']);
 
     api.saveLayout.mockReturnValue(of({ layoutVersion: 4 }));
     await store.save();
@@ -407,10 +844,16 @@ describe('DashboardStore', () => {
   });
 
   it('moving a widget down one row (keyboard ArrowDown) swaps it with the neighbour below', async () => {
-    const { store } = await loaded([widget('i-a', 'a', 0, 0, 12, 2), widget('i-b', 'b', 0, 2, 12, 3)]);
+    const { store } = await loaded([
+      widget('i-a', 'a', 0, 0, 12, 2),
+      widget('i-b', 'b', 0, 2, 12, 3),
+    ]);
     store.startEditing();
     store.reorder('i-a', 1);
-    expect(store.draft().map(w => [w.instanceId, w.layout.y])).toEqual([['i-a', 3], ['i-b', 0]]);
+    expect(store.draft().map((w) => [w.instanceId, w.layout.y])).toEqual([
+      ['i-a', 3],
+      ['i-b', 0],
+    ]);
   });
 
   it('validation errors are shown as plain messages, not raw codes', async () => {
@@ -420,29 +863,49 @@ describe('DashboardStore', () => {
         () =>
           new HttpErrorResponse({
             status: 422,
-            error: { title: 'Unprocessable Entity', detail: 'OVERLAP,SIZE_NOT_ALLOWED', code: 'OVERLAP', codes: ['OVERLAP', 'SIZE_NOT_ALLOWED'] }
-          })
-      )
+            error: {
+              title: 'Unprocessable Entity',
+              detail: 'OVERLAP,SIZE_NOT_ALLOWED',
+              code: 'OVERLAP',
+              codes: ['OVERLAP', 'SIZE_NOT_ALLOWED'],
+            },
+          }),
+      ),
     );
     store.startEditing();
     store.reorder('i-b', 0);
     await store.save();
     const message = store.error()!;
     expect(message).not.toMatch(/OVERLAP|SIZE_NOT_ALLOWED|Unprocessable/);
-    expect(message).toBe("Could not save the dashboard: some widgets overlap, a widget has a size that isn't allowed.");
+    expect(message).toBe(
+      "Could not save the dashboard: some widgets overlap, a widget has a size that isn't allowed.",
+    );
     expect(notifications.error).toHaveBeenCalledWith(message);
   });
 
   it('an unknown code or a bare status title falls back to the plain message', async () => {
     const { store, api } = await loaded();
     api.saveLayout.mockReturnValue(
-      throwError(() => new HttpErrorResponse({ status: 422, error: { title: 'Unprocessable Entity', detail: 'SOMETHING_NEW', code: 'SOMETHING_NEW', codes: ['SOMETHING_NEW'] } }))
+      throwError(
+        () =>
+          new HttpErrorResponse({
+            status: 422,
+            error: {
+              title: 'Unprocessable Entity',
+              detail: 'SOMETHING_NEW',
+              code: 'SOMETHING_NEW',
+              codes: ['SOMETHING_NEW'],
+            },
+          }),
+      ),
     );
     store.startEditing();
     store.reorder('i-b', 0);
     await store.save();
     expect(store.error()).toBe('Could not save the dashboard.');
-    api.saveLayout.mockReturnValue(throwError(() => new HttpErrorResponse({ status: 403, error: { title: 'Forbidden' } })));
+    api.saveLayout.mockReturnValue(
+      throwError(() => new HttpErrorResponse({ status: 403, error: { title: 'Forbidden' } })),
+    );
     await store.save();
     expect(store.error()).toBe('Could not save the dashboard.');
   });
@@ -450,12 +913,24 @@ describe('DashboardStore', () => {
   it('LAYOUT_SET_MISMATCH (widgets changed during the edit) reloads and exits editing like a conflict', async () => {
     const { store, api, notifications } = await loaded();
     api.saveLayout.mockReturnValue(
-      throwError(() => new HttpErrorResponse({ status: 422, error: { detail: 'LAYOUT_SET_MISMATCH', code: 'LAYOUT_SET_MISMATCH', codes: ['LAYOUT_SET_MISMATCH'] } }))
+      throwError(
+        () =>
+          new HttpErrorResponse({
+            status: 422,
+            error: {
+              detail: 'LAYOUT_SET_MISMATCH',
+              code: 'LAYOUT_SET_MISMATCH',
+              codes: ['LAYOUT_SET_MISMATCH'],
+            },
+          }),
+      ),
     );
     store.startEditing();
     store.reorder('i-b', 0);
     await store.save();
-    expect(notifications.warning).toHaveBeenCalledWith('Your available widgets changed — reloaded.');
+    expect(notifications.warning).toHaveBeenCalledWith(
+      'Your available widgets changed — reloaded.',
+    );
     expect(notifications.error).not.toHaveBeenCalled();
     expect(store.editing()).toBe(false);
     expect(store.error()).toBeNull();
@@ -483,17 +958,32 @@ describe('DashboardStore', () => {
   });
 
   it('hidden widgets are not shown or offered, but stay in the saved set', async () => {
-    const { store, api } = await loaded([widget('i-a', 'a', 0, 0), widget('i-t', 'my-tasks', 0, 2), widget('i-w', 'work-pattern', 0, 4)]);
-    expect(store.visibleWidgets().map(w => w.instanceId)).toEqual(['i-a']);
+    const { store, api } = await loaded([
+      widget('i-a', 'a', 0, 0),
+      widget('i-t', 'my-tasks', 0, 2),
+      widget('i-w', 'work-pattern', 0, 4),
+    ]);
+    expect(store.visibleWidgets().map((w) => w.instanceId)).toEqual(['i-a']);
 
-    store.serverAvailable.set([...availableList, { key: 'wellbeing', title: 'Wellbeing', description: '', size, defaultW: 3, defaultH: 3, placed: false }]);
-    expect(store.available().map(a => a.key)).not.toContain('wellbeing');
+    store.serverAvailable.set([
+      ...availableList,
+      {
+        key: 'wellbeing',
+        title: 'Wellbeing',
+        description: '',
+        size,
+        defaultW: 3,
+        defaultH: 3,
+        placed: false,
+      },
+    ]);
+    expect(store.available().map((a) => a.key)).not.toContain('wellbeing');
 
     api.saveLayout.mockReturnValue(of({ layoutVersion: 4 }));
     store.startEditing();
     store.reorder('i-a', 1);
     await store.save();
     const items = api.saveLayout.mock.calls[0][3] as { instanceId: string }[];
-    expect(items.map(i => i.instanceId).sort()).toEqual(['i-a', 'i-t', 'i-w']);
+    expect(items.map((i) => i.instanceId).sort()).toEqual(['i-a', 'i-t', 'i-w']);
   });
 });

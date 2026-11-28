@@ -15,7 +15,7 @@ import {
   BootstrapWidget,
   DashboardBootstrap,
 } from '../../models/dashboard-layout.model';
-import { DashboardStore } from '../../state/dashboard.store';
+import { DASHBOARD_MANIFEST_LOADING, DashboardStore } from '../../state/dashboard.store';
 import { DashboardShellComponent } from './dashboard-shell.component';
 import { AuthStore } from '../../../../core/auth/state/auth.store';
 import { DashboardKey } from '../../models/dashboard-layout.model';
@@ -135,6 +135,7 @@ function setup(
         provide: PermissionService,
         useValue: { hasAnyModule: () => true, hasAnyPermission: () => true },
       },
+      { provide: DASHBOARD_MANIFEST_LOADING, useValue: false },
       { provide: DashboardLayoutApiService, useValue: api },
       { provide: AuthStore, useValue: auth },
       {

@@ -2,16 +2,18 @@ import { HttpClient, HttpParams } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 import { environment } from '../../../../environments/environment';
+import { toHttpParams } from '../../../shared/data-access/api-params';
 import {
   AddWidgetResult,
   AvailableWidget,
   Breakpoint,
   DashboardBootstrap,
+  DashboardManifest,
   DashboardSummary,
   GridRect,
   LayoutItem,
   LayoutVersionResult,
-  WidgetDataResponse
+  WidgetDataResponse,
 } from '../models/dashboard-layout.model';
 
 @Injectable({ providedIn: 'root' })
@@ -25,7 +27,13 @@ export class DashboardLayoutApiService {
 
   bootstrap(id: string, breakpoint: Breakpoint): Observable<DashboardBootstrap> {
     return this.http.get<DashboardBootstrap>(`${this.basePath}/${id}/bootstrap`, {
-      params: new HttpParams().set('breakpoint', breakpoint)
+      params: new HttpParams().set('breakpoint', breakpoint),
+    });
+  }
+
+  manifest(id: string, breakpoint: Breakpoint): Observable<DashboardManifest> {
+    return this.http.get<DashboardManifest>(`${this.basePath}/${id}/manifest`, {
+      params: toHttpParams({ breakpoint }),
     });
   }
 
@@ -37,29 +45,52 @@ export class DashboardLayoutApiService {
     return this.http.get<AvailableWidget[]>(`${this.basePath}/${id}/widgets/available`, { params });
   }
 
-  addWidget(id: string, widgetKey: string, expectedVersion: number, desktopRect?: GridRect): Observable<AddWidgetResult> {
-    const body: { widgetKey: string; expectedVersion: number; desktopRect?: GridRect } = { widgetKey, expectedVersion };
+  addWidget(
+    id: string,
+    widgetKey: string,
+    expectedVersion: number,
+    desktopRect?: GridRect,
+  ): Observable<AddWidgetResult> {
+    const body: { widgetKey: string; expectedVersion: number; desktopRect?: GridRect } = {
+      widgetKey,
+      expectedVersion,
+    };
     if (desktopRect) {
       body.desktopRect = desktopRect;
     }
     return this.http.post<AddWidgetResult>(`${this.basePath}/${id}/widgets`, body);
   }
 
-  removeWidget(id: string, instanceId: string, expectedVersion: number): Observable<LayoutVersionResult> {
+  removeWidget(
+    id: string,
+    instanceId: string,
+    expectedVersion: number,
+  ): Observable<LayoutVersionResult> {
     return this.http.delete<LayoutVersionResult>(`${this.basePath}/${id}/widgets/${instanceId}`, {
-      params: new HttpParams().set('expectedVersion', expectedVersion)
+      params: new HttpParams().set('expectedVersion', expectedVersion),
     });
   }
 
-  saveLayout(id: string, breakpoint: Breakpoint, expectedVersion: number, widgets: LayoutItem[]): Observable<LayoutVersionResult> {
-    return this.http.put<LayoutVersionResult>(`${this.basePath}/${id}/layouts/${breakpoint}`, { expectedVersion, widgets });
+  saveLayout(
+    id: string,
+    breakpoint: Breakpoint,
+    expectedVersion: number,
+    widgets: LayoutItem[],
+  ): Observable<LayoutVersionResult> {
+    return this.http.put<LayoutVersionResult>(`${this.basePath}/${id}/layouts/${breakpoint}`, {
+      expectedVersion,
+      widgets,
+    });
   }
 
   reset(id: string, expectedVersion: number): Observable<LayoutVersionResult> {
     return this.http.post<LayoutVersionResult>(`${this.basePath}/${id}/reset`, { expectedVersion });
   }
 
-  widgetData(instanceId: string): Observable<WidgetDataResponse> {
-    return this.http.get<WidgetDataResponse>(`${environment.apiUrl}/dashboard-widgets/${instanceId}/data`);
+  widgetData(instanceId: string, manifestVersion?: string): Observable<WidgetDataResponse> {
+    return this.http.get<WidgetDataResponse>(
+      `${environment.apiUrl}/dashboard-widgets/${instanceId}/data`,
+      { params: toHttpParams({ manifestVersion }) },
+    );
   }
 }

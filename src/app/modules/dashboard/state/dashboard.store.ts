@@ -1,6 +1,7 @@
 import { HttpErrorResponse } from '@angular/common/http';
-import { Injectable, computed, inject, signal } from '@angular/core';
-import { firstValueFrom } from 'rxjs';
+import { Injectable, InjectionToken, computed, inject, signal } from '@angular/core';
+import { Subject, firstValueFrom, takeUntil } from 'rxjs';
+import { environment } from '../../../../environments/environment';
 import { NotificationService } from '../../../core/services/notification.service';
 import { DashboardLayoutApiService } from '../data-access/dashboard-layout-api.service';
 import { clampSize, pack, readingOrder } from '../grid/grid-math';
@@ -9,9 +10,10 @@ import {
   BootstrapWidget,
   Breakpoint,
   DashboardBootstrap,
+  DashboardManifest,
   DashboardKey,
   GridRect,
-  readLayoutProblem
+  readLayoutProblem,
 } from '../models/dashboard-layout.model';
 import { OFF_GRID_WIDGET_KEYS } from '../widgets/widget-registry';
 
@@ -26,9 +28,21 @@ const CODE_REASONS: Record<string, string | undefined> = {
   OUT_OF_BOUNDS: 'a widget is outside the grid',
   UNKNOWN_WIDGET: 'a widget is no longer available',
   DUPLICATE_WIDGET: 'a widget appears more than once',
-  WIDGET_ALREADY_PLACED: 'that widget is already on your dashboard'
+  WIDGET_ALREADY_PLACED: 'that widget is already on your dashboard',
 };
 const NEW_PREFIX = 'new:';
+
+export type DashboardLoadPhase =
+  'idle' | 'manifestLoading' | 'manifestReady' | 'dataLoading' | 'ready';
+type DataRetention = 'auto' | 'preserve' | 'invalidate';
+
+export const DASHBOARD_MANIFEST_LOADING = new InjectionToken<boolean>(
+  'DASHBOARD_MANIFEST_LOADING',
+  {
+    providedIn: 'root',
+    factory: () => environment.dashboardManifestLoading,
+  },
+);
 
 interface Item {
   id: string;
@@ -36,21 +50,32 @@ interface Item {
   widget: BootstrapWidget;
 }
 
-const toItems = (widgets: BootstrapWidget[]): Item[] => widgets.map(w => ({ id: w.instanceId, rect: w.layout, widget: w }));
-const fromItems = (items: Item[]): BootstrapWidget[] => items.map(i => ({ ...i.widget, layout: i.rect }));
-const sameRect = (a: GridRect, b: GridRect): boolean => a.x === b.x && a.y === b.y && a.w === b.w && a.h === b.h;
+const toItems = (widgets: BootstrapWidget[]): Item[] =>
+  widgets.map((w) => ({ id: w.instanceId, rect: w.layout, widget: w }));
+const fromItems = (items: Item[]): BootstrapWidget[] =>
+  items.map((i) => ({ ...i.widget, layout: i.rect }));
+const sameRect = (a: GridRect, b: GridRect): boolean =>
+  a.x === b.x && a.y === b.y && a.w === b.w && a.h === b.h;
 const isHidden = (i: Item): boolean => OFF_GRID_WIDGET_KEYS.has(i.widget.widgetKey);
 
 /**
  * The draft's packing order: the widgets the grid shows in reading order, then the hidden ones, so an index the grid
  * reports among its visible widgets is the same index here.
  */
-const packingOrder = (items: Item[]): Item[] => [...readingOrder(items.filter(i => !isHidden(i))), ...readingOrder(items.filter(isHidden))];
+const packingOrder = (items: Item[]): Item[] => [
+  ...readingOrder(items.filter((i) => !isHidden(i))),
+  ...readingOrder(items.filter(isHidden)),
+];
 
 /** Packs in the given order (home-screen style) and returns the items in the draft's original order. */
-function packKeepingOrder(draftOrder: Item[], order: Item[], cols: number, reserved: readonly GridRect[]): Item[] {
-  const byId = new Map(pack(order, cols, reserved).map(i => [i.id, i]));
-  return draftOrder.map(i => byId.get(i.id) as Item);
+function packKeepingOrder(
+  draftOrder: Item[],
+  order: Item[],
+  cols: number,
+  reserved: readonly GridRect[],
+): Item[] {
+  const byId = new Map(pack(order, cols, reserved).map((i) => [i.id, i]));
+  return draftOrder.map((i) => byId.get(i.id) as Item);
 }
 
 /**
@@ -61,10 +86,12 @@ function packKeepingOrder(draftOrder: Item[], order: Item[], cols: number, reser
 export class DashboardStore {
   private readonly api = inject(DashboardLayoutApiService);
   private readonly notifications = inject(NotificationService);
+  private readonly manifestLoadingEnabled = inject(DASHBOARD_MANIFEST_LOADING);
 
   private dashboardId: string | null = null;
   private currentBreakpoint: Breakpoint = 'desktop';
   private refreshSeq = 0;
+  private readonly refreshCancelled = new Subject<void>();
   /** The bootstrap the current draft was started from (breakpoint, base version, saved set); null when not editing. */
   private editBase: DashboardBootstrap | null = null;
   /** A refresh was skipped (or its result discarded) while editing; re-bootstrap once editing ends. */
@@ -76,6 +103,7 @@ export class DashboardStore {
   readonly serverAvailable = signal<AvailableWidget[]>([]);
   readonly saving = signal(false);
   readonly error = signal<string | null>(null);
+  readonly phase = signal<DashboardLoadPhase>('idle');
   /** The grid cells the pinned Quick Actions card holds (top-right); every other widget packs around them. */
   readonly reserved = signal<GridRect | null>(null);
   private readonly reservedRects = computed<GridRect[]>(() => {
@@ -84,7 +112,9 @@ export class DashboardStore {
   });
 
   /** The draft while editing, otherwise the saved widgets. */
-  readonly widgets = computed<BootstrapWidget[]>(() => (this.editing() ? this.draft() : (this.bootstrap()?.widgets ?? [])));
+  readonly widgets = computed<BootstrapWidget[]>(() =>
+    this.editing() ? this.draft() : (this.bootstrap()?.widgets ?? []),
+  );
 
   /**
    * The widgets the grid renders: hidden and pinned widgets are left out. Outside editing the rest are packed the way
@@ -92,17 +122,21 @@ export class DashboardStore {
    * overlaps the card or leaves a hole where the old Quick Actions cell was.
    */
   readonly visibleWidgets = computed<BootstrapWidget[]>(() => {
-    const visible = this.widgets().filter(w => !OFF_GRID_WIDGET_KEYS.has(w.widgetKey));
+    const visible = this.widgets().filter((w) => !OFF_GRID_WIDGET_KEYS.has(w.widgetKey));
     const boot = this.bootstrap();
     if (this.editing() || !boot) return visible;
     const items = toItems(visible);
-    return fromItems(packKeepingOrder(items, readingOrder(items), boot.grid.columns, this.reservedRects()));
+    return fromItems(
+      packKeepingOrder(items, readingOrder(items), boot.grid.columns, this.reservedRects()),
+    );
   });
 
   /** Catalog entries not currently on the board (placed ones removed in the draft count as available again). */
   readonly available = computed<AvailableWidget[]>(() => {
-    const onBoard = new Set(this.widgets().map(w => w.widgetKey));
-    return this.serverAvailable().filter(a => !onBoard.has(a.key) && !OFF_GRID_WIDGET_KEYS.has(a.key));
+    const onBoard = new Set(this.widgets().map((w) => w.widgetKey));
+    return this.serverAvailable().filter(
+      (a) => !onBoard.has(a.key) && !OFF_GRID_WIDGET_KEYS.has(a.key),
+    );
   });
 
   async load(key: DashboardKey): Promise<void> {
@@ -114,13 +148,14 @@ export class DashboardStore {
     this.error.set(null);
     try {
       const summaries = await firstValueFrom(this.api.listMine());
-      const found = summaries.find(s => s.key === key);
+      const found = summaries.find((s) => s.key === key);
       if (!found) {
         throw new Error(`Dashboard '${key}' not found.`);
       }
       this.dashboardId = found.id;
       await this.refresh();
     } catch (err) {
+      this.phase.set('idle');
       this.fail(err, 'Could not load the dashboard.');
     }
   }
@@ -133,7 +168,7 @@ export class DashboardStore {
     this.currentBreakpoint = bp;
     if (this.dashboardId && !this.editing()) {
       try {
-        await this.refresh();
+        await this.refresh(true, 'preserve');
       } catch (err) {
         this.fail(err, 'Could not load the dashboard.');
       }
@@ -148,16 +183,26 @@ export class DashboardStore {
     const boot = this.editBase;
     if (!this.editing() || !boot) return;
     const items = toItems(this.draft());
-    this.draft.set(fromItems(packKeepingOrder(items, packingOrder(items), boot.grid.columns, this.reservedRects())));
+    this.draft.set(
+      fromItems(
+        packKeepingOrder(items, packingOrder(items), boot.grid.columns, this.reservedRects()),
+      ),
+    );
   }
 
   startEditing(): void {
     const boot = this.bootstrap();
-    if (!boot || this.editing()) return;
+    const phase = this.phase();
+    const manifestReady = phase === 'manifestReady' || phase === 'dataLoading' || phase === 'ready';
+    if (!boot || this.editing() || (this.manifestLoadingEnabled && !manifestReady)) return;
     this.editBase = boot;
     // Customizing works like a phone's home screen: the widgets settle into packed order straight away.
-    const items = toItems(boot.widgets.map(w => ({ ...w, layout: { ...w.layout } })));
-    this.draft.set(fromItems(packKeepingOrder(items, packingOrder(items), boot.grid.columns, this.reservedRects())));
+    const items = toItems(boot.widgets.map((w) => ({ ...w, layout: { ...w.layout } })));
+    this.draft.set(
+      fromItems(
+        packKeepingOrder(items, packingOrder(items), boot.grid.columns, this.reservedRects()),
+      ),
+    );
     this.error.set(null);
     this.editing.set(true);
   }
@@ -168,9 +213,16 @@ export class DashboardStore {
   }
 
   add(key: string): void {
-    const def = this.serverAvailable().find(a => a.key === key);
+    const def = this.serverAvailable().find((a) => a.key === key);
     const boot = this.editBase;
-    if (!this.editing() || this.saving() || !def || !boot || this.draft().some(w => w.widgetKey === key)) return;
+    if (
+      !this.editing() ||
+      this.saving() ||
+      !def ||
+      !boot ||
+      this.draft().some((w) => w.widgetKey === key)
+    )
+      return;
     const cols = boot.grid.columns;
     const base = clampSize({ x: 0, y: 0, w: def.defaultW, h: def.defaultH }, def.size, cols);
     const added: BootstrapWidget = {
@@ -180,7 +232,7 @@ export class DashboardStore {
       layout: base,
       size: def.size,
       dataState: { status: 'client', fetchedAt: null, error: null },
-      data: null
+      data: null,
     };
     // A new widget joins the end of the order, after every widget already shown.
     const items = toItems(this.draft());
@@ -188,15 +240,23 @@ export class DashboardStore {
     const firstHidden = order.findIndex(isHidden);
     const addedItem = toItems([added])[0];
     order.splice(firstHidden < 0 ? order.length : firstHidden, 0, addedItem);
-    this.draft.set(fromItems(packKeepingOrder([...items, addedItem], order, cols, this.reservedRects())));
+    this.draft.set(
+      fromItems(packKeepingOrder([...items, addedItem], order, cols, this.reservedRects())),
+    );
   }
 
   remove(instanceId: string): void {
     if (!this.editing() || this.saving()) return;
     const boot = this.editBase;
-    const items = toItems(this.draft().filter(w => w.instanceId !== instanceId));
+    const items = toItems(this.draft().filter((w) => w.instanceId !== instanceId));
     // The rest close the gap, in order.
-    this.draft.set(fromItems(boot ? packKeepingOrder(items, packingOrder(items), boot.grid.columns, this.reservedRects()) : items));
+    this.draft.set(
+      fromItems(
+        boot
+          ? packKeepingOrder(items, packingOrder(items), boot.grid.columns, this.reservedRects())
+          : items,
+      ),
+    );
   }
 
   /** Moves a widget to position `index` among the shown widgets (reading order); the others make room. */
@@ -205,22 +265,30 @@ export class DashboardStore {
     if (!this.editing() || this.saving() || !boot) return;
     const items = toItems(this.draft());
     const order = packingOrder(items);
-    const from = order.findIndex(i => i.id === instanceId);
+    const from = order.findIndex((i) => i.id === instanceId);
     if (from < 0 || isHidden(order[from])) return;
-    const shown = order.filter(i => !isHidden(i)).length;
+    const shown = order.filter((i) => !isHidden(i)).length;
     const [moving] = order.splice(from, 1);
     order.splice(Math.min(Math.max(0, Math.round(index)), shown - 1), 0, moving);
-    this.draft.set(fromItems(packKeepingOrder(items, order, boot.grid.columns, this.reservedRects())));
+    this.draft.set(
+      fromItems(packKeepingOrder(items, order, boot.grid.columns, this.reservedRects())),
+    );
   }
 
   /** Resizes a widget within its limits; the widgets after it re-pack around the new size. */
   resize(instanceId: string, w: number, h: number): void {
     const boot = this.editBase;
-    const target = this.draft().find(d => d.instanceId === instanceId);
+    const target = this.draft().find((d) => d.instanceId === instanceId);
     if (!this.editing() || this.saving() || !boot || !target) return;
     const rect = clampSize({ ...target.layout, w, h }, target.size, boot.grid.columns);
-    const items = toItems(this.draft().map(d => (d.instanceId === instanceId ? { ...d, layout: rect } : d)));
-    this.draft.set(fromItems(packKeepingOrder(items, packingOrder(items), boot.grid.columns, this.reservedRects())));
+    const items = toItems(
+      this.draft().map((d) => (d.instanceId === instanceId ? { ...d, layout: rect } : d)),
+    );
+    this.draft.set(
+      fromItems(
+        packKeepingOrder(items, packingOrder(items), boot.grid.columns, this.reservedRects()),
+      ),
+    );
   }
 
   async save(): Promise<void> {
@@ -230,10 +298,10 @@ export class DashboardStore {
     const id = this.dashboardId;
     const saved = boot.widgets;
     const draft = this.draft();
-    const removed = saved.filter(s => !draft.some(d => d.instanceId === s.instanceId));
-    const added = draft.filter(d => d.instanceId.startsWith(NEW_PREFIX));
-    const moved = draft.some(d => {
-      const s = saved.find(x => x.instanceId === d.instanceId);
+    const removed = saved.filter((s) => !draft.some((d) => d.instanceId === s.instanceId));
+    const added = draft.filter((d) => d.instanceId.startsWith(NEW_PREFIX));
+    const moved = draft.some((d) => {
+      const s = saved.find((x) => x.instanceId === d.instanceId);
       return s && !sameRect(s.layout, d.layout);
     });
     if (!removed.length && !added.length && !moved) {
@@ -249,21 +317,32 @@ export class DashboardStore {
     try {
       let version = boot.layoutVersion;
       for (const r of removed) {
-        version = (await firstValueFrom(this.api.removeWidget(id, r.instanceId, version))).layoutVersion;
+        version = (await firstValueFrom(this.api.removeWidget(id, r.instanceId, version)))
+          .layoutVersion;
         mutated = true;
       }
       const realIds = new Map<string, string>();
       for (const a of added) {
-        const res = await firstValueFrom(this.api.addWidget(id, a.widgetKey, version, bp === 'desktop' ? a.layout : undefined));
+        const res = await firstValueFrom(
+          this.api.addWidget(id, a.widgetKey, version, bp === 'desktop' ? a.layout : undefined),
+        );
         version = res.layoutVersion;
         realIds.set(a.instanceId, res.instanceId);
         mutated = true;
       }
-      const items = draft.map(d => ({ instanceId: realIds.get(d.instanceId) ?? d.instanceId, ...d.layout }));
+      const items = draft.map((d) => ({
+        instanceId: realIds.get(d.instanceId) ?? d.instanceId,
+        ...d.layout,
+      }));
       const put = await firstValueFrom(this.api.saveLayout(id, bp, version, items));
       // Show the saved layout right away; the reload below only refreshes data and server-side details.
-      const committed = draft.map(d => ({ ...d, instanceId: realIds.get(d.instanceId) ?? d.instanceId }));
-      this.bootstrap.update(b => (b ? { ...b, layoutVersion: put.layoutVersion, widgets: committed } : b));
+      const committed = draft.map((d) => ({
+        ...d,
+        instanceId: realIds.get(d.instanceId) ?? d.instanceId,
+      }));
+      this.bootstrap.update((b) =>
+        b ? { ...b, layoutVersion: put.layoutVersion, widgets: committed } : b,
+      );
       this.exitEditing();
       await this.reloadAfterSuccess('Saved, but could not reload the dashboard.');
     } catch (err) {
@@ -313,6 +392,7 @@ export class DashboardStore {
 
   /** Leaves editing without reloading anything (for page teardown); in-flight refreshes are discarded. */
   dispose(): void {
+    this.refreshCancelled.next();
     this.refreshSeq++;
     this.exitEditing();
   }
@@ -325,9 +405,10 @@ export class DashboardStore {
 
   /** After leaving editing without saving: catch up on a breakpoint change or a refresh skipped while editing. */
   private async reloadIfBreakpointStale(): Promise<void> {
-    const stale = this.staleWhileEditing || this.bootstrap()?.grid.breakpoint !== this.currentBreakpoint;
+    const breakpointChanged = this.bootstrap()?.grid.breakpoint !== this.currentBreakpoint;
+    const stale = this.staleWhileEditing || breakpointChanged;
     if (this.dashboardId && stale) {
-      await this.safeRefresh();
+      await this.safeRefresh(breakpointChanged ? 'preserve' : 'auto');
     }
   }
 
@@ -335,14 +416,25 @@ export class DashboardStore {
     return err instanceof HttpErrorResponse && readLayoutProblem(err).status === 409;
   }
 
+  private isManifestStale(err: unknown): boolean {
+    if (!(err instanceof HttpErrorResponse)) return false;
+    const problem = readLayoutProblem(err);
+    return (
+      problem.status === 409 &&
+      (problem.code === 'MANIFEST_STALE' || problem.codes.includes('MANIFEST_STALE'))
+    );
+  }
+
   private isSetMismatch(err: unknown): boolean {
-    return err instanceof HttpErrorResponse && readLayoutProblem(err).codes.includes(LAYOUT_SET_MISMATCH);
+    return (
+      err instanceof HttpErrorResponse && readLayoutProblem(err).codes.includes(LAYOUT_SET_MISMATCH)
+    );
   }
 
   /** The server change already succeeded; a reload failure is reported on its own, not as a save failure. */
   private async reloadAfterSuccess(message: string): Promise<void> {
     try {
-      await this.refresh();
+      await this.refresh(true, 'preserve');
     } catch {
       this.error.set(message);
       this.notifications.error(message);
@@ -350,16 +442,24 @@ export class DashboardStore {
   }
 
   /** Only the most recently started refresh may apply its result; older, slower ones are discarded. */
-  private async refresh(): Promise<void> {
+  private async refresh(
+    allowManifestRetry = true,
+    retention: DataRetention = 'auto',
+  ): Promise<void> {
+    this.refreshCancelled.next();
     const token = ++this.refreshSeq;
     const id = this.dashboardId!;
     const bp = this.currentBreakpoint;
+    if (this.manifestLoadingEnabled) {
+      await this.refreshManifest(token, id, bp, allowManifestRetry, retention);
+      return;
+    }
     let boot: DashboardBootstrap;
     let available: AvailableWidget[];
     try {
       [boot, available] = await Promise.all([
-        firstValueFrom(this.api.bootstrap(id, bp)),
-        firstValueFrom(this.api.available(id, bp))
+        firstValueFrom(this.api.bootstrap(id, bp).pipe(takeUntil(this.refreshCancelled))),
+        firstValueFrom(this.api.available(id, bp).pipe(takeUntil(this.refreshCancelled))),
       ]);
     } catch (err) {
       if (token !== this.refreshSeq) return; // a newer refresh superseded this one; its failure is irrelevant
@@ -378,11 +478,170 @@ export class DashboardStore {
     this.staleWhileEditing = false;
     this.bootstrap.set(boot);
     this.serverAvailable.set(available);
+    this.phase.set('ready');
   }
 
-  private async safeRefresh(): Promise<void> {
+  private async refreshManifest(
+    token: number,
+    id: string,
+    bp: Breakpoint,
+    allowManifestRetry: boolean,
+    retention: DataRetention,
+  ): Promise<void> {
+    this.phase.set('manifestLoading');
+    let manifest: DashboardManifest;
+    let available: AvailableWidget[];
     try {
-      await this.refresh();
+      [manifest, available] = await Promise.all([
+        firstValueFrom(this.api.manifest(id, bp).pipe(takeUntil(this.refreshCancelled))),
+        firstValueFrom(this.api.available(id, bp).pipe(takeUntil(this.refreshCancelled))),
+      ]);
+    } catch (err) {
+      if (token !== this.refreshSeq) return;
+      if (this.editing()) {
+        this.staleWhileEditing = true;
+        return;
+      }
+      throw err;
+    }
+    if (token !== this.refreshSeq) return;
+    if (this.editing()) {
+      this.staleWhileEditing = true;
+      return;
+    }
+
+    this.staleWhileEditing = false;
+    const current = this.bootstrap();
+    const currentSet = new Set(
+      current?.widgets.map((widget) => `${widget.instanceId}\u0000${widget.widgetKey}`) ?? [],
+    );
+    const nextSet = new Set(
+      manifest.widgets.map((widget) => `${widget.instanceId}\u0000${widget.widgetKey}`),
+    );
+    const sameWidgetSet =
+      currentSet.size === nextSet.size && [...currentSet].every((key) => nextSet.has(key));
+    const previous =
+      retention === 'preserve' || (retention === 'auto' && sameWidgetSet) ? current : null;
+    const boot: DashboardBootstrap = {
+      id: manifest.id,
+      key: manifest.key,
+      title: manifest.title,
+      layoutVersion: manifest.layoutVersion,
+      grid: manifest.grid,
+      widgets: manifest.widgets.map((widget) => {
+        const existing = previous?.widgets.find(
+          (item) => item.instanceId === widget.instanceId && item.widgetKey === widget.widgetKey,
+        );
+        const retainServerData =
+          widget.dataSource === 'server' &&
+          existing !== undefined &&
+          (existing.dataState.status === 'success' ||
+            (existing.dataState.status === 'error' &&
+              existing.dataState.error !== 'UNSUPPORTED_WIDGET'));
+        return {
+          instanceId: widget.instanceId,
+          widgetKey: widget.widgetKey,
+          title: widget.title,
+          layout: widget.layout,
+          size: widget.size,
+          dataState: retainServerData
+            ? existing.dataState
+            : widget.dataSource === 'server'
+              ? { status: 'loading' as const, fetchedAt: null, error: null }
+              : widget.dataSource === 'client'
+                ? { status: 'client' as const, fetchedAt: null, error: null }
+                : { status: 'error' as const, fetchedAt: null, error: 'UNSUPPORTED_WIDGET' },
+          data: retainServerData ? existing.data : null,
+        };
+      }),
+      hasAllowedGatedWidgets: manifest.hasAllowedGatedWidgets,
+      capabilitiesUnavailable: manifest.capabilitiesUnavailable,
+    };
+    this.bootstrap.set(boot);
+    this.serverAvailable.set(available);
+    this.phase.set('manifestReady');
+
+    const loadingIds = new Set(
+      boot.widgets
+        .filter((widget) => widget.dataState.status === 'loading')
+        .map((widget) => widget.instanceId),
+    );
+    const serverWidgets = manifest.widgets.filter(
+      (widget) => widget.dataSource === 'server' && loadingIds.has(widget.instanceId),
+    );
+    if (!serverWidgets.length) {
+      this.phase.set('ready');
+      return;
+    }
+    this.phase.set('dataLoading');
+    let nextIndex = 0;
+    const worker = async (): Promise<void> => {
+      while (nextIndex < serverWidgets.length) {
+        const widget = serverWidgets[nextIndex++];
+        try {
+          const response = await firstValueFrom(
+            this.api
+              .widgetData(widget.instanceId, manifest.manifestVersion)
+              .pipe(takeUntil(this.refreshCancelled)),
+          );
+          if (token !== this.refreshSeq) return;
+          this.bootstrap.update((current) =>
+            current
+              ? {
+                  ...current,
+                  widgets: current.widgets.map((item) =>
+                    item.instanceId === response.instanceId
+                      ? {
+                          ...item,
+                          dataState: {
+                            status: response.status,
+                            fetchedAt: response.fetchedAt,
+                            error: null,
+                          },
+                          data: response.payload,
+                        }
+                      : item,
+                  ),
+                }
+              : current,
+          );
+        } catch (error) {
+          if (this.isManifestStale(error)) throw error;
+          if (token !== this.refreshSeq) return;
+          this.bootstrap.update((current) =>
+            current
+              ? {
+                  ...current,
+                  widgets: current.widgets.map((item) =>
+                    item.instanceId === widget.instanceId
+                      ? {
+                          ...item,
+                          dataState: { status: 'error', fetchedAt: null, error: 'REFRESH_FAILED' },
+                        }
+                      : item,
+                  ),
+                }
+              : current,
+          );
+        }
+      }
+    };
+    try {
+      await Promise.all(Array.from({ length: Math.min(4, serverWidgets.length) }, () => worker()));
+    } catch (err) {
+      if (token !== this.refreshSeq) return;
+      if (this.isManifestStale(err) && allowManifestRetry) {
+        await this.refresh(false, 'invalidate');
+        return;
+      }
+      throw err;
+    }
+    if (token === this.refreshSeq) this.phase.set('ready');
+  }
+
+  private async safeRefresh(retention: DataRetention = 'auto'): Promise<void> {
+    try {
+      await this.refresh(true, retention);
     } catch (err) {
       this.fail(err, 'Could not reload the dashboard.');
     }
@@ -401,14 +660,15 @@ export class DashboardStore {
     const problem = readLayoutProblem(err);
     const codes = problem.codes.length ? problem.codes : problem.code ? [problem.code] : [];
     if (codes.length) {
-      const reasons = codes.map(c => CODE_REASONS[c]);
-      if (reasons.some(r => r === undefined)) return fallback;
+      const reasons = codes.map((c) => CODE_REASONS[c]);
+      if (reasons.some((r) => r === undefined)) return fallback;
       return `${fallback.replace(/\.$/, '')}: ${reasons.join(', ')}.`;
     }
     const body = err.error as { detail?: unknown } | null;
     const detail = body && typeof body === 'object' ? body.detail : null;
     // Plain-language detail (e.g. "Dashboard not found."), never a code-shaped string.
-    if (typeof detail === 'string' && detail.trim() && !/^[A-Z][A-Z_,]*$/.test(detail.trim())) return detail;
+    if (typeof detail === 'string' && detail.trim() && !/^[A-Z][A-Z_,]*$/.test(detail.trim()))
+      return detail;
     return fallback;
   }
 }
