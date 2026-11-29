@@ -11,6 +11,7 @@ import {
   inject,
   input,
   output,
+  signal,
   untracked,
   viewChild
 } from '@angular/core';
@@ -80,8 +81,14 @@ export class QuickActionsCardComponent implements OnInit {
    * personal dashboard, My Work on the My Team dashboard. */
   readonly onTeamDashboard = input(false);
 
+  /** Measurement-gate instances wait for the first attendance read to settle before reporting their size. */
+  readonly waitForTodayMeasurement = input(false);
+  /** Manifest mode's mounted card reuses the attendance result fetched by the preceding measurement gate. */
+  readonly loadTodayOnInit = input(true);
+
   /** The card's natural size, re-measured whenever its content or width changes. */
   readonly naturalSize = output<PinnedSize>();
+  private readonly todayMeasurementSettled = signal(false);
 
   protected readonly today = this.store.today;
   protected readonly actionLoading = this.store.actionLoading;
@@ -131,6 +138,8 @@ export class QuickActionsCardComponent implements OnInit {
     // Re-measure when the tiles change (permissions, break state) and when the card's width changes (wrapping).
     afterRenderEffect(() => {
       this.actions();
+      this.waitForTodayMeasurement();
+      this.todayMeasurementSettled();
       untracked(() => this.measure());
     });
     afterNextRender(() => {
@@ -142,7 +151,16 @@ export class QuickActionsCardComponent implements OnInit {
   }
 
   ngOnInit(): void {
-    void this.store.loadToday();
+    if (!this.loadTodayOnInit()) {
+      this.todayMeasurementSettled.set(true);
+      return;
+    }
+    const loading = this.store.loadToday();
+    if (!this.waitForTodayMeasurement()) {
+      this.todayMeasurementSettled.set(true);
+      return;
+    }
+    void Promise.resolve(loading).finally(() => this.todayMeasurementSettled.set(true));
   }
 
   /**
@@ -150,6 +168,7 @@ export class QuickActionsCardComponent implements OnInit {
    * drawn width can't be used). Height: padding plus the content at the current width.
    */
   private measure(): void {
+    if (this.waitForTodayMeasurement() && !this.todayMeasurementSettled()) return;
     const card = this.card().nativeElement;
     const style = getComputedStyle(card);
     const px = (v: string) => parseFloat(v) || 0;

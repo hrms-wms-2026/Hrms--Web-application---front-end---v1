@@ -57,4 +57,13 @@ describe('WIDGET_REGISTRY', () => {
     const flagged = Object.keys(WIDGET_REGISTRY).filter((k) => WIDGET_REGISTRY[k].overflowVisible);
     expect(flagged).toEqual(['work-pattern']);
   });
+
+  it('declares_a_body_only_loading_presentation_for_every_widget', () => {
+    const allowed = ['summary', 'progress', 'list', 'timeline', 'people'];
+    for (const [key, entry] of Object.entries(WIDGET_REGISTRY)) {
+      expect(allowed, key).toContain(entry.skeleton);
+      expect(entry).not.toHaveProperty('layout');
+      expect(entry).not.toHaveProperty('permissions');
+    }
+  });
 });

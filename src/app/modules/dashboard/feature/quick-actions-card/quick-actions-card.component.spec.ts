@@ -27,13 +27,22 @@ function makeToday(overrides: Partial<AttendanceTodayResponse> = {}): Attendance
 describe('QuickActionsCardComponent', () => {
   afterEach(() => TestBed.resetTestingModule());
 
-  async function setup(today: AttendanceTodayResponse | null, onTeamDashboard = false, canAccess = true): Promise<{
+  async function setup(
+    today: AttendanceTodayResponse | null,
+    onTeamDashboard = false,
+    canAccess = true,
+    options: {
+      waitForTodayMeasurement?: boolean;
+      loadTodayOnInit?: boolean;
+      loadTodayResult?: Promise<void>;
+    } = {}
+  ): Promise<{
     fixture: ComponentFixture<QuickActionsCardComponent>;
     loadToday: ReturnType<typeof vi.fn>;
     startBreak: ReturnType<typeof vi.fn>;
     endBreak: ReturnType<typeof vi.fn>;
   }> {
-    const loadToday = vi.fn();
+    const loadToday = vi.fn(() => options.loadTodayResult ?? Promise.resolve());
     const startBreak = vi.fn();
     const endBreak = vi.fn();
     const storeStub = {
@@ -56,6 +65,10 @@ describe('QuickActionsCardComponent', () => {
 
     const fixture = TestBed.createComponent(QuickActionsCardComponent);
     fixture.componentRef.setInput('onTeamDashboard', onTeamDashboard);
+    fixture.componentRef.setInput('waitForTodayMeasurement', options.waitForTodayMeasurement ?? false);
+    if (options.loadTodayOnInit !== undefined) {
+      fixture.componentRef.setInput('loadTodayOnInit', options.loadTodayOnInit);
+    }
     fixture.detectChanges();
     return { fixture, loadToday, startBreak, endBreak };
   }
@@ -83,6 +96,47 @@ describe('QuickActionsCardComponent', () => {
   it('loads today on init', async () => {
     const { loadToday } = await setup(null);
     expect(loadToday).toHaveBeenCalledOnce();
+  });
+
+  it('does_not_reload_today_when_the_measurement_gate_already_loaded_it', async () => {
+    const { loadToday } = await setup(makeToday(), false, true, { loadTodayOnInit: false });
+    expect(loadToday).not.toHaveBeenCalled();
+  });
+
+  it('withholds_measurement_until_the_first_today_request_settles', async () => {
+    let settle!: () => void;
+    const pending = new Promise<void>((resolve) => (settle = resolve));
+    const { fixture } = await setup(null, false, true, {
+      waitForTodayMeasurement: true,
+      loadTodayResult: pending
+    });
+    const sizes: unknown[] = [];
+    fixture.componentInstance.naturalSize.subscribe((size) => sizes.push(size));
+    const offsetHeight = vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockReturnValue(64);
+    const computed = vi.spyOn(window, 'getComputedStyle').mockImplementation(
+      (element) =>
+        ({
+          paddingLeft: '8', paddingRight: '8', paddingTop: '8', paddingBottom: '8',
+          borderLeftWidth: '1', borderRightWidth: '1', borderTopWidth: '1', borderBottomWidth: '1',
+          columnGap: '8', minWidth: (element as HTMLElement).classList.contains('qa-btn') ? '80' : '0'
+        }) as CSSStyleDeclaration
+    );
+    const measure = () => (fixture.componentInstance as unknown as { measure(): void }).measure();
+    try {
+      measure();
+      expect(sizes).toEqual([]);
+      settle();
+      await pending;
+      await fixture.whenStable();
+      fixture.detectChanges();
+      measure();
+      expect(sizes.length).toBeGreaterThan(0);
+      expect(sizes[0]).toMatchObject({ height: 82 });
+      expect((sizes[0] as { width: number }).width).toBeGreaterThan(0);
+    } finally {
+      offsetHeight.mockRestore();
+      computed.mockRestore();
+    }
   });
 
   it('shows "Start Break" and starts a break when canStartBreak is true', async () => {

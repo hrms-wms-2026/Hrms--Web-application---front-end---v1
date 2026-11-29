@@ -16,7 +16,7 @@ import { ConfirmModalComponent } from '../../../../shared/ui/confirm-modal/confi
 import { PageToolbarService } from '../../../../shared/state/page-toolbar.service';
 import { breakpointForWidth, injectBreakpoint } from '../../grid/breakpoint';
 import { DashboardKey } from '../../models/dashboard-layout.model';
-import { DashboardStore } from '../../state/dashboard.store';
+import { DASHBOARD_MANIFEST_LOADING, DashboardStore } from '../../state/dashboard.store';
 import {
   DashboardGridComponent,
   GridReorderEvent,
@@ -31,6 +31,7 @@ import { WidgetStoreDrawerComponent } from '../widget-store-drawer/widget-store-
 
 /** localStorage key prefixes written by the pre-server-side customize implementation; cleared once. */
 const LEGACY_STORAGE_PREFIXES = ['onexso.dashboard_layout', 'onexso.my_team_widget_order'];
+const QUICK_ACTIONS_GATE_TIMEOUT_MS = 500;
 
 function clearLegacyDashboardStorage(): void {
   try {
@@ -82,33 +83,52 @@ function clearLegacyDashboardStorage(): void {
         <!-- My Work is all about your own work; without an employee profile every widget would fail. -->
         <app-no-employee-profile-panel />
       } @else if (boot) {
-        <app-dashboard-grid
-          [widgets]="store.visibleWidgets()"
-          [columns]="boot.grid.columns"
-          [rowHeight]="boot.grid.rowHeight"
-          [gap]="boot.grid.gap"
-          [editing]="store.editing()"
-          [pinnedSize]="quickActionsSize()"
-          (reordered)="onReordered($event)"
-          (resized)="onResized($event)"
-          (removed)="store.remove($event)"
-          (pinnedChange)="store.setReserved($event)"
-          (focusOutside)="focusAddWidget()"
-        >
-          <!-- Pinned to the grid's top-right corner on both dashboards: never dragged, resized or removed. -->
-          <app-quick-actions-card
-            gridPinned
-            data-testid="dashboard-pinned-quick-actions"
-            [onTeamDashboard]="dashboardKey() === 'my-team'"
-            (naturalSize)="quickActionsSize.set($event)"
-          />
-        </app-dashboard-grid>
-        @if (boot.capabilitiesUnavailable) {
+        @if (!manifestLoadingEnabled || quickActionsGateReady()) {
+          <app-dashboard-grid
+            [widgets]="store.visibleWidgets()"
+            [columns]="boot.grid.columns"
+            [rowHeight]="boot.grid.rowHeight"
+            [gap]="boot.grid.gap"
+            [editing]="store.editing()"
+            [pinnedSize]="quickActionsSize()"
+            (reordered)="onReordered($event)"
+            (resized)="onResized($event)"
+            (removed)="store.remove($event)"
+            (pinnedChange)="store.setReserved($event)"
+            (focusOutside)="focusAddWidget()"
+          >
+            <!-- Pinned to the grid's top-right corner on both dashboards: never dragged, resized or removed. -->
+            <app-quick-actions-card
+              gridPinned
+              data-testid="dashboard-pinned-quick-actions"
+              [onTeamDashboard]="dashboardKey() === 'my-team'"
+              [waitForTodayMeasurement]="false"
+              [loadTodayOnInit]="!manifestLoadingEnabled"
+              (naturalSize)="onQuickActionsNaturalSize($event)"
+            />
+          </app-dashboard-grid>
+        } @else if (permissionsReady()) {
+          <!-- Measure the real permission-filtered card before any surrounding manifest cells mount. -->
+          <div class="ml-auto w-fit max-w-full" data-testid="quick-actions-measurement">
+            <app-quick-actions-card
+              [onTeamDashboard]="dashboardKey() === 'my-team'"
+              [waitForTodayMeasurement]="true"
+              [loadTodayOnInit]="true"
+              (naturalSize)="acceptQuickActionsMeasurement($event)"
+            />
+          </div>
+        } @else {
+          <div role="status" aria-live="polite" data-testid="dashboard-manifest-loading">
+            <span class="sr-only">Loading your dashboard</span>
+            <span class="mx-auto block h-1 w-24 overflow-hidden rounded-full bg-[var(--color-surface-secondary)]" aria-hidden="true"></span>
+          </div>
+        }
+        @if ((!manifestLoadingEnabled || quickActionsGateReady()) && boot.capabilitiesUnavailable) {
           <!-- "Try again" reloads the dashboard, which must not happen under an open draft. -->
           @if (!store.editing()) {
             <ng-content select="[retryState]" />
           }
-        } @else if (!boot.hasAllowedGatedWidgets) {
+        } @else if ((!manifestLoadingEnabled || quickActionsGateReady()) && !boot.hasAllowedGatedWidgets) {
           <ng-content select="[emptyState]" />
         }
       } @else if (store.error()) {
@@ -131,8 +151,16 @@ function clearLegacyDashboardStorage(): void {
           </button>
         </div>
       } @else {
-        <!-- Grey widget cards on the dashboard's grid while the layout loads, not a spinner. -->
-        <app-dashboard-skeleton />
+        @if (manifestLoadingEnabled) {
+          <!-- Before authorization resolves, announce one bounded load without guessing gated card geometry. -->
+          <div role="status" aria-live="polite" data-testid="dashboard-manifest-loading">
+            <span class="sr-only">Loading your dashboard</span>
+            <span class="mx-auto block h-1 w-24 overflow-hidden rounded-full bg-[var(--color-surface-secondary)]" aria-hidden="true"></span>
+          </div>
+        } @else {
+          <!-- Compatibility path while the manifest switch is off. -->
+          <app-dashboard-skeleton />
+        }
       }
     </div>
 
@@ -214,6 +242,7 @@ export class DashboardShellComponent {
 
   protected readonly store = inject(DashboardStore);
   private readonly auth = inject(AuthStore);
+  protected readonly manifestLoadingEnabled = inject(DASHBOARD_MANIFEST_LOADING);
 
   /** Signed in, on My Work, with no employee profile (e.g. a company owner who has not added themselves). */
   protected readonly noEmployeeProfile = computed(
@@ -232,7 +261,10 @@ export class DashboardShellComponent {
   protected readonly drawerOpen = signal(false);
   /** The pinned Quick Actions card's natural size; the grid turns it into the cells of its top-right corner. */
   protected readonly quickActionsSize = signal<PinnedSize | null>(null);
+  protected readonly quickActionsGateReady = signal(!this.manifestLoadingEnabled);
+  protected readonly permissionsReady = computed(() => !this.auth.loading());
   protected readonly confirmingReset = signal(false);
+  private quickActionsGateTimer: ReturnType<typeof setTimeout> | null = null;
 
   constructor() {
     clearLegacyDashboardStorage();
@@ -266,12 +298,30 @@ export class DashboardShellComponent {
       }
     });
 
+    effect(() => {
+      const boot = this.store.bootstrap();
+      if (
+        !this.manifestLoadingEnabled ||
+        !boot ||
+        this.quickActionsGateReady() ||
+        this.quickActionsGateTimer !== null
+      ) {
+        return;
+      }
+      this.quickActionsGateTimer = setTimeout(() => {
+        this.quickActionsGateTimer = null;
+        this.quickActionsGateReady.set(true);
+      }, QUICK_ACTIONS_GATE_TIMEOUT_MS);
+    });
+
     // "Customize" lives in the top navbar as a small circle; while editing it opens into a capsule with
     // Add / Reset / Save, and the circle (now an X) cancels.
     const busy = () => this.store.saving();
     this.pageToolbar.set({
       label: 'Customize dashboard',
-      disabled: () => this.store.bootstrap() === null,
+      disabled: () =>
+        this.store.bootstrap() === null ||
+        (this.manifestLoadingEnabled && !this.quickActionsGateReady()),
       onClick: () => this.store.startEditing(),
       expanded: () => this.store.editing(),
       title: 'Customize your dashboard',
@@ -306,6 +356,7 @@ export class DashboardShellComponent {
     });
 
     inject(DestroyRef).onDestroy(() => {
+      if (this.quickActionsGateTimer !== null) clearTimeout(this.quickActionsGateTimer);
       this.store.dispose();
       this.pageToolbar.clear();
     });
@@ -323,6 +374,21 @@ export class DashboardShellComponent {
 
   protected onResized(e: GridResizeEvent): void {
     this.store.resize(e.id, e.w, e.h);
+  }
+
+  protected acceptQuickActionsMeasurement(size: PinnedSize): void {
+    if (this.quickActionsGateReady()) return;
+    this.quickActionsSize.set(size);
+    this.quickActionsGateReady.set(true);
+    if (this.quickActionsGateTimer !== null) {
+      clearTimeout(this.quickActionsGateTimer);
+      this.quickActionsGateTimer = null;
+    }
+  }
+
+  protected onQuickActionsNaturalSize(size: PinnedSize): void {
+    // Manifest mode locks the first accepted footprint so later tile/content changes never repack the live grid.
+    if (!this.manifestLoadingEnabled) this.quickActionsSize.set(size);
   }
 
   /** The grid removed its last focusable widget from the keyboard: keep focus in the edit UI. */

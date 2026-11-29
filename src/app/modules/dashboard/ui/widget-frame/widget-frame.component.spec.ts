@@ -59,10 +59,36 @@ describe('WidgetFrameComponent', () => {
 
   it('does_not_load_the_card_chunk_until_the_widget_is_rendered', async () => {
     const load = vi.fn(fake);
-    registry['fake'] = { load };
+    registry['fake'] = { load, skeleton: 'summary' };
     expect(load).not.toHaveBeenCalled();
     await setup(widget());
     expect(load).toHaveBeenCalledTimes(1);
+  });
+
+  it('shows_the_registry_placeholder_only_while_the_lazy_chunk_is_pending', async () => {
+    let resolve!: (component: typeof FakeCardComponent) => void;
+    registry['fake'] = {
+      load: () => new Promise<typeof FakeCardComponent>((done) => (resolve = done)),
+      skeleton: 'list'
+    };
+    TestBed.configureTestingModule({
+      providers: [{ provide: DashboardLayoutApiService, useValue: { widgetData: vi.fn() } }]
+    });
+    const fixture = TestBed.createComponent(WidgetFrameComponent);
+    fixture.componentRef.setInput('widget', widget());
+    fixture.detectChanges();
+
+    const placeholder = fixture.nativeElement.querySelector('[data-testid="widget-lazy-skeleton"]');
+    expect(placeholder).not.toBeNull();
+    expect(placeholder.getAttribute('aria-hidden')).toBe('true');
+    expect(placeholder.getAttribute('data-skeleton')).toBe('list');
+    expect(fixture.nativeElement.querySelector('[data-testid="fake-btn"]')).toBeNull();
+
+    resolve(FakeCardComponent);
+    await fixture.whenStable();
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('[data-testid="widget-lazy-skeleton"]')).toBeNull();
+    expect(fixture.nativeElement.querySelector('[data-testid="fake-btn"]')).not.toBeNull();
   });
 
   it('failed_chunk_load_renders_placeholder', async () => {

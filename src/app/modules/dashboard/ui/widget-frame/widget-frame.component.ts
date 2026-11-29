@@ -16,6 +16,7 @@ import { BootstrapWidget } from '../../models/dashboard-layout.model';
 import { WIDGET_DATA, WidgetDataStore } from '../../widgets/widget-data';
 import { WIDGET_REGISTRY, WidgetRegistryEntry } from '../../widgets/widget-registry';
 import { UnsupportedWidgetComponent } from '../unsupported-widget/unsupported-widget.component';
+import { WidgetLazySkeletonComponent } from '../widget-lazy-skeleton/widget-lazy-skeleton.component';
 
 /**
  * Hosts one dashboard widget. Provides the per-widget WidgetDataContext to the card it renders.
@@ -26,7 +27,7 @@ import { UnsupportedWidgetComponent } from '../unsupported-widget/unsupported-wi
 @Component({
   selector: 'app-widget-frame',
   standalone: true,
-  imports: [NgComponentOutlet, UnsupportedWidgetComponent],
+  imports: [NgComponentOutlet, UnsupportedWidgetComponent, WidgetLazySkeletonComponent],
   providers: [WidgetDataStore, { provide: WIDGET_DATA, useExisting: WidgetDataStore }],
   // The dashboard's load / refresh motion (.dash-motion is this frame's content box). Loaded here, unencapsulated,
   // instead of from the global styles.css, so it ships in the lazy dashboard chunk and not in the initial bundle.
@@ -57,6 +58,8 @@ import { UnsupportedWidgetComponent } from '../unsupported-widget/unsupported-wi
               <app-unsupported-widget [title]="widget().title" />
             } @else if (component(); as c) {
               <ng-container *ngComponentOutlet="c; inputs: e.inputs" />
+            } @else {
+              <app-widget-lazy-skeleton [kind]="e.skeleton" />
             }
           } @else {
             <app-unsupported-widget [title]="widget().title" />

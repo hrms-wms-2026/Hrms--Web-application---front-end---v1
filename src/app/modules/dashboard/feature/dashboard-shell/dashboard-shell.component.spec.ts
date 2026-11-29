@@ -1,7 +1,7 @@
-import { Component, output, signal, viewChild } from '@angular/core';
+import { Component, input, output, signal, viewChild } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
-import { of } from 'rxjs';
+import { NEVER, of } from 'rxjs';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { provideRouter } from '@angular/router';
 import { PermissionService } from '../../../../core/auth/state/permission.service';
@@ -14,12 +14,15 @@ import {
   AvailableWidget,
   BootstrapWidget,
   DashboardBootstrap,
+  DashboardManifest,
 } from '../../models/dashboard-layout.model';
 import { DASHBOARD_MANIFEST_LOADING, DashboardStore } from '../../state/dashboard.store';
 import { DashboardShellComponent } from './dashboard-shell.component';
 import { AuthStore } from '../../../../core/auth/state/auth.store';
 import { DashboardKey } from '../../models/dashboard-layout.model';
 import { NoEmployeeProfilePanelComponent } from '../no-employee-profile-panel/no-employee-profile-panel.component';
+import { QuickActionsCardComponent } from '../quick-actions-card/quick-actions-card.component';
+import { PinnedSize } from '../../ui/dashboard-grid/dashboard-grid.component';
 
 @Component({
   selector: 'app-no-employee-profile-panel',
@@ -28,6 +31,18 @@ import { NoEmployeeProfilePanelComponent } from '../no-employee-profile-panel/no
 })
 class PanelStubComponent {
   readonly profileCreated = output<void>();
+}
+
+@Component({
+  selector: 'app-quick-actions-card',
+  standalone: true,
+  template: '<div data-testid="quick-actions-stub"></div>',
+})
+class QuickActionsStubComponent {
+  readonly onTeamDashboard = input(false);
+  readonly waitForTodayMeasurement = input(false);
+  readonly loadTodayOnInit = input(true);
+  readonly naturalSize = output<PinnedSize>();
 }
 
 function widget(id: string, key: string, layout = { x: 0, y: 0, w: 4, h: 2 }): BootstrapWidget {
@@ -53,6 +68,17 @@ function boot(over: Partial<DashboardBootstrap> = {}): DashboardBootstrap {
     hasAllowedGatedWidgets: true,
     capabilitiesUnavailable: false,
     ...over,
+  };
+}
+
+function manifest(value: DashboardBootstrap): DashboardManifest {
+  return {
+    ...value,
+    manifestVersion: 'manifest-v1',
+    widgets: value.widgets.map(({ dataState: _state, data: _data, ...item }) => ({
+      ...item,
+      dataSource: 'client',
+    })),
   };
 }
 
@@ -92,17 +118,24 @@ function setup(
     widthSequence?: number[];
     key?: DashboardKey;
     employeeId?: string | null;
+    manifestLoading?: boolean;
+    permissionsLoading?: boolean;
+    pendingList?: boolean;
   } = {},
 ) {
   const auth = {
     authenticated: signal(true),
     employeeId: signal<string | null>(opts.employeeId === undefined ? 'emp-1' : opts.employeeId),
+    loading: signal(opts.permissionsLoading ?? false),
   };
   const api = {
     listMine: vi.fn(() =>
-      of([{ id: 'd1', key: opts.key ?? 'my-team', title: 'x', layoutVersion: 3 }]),
+      opts.pendingList
+        ? NEVER
+        : of([{ id: 'd1', key: opts.key ?? 'my-team', title: 'x', layoutVersion: 3 }]),
     ),
     bootstrap: vi.fn(() => of(opts.bootstrap ?? boot())),
+    manifest: vi.fn(() => of(manifest(opts.bootstrap ?? boot()))),
     available: vi.fn(() => of(opts.available ?? [avail('beta'), avail('gamma')])),
     widgetData: vi.fn(() => of()),
     addWidget: vi.fn(),
@@ -135,7 +168,7 @@ function setup(
         provide: PermissionService,
         useValue: { hasAnyModule: () => true, hasAnyPermission: () => true },
       },
-      { provide: DASHBOARD_MANIFEST_LOADING, useValue: false },
+      { provide: DASHBOARD_MANIFEST_LOADING, useValue: opts.manifestLoading ?? false },
       { provide: DashboardLayoutApiService, useValue: api },
       { provide: AuthStore, useValue: auth },
       {
@@ -145,8 +178,16 @@ function setup(
     ],
   });
   TestBed.overrideComponent(DashboardShellComponent, {
-    remove: { imports: [NoEmployeeProfilePanelComponent] },
-    add: { imports: [PanelStubComponent] },
+    remove: {
+      imports: opts.manifestLoading
+        ? [NoEmployeeProfilePanelComponent, QuickActionsCardComponent]
+        : [NoEmployeeProfilePanelComponent],
+    },
+    add: {
+      imports: opts.manifestLoading
+        ? [PanelStubComponent, QuickActionsStubComponent]
+        : [PanelStubComponent],
+    },
   });
   const fixture = TestBed.createComponent(HostComponent);
   fixture.componentInstance.key.set(opts.key ?? 'my-team');
@@ -584,6 +625,78 @@ describe('DashboardShellComponent', () => {
     expect(ctx.el.querySelector('app-dashboard-skeleton')).not.toBeNull();
     expect(ctx.el.querySelector('app-loader')).toBeNull();
     expect(ctx.el.querySelector('app-dashboard-grid')).toBeNull();
+  });
+
+  it('manifest_mode_announces_loading_without_guessing_card_geometry', async () => {
+    const ctx = setup({ manifestLoading: true, pendingList: true });
+    await ready(ctx.fixture);
+    const status = q(ctx.el, 'dashboard-manifest-loading');
+    expect(status?.getAttribute('role')).toBe('status');
+    expect(status?.textContent?.trim()).toBe('Loading your dashboard');
+    expect(ctx.el.querySelector('app-dashboard-skeleton')).toBeNull();
+    expect(ctx.el.querySelector('app-dashboard-grid')).toBeNull();
+    expect(ctx.el.querySelector('[data-instance-id]')).toBeNull();
+  });
+
+  it('manifest_mode_mounts_the_grid_once_after_permissions_and_quick_actions_measurement', async () => {
+    const ctx = setup({
+      manifestLoading: true,
+      permissionsLoading: true,
+      bootstrap: boot({
+        widgets: [
+          widget('w1', 'alpha'),
+          widget('qa', 'quick-actions', { x: 8, y: 0, w: 4, h: 2 }),
+          widget('hidden', 'work-pattern', { x: 0, y: 2, w: 4, h: 2 }),
+        ],
+      }),
+    });
+    await ready(ctx.fixture);
+    expect(ctx.api.manifest).toHaveBeenCalledWith('d1', 'desktop');
+    expect(ctx.el.querySelector('app-dashboard-grid')).toBeNull();
+    expect(q(ctx.el, 'quick-actions-measurement')).toBeNull();
+
+    ctx.auth.loading.set(false);
+    ctx.fixture.detectChanges();
+    await ctx.fixture.whenStable();
+    ctx.fixture.detectChanges();
+    expect(q(ctx.el, 'quick-actions-measurement')).not.toBeNull();
+    expect(ctx.el.querySelector('app-dashboard-grid')).toBeNull();
+
+    const measuring = ctx.fixture.debugElement.query(
+      By.css('[data-testid="quick-actions-measurement"] app-quick-actions-card'),
+    );
+    expect(measuring.componentInstance.waitForTodayMeasurement()).toBe(true);
+    measuring.componentInstance.naturalSize.emit({ width: 320, height: 84 });
+    ctx.fixture.detectChanges();
+
+    expect(q(ctx.el, 'quick-actions-measurement')).toBeNull();
+    expect(ctx.el.querySelector('app-dashboard-grid')).not.toBeNull();
+    const cells = Array.from(ctx.el.querySelectorAll<HTMLElement>('[data-instance-id]'));
+    expect(cells.map((cell) => cell.dataset['instanceId'])).toEqual(['w1']);
+    expect(cells[0].style.gridColumn).toBe('1 / span 4');
+    expect(cells[0].style.gridRow).toBe('1 / span 2');
+    expect(cells[0].querySelector('[data-testid="unsupported-widget"]')).not.toBeNull();
+
+    const pinned = q(ctx.el, 'grid-pinned')!;
+    const firstFootprint = [pinned.style.gridColumn, pinned.style.gridRow];
+    const mounted = ctx.fixture.debugElement.query(
+      By.css('[data-testid="dashboard-pinned-quick-actions"]'),
+    );
+    mounted.componentInstance.naturalSize.emit({ width: 900, height: 420 });
+    ctx.fixture.detectChanges();
+    expect([pinned.style.gridColumn, pinned.style.gridRow]).toEqual(firstFootprint);
+  });
+
+  it('manifest_mode_uses_the_fixed_pinned_fallback_when_measurement_cannot_settle', async () => {
+    const ctx = setup({ manifestLoading: true, permissionsLoading: true });
+    await ready(ctx.fixture);
+    expect(ctx.el.querySelector('app-dashboard-grid')).toBeNull();
+
+    await new Promise((resolve) => setTimeout(resolve, 550));
+    ctx.fixture.detectChanges();
+    const pinned = q(ctx.el, 'grid-pinned')!;
+    expect(pinned.style.gridColumn).toBe('10 / span 3');
+    expect(pinned.style.gridRow).toBe('1 / span 1');
   });
 
   it('shows_error_state_and_reload_calls_load_again', async () => {
