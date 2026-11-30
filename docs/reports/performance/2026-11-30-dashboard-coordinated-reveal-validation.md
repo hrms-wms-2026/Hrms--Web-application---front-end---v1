@@ -1,0 +1,75 @@
+# Dashboard bounded coordinated reveal validation — 2026-11-30
+
+## Outcome
+
+The coordinated-reveal implementation is code-complete on the isolated trial branch. Normal manager and plain-employee dashboard paths render the authorized card set, the manager's tracked card groups reveal in the same 25 ms polling sample, and every repository gate is green.
+
+Keep the change on the trial branch. Do not merge it yet: a fresh controlled-browser CLS capture and delayed/error network-interception pass are still required because the available live-browser bridge did not expose performance observers or request interception.
+
+- API changes: none.
+- Database changes: none.
+- Permission, manifest, layout and backend changes: none.
+- Artificial minimum skeleton duration: none.
+- Maximum coordinated wait: 1,500 ms.
+- Existing server-widget request queue: unchanged at four.
+
+## Automated verification
+
+| Check | Result |
+|---|---|
+| Coordinator/readiness focused suite | 15/15 passed |
+| Frame/grid/shell/Quick Actions focused suite | 93/93 passed |
+| My Work readiness focused suite | 85/85 passed |
+| My Team readiness/architecture focused suite | 46/46 passed |
+| Dashboard suite | 121 files, 1,257 tests passed |
+| Final shell regression after lint correction | 35/35 passed |
+| Final full suite with temporary `maxWorkers: 4` runner config | 664 files, 6,341/6,341 tests passed |
+| `npm run check:warnings` | Clean production build; 0 warnings, 0 errors |
+| `npm run lint` | Angular lint, HttpParams and hard-coded-colour gates clean |
+
+The temporary bounded-worker Vitest config was deleted after the run and is not part of the change. The default unbounded fork pool had previously failed inside Vitest with `Worker is already running tests`; no product assertion failed, and the bounded run completed every test.
+
+The deterministic tests cover the browser paths that could not be intercepted live: exact 1,499/1,500 ms deadline behavior, normal early completion without a minimum wait, one unresolved widget remaining covered after timeout, late settlement, ordinary error as terminal, pinned Quick Actions settlement, stale-generation isolation, and the server queue's existing concurrency behavior.
+
+## Live browser acceptance
+
+Environment: local Dapi tenant FE at `https://dapi.onexso.com:4200/dashboard`, local API, desktop viewport.
+
+### Manager
+
+The authenticated Dapi owner path settled to the expected manager dashboard: Today at a glance, My weekly progress, Quick Actions, Today's Schedule, Action Center and Active projects. A captured settled frame showed the same dashboard geometry as the authorized layout.
+
+Three warm reload samples started immediately after the browser reload completed. Polling was 25 ms; the first full registry-skeleton sample and the first sample containing all tracked final card groups were:
+
+| Run | First full skeleton | Coordinated final groups | Observed reveal spread |
+|---:|---:|---:|---:|
+| 1 | 690 ms | 1,610 ms | <= 25 ms |
+| 2 | 771 ms | 1,540 ms | <= 25 ms |
+| 3 | 623 ms | 1,462 ms | <= 25 ms |
+| **Median** | **690 ms** | **1,540 ms** | **<= 25 ms** |
+
+`My weekly progress`, `Action Center` and `Quick Actions` all became present in the same polling sample on each run. These values are post-load sampling values, not navigation-start Performance API values, so they must not be presented as a like-for-like regression percentage against the prior 1,366.8 ms navigation-start median.
+
+### Plain employee
+
+A separate authenticated seeded plain-employee context settled to the employee card set: Today at a glance, My weekly progress, Today's Schedule, Active projects and Quick Actions. Action Center/approvals were absent. The existing unguarded My Team quick action remained visible; that is a separately recorded product question and was intentionally not changed here.
+
+### Security and geometry
+
+The pre-manifest interval showed only the application/company-loading shell; no role layout was guessed before the authorized manifest. Once prepared, six registry skeleton nodes were observed together on the manager path. Real content remained mounted inert and `aria-hidden` behind its overlay until release, as enforced by the frame and shell tests.
+
+## Acceptance items still requiring a controlled browser harness
+
+The browser bridge used for the final live pass deliberately omitted `PerformanceObserver`, the Performance API and request interception. Therefore this run did not fabricate results for:
+
+- a fresh CLS number (required `< 0.05`);
+- screenshots exactly at 1,499 ms, 1,500 ms and delayed final settlement;
+- a live failed-initial-request error capture;
+- network-level proof that no request waits for the reveal timer;
+- a navigation-start timing comparison with the prior 1,366.8 ms median.
+
+The immediately preceding unchanged-geometry trial measured median CLS `0.000047` and last card `1,366.8 ms`, but those values are historical evidence, not fresh measurements of this change.
+
+## Recommendation
+
+**Keep on the trial branch; merge gate pending.** The architecture, accessibility behavior, fail-open policy and regressions are strongly covered and the normal manager/employee result is correct. Before merge or PR, rerun the existing controlled Playwright harness with interception and PerformanceObserver enabled. Accept only if CLS remains below 0.05, navigation-start median last meaningful card is no more than 20% above 1,366.8 ms, the delayed card alone stays covered after 1,500 ms, and an initial request error releases the coordinated barrier.
