@@ -19,9 +19,10 @@ For a known supported widget, the frame now keeps the registry skeleton while th
 |---|---|
 | TDD RED, Angular widget-frame suite | 2 intended failures, 13 passes: resolved chunks incorrectly rendered while initial state was loading |
 | TDD GREEN, Angular widget-frame suite | 15/15 passed |
+| Reviewer-fix TDD, dashboard store suite | RED: 2 intended failures / 40 passes; GREEN: 42/42 passed |
 | Adjacent widget-frame/store/shell suites | 88/88 passed |
 | `npm run check:warnings` | Clean production build; 0 warnings, 0 errors |
-| `npm test -- --watch=false` | 662 files, 6,302/6,302 tests passed |
+| `npm test -- --watch=false` | 662 files, 6,304/6,304 tests passed |
 | `npm run lint` | Angular lint, HttpParams gate and hard-coded-colour gate clean |
 
 ## Browser validation
@@ -51,12 +52,18 @@ Evidence:
 
 No request interception and no minimum display duration were used.
 
-- 5 authorized cells and 5 registry skeletons were observed at the initial grid mount.
-- Skeleton interval observed by 5 ms polling: `160.8 ms`.
-- First grid cell: `1,193.6 ms` after navigation start.
-- CLS: `0.000020` in the warm visual sample.
+- 5 authorized cells mounted and DOM polling peaked at 5 registry skeletons during lazy-chunk resolution.
+- The actual rasterized warm-load frame captured 1 remaining registry skeleton before the dashboard completed; it proves the short normal-load skeleton state was perceptible without interception.
+- Skeleton interval observed by 5 ms polling: `271.6 ms`.
+- First skeleton: `1,597.3 ms`; last skeleton: `1,868.9 ms` after navigation start.
+- CLS: `0.000061` in the warm visual sample.
+- Painted evidence: `output/playwright/dashboard-data-loading-skeleton/manager-warm-during.png`.
 
 The authorized manifest and Quick Actions gate still precede the grid for security and stable geometry. Therefore a bounded pre-manifest interval remains; this correction does not guess or cache a user's cards before authorization resolves. Once the grid mounts, it no longer skips directly from an empty canvas to completed provider-backed cards.
+
+### Customize-mode settlement review fix
+
+A fresh review found that entering Customize while a provider request was pending could leave the draft widget on its cloned `loading` state after the saved dashboard settled. The store now overlays the latest provider `dataState` and payload onto matching draft instances while preserving the draft's layout and membership. Two focused tests proved both success and ordinary-error settlement: RED was 2 failures / 40 passes, then GREEN was 42/42.
 
 ### Repeat performance sample
 

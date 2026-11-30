@@ -207,6 +207,67 @@ describe('DashboardStore', () => {
     expect(store.widgets()[0].data).toEqual({ value: 7 });
   });
 
+  it('active_edit_draft_uses_settled_provider_data_without_losing_its_layout', async () => {
+    const { store, api } = setup([], true);
+    const data = new Subject<{
+      instanceId: string;
+      status: 'success';
+      fetchedAt: string;
+      payload: unknown;
+    }>();
+    api.manifest.mockReturnValue(
+      of(manifestOf([manifestWidget('i-server', 'server-card', 'server', 0, 0)])),
+    );
+    api.widgetData.mockReturnValue(data);
+
+    const pending = store.load('my-work');
+    await vi.waitFor(() => expect(store.phase()).toBe('dataLoading'));
+    store.startEditing();
+    store.resize('i-server', 8, 2);
+    expect(store.widgets()[0]).toMatchObject({
+      layout: { x: 0, y: 0, w: 8, h: 2 },
+      dataState: { status: 'loading' },
+    });
+
+    data.next({
+      instanceId: 'i-server',
+      status: 'success',
+      fetchedAt: '2026-11-30T04:00:00Z',
+      payload: { value: 9 },
+    });
+    data.complete();
+    await pending;
+
+    expect(store.editing()).toBe(true);
+    expect(store.widgets()[0]).toMatchObject({
+      layout: { x: 0, y: 0, w: 8, h: 2 },
+      dataState: { status: 'success', fetchedAt: '2026-11-30T04:00:00Z' },
+      data: { value: 9 },
+    });
+  });
+
+  it('active_edit_draft_uses_provider_error_without_losing_its_layout', async () => {
+    const { store, api } = setup([], true);
+    const data = new Subject<never>();
+    api.manifest.mockReturnValue(
+      of(manifestOf([manifestWidget('i-server', 'server-card', 'server', 0, 0)])),
+    );
+    api.widgetData.mockReturnValue(data);
+
+    const pending = store.load('my-work');
+    await vi.waitFor(() => expect(store.phase()).toBe('dataLoading'));
+    store.startEditing();
+    store.resize('i-server', 8, 2);
+    data.error(new Error('provider failed'));
+    await pending;
+
+    expect(store.editing()).toBe(true);
+    expect(store.widgets()[0]).toMatchObject({
+      layout: { x: 0, y: 0, w: 8, h: 2 },
+      dataState: { status: 'error', error: 'REFRESH_FAILED' },
+    });
+  });
+
   it('manifest flow reports manifestLoading while the layout request is pending', async () => {
     const { store, api } = setup([], true);
     const manifest = new Subject<DashboardManifest>();

@@ -111,10 +111,16 @@ export class DashboardStore {
     return r ? [r] : [];
   });
 
-  /** The draft while editing, otherwise the saved widgets. */
-  readonly widgets = computed<BootstrapWidget[]>(() =>
-    this.editing() ? this.draft() : (this.bootstrap()?.widgets ?? []),
-  );
+  /** Draft geometry/membership while editing, overlaid with the latest settled data for persisted widgets. */
+  readonly widgets = computed<BootstrapWidget[]>(() => {
+    const saved = this.bootstrap()?.widgets ?? [];
+    if (!this.editing()) return saved;
+    const latestById = new Map(saved.map((widget) => [widget.instanceId, widget]));
+    return this.draft().map((widget) => {
+      const latest = latestById.get(widget.instanceId);
+      return latest ? { ...widget, dataState: latest.dataState, data: latest.data } : widget;
+    });
+  });
 
   /**
    * The widgets the grid renders: hidden and pinned widgets are left out. Outside editing the rest are packed the way
