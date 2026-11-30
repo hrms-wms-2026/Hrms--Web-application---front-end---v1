@@ -43,9 +43,9 @@ class PanelStubComponent {
   template: `
     <div data-testid="quick-actions-stub">
       @if (onTeamDashboard()) {
-        <a data-testid="quick-action-my-work"></a>
+        <a data-testid="quick-action-my-work">My Work</a>
       } @else {
-        <a data-testid="quick-action-my-team"></a>
+        <a data-testid="quick-action-my-team">My Team</a>
       }
     </div>
   `,
