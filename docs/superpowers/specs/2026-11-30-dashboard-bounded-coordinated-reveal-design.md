@@ -81,7 +81,7 @@ Every initial `WidgetFrameComponent` mounts its real lazy component immediately 
 - the frame keeps its final manifest rectangle;
 - chunk failure and unsupported states count as terminal.
 
-Quick Actions uses the same presentation rule: its measured real component remains mounted but hidden/inert behind a matching pinned skeleton until it settles or the deadline releases it.
+Quick Actions uses the same presentation rule: its measured real component remains mounted but hidden/inert behind a matching pinned skeleton until it settles or the deadline releases it. The pre-paint gate waits only for permission filtering and natural-size measurement. Its existing today/shift request starts immediately during that measurement and is never held back by the coordinator; if it has already reached a presentable state when `begin()` runs, its synthetic id is registered as settled immediately.
 
 After a normal complete release, all frames remove their skeleton layer in the same Angular render. After a timed-out release, settled frames reveal together; unresolved frames keep their own skeleton and reveal individually when they later settle.
 
@@ -131,7 +131,9 @@ The timeout is a maximum wait, not a minimum display time.
 
 - The barrier is initial-load only. Manual refreshes and background refreshes retain current card content and current private refresh treatment.
 - A superseding dashboard load invalidates the previous generation so late signals cannot release the new page.
+- If an accepted replacement manifest changes visible widget membership before the first release, discard the old required set, paint the replacement skeleton grid, and begin a fresh generation and deadline. Removed widget ids can never hold the replacement dashboard until timeout.
 - Breakpoint changes that preserve the same widget set do not re-arm the barrier after the first reveal.
+- After the first release, a breakpoint or membership refresh never re-arms the page-level barrier; existing retention and per-card loading behavior apply.
 - Navigating to a different dashboard shell creates a new scoped coordinator and a new initial generation.
 - Entering Customize does not bypass or restart the barrier; if the deadline releases during editing, the latest settled data continues to overlay draft geometry as implemented in `c016d906`.
 
