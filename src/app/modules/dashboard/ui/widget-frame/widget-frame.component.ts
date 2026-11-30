@@ -56,6 +56,8 @@ import { WidgetLazySkeletonComponent } from '../widget-lazy-skeleton/widget-lazy
           @if (entry(); as e) {
             @if (loadFailed()) {
               <app-unsupported-widget [title]="widget().title" />
+            } @else if (showInitialSkeleton()) {
+              <app-widget-lazy-skeleton [kind]="e.skeleton" />
             } @else if (component(); as c) {
               <ng-container *ngComponentOutlet="c; inputs: e.inputs" />
             } @else {
@@ -133,6 +135,11 @@ export class WidgetFrameComponent {
   });
 
   protected readonly overflowVisible = computed(() => this.entry()?.overflowVisible === true);
+
+  /** Keep the authorized frame skeleton visible until this card's initial server-data request settles. */
+  protected readonly showInitialSkeleton = computed(
+    () => this.entry() !== null && this.widget().dataState.status === 'loading'
+  );
 
   /** The card component once its lazy chunk has loaded, tagged with the entry it belongs to. */
   private readonly loaded = signal<{ entry: WidgetRegistryEntry; component: Type<unknown> } | null>(null);

@@ -91,6 +91,79 @@ describe('WidgetFrameComponent', () => {
     expect(fixture.nativeElement.querySelector('[data-testid="fake-btn"]')).not.toBeNull();
   });
 
+  it('resolved_chunk_keeps_registry_skeleton_while_initial_data_is_loading', async () => {
+    registry['fake'] = { load: fake, skeleton: 'summary' };
+    const fixture = await setup(
+      widget({ dataState: { status: 'loading', fetchedAt: null, error: null }, data: null })
+    );
+
+    const el = fixture.nativeElement as HTMLElement;
+    expect(el.querySelector('[data-testid="widget-lazy-skeleton"]')).not.toBeNull();
+    expect(el.querySelector('[data-testid="fake-btn"]')).toBeNull();
+  });
+
+  it('initial_loading_to_success_reveals_the_card_with_payload', async () => {
+    registry['fake'] = { load: fake, skeleton: 'summary' };
+    TestBed.configureTestingModule({
+      providers: [{ provide: DashboardLayoutApiService, useValue: { widgetData: vi.fn() } }]
+    });
+    const fixture = TestBed.createComponent(WidgetFrameComponent);
+    fixture.componentRef.setInput(
+      'widget',
+      widget({ dataState: { status: 'loading', fetchedAt: null, error: null }, data: null })
+    );
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    const el = fixture.nativeElement as HTMLElement;
+    expect(el.querySelector('[data-testid="widget-lazy-skeleton"]')).not.toBeNull();
+    expect(el.querySelector('[data-testid="fake-btn"]')).toBeNull();
+
+    fixture.componentRef.setInput(
+      'widget',
+      widget({ dataState: { status: 'success', fetchedAt: 'now', error: null }, data: 'fresh' })
+    );
+    fixture.detectChanges();
+
+    expect(el.querySelector('[data-testid="widget-lazy-skeleton"]')).toBeNull();
+    expect(el.querySelector('[data-testid="fake-btn"]')?.textContent).toBe('false-fresh');
+  });
+
+  it('ordinary_initial_error_renders_the_card_for_local_retry', async () => {
+    registry['fake'] = { load: fake, skeleton: 'summary' };
+    const fixture = await setup(
+      widget({ dataState: { status: 'error', fetchedAt: null, error: 'REFRESH_FAILED' }, data: null })
+    );
+
+    const el = fixture.nativeElement as HTMLElement;
+    expect(el.querySelector('[data-testid="fake-btn"]')).not.toBeNull();
+    expect(el.querySelector('[data-testid="widget-lazy-skeleton"]')).toBeNull();
+    expect(el.querySelector('[data-testid="unsupported-widget"]')).toBeNull();
+  });
+
+  it('private_refresh_does_not_restore_the_full_frame_skeleton', async () => {
+    registry['fake'] = { load: fake, skeleton: 'summary' };
+    const pending = new Subject<WidgetDataResponse>();
+    TestBed.configureTestingModule({
+      providers: [
+        { provide: DashboardLayoutApiService, useValue: { widgetData: vi.fn().mockReturnValue(pending) } }
+      ]
+    });
+    const fixture = TestBed.createComponent(WidgetFrameComponent);
+    fixture.componentRef.setInput('widget', widget());
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    fixture.debugElement.injector.get(WIDGET_DATA).refresh();
+    fixture.detectChanges();
+
+    const el = fixture.nativeElement as HTMLElement;
+    expect(el.querySelector('[data-testid="fake-btn"]')).not.toBeNull();
+    expect(el.querySelector('[data-testid="widget-lazy-skeleton"]')).toBeNull();
+  });
+
   it('failed_chunk_load_renders_placeholder', async () => {
     registry['fake'] = { load: () => Promise.reject(new Error('chunk failed')) };
     const fixture = await setup(widget());
