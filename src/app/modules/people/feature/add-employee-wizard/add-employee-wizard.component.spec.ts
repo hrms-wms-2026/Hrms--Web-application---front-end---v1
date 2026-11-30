@@ -1977,6 +1977,87 @@ describe('AddEmployeeWizardComponent', () => {
       expect(component.submitAttempted()).toBe(true);
     });
 
+    it('keeps the selected checklist and edited tasks when a section is edited from Review', async () => {
+      await advanceToChecklistStepWithOneMatch();
+      const component = fixture.componentInstance;
+      // Keep the new hire's own task; drop the one that still needs an assignee (it would block, by design).
+      const tasks = component.store.draftTasks();
+      const own = tasks.find((t) => t.assignee === 'employee')!;
+      for (const other of tasks.filter((t) => t !== own)) component.removeTask(other.clientId);
+      component.onTaskTitleChange(own.clientId, 'Sign paperwork today');
+      openReview();
+
+      component.editFromReview('employee_details');
+      fixture.detectChanges();
+      component.backToReview();
+      await flushStepRequests();
+
+      expect(component.store.step()).toBe('review_and_submit');
+      expect(component.store.selectedTemplateId()).toBe('tmpl-1');
+      expect(component.store.draftTasks().map((t) => t.title)).toEqual(['Sign paperwork today']);
+      const checklist = (fixture.nativeElement.querySelector('[data-testid="add-emp-review-checklist"]') as HTMLElement).textContent ?? '';
+      expect(checklist).toContain('Engineering Onboarding');
+      expect(checklist).toContain('1 task');
+    });
+
+    it('offers Back to review on a resumed draft that was saved on Review', async () => {
+      await setupWithCompany({ draftId: 'draft-resume-review' });
+      httpMock.expectOne(`${environment.apiUrl}/onboarding/drafts/draft-resume-review`).flush({
+        id: 'draft-resume-review',
+        firstName: 'Hello',
+        lastName: 'wms',
+        workEmail: 'hello@test.dev',
+        legalEntityId: 'le-1',
+        departmentId: 'dept-1',
+        departmentName: 'Engineering',
+        positionId: 'pos-1',
+        positionName: 'Frontend Engineer',
+        employmentType: 'full_time',
+        startDate: '2026-08-20',
+        employeeNumber: 'ET231',
+        workModeId: '1',
+        workModeLabel: 'On-Site',
+        selectedTemplateId: null,
+        editedTasksJson: null,
+        status: 'draft',
+        draftReason: 'saved_manually',
+        lastSavedStep: 'review_and_submit',
+        startedById: 'user-1',
+        reportsToEmployeeId: null,
+        version: '1'
+      });
+      await fixture.whenStable();
+      httpMock.expectOne((r) => r.url.includes('/departments')).flush({ items: [], page: 1, pageSize: 25, totalCount: 0, totalPages: 0 });
+      await fixture.whenStable();
+      flushEmployeeNumberSuggestionRequests();
+      await fixture.whenStable();
+      await Promise.resolve();
+      await Promise.resolve();
+      httpMock.expectOne((r) => r.url.includes('/positions')).flush({ items: [], page: 1, pageSize: 25, totalCount: 0, totalPages: 0 });
+      await fixture.whenStable();
+      await Promise.resolve();
+      await Promise.resolve();
+      httpMock.expectOne((r) => r.url.includes('/onboarding/checklist-templates/matches')).flush([]);
+      await fixture.whenStable();
+      flushWorkModesRequest();
+      flushEmployeeNumberSuggestionRequests();
+      fixture.detectChanges();
+      for (const req of httpMock.match((r) => r.url.includes('/onboarding/drafts/approval-preview'))) {
+        req.flush({ positionApprovalRequired: false, positionApprovalBypassed: false, positionApprovers: [], seatsAvailable: true, availableSeats: 5, seatApprovers: [] });
+      }
+
+      const component = fixture.componentInstance;
+      expect(component.store.step()).toBe('review_and_submit');
+      button('button[aria-label="Edit work setup"]')!.click();
+      await flushStepRequests();
+
+      expect(component.store.step()).toBe('work_setup');
+      expect(footerText()).toContain('Back to review');
+      expect(component.form.controls.firstName.value).toBe('Hello');
+      expect(component.form.controls.workModeId.value).toBe('1');
+      await flushStepRequests();
+    });
+
     it('shows the checklist and task count on Review', async () => {
       await setupWithCompany();
       const component = fixture.componentInstance;
