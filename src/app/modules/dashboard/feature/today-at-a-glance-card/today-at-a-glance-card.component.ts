@@ -6,6 +6,7 @@ import { LeaveRequestApiService } from '../../../leave/data-access/leave-request
 import { formatMinutes } from '../../util/timeline-segments.util';
 import { getTimeOfDayInfo, TimeOfDayInfo } from '../../util/time-of-day.util';
 import { DayBlock, DayBlockType, ShiftAxis, TimeInterval, buildDayBlocks, buildShiftAxis } from '../../util/shift-axis.util';
+import { ClockService, injectNow } from '../../../../core/clock/clock.service';
 
 const CLOCK_FORMAT = new Intl.DateTimeFormat('en-US', { hour: 'numeric', minute: '2-digit' });
 
@@ -69,6 +70,18 @@ const STATUS_LABELS: Record<string, string> = {
   templateUrl: './today-at-a-glance-card.component.html',
   // On a wide card the illustration sits top right and fades out to the left and to the bottom.
   styles: `
+    /* The status tiles and Today's Activity: soft white panels on the blue-gray card, lifted by a faint blue shadow. */
+    .glance-tile {
+      border: 1px solid color-mix(in srgb, var(--color-surface) 70%, transparent);
+      background: color-mix(in srgb, var(--color-surface) 78%, transparent);
+      box-shadow: 0 1px 2px rgb(16 24 40 / 0.04), 0 6px 16px -6px rgb(30 58 110 / 0.12);
+    }
+    :host-context(html.dark) .glance-tile,
+    :host-context([data-mode='dark']) .glance-tile {
+      border-color: var(--color-border);
+      background: color-mix(in srgb, var(--color-surface) 85%, transparent);
+      box-shadow: none;
+    }
     @container (min-width: 32rem) {
       .greeting-art {
         -webkit-mask-image: linear-gradient(to right, transparent, #000 45%), linear-gradient(to bottom, #000 50%, transparent);
@@ -85,7 +98,6 @@ export class TodayAtAGlanceCardComponent implements OnInit {
   private readonly leaveApi = inject(LeaveRequestApiService);
   private readonly destroyRef = inject(DestroyRef);
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
-  private tickTimer: ReturnType<typeof setInterval> | null = null;
 
   /**
    * The design canvas: at least DESIGN_WIDTH x DESIGN_HEIGHT, stretched to the card's shape so the card is
@@ -95,7 +107,8 @@ export class TodayAtAGlanceCardComponent implements OnInit {
   // Ticks every minute so greeting/timeline/"last updated" labels stay live without a manual
   // page reload - the greeting/timeline calculations below read this instead of calling
   // `new Date()`/`Date.now()` directly so they re-run on each tick.
-  private readonly now = signal(Date.now());
+  private readonly clock = inject(ClockService);
+  private readonly now = injectNow('minute');
 
   protected readonly today = this.store.today;
   protected readonly loading = this.store.todayLoading;
@@ -191,11 +204,6 @@ export class TodayAtAGlanceCardComponent implements OnInit {
       this.destroyRef.onDestroy(() => observer.disconnect());
     });
 
-    this.tickTimer = setInterval(() => this.now.set(Date.now()), 60_000);
-    this.destroyRef.onDestroy(() => {
-      if (this.tickTimer !== null) clearInterval(this.tickTimer);
-    });
-
     // Approved leave touching today (a day either side covers the timezone offset), once per work date.
     effect(() => {
       const workDate = this.today()?.workDate;
@@ -221,7 +229,7 @@ export class TodayAtAGlanceCardComponent implements OnInit {
       await this.store.loadToday();
     } finally {
       this.refreshing.set(false);
-      this.now.set(Date.now());
+      this.clock.refresh();
     }
   }
 
