@@ -8,6 +8,7 @@ import {
   afterNextRender,
   afterRenderEffect,
   computed,
+  effect,
   inject,
   input,
   output,
@@ -92,6 +93,9 @@ export class QuickActionsCardComponent implements OnInit {
   private didSettleInitial = false;
 
   protected readonly today = this.store.today;
+  private readonly todayLoading = this.store.todayLoading;
+  private readonly todayError = this.store.todayError;
+  private readonly todayLoadedAt = this.store.todayLoadedAt;
   protected readonly actionLoading = this.store.actionLoading;
   protected readonly activeAction = this.store.activeAction;
 
@@ -145,6 +149,12 @@ export class QuickActionsCardComponent implements OnInit {
   });
 
   constructor() {
+    effect(() => {
+      if (this.loadTodayOnInit() || this.todayLoading()) return;
+      const terminal = this.today() !== null || this.todayLoadedAt() !== null || this.todayError() !== null;
+      if (terminal) untracked(() => this.settleInitial());
+    });
+
     // Re-measure when the tiles change (permissions, break state) and when the card's width changes (wrapping).
     afterRenderEffect(() => {
       this.actions();
@@ -162,7 +172,6 @@ export class QuickActionsCardComponent implements OnInit {
 
   ngOnInit(): void {
     if (!this.loadTodayOnInit()) {
-      this.settleInitial();
       return;
     }
     const loading = this.store.loadToday();

@@ -42,6 +42,9 @@ describe('QuickActionsCardComponent', () => {
       waitForTodayMeasurement?: boolean;
       loadTodayOnInit?: boolean;
       loadTodayResult?: Promise<void>;
+      todayLoading?: boolean;
+      todayError?: string | null;
+      todayLoadedAt?: Date | null;
     } = {}
   ): Promise<{
     fixture: ComponentFixture<QuickActionsCardComponent>;
@@ -49,12 +52,21 @@ describe('QuickActionsCardComponent', () => {
     startBreak: ReturnType<typeof vi.fn>;
     endBreak: ReturnType<typeof vi.fn>;
     initialSettled: ReturnType<typeof vi.fn>;
+    todayLoading: ReturnType<typeof signal<boolean>>;
+    todayError: ReturnType<typeof signal<string | null>>;
+    todayLoadedAt: ReturnType<typeof signal<Date | null>>;
   }> {
     const loadToday = vi.fn(() => options.loadTodayResult ?? Promise.resolve());
     const startBreak = vi.fn();
     const endBreak = vi.fn();
+    const todayLoading = signal(options.todayLoading ?? false);
+    const todayError = signal(options.todayError ?? null);
+    const todayLoadedAt = signal(options.todayLoadedAt ?? (today ? new Date('2026-08-27T09:00:00Z') : null));
     const storeStub = {
       today: signal(today),
+      todayLoading,
+      todayError,
+      todayLoadedAt,
       actionLoading: signal(false),
       activeAction: signal<string | null>(null),
       loadToday,
@@ -85,7 +97,7 @@ describe('QuickActionsCardComponent', () => {
     const initialSettled = vi.fn();
     fixture.componentInstance.initialSettled.subscribe(initialSettled);
     fixture.detectChanges();
-    return { fixture, loadToday, startBreak, endBreak, initialSettled };
+    return { fixture, loadToday, startBreak, endBreak, initialSettled, todayLoading, todayError, todayLoadedAt };
   }
 
   it('builds one tile per action, in order, on My Team', async () => {
@@ -116,6 +128,22 @@ describe('QuickActionsCardComponent', () => {
   it('does_not_reload_today_when_the_measurement_gate_already_loaded_it', async () => {
     const { loadToday, initialSettled } = await setup(makeToday(), false, true, { loadTodayOnInit: false });
     expect(loadToday).not.toHaveBeenCalled();
+    expect(initialSettled).toHaveBeenCalledOnce();
+  });
+
+  it('does_not_settle_the_reused_card_while_the_measurement_request_is_still_pending', async () => {
+    const { fixture, loadToday, initialSettled, todayLoading, todayError } = await setup(null, false, true, {
+      loadTodayOnInit: false,
+      todayLoading: true,
+    });
+
+    expect(loadToday).not.toHaveBeenCalled();
+    expect(initialSettled).not.toHaveBeenCalled();
+
+    todayError.set('Could not load attendance today.');
+    todayLoading.set(false);
+    fixture.detectChanges();
+
     expect(initialSettled).toHaveBeenCalledOnce();
   });
 

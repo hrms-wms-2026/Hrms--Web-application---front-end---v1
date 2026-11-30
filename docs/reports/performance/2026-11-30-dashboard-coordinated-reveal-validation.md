@@ -21,15 +21,32 @@ Keep the change on the trial branch. Do not merge it yet: a fresh controlled-bro
 | Frame/grid/shell/Quick Actions focused suite | 93/93 passed |
 | My Work readiness focused suite | 85/85 passed |
 | My Team readiness/architecture focused suite | 46/46 passed |
-| Dashboard suite | 121 files, 1,257 tests passed |
+| Dashboard suite before Development integration | 121 files, 1,257 tests passed |
 | Final shell regression after lint correction | 35/35 passed |
-| Final full suite with temporary `maxWorkers: 4` runner config | 664 files, 6,341/6,341 tests passed |
+| Full suite before Development integration | 664 files, 6,341/6,341 tests passed |
+| Post-merge review regressions | 4 files, 84/84 tests passed |
+| Post-merge dashboard suite | 121 files, 1,262/1,262 tests passed |
+| Final post-merge full suite with temporary `maxWorkers: 4` runner config | 668 files, 6,372/6,372 tests passed |
 | `npm run check:warnings` | Clean production build; 0 warnings, 0 errors |
 | `npm run lint` | Angular lint, HttpParams and hard-coded-colour gates clean |
 
 The temporary bounded-worker Vitest config was deleted after the run and is not part of the change. The default unbounded fork pool had previously failed inside Vitest with `Worker is already running tests`; no product assertion failed, and the bounded run completed every test.
 
 The deterministic tests cover the browser paths that could not be intercepted live: exact 1,499/1,500 ms deadline behavior, normal early completion without a minimum wait, one unresolved widget remaining covered after timeout, late settlement, ordinary error as terminal, pinned Quick Actions settlement, stale-generation isolation, and the server queue's existing concurrency behavior.
+
+## Development integration and fresh review
+
+`origin/Development` at `a1aeaa28` was merged into the isolated feature branch with merge commit `8e607672`; Git reported no conflicts. The merge touched six dashboard implementation/spec files and the broader Development feature set, then passed the post-merge dashboard, production build, lint and full-suite gates above.
+
+A fresh read-only whole-branch review found five important edge cases. A focused RED run first failed to compile because the accepted-load revision and retained-settlement contract did not exist. The correction then added:
+
+- an accepted dashboard-load revision so a same-membership superseding manifest gets a fresh coordinator generation;
+- retained client-card settlement relay into that replacement generation, while frame-owned server readiness is still re-evaluated;
+- Quick Actions terminal-state observation so the 500 ms measurement fallback cannot report ready while attendance is pending;
+- an invisible, inert and `aria-hidden` measurement card plus an active loading status;
+- one stable polite status that changes once from `Loading your dashboard` to `Dashboard ready`.
+
+The focused GREEN run passed 84/84 tests before the broader gates.
 
 ## Live browser acceptance
 

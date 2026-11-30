@@ -104,6 +104,8 @@ export class DashboardStore {
   readonly saving = signal(false);
   readonly error = signal<string | null>(null);
   readonly phase = signal<DashboardLoadPhase>('idle');
+  /** Increments only when a newly accepted bootstrap/manifest replaces the current dashboard generation. */
+  readonly acceptedLoadRevision = signal(0);
   /** The grid cells the pinned Quick Actions card holds (top-right); every other widget packs around them. */
   readonly reserved = signal<GridRect | null>(null);
   private readonly reservedRects = computed<GridRect[]>(() => {
@@ -483,6 +485,7 @@ export class DashboardStore {
     }
     this.staleWhileEditing = false;
     this.bootstrap.set(boot);
+    this.acceptedLoadRevision.update((revision) => revision + 1);
     this.serverAvailable.set(available);
     this.phase.set('ready');
   }
@@ -564,6 +567,7 @@ export class DashboardStore {
       capabilitiesUnavailable: manifest.capabilitiesUnavailable,
     };
     this.bootstrap.set(boot);
+    this.acceptedLoadRevision.update((revision) => revision + 1);
     this.serverAvailable.set(available);
     this.phase.set('manifestReady');
 

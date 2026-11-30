@@ -269,6 +269,33 @@ describe('WidgetFrameComponent', () => {
     expect(coordinator.phase()).toBe('complete');
   });
 
+  it('retained_ready_component_settles_a_replacement_generation_without_emitting_twice', async () => {
+    registry['fake'] = { load: fake, skeleton: 'list', initialReadiness: 'component' };
+    TestBed.configureTestingModule({
+      providers: [
+        DashboardInitialRevealCoordinator,
+        { provide: DashboardLayoutApiService, useValue: { widgetData: vi.fn() } },
+      ],
+    });
+    const coordinator = TestBed.inject(DashboardInitialRevealCoordinator);
+    const firstGeneration = coordinator.prepare(['w1']);
+    const fixture = TestBed.createComponent(WidgetFrameComponent);
+    fixture.componentRef.setInput('widget', widget({ dataState: { status: 'client', fetchedAt: null, error: null } }));
+    fixture.componentRef.setInput('initialRevealGeneration', firstGeneration);
+    fixture.detectChanges();
+    await fixture.whenStable();
+    coordinator.begin(firstGeneration);
+    fixture.debugElement.injector.get(DASHBOARD_WIDGET_INITIAL_READY).settle();
+    expect(coordinator.phase()).toBe('complete');
+
+    const replacementGeneration = coordinator.prepare(['w1', 'another-card']);
+    fixture.componentRef.setInput('initialRevealGeneration', replacementGeneration);
+    fixture.detectChanges();
+    coordinator.begin(replacementGeneration);
+
+    expect([...coordinator.unresolvedIds()]).toEqual(['another-card']);
+  });
+
   it.each(['unsupported', 'chunk-failed'] as const)(
     '%s_card_is_terminal_and_does_not_hold_the_coordinated_reveal',
     async (kind) => {

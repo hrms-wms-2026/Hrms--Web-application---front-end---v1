@@ -133,19 +133,29 @@ function clearLegacyDashboardStorage(): void {
               }
             </div>
           </app-dashboard-grid>
-          @if (coordinatedRevealWaiting()) {
+          @if (initialRevealGeneration() !== null) {
             <div class="sr-only" role="status" aria-live="polite" data-testid="dashboard-coordinated-loading">
-              Loading your dashboard cards
+              {{ coordinatedRevealStatus() }}
             </div>
           }
         } @else if (!quickActionsGateReady() && permissionsReady()) {
-          <!-- Measure the real permission-filtered card before any surrounding manifest cells mount. -->
-          <div class="ml-auto w-fit max-w-full" data-testid="quick-actions-measurement">
+          <div role="status" aria-live="polite" data-testid="dashboard-manifest-loading">
+            <span class="sr-only">Loading your dashboard</span>
+            <span class="mx-auto block h-1 w-24 overflow-hidden rounded-full bg-[var(--color-surface-secondary)]" aria-hidden="true"></span>
+          </div>
+          <!-- Keep the permission-filtered measurement measurable but never visible, focusable or exposed to AT. -->
+          <div
+            class="pointer-events-none invisible absolute right-0 top-0 w-fit max-w-full"
+            data-testid="quick-actions-measurement"
+            inert
+            aria-hidden="true"
+          >
             <app-quick-actions-card
               [onTeamDashboard]="dashboardKey() === 'my-team'"
               [waitForTodayMeasurement]="true"
               [loadTodayOnInit]="true"
               (naturalSize)="acceptQuickActionsMeasurement($event)"
+              (initialSettled)="onQuickActionsInitialSettled()"
             />
           </div>
         } @else {
@@ -303,9 +313,11 @@ export class DashboardShellComponent {
   protected readonly quickActionsSize = signal<PinnedSize | null>(null);
   protected readonly quickActionsGateReady = signal(!this.manifestLoadingEnabled);
   protected readonly initialRevealGeneration = signal<number | null>(null);
-  protected readonly coordinatedRevealWaiting = computed(() => {
+  protected readonly coordinatedRevealStatus = computed(() => {
     const phase = this.initialReveal.phase();
-    return phase === 'prepared' || phase === 'waiting';
+    return phase === 'complete' || phase === 'timedOut'
+      ? 'Dashboard ready'
+      : 'Loading your dashboard';
   });
   protected readonly pinnedInitialSkeletonVisible = computed(() => {
     const generation = this.initialRevealGeneration();
@@ -370,6 +382,7 @@ export class DashboardShellComponent {
       const boot = this.store.bootstrap();
       const gateReady = this.quickActionsGateReady();
       const widgets = this.store.visibleWidgets();
+      const acceptedLoadRevision = this.store.acceptedLoadRevision();
       const phase = this.initialReveal.phase();
       const generation = this.initialRevealGeneration();
 
@@ -383,7 +396,7 @@ export class DashboardShellComponent {
       if (!this.manifestLoadingEnabled || !boot || !gateReady || this.initialRevealFinished) return;
 
       const requiredIds = [...widgets.map((widget) => widget.instanceId), PINNED_QUICK_ACTIONS_REVEAL_ID];
-      const signature = [...requiredIds].sort().join('|');
+      const signature = `${acceptedLoadRevision}:${[...requiredIds].sort().join('|')}`;
       if (signature === this.preparedRevealSignature) return;
 
       const nextGeneration = this.initialReveal.prepare(requiredIds);

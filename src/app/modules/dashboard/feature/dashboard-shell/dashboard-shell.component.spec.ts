@@ -670,6 +670,10 @@ describe('DashboardShellComponent', () => {
     ctx.fixture.detectChanges();
     expect(q(ctx.el, 'quick-actions-measurement')).not.toBeNull();
     expect(ctx.el.querySelector('app-dashboard-grid')).toBeNull();
+    expect(q(ctx.el, 'quick-actions-measurement')?.getAttribute('aria-hidden')).toBe('true');
+    expect(q(ctx.el, 'quick-actions-measurement')?.hasAttribute('inert')).toBe(true);
+    expect(q(ctx.el, 'quick-actions-measurement')?.classList.contains('invisible')).toBe(true);
+    expect(q(ctx.el, 'quick-actions-measurement')?.classList.contains('absolute')).toBe(true);
 
     const measuring = ctx.fixture.debugElement.query(
       By.css('[data-testid="quick-actions-measurement"] app-quick-actions-card'),
@@ -720,6 +724,7 @@ describe('DashboardShellComponent', () => {
     });
     expect(coordinator.isSkeletonVisible(PINNED_QUICK_ACTIONS_REVEAL_ID, generation)).toBe(true);
     expect(q(ctx.el, 'dashboard-coordinated-loading')?.getAttribute('aria-live')).toBe('polite');
+    expect(q(ctx.el, 'dashboard-coordinated-loading')?.textContent?.trim()).toBe('Loading your dashboard');
     expect(q(ctx.el, 'dashboard-pinned-initial-reveal')).not.toBeNull();
     expect(q(ctx.el, 'dashboard-pinned-quick-actions')?.getAttribute('aria-hidden')).toBe('true');
     expect(ctx.el.querySelector('[data-testid="dashboard-pinned-initial-reveal"] [data-skeleton="summary"]')).not.toBeNull();
@@ -733,6 +738,7 @@ describe('DashboardShellComponent', () => {
     expect(coordinator.phase()).toBe('complete');
     expect(q(ctx.el, 'dashboard-pinned-initial-reveal')).toBeNull();
     expect(q(ctx.el, 'dashboard-pinned-quick-actions')?.getAttribute('aria-hidden')).toBeNull();
+    expect(q(ctx.el, 'dashboard-coordinated-loading')?.textContent?.trim()).toBe('Dashboard ready');
     expect(begin).toHaveBeenCalledTimes(1);
   });
 
@@ -768,6 +774,32 @@ describe('DashboardShellComponent', () => {
     await ctx.fixture.whenStable();
     ctx.fixture.detectChanges();
     expect(coordinator.generation()).toBe(replacementGeneration);
+  });
+
+  it('starts_a_fresh_generation_when_an_accepted_replacement_keeps_the_same_widget_ids', async () => {
+    const ctx = setup({ manifestLoading: true, bootstrap: boot({ widgets: [widget('w1', 'alpha')] }) });
+    ctx.fixture.detectChanges();
+    const shell = ctx.fixture.componentInstance.shell() as unknown as {
+      acceptQuickActionsMeasurement(size: PinnedSize): void;
+      store: DashboardStore;
+    };
+    shell.acceptQuickActionsMeasurement({ width: 320, height: 84 });
+    const coordinator = ctx.fixture.debugElement
+      .query(By.directive(DashboardShellComponent))
+      .injector.get(DashboardInitialRevealCoordinator);
+    await ready(ctx.fixture);
+    const firstGeneration = coordinator.generation();
+
+    shell.store.bootstrap.set(boot({ layoutVersion: 4, widgets: [widget('w1', 'alpha')] }));
+    shell.store.acceptedLoadRevision.set(shell.store.acceptedLoadRevision() + 1);
+    ctx.fixture.detectChanges();
+    await ctx.fixture.whenStable();
+    ctx.fixture.detectChanges();
+
+    const replacementGeneration = coordinator.generation();
+    expect(replacementGeneration).toBe(firstGeneration + 1);
+    coordinator.settle(PINNED_QUICK_ACTIONS_REVEAL_ID, firstGeneration);
+    expect(coordinator.phase()).toBe('waiting');
   });
 
   it('manifest_mode_uses_the_fixed_pinned_fallback_when_measurement_cannot_settle', async () => {

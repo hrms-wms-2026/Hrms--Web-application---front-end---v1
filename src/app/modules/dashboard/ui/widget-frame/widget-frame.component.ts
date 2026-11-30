@@ -242,8 +242,8 @@ export class WidgetFrameComponent {
       const generation = this.initialRevealGeneration();
       const widget = this.widget();
       if (!this.coordinatedRevealActive() || generation === null) return;
-      this.initialReady.bind(widget.instanceId, generation);
       const entry = this.entry();
+      this.initialReady.bind(widget.instanceId, generation, entry?.initialReadiness === 'component');
       if (!entry || this.loadFailed()) {
         this.initialReady.settle();
         return;

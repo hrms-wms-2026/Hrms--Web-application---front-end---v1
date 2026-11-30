@@ -75,6 +75,19 @@ describe('WidgetInitialReadyStore', () => {
     expect(coordinator.phase()).toBe('complete');
   });
 
+  it('can_relay_a_retained_component_settlement_into_a_new_generation', () => {
+    const { coordinator, store } = setup();
+    const firstGeneration = coordinator.prepare(['same-card']);
+    store.bind('same-card', firstGeneration, true);
+    store.settle();
+
+    const replacementGeneration = coordinator.prepare(['same-card', 'other-card']);
+    store.bind('same-card', replacementGeneration, true);
+    coordinator.begin(replacementGeneration);
+
+    expect([...coordinator.unresolvedIds()]).toEqual(['other-card']);
+  });
+
   it('optional_injector_returns_null_outside_a_dashboard_frame', () => {
     TestBed.configureTestingModule({});
 

@@ -15,11 +15,14 @@ export class WidgetInitialReadyStore implements DashboardWidgetInitialReadyRef {
   private generation: number | null = null;
   private settled = false;
 
-  bind(instanceId: string, generation: number): void {
+  bind(instanceId: string, generation: number, relayRetainedSettlement = false): void {
     if (this.instanceId === instanceId && this.generation === generation) return;
+    const retainedSettlement =
+      relayRetainedSettlement && this.instanceId === instanceId && this.settled;
     this.instanceId = instanceId;
     this.generation = generation;
     this.settled = false;
+    if (retainedSettlement) this.settle();
   }
 
   settle(): void {
