@@ -1,6 +1,6 @@
 import { openSelect } from '../../../../shared/ui/select/select.testing';
 import { provideHttpClient } from '@angular/common/http';
-import { provideHttpClientTesting } from '@angular/common/http/testing';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { LeaveBalanceResponse } from '../../models/leave-balance.model';
 import { LeaveRequestResponse } from '../../models/leave-request.model';
@@ -395,6 +395,43 @@ describe('NewLeaveRequestWizardComponent', () => {
     fixture.componentRef.setInput('previewResult', preview({ approvers: [{ approverEmployeeId: 'm-1', approverName: 'Priya Nair', sequenceOrder: 1, status: 'pending', delegatedFromApproverId: null }] }));
     fixture.detectChanges();
     expect(fixture.nativeElement.querySelector('[data-testid="approver-note"]')?.textContent).toContain('Priya Nair');
+  });
+
+  describe('company blackout days (MTG-12)', () => {
+    const calendarUrl = (r: { url: string }) => r.url.endsWith('/leave/blackouts/calendar');
+
+    it('loads the employee calendar and marks the days for the chosen leave type', async () => {
+      const httpMock = TestBed.inject(HttpTestingController);
+      fixture.detectChanges();
+      httpMock.expectOne(calendarUrl).flush([
+        { id: 'b1', name: 'Audit week', startDate: '2026-12-07', endDate: '2026-12-08', reason: null, leaveTypeIds: [] },
+        { id: 'b2', name: 'Sick only', startDate: '2026-12-10', endDate: '2026-12-10', reason: null, leaveTypeIds: ['type-other'] }
+      ]);
+      await fixture.whenStable();
+      fixture.componentInstance.onLeaveTypeChange('type-1');
+      fixture.detectChanges();
+
+      expect(fixture.componentInstance.blackoutMarks()).toEqual({ '2026-12-07': 'Blackout: Audit week', '2026-12-08': 'Blackout: Audit week' });
+      expect(fixture.nativeElement.querySelector('[data-testid="blackout-hint"]')).not.toBeNull();
+    });
+
+    it('does not load the calendar for an on-behalf request', () => {
+      const httpMock = TestBed.inject(HttpTestingController);
+      fixture.componentRef.setInput('onBehalf', true);
+      fixture.detectChanges();
+      httpMock.expectNone(calendarUrl);
+      expect(fixture.nativeElement.querySelector('[data-testid="blackout-hint"]')).toBeNull();
+    });
+
+    it('renders the company_blackout preview warning like the other warnings', () => {
+      fixture.componentRef.setInput('previewResult', preview({
+        conflictSnapshot: { warnings: [{ code: 'company_blackout', message: 'These dates fall in a blackout period: Audit week (2026-12-07 to 2026-12-08). Your approver may reject this request.' }], calendarConflicts: [], teamAbsencePercent: null }
+      } as Partial<LeaveRequestResponse>));
+      fixture.detectChanges();
+      const warnings = Array.from(fixture.nativeElement.querySelectorAll('[data-testid="policy-warning"]')) as HTMLElement[];
+      expect(warnings.map((w) => w.textContent)).toEqual([expect.stringContaining('Your approver may reject this request.')]);
+      expect(submitButton()).toBeTruthy();
+    });
   });
 });
 
