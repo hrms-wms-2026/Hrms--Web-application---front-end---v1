@@ -1,12 +1,13 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { TestBed } from '@angular/core/testing';
 import { Router, provideRouter } from '@angular/router';
-import { of, throwError } from 'rxjs';
+import { of, Subject, throwError } from 'rxjs';
 import { vi } from 'vitest';
 import { member, personDay } from '../../../calendar/state/team-planner.testing';
 import { PlannerApiService } from '../../../work/planner/data-access/planner-api.service';
 import { TeamPlannerResponse } from '../../../work/planner/models/team-planner.models';
 import { TeamPlanTodayCardComponent } from './team-plan-today-card.component';
+import { DASHBOARD_WIDGET_INITIAL_READY, DashboardWidgetInitialReadyRef } from '../../widgets/widget-initial-ready';
 
 describe('TeamPlanTodayCard (My Team widget, team planner 2026-11-03)', () => {
   const D = '2026-11-05';
@@ -18,10 +19,14 @@ describe('TeamPlanTodayCard (My Team widget, team planner 2026-11-03)', () => {
     member('k', 'Kavin R.', [personDay(D, { blockMinutes: 60 })]),
   ] };
 
-  async function setup(getTeamDay: ReturnType<typeof vi.fn> = vi.fn(() => of(team))) {
+  async function setup(getTeamDay: ReturnType<typeof vi.fn> = vi.fn(() => of(team)), initialReady?: DashboardWidgetInitialReadyRef) {
     TestBed.configureTestingModule({
       imports: [TeamPlanTodayCardComponent],
-      providers: [provideRouter([]), { provide: PlannerApiService, useValue: { getTeamDay } }],
+      providers: [
+        provideRouter([]),
+        { provide: PlannerApiService, useValue: { getTeamDay } },
+        ...(initialReady ? [{ provide: DASHBOARD_WIDGET_INITIAL_READY, useValue: initialReady }] : []),
+      ],
     });
     const fixture = TestBed.createComponent(TeamPlanTodayCardComponent);
     fixture.detectChanges();
@@ -31,6 +36,30 @@ describe('TeamPlanTodayCard (My Team widget, team planner 2026-11-03)', () => {
     const all = (id: string) => Array.from(fixture.nativeElement.querySelectorAll(`[data-testid="${id}"]`)) as HTMLElement[];
     return { fixture, q, all, getTeamDay };
   }
+
+  it('settles_initial_readiness_once_after_the_first_team_plan_request_finishes', async () => {
+    const pending = new Subject<TeamPlannerResponse>();
+    const initialReady = { settle: vi.fn() };
+    const setupPromise = setup(vi.fn(() => pending), initialReady);
+    await Promise.resolve();
+    expect(initialReady.settle).not.toHaveBeenCalled();
+    pending.next(team);
+    pending.complete();
+    const { fixture } = await setupPromise;
+    expect(initialReady.settle).toHaveBeenCalledOnce();
+
+    await fixture.componentInstance.load();
+    expect(initialReady.settle).toHaveBeenCalledOnce();
+  });
+
+  it('settles_initial_readiness_for_planner_off_and_ordinary_errors', async () => {
+    for (const status of [503, 500]) {
+      TestBed.resetTestingModule();
+      const initialReady = { settle: vi.fn() };
+      await setup(vi.fn(() => throwError(() => new HttpErrorResponse({ status }))), initialReady);
+      expect(initialReady.settle).toHaveBeenCalledOnce();
+    }
+  });
 
   it("lists members with today's load", async () => {
     const { all, getTeamDay } = await setup();

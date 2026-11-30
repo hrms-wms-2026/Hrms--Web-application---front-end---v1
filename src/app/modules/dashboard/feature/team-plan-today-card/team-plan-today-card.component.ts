@@ -9,6 +9,7 @@ import { LOAD_BAND_COLORS, dayLoad, formatHours, loadBand } from '../../../calen
 import { PlannerApiService } from '../../../work/planner/data-access/planner-api.service';
 import { TeamPlannerResponse } from '../../../work/planner/models/team-planner.models';
 import { injectHostSize } from '../../utils/host-size.util';
+import { injectDashboardWidgetInitialReady } from '../../widgets/widget-initial-ready';
 
 interface PlanRow { id: string; name: string; initials: string; load: string; pct: number; color: string; chip: string | null; }
 
@@ -105,6 +106,8 @@ export class TeamPlanTodayCardComponent implements OnInit {
   private readonly api = inject(PlannerApiService);
   private readonly router = inject(Router);
   private readonly hostSize = injectHostSize();
+  private readonly initialReady = injectDashboardWidgetInitialReady();
+  private didSettleInitial = false;
 
   readonly response = signal<TeamPlannerResponse | null>(null);
   readonly loading = signal(false);
@@ -154,7 +157,14 @@ export class TeamPlanTodayCardComponent implements OnInit {
       else this.error.set(true);
     } finally {
       this.loading.set(false);
+      this.settleInitialOnce();
     }
+  }
+
+  private settleInitialOnce(): void {
+    if (!this.initialReady || this.didSettleInitial) return;
+    this.didSettleInitial = true;
+    this.initialReady.settle();
   }
 
   open(employeeId: string): void {

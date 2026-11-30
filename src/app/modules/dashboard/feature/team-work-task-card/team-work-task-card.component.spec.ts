@@ -1,5 +1,5 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { of } from 'rxjs';
+import { Observable, of, Subject, throwError } from 'rxjs';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { TeamWorkTaskApiService } from '../../data-access/team-work-task-api.service';
 import { TeamWorkTaskHoursResponse, TeamWorkTaskQuery } from '../../models/team-work-task.model';
@@ -8,18 +8,20 @@ import { DASHBOARD_MINI_DONUT_PX } from '../../../../shared/ui/charts/utils/dash
 import { workTaskResponse } from '../../utils/team-work-task.testing';
 import { FakeResizeObserver, stubResizeObserver } from '../../utils/host-size.testing';
 import { TeamWorkTaskCardComponent } from './team-work-task-card.component';
+import { DASHBOARD_WIDGET_INITIAL_READY, DashboardWidgetInitialReadyRef } from '../../widgets/widget-initial-ready';
 
 describe('TeamWorkTaskCardComponent', () => {
   let fixture: ComponentFixture<TeamWorkTaskCardComponent>;
   let get: ReturnType<typeof vi.fn<(q: TeamWorkTaskQuery) => unknown>>;
 
-  function setup(data: TeamWorkTaskHoursResponse = workTaskResponse()): void {
-    get = vi.fn((_q: TeamWorkTaskQuery) => of(data));
+  function setup(data: TeamWorkTaskHoursResponse | Observable<TeamWorkTaskHoursResponse> = workTaskResponse(), initialReady?: DashboardWidgetInitialReadyRef): void {
+    get = vi.fn((_q: TeamWorkTaskQuery) => data instanceof Observable ? data : of(data));
     TestBed.configureTestingModule({
       imports: [TeamWorkTaskCardComponent],
       providers: [
         TeamWorkTaskStore,
         { provide: TeamWorkTaskApiService, useValue: { get: (q: TeamWorkTaskQuery) => get(q) } },
+        ...(initialReady ? [{ provide: DASHBOARD_WIDGET_INITIAL_READY, useValue: initialReady }] : []),
       ],
     });
     fixture = TestBed.createComponent(TeamWorkTaskCardComponent);
@@ -37,6 +39,25 @@ describe('TeamWorkTaskCardComponent', () => {
 
   beforeEach(() => {
     vi.stubGlobal('ResizeObserver', undefined);
+  });
+
+  it('settles_initial_readiness_once_after_success_or_error', () => {
+    const pending = new Subject<TeamWorkTaskHoursResponse>();
+    const initialReady = { settle: vi.fn() };
+    setup(pending, initialReady);
+    expect(initialReady.settle).not.toHaveBeenCalled();
+    pending.next(workTaskResponse());
+    pending.complete();
+    fixture.detectChanges();
+    expect(initialReady.settle).toHaveBeenCalledOnce();
+    fixture.componentInstance.retry();
+    expect(initialReady.settle).toHaveBeenCalledOnce();
+
+    TestBed.resetTestingModule();
+    const errorReady = { settle: vi.fn() };
+    setup(throwError(() => new Error('failed')), errorReady);
+    fixture.detectChanges();
+    expect(errorReady.settle).toHaveBeenCalledOnce();
   });
 
   afterEach(() => {

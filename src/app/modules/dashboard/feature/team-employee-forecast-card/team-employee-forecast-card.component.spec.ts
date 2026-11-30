@@ -1,5 +1,5 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { of } from 'rxjs';
+import { Observable, of, Subject, throwError } from 'rxjs';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { TeamEmployeeForecastApiService } from '../../data-access/team-employee-forecast-api.service';
 import {
@@ -11,13 +11,14 @@ import { DASHBOARD_MINI_DONUT_PX } from '../../../../shared/ui/charts/utils/dash
 import { FakeResizeObserver, stubResizeObserver } from '../../utils/host-size.testing';
 import { employeeForecastResponse } from '../../utils/team-employee-forecast.testing';
 import { TeamEmployeeForecastCardComponent } from './team-employee-forecast-card.component';
+import { DASHBOARD_WIDGET_INITIAL_READY, DashboardWidgetInitialReadyRef } from '../../widgets/widget-initial-ready';
 
 describe('TeamEmployeeForecastCardComponent', () => {
   let fixture: ComponentFixture<TeamEmployeeForecastCardComponent>;
   let get: ReturnType<typeof vi.fn<(q: EmployeeForecastQuery) => unknown>>;
 
-  function setup(data: EmployeeForecastResponse = employeeForecastResponse()): void {
-    get = vi.fn((_q: EmployeeForecastQuery) => of(data));
+  function setup(data: EmployeeForecastResponse | Observable<EmployeeForecastResponse> = employeeForecastResponse(), initialReady?: DashboardWidgetInitialReadyRef): void {
+    get = vi.fn((_q: EmployeeForecastQuery) => data instanceof Observable ? data : of(data));
     TestBed.configureTestingModule({
       imports: [TeamEmployeeForecastCardComponent],
       providers: [
@@ -26,6 +27,7 @@ describe('TeamEmployeeForecastCardComponent', () => {
           provide: TeamEmployeeForecastApiService,
           useValue: { get: (q: EmployeeForecastQuery) => get(q) },
         },
+        ...(initialReady ? [{ provide: DASHBOARD_WIDGET_INITIAL_READY, useValue: initialReady }] : []),
       ],
     });
     fixture = TestBed.createComponent(TeamEmployeeForecastCardComponent);
@@ -46,6 +48,25 @@ describe('TeamEmployeeForecastCardComponent', () => {
   afterEach(() => {
     vi.unstubAllGlobals();
     TestBed.resetTestingModule();
+  });
+
+  it('settles_initial_readiness_once_after_success_or_error', () => {
+    const pending = new Subject<EmployeeForecastResponse>();
+    const initialReady = { settle: vi.fn() };
+    setup(pending, initialReady);
+    expect(initialReady.settle).not.toHaveBeenCalled();
+    pending.next(employeeForecastResponse());
+    pending.complete();
+    fixture.detectChanges();
+    expect(initialReady.settle).toHaveBeenCalledOnce();
+    fixture.componentInstance.retry();
+    expect(initialReady.settle).toHaveBeenCalledOnce();
+
+    TestBed.resetTestingModule();
+    const errorReady = { settle: vi.fn() };
+    setup(throwError(() => new Error('failed')), errorReady);
+    fixture.detectChanges();
+    expect(errorReady.settle).toHaveBeenCalledOnce();
   });
 
   it('loads the top 10 people by overtime on start', () => {
