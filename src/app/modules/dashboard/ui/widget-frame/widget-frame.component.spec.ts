@@ -4,7 +4,13 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { DashboardLayoutApiService } from '../../data-access/dashboard-layout-api.service';
 import { Subject } from 'rxjs';
 import { BootstrapWidget, WidgetDataResponse } from '../../models/dashboard-layout.model';
+import {
+  DashboardInitialRevealCoordinator,
+  INITIAL_REVEAL_TIMEOUT_MS,
+} from '../../state/dashboard-initial-reveal-coordinator';
+import { DASHBOARD_MANIFEST_LOADING } from '../../state/dashboard.store';
 import { injectWidgetData, WIDGET_DATA } from '../../widgets/widget-data';
+import { DASHBOARD_WIDGET_INITIAL_READY } from '../../widgets/widget-initial-ready';
 import { WIDGET_REGISTRY } from '../../widgets/widget-registry';
 import { WidgetFrameComponent } from './widget-frame.component';
 
@@ -47,6 +53,8 @@ async function setup(w: BootstrapWidget, editing = false) {
 describe('WidgetFrameComponent', () => {
   afterEach(() => {
     delete registry['fake'];
+    delete registry['fake-two'];
+    vi.useRealTimers();
   });
 
   it('renders_registered_component_with_inputs', async () => {
@@ -162,6 +170,197 @@ describe('WidgetFrameComponent', () => {
     const el = fixture.nativeElement as HTMLElement;
     expect(el.querySelector('[data-testid="fake-btn"]')).not.toBeNull();
     expect(el.querySelector('[data-testid="widget-lazy-skeleton"]')).toBeNull();
+  });
+
+  it('coordinated_wait_keeps_the_loaded_client_card_mounted_inert_behind_its_skeleton', async () => {
+    registry['fake'] = { load: fake, skeleton: 'summary', initialReadiness: 'component' };
+    TestBed.configureTestingModule({
+      providers: [
+        DashboardInitialRevealCoordinator,
+        { provide: DashboardLayoutApiService, useValue: { widgetData: vi.fn() } },
+      ],
+    });
+    const coordinator = TestBed.inject(DashboardInitialRevealCoordinator);
+    const generation = coordinator.prepare(['w1']);
+    const fixture = TestBed.createComponent(WidgetFrameComponent);
+    fixture.componentRef.setInput('widget', widget({ dataState: { status: 'client', fetchedAt: null, error: null } }));
+    fixture.componentRef.setInput('initialRevealGeneration', generation);
+    fixture.detectChanges();
+    await fixture.whenStable();
+    coordinator.begin(generation);
+    fixture.detectChanges();
+
+    const el = fixture.nativeElement as HTMLElement;
+    const live = el.querySelector('[data-testid="widget-live-content"]') as HTMLElement;
+    expect(el.querySelector('[data-testid="fake-btn"]')).not.toBeNull();
+    expect(el.querySelector('[data-testid="widget-initial-skeleton"]')).not.toBeNull();
+    expect(live.hasAttribute('inert')).toBe(true);
+    expect(live.getAttribute('aria-hidden')).toBe('true');
+  });
+
+  it.each(['success', 'error'] as const)(
+    'frame_policy_settles_only_after_the_chunk_and_server_%s_are_presentable',
+    async (status) => {
+      let resolve!: (component: typeof FakeCardComponent) => void;
+      registry['fake'] = {
+        load: () => new Promise<typeof FakeCardComponent>((done) => (resolve = done)),
+        skeleton: 'summary',
+        initialReadiness: 'frame',
+      };
+      TestBed.configureTestingModule({
+        providers: [
+          DashboardInitialRevealCoordinator,
+          { provide: DashboardLayoutApiService, useValue: { widgetData: vi.fn() } },
+        ],
+      });
+      const coordinator = TestBed.inject(DashboardInitialRevealCoordinator);
+      const generation = coordinator.prepare(['w1']);
+      const fixture = TestBed.createComponent(WidgetFrameComponent);
+      fixture.componentRef.setInput(
+        'widget',
+        widget({ dataState: { status: 'loading', fetchedAt: null, error: null }, data: null }),
+      );
+      fixture.componentRef.setInput('initialRevealGeneration', generation);
+      fixture.detectChanges();
+      coordinator.begin(generation);
+
+      fixture.componentRef.setInput(
+        'widget',
+        widget({
+          dataState:
+            status === 'success'
+              ? { status: 'success', fetchedAt: 'now', error: null }
+              : { status: 'error', fetchedAt: null, error: 'REFRESH_FAILED' },
+          data: status === 'success' ? 'fresh' : null,
+        }),
+      );
+      fixture.detectChanges();
+      expect(coordinator.phase()).toBe('waiting');
+
+      resolve(FakeCardComponent);
+      await fixture.whenStable();
+      fixture.detectChanges();
+      expect(coordinator.phase()).toBe('complete');
+      expect(fixture.nativeElement.querySelector('[data-testid="widget-initial-skeleton"]')).toBeNull();
+    },
+  );
+
+  it('component_policy_requires_the_card_readiness_ref_even_after_its_chunk_loads', async () => {
+    registry['fake'] = { load: fake, skeleton: 'list', initialReadiness: 'component' };
+    TestBed.configureTestingModule({
+      providers: [
+        DashboardInitialRevealCoordinator,
+        { provide: DashboardLayoutApiService, useValue: { widgetData: vi.fn() } },
+      ],
+    });
+    const coordinator = TestBed.inject(DashboardInitialRevealCoordinator);
+    const generation = coordinator.prepare(['w1']);
+    const fixture = TestBed.createComponent(WidgetFrameComponent);
+    fixture.componentRef.setInput('widget', widget({ dataState: { status: 'client', fetchedAt: null, error: null } }));
+    fixture.componentRef.setInput('initialRevealGeneration', generation);
+    fixture.detectChanges();
+    await fixture.whenStable();
+    coordinator.begin(generation);
+    fixture.detectChanges();
+
+    expect(coordinator.phase()).toBe('waiting');
+    fixture.debugElement.injector.get(DASHBOARD_WIDGET_INITIAL_READY).settle();
+    fixture.detectChanges();
+    expect(coordinator.phase()).toBe('complete');
+  });
+
+  it.each(['unsupported', 'chunk-failed'] as const)(
+    '%s_card_is_terminal_and_does_not_hold_the_coordinated_reveal',
+    async (kind) => {
+      if (kind === 'chunk-failed') {
+        registry['fake'] = {
+          load: () => Promise.reject(new Error('chunk failed')),
+          skeleton: 'summary',
+          initialReadiness: 'frame',
+        };
+      }
+      TestBed.configureTestingModule({
+        providers: [
+          DashboardInitialRevealCoordinator,
+          { provide: DashboardLayoutApiService, useValue: { widgetData: vi.fn() } },
+        ],
+      });
+      const coordinator = TestBed.inject(DashboardInitialRevealCoordinator);
+      const generation = coordinator.prepare(['w1']);
+      const fixture = TestBed.createComponent(WidgetFrameComponent);
+      fixture.componentRef.setInput(
+        'widget',
+        kind === 'unsupported'
+          ? widget({ widgetKey: 'does-not-exist' })
+          : widget(),
+      );
+      fixture.componentRef.setInput('initialRevealGeneration', generation);
+      fixture.detectChanges();
+      await fixture.whenStable();
+      coordinator.begin(generation);
+      fixture.detectChanges();
+
+      expect(coordinator.phase()).toBe('complete');
+      expect(fixture.nativeElement.querySelector('[data-testid="unsupported-widget"]')).not.toBeNull();
+    },
+  );
+
+  it('timeout_reveals_a_settled_frame_but_keeps_an_unresolved_frame_covered', async () => {
+    vi.useFakeTimers();
+    registry['fake'] = { load: fake, skeleton: 'summary', initialReadiness: 'component' };
+    registry['fake-two'] = { load: fake, skeleton: 'list', initialReadiness: 'component' };
+    TestBed.configureTestingModule({
+      providers: [
+        DashboardInitialRevealCoordinator,
+        { provide: DashboardLayoutApiService, useValue: { widgetData: vi.fn() } },
+      ],
+    });
+    const coordinator = TestBed.inject(DashboardInitialRevealCoordinator);
+    const generation = coordinator.prepare(['w1', 'w2']);
+    const first = TestBed.createComponent(WidgetFrameComponent);
+    first.componentRef.setInput('widget', widget({ dataState: { status: 'client', fetchedAt: null, error: null } }));
+    first.componentRef.setInput('initialRevealGeneration', generation);
+    const second = TestBed.createComponent(WidgetFrameComponent);
+    second.componentRef.setInput(
+      'widget',
+      widget({ instanceId: 'w2', widgetKey: 'fake-two', dataState: { status: 'client', fetchedAt: null, error: null } }),
+    );
+    second.componentRef.setInput('initialRevealGeneration', generation);
+    first.detectChanges();
+    second.detectChanges();
+    await Promise.all([first.whenStable(), second.whenStable()]);
+    coordinator.begin(generation);
+    first.debugElement.injector.get(DASHBOARD_WIDGET_INITIAL_READY).settle();
+    vi.advanceTimersByTime(INITIAL_REVEAL_TIMEOUT_MS);
+    first.detectChanges();
+    second.detectChanges();
+
+    expect(first.nativeElement.querySelector('[data-testid="widget-initial-skeleton"]')).toBeNull();
+    expect(second.nativeElement.querySelector('[data-testid="widget-initial-skeleton"]')).not.toBeNull();
+  });
+
+  it('feature_switch_off_keeps_legacy_rendering_without_waiting_on_the_coordinator', async () => {
+    registry['fake'] = { load: fake, skeleton: 'summary', initialReadiness: 'component' };
+    TestBed.configureTestingModule({
+      providers: [
+        DashboardInitialRevealCoordinator,
+        { provide: DASHBOARD_MANIFEST_LOADING, useValue: false },
+        { provide: DashboardLayoutApiService, useValue: { widgetData: vi.fn() } },
+      ],
+    });
+    const coordinator = TestBed.inject(DashboardInitialRevealCoordinator);
+    const generation = coordinator.prepare(['w1']);
+    const fixture = TestBed.createComponent(WidgetFrameComponent);
+    fixture.componentRef.setInput('widget', widget());
+    fixture.componentRef.setInput('initialRevealGeneration', generation);
+    fixture.detectChanges();
+    await fixture.whenStable();
+    coordinator.begin(generation);
+    fixture.detectChanges();
+
+    expect(fixture.nativeElement.querySelector('[data-testid="fake-btn"]')).not.toBeNull();
+    expect(fixture.nativeElement.querySelector('[data-testid="widget-initial-skeleton"]')).toBeNull();
+    expect(coordinator.phase()).toBe('waiting');
   });
 
   it('failed_chunk_load_renders_placeholder', async () => {

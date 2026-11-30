@@ -13,7 +13,13 @@ import {
   untracked
 } from '@angular/core';
 import { BootstrapWidget } from '../../models/dashboard-layout.model';
+import { DashboardInitialRevealCoordinator } from '../../state/dashboard-initial-reveal-coordinator';
+import { DASHBOARD_MANIFEST_LOADING } from '../../state/dashboard.store';
 import { WIDGET_DATA, WidgetDataStore } from '../../widgets/widget-data';
+import {
+  DASHBOARD_WIDGET_INITIAL_READY,
+  WidgetInitialReadyStore,
+} from '../../widgets/widget-initial-ready';
 import { WIDGET_REGISTRY, WidgetRegistryEntry } from '../../widgets/widget-registry';
 import { UnsupportedWidgetComponent } from '../unsupported-widget/unsupported-widget.component';
 import { WidgetLazySkeletonComponent } from '../widget-lazy-skeleton/widget-lazy-skeleton.component';
@@ -28,7 +34,12 @@ import { WidgetLazySkeletonComponent } from '../widget-lazy-skeleton/widget-lazy
   selector: 'app-widget-frame',
   standalone: true,
   imports: [NgComponentOutlet, UnsupportedWidgetComponent, WidgetLazySkeletonComponent],
-  providers: [WidgetDataStore, { provide: WIDGET_DATA, useExisting: WidgetDataStore }],
+  providers: [
+    WidgetDataStore,
+    { provide: WIDGET_DATA, useExisting: WidgetDataStore },
+    WidgetInitialReadyStore,
+    { provide: DASHBOARD_WIDGET_INITIAL_READY, useExisting: WidgetInitialReadyStore },
+  ],
   // The dashboard's load / refresh motion (.dash-motion is this frame's content box). Loaded here, unencapsulated,
   // instead of from the global styles.css, so it ships in the lazy dashboard chunk and not in the initial bundle.
   // Every rule is scoped under .dash-motion / .dash-replay-*, so being global changes nothing outside the dashboard.
@@ -46,25 +57,58 @@ import { WidgetLazySkeletonComponent } from '../widget-lazy-skeleton/widget-lazy
     >
       <div class="relative min-h-0 w-full flex-1">
         <div
-          class="dash-motion h-full w-full [&>*]:block [&>*]:h-full"
+          class="dash-motion relative h-full w-full [&>*]:block [&>*]:h-full"
           data-testid="widget-content"
           [class.overflow-auto]="!overflowVisible() && !editing()"
           [class.overflow-hidden]="editing()"
           [class.overflow-visible]="overflowVisible() && !editing()"
-          [attr.inert]="editing() ? '' : null"
         >
           @if (entry(); as e) {
             @if (loadFailed()) {
-              <app-unsupported-widget [title]="widget().title" />
-            } @else if (showInitialSkeleton()) {
-              <app-widget-lazy-skeleton [kind]="e.skeleton" />
+              <div
+                class="dash-initial-live h-full w-full"
+                data-testid="widget-live-content"
+                [class.dash-initial-live--hidden]="hideLiveContent()"
+                [attr.inert]="editing() || hideLiveContent() ? '' : null"
+                [attr.aria-hidden]="hideLiveContent() ? 'true' : null"
+              >
+                <app-unsupported-widget [title]="widget().title" />
+              </div>
             } @else if (component(); as c) {
-              <ng-container *ngComponentOutlet="c; inputs: e.inputs" />
-            } @else {
-              <app-widget-lazy-skeleton [kind]="e.skeleton" />
+              @if (mountComponent()) {
+                <div
+                  class="dash-initial-live h-full w-full [&>*]:block [&>*]:h-full"
+                  data-testid="widget-live-content"
+                  [class.dash-initial-live--hidden]="hideLiveContent()"
+                  [attr.inert]="editing() || hideLiveContent() ? '' : null"
+                  [attr.aria-hidden]="hideLiveContent() ? 'true' : null"
+                >
+                  <ng-container *ngComponentOutlet="c; inputs: e.inputs" />
+                </div>
+              }
             }
           } @else {
-            <app-unsupported-widget [title]="widget().title" />
+            <div
+              class="dash-initial-live h-full w-full"
+              data-testid="widget-live-content"
+              [class.dash-initial-live--hidden]="hideLiveContent()"
+              [attr.inert]="editing() || hideLiveContent() ? '' : null"
+              [attr.aria-hidden]="hideLiveContent() ? 'true' : null"
+            >
+              <app-unsupported-widget [title]="widget().title" />
+            </div>
+          }
+          @if (showInitialSkeleton()) {
+            <div
+              class="dash-initial-skeleton h-full w-full"
+              data-testid="widget-initial-skeleton"
+              [class.absolute]="coordinatedRevealActive()"
+              [class.inset-0]="coordinatedRevealActive()"
+              aria-hidden="true"
+              animate.leave="dash-initial-skeleton--leave"
+            >
+              <app-widget-lazy-skeleton [kind]="skeletonKind()" />
+            </div>
           }
         </div>
         @if (editing()) {
@@ -121,9 +165,13 @@ import { WidgetLazySkeletonComponent } from '../widget-lazy-skeleton/widget-lazy
 export class WidgetFrameComponent {
   readonly widget = input.required<BootstrapWidget>();
   readonly editing = input(false);
+  readonly initialRevealGeneration = input<number | null>(null);
   readonly remove = output<void>();
 
   private readonly dataStore = inject(WidgetDataStore);
+  private readonly initialReady = inject(WidgetInitialReadyStore);
+  private readonly revealCoordinator = inject(DashboardInitialRevealCoordinator, { optional: true });
+  private readonly manifestLoadingEnabled = inject(DASHBOARD_MANIFEST_LOADING);
 
   /** Registry entry to render, or null for the unsupported placeholder. */
   protected readonly entry = computed(() => {
@@ -136,10 +184,39 @@ export class WidgetFrameComponent {
 
   protected readonly overflowVisible = computed(() => this.entry()?.overflowVisible === true);
 
-  /** Keep the authorized frame skeleton visible until this card's initial server-data request settles. */
-  protected readonly showInitialSkeleton = computed(
-    () => this.entry() !== null && this.widget().dataState.status === 'loading'
+  protected readonly skeletonKind = computed(() => this.entry()?.skeleton ?? 'summary');
+
+  protected readonly coordinatedRevealActive = computed(
+    () =>
+      this.manifestLoadingEnabled &&
+      this.revealCoordinator !== null &&
+      this.initialRevealGeneration() !== null,
   );
+
+  private readonly coordinatedSkeletonVisible = computed(() => {
+    const generation = this.initialRevealGeneration();
+    return (
+      this.coordinatedRevealActive() &&
+      generation !== null &&
+      this.revealCoordinator!.isSkeletonVisible(this.widget().instanceId, generation)
+    );
+  });
+
+  protected readonly hideLiveContent = computed(() => this.coordinatedSkeletonVisible());
+
+  protected readonly mountComponent = computed(
+    () => this.coordinatedRevealActive() || this.widget().dataState.status !== 'loading',
+  );
+
+  /** Coordinated first reveal, or the legacy per-frame lazy/data skeleton when the switch is off. */
+  protected readonly showInitialSkeleton = computed(() => {
+    if (this.coordinatedRevealActive()) return this.coordinatedSkeletonVisible();
+    return (
+      this.entry() !== null &&
+      !this.loadFailed() &&
+      (this.component() === null || this.widget().dataState.status === 'loading')
+    );
+  });
 
   /** The card component once its lazy chunk has loaded, tagged with the entry it belongs to. */
   private readonly loaded = signal<{ entry: WidgetRegistryEntry; component: Type<unknown> } | null>(null);
@@ -161,6 +238,25 @@ export class WidgetFrameComponent {
   private boundData: unknown = null;
 
   constructor() {
+    effect(() => {
+      const generation = this.initialRevealGeneration();
+      const widget = this.widget();
+      if (!this.coordinatedRevealActive() || generation === null) return;
+      this.initialReady.bind(widget.instanceId, generation);
+      const entry = this.entry();
+      if (!entry || this.loadFailed()) {
+        this.initialReady.settle();
+        return;
+      }
+      if (
+        entry.initialReadiness === 'frame' &&
+        this.component() !== null &&
+        (widget.dataState.status === 'success' || widget.dataState.status === 'error')
+      ) {
+        this.initialReady.settle();
+      }
+    });
+
     effect(() => {
       const e = this.entry();
       if (!e || this.loaded()?.entry === e) {

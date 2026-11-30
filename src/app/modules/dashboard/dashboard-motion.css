@@ -323,3 +323,26 @@
     animation: none;
   }
 }
+/* Initial dashboard reveal: content is alive behind the skeleton so its existing fetch path can run. */
+.dash-initial-live {
+  opacity: 1;
+  transition: opacity 120ms ease;
+}
+
+.dash-initial-live--hidden {
+  visibility: hidden;
+  opacity: 0;
+}
+
+.dash-initial-skeleton--leave {
+  animation: dash-initial-skeleton-out 120ms ease forwards;
+}
+
+@keyframes dash-initial-skeleton-out {
+  to { opacity: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dash-initial-live { transition: none; }
+  .dash-initial-skeleton--leave { animation: none; }
+}

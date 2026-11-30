@@ -41,6 +41,7 @@ describe('QuickActionsCardComponent', () => {
     loadToday: ReturnType<typeof vi.fn>;
     startBreak: ReturnType<typeof vi.fn>;
     endBreak: ReturnType<typeof vi.fn>;
+    initialSettled: ReturnType<typeof vi.fn>;
   }> {
     const loadToday = vi.fn(() => options.loadTodayResult ?? Promise.resolve());
     const startBreak = vi.fn();
@@ -69,8 +70,10 @@ describe('QuickActionsCardComponent', () => {
     if (options.loadTodayOnInit !== undefined) {
       fixture.componentRef.setInput('loadTodayOnInit', options.loadTodayOnInit);
     }
+    const initialSettled = vi.fn();
+    fixture.componentInstance.initialSettled.subscribe(initialSettled);
     fixture.detectChanges();
-    return { fixture, loadToday, startBreak, endBreak };
+    return { fixture, loadToday, startBreak, endBreak, initialSettled };
   }
 
   it('builds one tile per action, in order, on My Team', async () => {
@@ -99,8 +102,39 @@ describe('QuickActionsCardComponent', () => {
   });
 
   it('does_not_reload_today_when_the_measurement_gate_already_loaded_it', async () => {
-    const { loadToday } = await setup(makeToday(), false, true, { loadTodayOnInit: false });
+    const { loadToday, initialSettled } = await setup(makeToday(), false, true, { loadTodayOnInit: false });
     expect(loadToday).not.toHaveBeenCalled();
+    expect(initialSettled).toHaveBeenCalledOnce();
+  });
+
+  it('emits_initial_settled_once_after_the_first_today_request_succeeds', async () => {
+    let resolve!: () => void;
+    const pending = new Promise<void>((done) => (resolve = done));
+    const { fixture, initialSettled } = await setup(null, false, true, {
+      waitForTodayMeasurement: true,
+      loadTodayResult: pending
+    });
+
+    expect(initialSettled).not.toHaveBeenCalled();
+    resolve();
+    await pending;
+    await fixture.whenStable();
+    expect(initialSettled).toHaveBeenCalledOnce();
+  });
+
+  it('emits_initial_settled_once_after_the_first_today_request_fails', async () => {
+    let reject!: (reason: Error) => void;
+    const pending = new Promise<void>((_resolve, fail) => (reject = fail));
+    const { fixture, initialSettled } = await setup(null, false, true, {
+      waitForTodayMeasurement: true,
+      loadTodayResult: pending
+    });
+
+    expect(initialSettled).not.toHaveBeenCalled();
+    reject(new Error('today failed'));
+    await pending.catch(() => undefined);
+    await fixture.whenStable();
+    expect(initialSettled).toHaveBeenCalledOnce();
   });
 
   it('withholds_measurement_until_the_first_today_request_settles', async () => {

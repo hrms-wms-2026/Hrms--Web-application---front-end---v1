@@ -5,6 +5,7 @@ import {
   DestroyRef,
   ElementRef,
   afterNextRender,
+  afterRenderEffect,
   computed,
   effect,
   inject,
@@ -28,6 +29,11 @@ import { QuickActionsCardComponent } from '../quick-actions-card/quick-actions-c
 import { AuthStore } from '../../../../core/auth/state/auth.store';
 import { NoEmployeeProfilePanelComponent } from '../no-employee-profile-panel/no-employee-profile-panel.component';
 import { WidgetStoreDrawerComponent } from '../widget-store-drawer/widget-store-drawer.component';
+import {
+  DashboardInitialRevealCoordinator,
+  PINNED_QUICK_ACTIONS_REVEAL_ID,
+} from '../../state/dashboard-initial-reveal-coordinator';
+import { WidgetLazySkeletonComponent } from '../../ui/widget-lazy-skeleton/widget-lazy-skeleton.component';
 
 /** localStorage key prefixes written by the pre-server-side customize implementation; cleared once. */
 const LEGACY_STORAGE_PREFIXES = ['onexso.dashboard_layout', 'onexso.my_team_widget_order'];
@@ -61,7 +67,7 @@ function clearLegacyDashboardStorage(): void {
 @Component({
   selector: 'app-dashboard-shell',
   standalone: true,
-  providers: [DashboardStore],
+  providers: [DashboardStore, DashboardInitialRevealCoordinator],
   imports: [
     DashboardGridComponent,
     WidgetStoreDrawerComponent,
@@ -69,6 +75,7 @@ function clearLegacyDashboardStorage(): void {
     DashboardSkeletonComponent,
     QuickActionsCardComponent,
     NoEmployeeProfilePanelComponent,
+    WidgetLazySkeletonComponent,
   ],
   host: {
     class: 'block',
@@ -83,7 +90,7 @@ function clearLegacyDashboardStorage(): void {
         <!-- My Work is all about your own work; without an employee profile every widget would fail. -->
         <app-no-employee-profile-panel />
       } @else if (boot) {
-        @if (!manifestLoadingEnabled || quickActionsGateReady()) {
+        @if (!manifestLoadingEnabled || (quickActionsGateReady() && initialRevealGeneration() !== null)) {
           <app-dashboard-grid
             [widgets]="store.visibleWidgets()"
             [columns]="boot.grid.columns"
@@ -91,6 +98,7 @@ function clearLegacyDashboardStorage(): void {
             [gap]="boot.grid.gap"
             [editing]="store.editing()"
             [pinnedSize]="quickActionsSize()"
+            [initialRevealGeneration]="initialRevealGeneration()"
             (reordered)="onReordered($event)"
             (resized)="onResized($event)"
             (removed)="store.remove($event)"
@@ -98,16 +106,39 @@ function clearLegacyDashboardStorage(): void {
             (focusOutside)="focusAddWidget()"
           >
             <!-- Pinned to the grid's top-right corner on both dashboards: never dragged, resized or removed. -->
-            <app-quick-actions-card
+            <div
               gridPinned
-              data-testid="dashboard-pinned-quick-actions"
-              [onTeamDashboard]="dashboardKey() === 'my-team'"
-              [waitForTodayMeasurement]="false"
-              [loadTodayOnInit]="!manifestLoadingEnabled"
-              (naturalSize)="onQuickActionsNaturalSize($event)"
-            />
+              class="relative h-full min-w-0"
+              [attr.inert]="pinnedInitialSkeletonVisible() ? '' : null"
+            >
+              <app-quick-actions-card
+                class="dash-initial-live block h-full"
+                data-testid="dashboard-pinned-quick-actions"
+                [class.dash-initial-live--hidden]="pinnedInitialSkeletonVisible()"
+                [attr.aria-hidden]="pinnedInitialSkeletonVisible() ? 'true' : null"
+                [onTeamDashboard]="dashboardKey() === 'my-team'"
+                [waitForTodayMeasurement]="false"
+                [loadTodayOnInit]="!manifestLoadingEnabled"
+                (naturalSize)="onQuickActionsNaturalSize($event)"
+                (initialSettled)="onQuickActionsInitialSettled()"
+              />
+              @if (pinnedInitialSkeletonVisible()) {
+                <div
+                  class="dash-initial-skeleton absolute inset-0"
+                  data-testid="dashboard-pinned-initial-reveal"
+                  animate.leave="dash-initial-skeleton--leave"
+                >
+                  <app-widget-lazy-skeleton kind="summary" />
+                </div>
+              }
+            </div>
           </app-dashboard-grid>
-        } @else if (permissionsReady()) {
+          @if (coordinatedRevealWaiting()) {
+            <div class="sr-only" role="status" aria-live="polite" data-testid="dashboard-coordinated-loading">
+              Loading your dashboard cards
+            </div>
+          }
+        } @else if (!quickActionsGateReady() && permissionsReady()) {
           <!-- Measure the real permission-filtered card before any surrounding manifest cells mount. -->
           <div class="ml-auto w-fit max-w-full" data-testid="quick-actions-measurement">
             <app-quick-actions-card
@@ -241,6 +272,7 @@ export class DashboardShellComponent {
   readonly dashboardKey = input.required<DashboardKey>();
 
   protected readonly store = inject(DashboardStore);
+  protected readonly initialReveal = inject(DashboardInitialRevealCoordinator);
   private readonly auth = inject(AuthStore);
   protected readonly manifestLoadingEnabled = inject(DASHBOARD_MANIFEST_LOADING);
 
@@ -262,9 +294,21 @@ export class DashboardShellComponent {
   /** The pinned Quick Actions card's natural size; the grid turns it into the cells of its top-right corner. */
   protected readonly quickActionsSize = signal<PinnedSize | null>(null);
   protected readonly quickActionsGateReady = signal(!this.manifestLoadingEnabled);
+  protected readonly initialRevealGeneration = signal<number | null>(null);
+  protected readonly coordinatedRevealWaiting = computed(() => {
+    const phase = this.initialReveal.phase();
+    return phase === 'prepared' || phase === 'waiting';
+  });
+  protected readonly pinnedInitialSkeletonVisible = computed(() => {
+    const generation = this.initialRevealGeneration();
+    return generation !== null && this.initialReveal.isSkeletonVisible(PINNED_QUICK_ACTIONS_REVEAL_ID, generation);
+  });
   protected readonly permissionsReady = computed(() => !this.auth.loading());
   protected readonly confirmingReset = signal(false);
   private quickActionsGateTimer: ReturnType<typeof setTimeout> | null = null;
+  private preparedRevealSignature: string | null = null;
+  private initialRevealFinished = false;
+  private quickActionsInitiallySettled = false;
 
   constructor() {
     clearLegacyDashboardStorage();
@@ -312,6 +356,40 @@ export class DashboardShellComponent {
         this.quickActionsGateTimer = null;
         this.quickActionsGateReady.set(true);
       }, QUICK_ACTIONS_GATE_TIMEOUT_MS);
+    });
+
+    effect(() => {
+      const boot = this.store.bootstrap();
+      const gateReady = this.quickActionsGateReady();
+      const widgets = this.store.visibleWidgets();
+      const phase = this.initialReveal.phase();
+      const generation = this.initialRevealGeneration();
+
+      if (
+        generation !== null &&
+        generation === this.initialReveal.generation() &&
+        (phase === 'complete' || phase === 'timedOut')
+      ) {
+        this.initialRevealFinished = true;
+      }
+      if (!this.manifestLoadingEnabled || !boot || !gateReady || this.initialRevealFinished) return;
+
+      const requiredIds = [...widgets.map((widget) => widget.instanceId), PINNED_QUICK_ACTIONS_REVEAL_ID];
+      const signature = [...requiredIds].sort().join('|');
+      if (signature === this.preparedRevealSignature) return;
+
+      const nextGeneration = this.initialReveal.prepare(requiredIds);
+      this.preparedRevealSignature = signature;
+      this.initialRevealGeneration.set(nextGeneration);
+      if (this.quickActionsInitiallySettled) {
+        this.initialReveal.settle(PINNED_QUICK_ACTIONS_REVEAL_ID, nextGeneration);
+      }
+    });
+
+    afterRenderEffect(() => {
+      const generation = this.initialRevealGeneration();
+      if (generation === null) return;
+      untracked(() => this.initialReveal.begin(generation));
     });
 
     // "Customize" lives in the top navbar as a small circle; while editing it opens into a capsule with
@@ -389,6 +467,14 @@ export class DashboardShellComponent {
   protected onQuickActionsNaturalSize(size: PinnedSize): void {
     // Manifest mode locks the first accepted footprint so later tile/content changes never repack the live grid.
     if (!this.manifestLoadingEnabled) this.quickActionsSize.set(size);
+  }
+
+  protected onQuickActionsInitialSettled(): void {
+    this.quickActionsInitiallySettled = true;
+    const generation = this.initialRevealGeneration();
+    if (generation !== null) {
+      this.initialReveal.settle(PINNED_QUICK_ACTIONS_REVEAL_ID, generation);
+    }
   }
 
   /** The grid removed its last focusable widget from the keyboard: keep focus in the edit UI. */

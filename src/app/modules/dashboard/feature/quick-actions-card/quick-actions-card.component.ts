@@ -88,7 +88,10 @@ export class QuickActionsCardComponent implements OnInit {
 
   /** The card's natural size, re-measured whenever its content or width changes. */
   readonly naturalSize = output<PinnedSize>();
+  /** The first attendance read reached a presentable success, empty or error state. */
+  readonly initialSettled = output<void>();
   private readonly todayMeasurementSettled = signal(false);
+  private didSettleInitial = false;
 
   protected readonly today = this.store.today;
   protected readonly actionLoading = this.store.actionLoading;
@@ -152,15 +155,25 @@ export class QuickActionsCardComponent implements OnInit {
 
   ngOnInit(): void {
     if (!this.loadTodayOnInit()) {
-      this.todayMeasurementSettled.set(true);
+      this.settleInitial();
       return;
     }
     const loading = this.store.loadToday();
     if (!this.waitForTodayMeasurement()) {
-      this.todayMeasurementSettled.set(true);
+      this.settleInitial();
       return;
     }
-    void Promise.resolve(loading).finally(() => this.todayMeasurementSettled.set(true));
+    void Promise.resolve(loading).then(
+      () => this.settleInitial(),
+      () => this.settleInitial()
+    );
+  }
+
+  private settleInitial(): void {
+    this.todayMeasurementSettled.set(true);
+    if (this.didSettleInitial) return;
+    this.didSettleInitial = true;
+    this.initialSettled.emit();
   }
 
   /**

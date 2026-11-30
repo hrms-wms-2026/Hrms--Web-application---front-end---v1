@@ -148,7 +148,12 @@ const FALLBACK_EASING = 'cubic-bezier(0.2, 0.9, 0.3, 1.1)';
           (pointerdown)="onPointerDown($event, w)"
           (keydown)="onKeydown($event, w)"
         >
-          <app-widget-frame [widget]="w" [editing]="editing()" (remove)="removed.emit(w.instanceId)" />
+          <app-widget-frame
+            [widget]="w"
+            [editing]="editing()"
+            [initialRevealGeneration]="initialRevealGeneration()"
+            (remove)="removed.emit(w.instanceId)"
+          />
         </div>
       }
     </div>
@@ -168,6 +173,7 @@ export class DashboardGridComponent {
   readonly rowHeight = input.required<number>();
   readonly gap = input.required<number>();
   readonly editing = input(false);
+  readonly initialRevealGeneration = input<number | null>(null);
   /** Natural size of the projected [gridPinned] card; null until it has measured itself. */
   readonly pinnedSize = input<PinnedSize | null>(null);
 

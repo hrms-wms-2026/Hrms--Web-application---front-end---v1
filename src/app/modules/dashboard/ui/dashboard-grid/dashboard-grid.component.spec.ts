@@ -1,8 +1,10 @@
 import { TestBed } from '@angular/core/testing';
+import { By } from '@angular/platform-browser';
 import { describe, expect, it, vi } from 'vitest';
 import { DashboardLayoutApiService } from '../../data-access/dashboard-layout-api.service';
 import { BootstrapWidget } from '../../models/dashboard-layout.model';
 import { DashboardGridComponent } from './dashboard-grid.component';
+import { WidgetFrameComponent } from '../widget-frame/widget-frame.component';
 
 function widget(id: string, over: Partial<BootstrapWidget> = {}): BootstrapWidget {
   return {
@@ -55,6 +57,15 @@ function key(target: HTMLElement, k: string, shiftKey = false) {
 }
 
 describe('DashboardGridComponent', () => {
+  it('passes_the_initial_reveal_generation_to_every_widget_frame', () => {
+    const { fixture } = setup([widget('a')]);
+    fixture.componentRef.setInput('initialRevealGeneration', 7);
+    fixture.detectChanges();
+
+    const frame = fixture.debugElement.query(By.directive(WidgetFrameComponent));
+    expect(frame.componentInstance.initialRevealGeneration()).toBe(7);
+  });
+
   it('places_widget_by_grid_lines', () => {
     const { el } = setup([widget('a'), widget('b', { layout: { x: 0, y: 0, w: 4, h: 3 } })]);
     const a = cell(el, 'a');

@@ -23,6 +23,10 @@ import { DashboardKey } from '../../models/dashboard-layout.model';
 import { NoEmployeeProfilePanelComponent } from '../no-employee-profile-panel/no-employee-profile-panel.component';
 import { QuickActionsCardComponent } from '../quick-actions-card/quick-actions-card.component';
 import { PinnedSize } from '../../ui/dashboard-grid/dashboard-grid.component';
+import {
+  DashboardInitialRevealCoordinator,
+  PINNED_QUICK_ACTIONS_REVEAL_ID,
+} from '../../state/dashboard-initial-reveal-coordinator';
 
 @Component({
   selector: 'app-no-employee-profile-panel',
@@ -36,13 +40,22 @@ class PanelStubComponent {
 @Component({
   selector: 'app-quick-actions-card',
   standalone: true,
-  template: '<div data-testid="quick-actions-stub"></div>',
+  template: `
+    <div data-testid="quick-actions-stub">
+      @if (onTeamDashboard()) {
+        <a data-testid="quick-action-my-work"></a>
+      } @else {
+        <a data-testid="quick-action-my-team"></a>
+      }
+    </div>
+  `,
 })
 class QuickActionsStubComponent {
   readonly onTeamDashboard = input(false);
   readonly waitForTodayMeasurement = input(false);
   readonly loadTodayOnInit = input(true);
   readonly naturalSize = output<PinnedSize>();
+  readonly initialSettled = output<void>();
 }
 
 function widget(id: string, key: string, layout = { x: 0, y: 0, w: 4, h: 2 }): BootstrapWidget {
@@ -179,14 +192,10 @@ function setup(
   });
   TestBed.overrideComponent(DashboardShellComponent, {
     remove: {
-      imports: opts.manifestLoading
-        ? [NoEmployeeProfilePanelComponent, QuickActionsCardComponent]
-        : [NoEmployeeProfilePanelComponent],
+      imports: [NoEmployeeProfilePanelComponent, QuickActionsCardComponent],
     },
     add: {
-      imports: opts.manifestLoading
-        ? [PanelStubComponent, QuickActionsStubComponent]
-        : [PanelStubComponent],
+      imports: [PanelStubComponent, QuickActionsStubComponent],
     },
   });
   const fixture = TestBed.createComponent(HostComponent);
@@ -685,6 +694,80 @@ describe('DashboardShellComponent', () => {
     mounted.componentInstance.naturalSize.emit({ width: 900, height: 420 });
     ctx.fixture.detectChanges();
     expect([pinned.style.gridColumn, pinned.style.gridRow]).toEqual(firstFootprint);
+  });
+
+  it('manifest_mode_prepares_one_shared_reveal_and_keeps_mounted_content_behind_exact_skeletons', async () => {
+    const ctx = setup({
+      manifestLoading: true,
+      bootstrap: boot({ widgets: [widget('w1', 'alpha'), widget('w2', 'beta', { x: 4, y: 0, w: 4, h: 2 })] }),
+    });
+    ctx.fixture.detectChanges();
+    const shell = ctx.fixture.componentInstance.shell() as unknown as {
+      acceptQuickActionsMeasurement(size: PinnedSize): void;
+    };
+    shell.acceptQuickActionsMeasurement({ width: 320, height: 84 });
+    const shellDebug = ctx.fixture.debugElement.query(By.directive(DashboardShellComponent));
+    const coordinator = shellDebug.injector.get(DashboardInitialRevealCoordinator);
+    const begin = vi.spyOn(coordinator, 'begin');
+    await ready(ctx.fixture);
+
+    const generation = coordinator.generation();
+    expect(generation).toBeGreaterThan(0);
+    expect(begin).toHaveBeenCalledTimes(1);
+    expect({ phase: coordinator.phase(), unresolved: [...coordinator.unresolvedIds()] }).toEqual({
+      phase: 'waiting',
+      unresolved: [PINNED_QUICK_ACTIONS_REVEAL_ID],
+    });
+    expect(coordinator.isSkeletonVisible(PINNED_QUICK_ACTIONS_REVEAL_ID, generation)).toBe(true);
+    expect(q(ctx.el, 'dashboard-coordinated-loading')?.getAttribute('aria-live')).toBe('polite');
+    expect(q(ctx.el, 'dashboard-pinned-initial-reveal')).not.toBeNull();
+    expect(q(ctx.el, 'dashboard-pinned-quick-actions')?.getAttribute('aria-hidden')).toBe('true');
+    expect(ctx.el.querySelector('[data-testid="dashboard-pinned-initial-reveal"] [data-skeleton="summary"]')).not.toBeNull();
+
+    const mounted = ctx.fixture.debugElement.query(By.css('[data-testid="dashboard-pinned-quick-actions"]'));
+    mounted.componentInstance.initialSettled.emit();
+    ctx.fixture.detectChanges();
+    await ctx.fixture.whenStable();
+    ctx.fixture.detectChanges();
+
+    expect(coordinator.phase()).toBe('complete');
+    expect(q(ctx.el, 'dashboard-pinned-initial-reveal')).toBeNull();
+    expect(q(ctx.el, 'dashboard-pinned-quick-actions')?.getAttribute('aria-hidden')).toBeNull();
+    expect(begin).toHaveBeenCalledTimes(1);
+  });
+
+  it('replaces_the_required_set_before_release_but_never_rearms_after_the_first_release', async () => {
+    const ctx = setup({ manifestLoading: true, bootstrap: boot({ widgets: [widget('w1', 'alpha')] }) });
+    ctx.fixture.detectChanges();
+    const shell = ctx.fixture.componentInstance.shell() as unknown as {
+      acceptQuickActionsMeasurement(size: PinnedSize): void;
+      store: DashboardStore;
+    };
+    shell.acceptQuickActionsMeasurement({ width: 320, height: 84 });
+    const coordinator = ctx.fixture.debugElement
+      .query(By.directive(DashboardShellComponent))
+      .injector.get(DashboardInitialRevealCoordinator);
+    await ready(ctx.fixture);
+    const firstGeneration = coordinator.generation();
+
+    shell.store.bootstrap.set(boot({ widgets: [widget('replacement', 'beta')] }));
+    ctx.fixture.detectChanges();
+    await ctx.fixture.whenStable();
+    ctx.fixture.detectChanges();
+    const replacementGeneration = coordinator.generation();
+    expect(replacementGeneration).toBe(firstGeneration + 1);
+
+    coordinator.settle(PINNED_QUICK_ACTIONS_REVEAL_ID, firstGeneration);
+    expect(coordinator.phase()).toBe('waiting');
+    coordinator.settle(PINNED_QUICK_ACTIONS_REVEAL_ID, replacementGeneration);
+    ctx.fixture.detectChanges();
+    expect(coordinator.phase()).toBe('complete');
+
+    shell.store.bootstrap.set(boot({ widgets: [widget('after-release', 'gamma')] }));
+    ctx.fixture.detectChanges();
+    await ctx.fixture.whenStable();
+    ctx.fixture.detectChanges();
+    expect(coordinator.generation()).toBe(replacementGeneration);
   });
 
   it('manifest_mode_uses_the_fixed_pinned_fallback_when_measurement_cannot_settle', async () => {
