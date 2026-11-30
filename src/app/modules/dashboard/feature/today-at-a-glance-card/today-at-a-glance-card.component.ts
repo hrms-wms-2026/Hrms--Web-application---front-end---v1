@@ -7,6 +7,7 @@ import { formatMinutes } from '../../util/timeline-segments.util';
 import { getTimeOfDayInfo, TimeOfDayInfo } from '../../util/time-of-day.util';
 import { DayBlock, DayBlockType, ShiftAxis, TimeInterval, buildDayBlocks, buildShiftAxis } from '../../util/shift-axis.util';
 import { ClockService, injectNow } from '../../../../core/clock/clock.service';
+import { injectDashboardWidgetInitialReady } from '../../widgets/widget-initial-ready';
 
 const CLOCK_FORMAT = new Intl.DateTimeFormat('en-US', { hour: 'numeric', minute: '2-digit' });
 
@@ -86,6 +87,10 @@ export class TodayAtAGlanceCardComponent implements OnInit {
   private readonly leaveApi = inject(LeaveRequestApiService);
   private readonly destroyRef = inject(DestroyRef);
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
+  private readonly initialReady = injectDashboardWidgetInitialReady();
+  private initialAttendanceSettled = false;
+  private initialLeaveSettledFor: string | null = null;
+  private didSettleInitial = false;
 
   /**
    * The design canvas: at least DESIGN_WIDTH x DESIGN_HEIGHT, stretched to the card's shape so the card is
@@ -198,14 +203,41 @@ export class TodayAtAGlanceCardComponent implements OnInit {
       if (!workDate || this.leaveRequestedFor === workDate) return;
       this.leaveRequestedFor = workDate;
       this.leaveApi.listMine({ status: 'approved', fromDate: addDays(workDate, -1), toDate: addDays(workDate, 1) }).subscribe({
-        next: (rows) => this.leaves.set(rows.map((r) => ({ start: r.startAt, end: r.endAt }))),
-        error: () => this.leaves.set([])
+        next: (rows) => {
+          this.leaves.set(rows.map((r) => ({ start: r.startAt, end: r.endAt })));
+          this.markInitialLeaveSettled(workDate);
+        },
+        error: () => {
+          this.leaves.set([]);
+          this.markInitialLeaveSettled(workDate);
+        }
       });
     });
   }
 
   ngOnInit(): void {
-    void this.store.loadToday();
+    void Promise.resolve(this.store.loadToday()).then(
+      () => this.markInitialAttendanceSettled(),
+      () => this.markInitialAttendanceSettled()
+    );
+  }
+
+  private markInitialAttendanceSettled(): void {
+    this.initialAttendanceSettled = true;
+    this.settleInitialIfReady();
+  }
+
+  private markInitialLeaveSettled(workDate: string): void {
+    this.initialLeaveSettledFor = workDate;
+    this.settleInitialIfReady();
+  }
+
+  private settleInitialIfReady(): void {
+    if (!this.initialReady || this.didSettleInitial || !this.initialAttendanceSettled) return;
+    const workDate = this.today()?.workDate;
+    if (workDate && this.initialLeaveSettledFor !== workDate) return;
+    this.didSettleInitial = true;
+    this.initialReady.settle();
   }
 
   /** The refresh button: reloads today's attendance (and its leave); the button replays the load animation when done. */

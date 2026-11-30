@@ -1,7 +1,7 @@
 import { signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
-import { of, throwError } from 'rxjs';
+import { of, Subject, throwError } from 'rxjs';
 import { describe, expect, it, vi } from 'vitest';
 import { AttendanceTodayResponse } from '../../../attendance/models/time-tracking.model';
 import { TimeTrackingStore } from '../../../attendance/state/time-tracking.store';
@@ -9,6 +9,10 @@ import { AuthStore } from '../../../../core/auth/state/auth.store';
 import { LeaveRequestApiService } from '../../../leave/data-access/leave-request-api.service';
 import { LeaveRequestListItemResponse } from '../../../leave/models/leave-request.model';
 import { TodayAtAGlanceCardComponent, isTickShown } from './today-at-a-glance-card.component';
+import {
+  DASHBOARD_WIDGET_INITIAL_READY,
+  DashboardWidgetInitialReadyRef,
+} from '../../widgets/widget-initial-ready';
 
 const baseToday: AttendanceTodayResponse = {
   employeeId: 'employee-1',
@@ -68,7 +72,8 @@ describe('TodayAtAGlanceCardComponent', () => {
 
   async function setup(
     overrides: Partial<AttendanceTodayResponse> | null = {},
-    listMine: ReturnType<typeof vi.fn> = vi.fn(() => of([]))
+    listMine: ReturnType<typeof vi.fn> = vi.fn(() => of([])),
+    options: { initialReady?: DashboardWidgetInitialReadyRef; loadTodayResult?: Promise<void> } = {}
   ): Promise<{
     fixture: ComponentFixture<TodayAtAGlanceCardComponent>;
     store: StoreMock;
@@ -79,7 +84,7 @@ describe('TodayAtAGlanceCardComponent', () => {
       todayLoading: signal(false),
       todayError: signal(null),
       todayLoadedAt: signal<Date | null>(null),
-      loadToday: vi.fn(() => Promise.resolve())
+      loadToday: vi.fn(() => options.loadTodayResult ?? Promise.resolve())
     };
 
     await TestBed.configureTestingModule({
@@ -88,7 +93,8 @@ describe('TodayAtAGlanceCardComponent', () => {
         provideRouter([]),
         { provide: TimeTrackingStore, useValue: store },
         { provide: LeaveRequestApiService, useValue: { listMine } },
-        { provide: AuthStore, useValue: { email: signal('arjun.kumar@onevo.dev') } }
+        { provide: AuthStore, useValue: { email: signal('arjun.kumar@onevo.dev') } },
+        ...(options.initialReady ? [{ provide: DASHBOARD_WIDGET_INITIAL_READY, useValue: options.initialReady }] : [])
       ]
     }).compileComponents();
 
@@ -100,6 +106,33 @@ describe('TodayAtAGlanceCardComponent', () => {
   it('loads today on init', async () => {
     const { store } = await setup();
     expect(store.loadToday).toHaveBeenCalled();
+  });
+
+  it('settles_initial_readiness_only_after_attendance_and_the_work_date_leave_lookup_finish', async () => {
+    let finishToday!: () => void;
+    const todayPending = new Promise<void>((resolve) => (finishToday = resolve));
+    const leavePending = new Subject<LeaveRequestListItemResponse[]>();
+    const initialReady = { settle: vi.fn() };
+    const { fixture } = await setup({}, vi.fn(() => leavePending), { initialReady, loadTodayResult: todayPending });
+
+    expect(initialReady.settle).not.toHaveBeenCalled();
+    leavePending.next([]);
+    leavePending.complete();
+    fixture.detectChanges();
+    expect(initialReady.settle).not.toHaveBeenCalled();
+
+    finishToday();
+    await todayPending;
+    await fixture.whenStable();
+    expect(initialReady.settle).toHaveBeenCalledOnce();
+  });
+
+  it('settles_initial_readiness_when_the_leave_lookup_fails', async () => {
+    const initialReady = { settle: vi.fn() };
+    const { fixture } = await setup({}, vi.fn(() => throwError(() => new Error('leave failed'))), { initialReady });
+    await fixture.whenStable();
+    fixture.detectChanges();
+    expect(initialReady.settle).toHaveBeenCalledOnce();
   });
 
   it('the corner refresh button reloads today, spins while it runs, and sits outside the scaled canvas', async () => {

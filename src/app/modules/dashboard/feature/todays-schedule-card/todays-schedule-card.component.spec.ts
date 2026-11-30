@@ -1,7 +1,7 @@
 import { Router, provideRouter } from '@angular/router';
 import { Component, input, output } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { Observable, of, throwError } from 'rxjs';
+import { Observable, of, Subject, throwError } from 'rxjs';
 import { describe, expect, it, vi } from 'vitest';
 import { CalendarEventApiService } from '../../../calendar/data-access/calendar-event-api.service';
 import { CalendarEventResponse, CalendarEventsResponse } from '../../../calendar/models/calendar-event.model';
@@ -12,6 +12,10 @@ import { PlannerApiService } from '../../../work/planner/data-access/planner-api
 import { PlannerRangeBlockView, PlannerRangeResponse } from '../../../work/planner/models/planner.models';
 import { ProjectDetailStore } from '../../../work/state/project-detail.store';
 import { TaskFormModalComponent } from '../../../work/ui/task-form-modal/task-form-modal.component';
+import {
+  DASHBOARD_WIDGET_INITIAL_READY,
+  DashboardWidgetInitialReadyRef,
+} from '../../widgets/widget-initial-ready';
 
 /** Stands in for the task popup, which needs the whole work module behind it. */
 @Component({ selector: 'app-task-form-modal', standalone: true, template: '' })
@@ -57,14 +61,18 @@ describe('TodaysScheduleCardComponent', () => {
   afterEach(() => TestBed.resetTestingModule());
 
   async function setup(
-    events: CalendarEventsResponse | 'error' = { events: [] },
-    timezone = 'Asia/Colombo'
+    events: CalendarEventsResponse | 'error' | Observable<CalendarEventsResponse> = { events: [] },
+    timezone = 'Asia/Colombo',
+    initialReady?: DashboardWidgetInitialReadyRef
   ): Promise<{
     fixture: ComponentFixture<TodaysScheduleCardComponent>;
     getEvents: ReturnType<typeof vi.fn>;
     getMyTimezone: ReturnType<typeof vi.fn>;
   }> {
-    const getEvents = vi.fn(() => (events === 'error' ? throwError(() => new Error('network error')) : of(events)));
+    const getEvents = vi.fn(() => {
+      if (events === 'error') return throwError(() => new Error('network error'));
+      return events instanceof Observable ? events : of(events);
+    });
     const getMyTimezone = vi.fn(() => of({ timezone }));
 
     await TestBed.configureTestingModule({
@@ -73,7 +81,8 @@ describe('TodaysScheduleCardComponent', () => {
         provideRouter([]),
         { provide: CalendarEventApiService, useValue: { getEvents, getMyTimezone } },
         { provide: MeetingApiService, useValue: { list: vi.fn(() => of([])), getLink: vi.fn(() => of({ joinUrl: null })) } },
-        { provide: PlannerApiService, useValue: { getRange: vi.fn(() => of(noPlan)) } }
+        { provide: PlannerApiService, useValue: { getRange: vi.fn(() => of(noPlan)) } },
+        ...(initialReady ? [{ provide: DASHBOARD_WIDGET_INITIAL_READY, useValue: initialReady }] : [])
       ]
     }).compileComponents();
 
@@ -89,6 +98,24 @@ describe('TodaysScheduleCardComponent', () => {
     (el.querySelector('[data-testid="popout-refresh"]') as HTMLButtonElement).click();
     fixture.detectChanges();
     expect(getEvents).toHaveBeenCalledTimes(2);
+  });
+
+  it('settles_initial_readiness_after_the_primary_events_and_planner_join_finishes', async () => {
+    const pending = new Subject<CalendarEventsResponse>();
+    const initialReady = { settle: vi.fn() };
+    const { fixture } = await setup(pending, 'UTC', initialReady);
+    expect(initialReady.settle).not.toHaveBeenCalled();
+
+    pending.next({ events: [] });
+    pending.complete();
+    fixture.detectChanges();
+    expect(initialReady.settle).toHaveBeenCalledOnce();
+  });
+
+  it('settles_initial_readiness_when_the_primary_events_request_fails', async () => {
+    const initialReady = { settle: vi.fn() };
+    await setup('error', 'UTC', initialReady);
+    expect(initialReady.settle).toHaveBeenCalledOnce();
   });
 
   it('resolves the viewer timezone before fetching events, and requests a UTC range covering today', async () => {

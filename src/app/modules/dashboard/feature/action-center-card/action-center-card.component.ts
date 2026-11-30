@@ -34,6 +34,7 @@ import { actionCenterRailVisible } from '../../utils/my-team-widget-visibility.u
 import { safeServerDetail } from '../../../../core/services/error-handler.service';
 import { StopClickPropagationDirective } from '../../../../shared/directives/stop-click-propagation.directive';
 import { KeyboardClickDirective } from '../../../../shared/directives/keyboard-click.directive';
+import { injectDashboardWidgetInitialReady } from '../../widgets/widget-initial-ready';
 
 /** Inbox rows on the compact card; "View all" pops out the rest. */
 const CARD_ROW_LIMIT = 4;
@@ -77,6 +78,9 @@ export class ActionCenterCardComponent implements OnInit {
   private readonly notifications = inject(NotificationService);
   private readonly destroyRef = inject(DestroyRef);
   protected readonly directory = inject(EmployeeDirectoryStore);
+  private readonly initialReady = injectDashboardWidgetInitialReady();
+  private initialLoadStarted = false;
+  private didSettleInitial = false;
 
   private readonly minute = injectNow('minute');
   private readonly now = computed(() => new Date(this.minute()));
@@ -172,6 +176,10 @@ export class ActionCenterCardComponent implements OnInit {
     effect(() => {
       const ids = this.subjectIds();
       if (ids) void this.directory.ensureLoaded(ids.split(','));
+    });
+    effect(() => {
+      const loading = this.loading();
+      if (this.initialLoadStarted && !loading) this.settleInitialOnce();
     });
   }
 
@@ -284,13 +292,25 @@ export class ActionCenterCardComponent implements OnInit {
   // --- Lifecycle / reloads (owns MyTeamActionItemsStore, conditional on the viewer having approvals) ---
 
   ngOnInit(): void {
+    this.initialLoadStarted = true;
     if (this.showRail()) {
       void this.store.load();
       document.addEventListener('visibilitychange', this.visibilityHandler);
     }
+    this.settleInitialIfTerminal();
     this.destroyRef.onDestroy(() => {
       document.removeEventListener('visibilitychange', this.visibilityHandler);
     });
+  }
+
+  private settleInitialIfTerminal(): void {
+    if (!this.loading()) this.settleInitialOnce();
+  }
+
+  private settleInitialOnce(): void {
+    if (!this.initialReady || this.didSettleInitial) return;
+    this.didSettleInitial = true;
+    this.initialReady.settle();
   }
 
   private onVisibilityChange(): void {

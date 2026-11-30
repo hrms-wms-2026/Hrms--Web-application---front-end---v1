@@ -19,6 +19,7 @@ import { PlannerApiService } from '../../../work/planner/data-access/planner-api
 import { PlannerRangeBlockView } from '../../../work/planner/models/planner.models';
 import { ProjectDetailStore } from '../../../work/state/project-detail.store';
 import { TaskFormModalComponent } from '../../../work/ui/task-form-modal/task-form-modal.component';
+import { injectDashboardWidgetInitialReady } from '../../widgets/widget-initial-ready';
 
 const MAX_AGENDA_ITEMS = 5;
 
@@ -84,6 +85,8 @@ export class TodaysScheduleCardComponent implements OnInit {
   private readonly planner = inject(PlannerApiService);
   private readonly projects = inject(ProjectDetailStore);
   private readonly router = inject(Router);
+  private readonly initialReady = injectDashboardWidgetInitialReady();
+  private didSettleInitial = false;
 
   private readonly rawEvents = signal<readonly CalendarEventResponse[]>([]);
   private readonly rawMeetings = signal<readonly MeetingListItem[]>([]);
@@ -375,7 +378,14 @@ export class TodaysScheduleCardComponent implements OnInit {
       this.rawBlocks.set(blocks);
       this.loading.set(false);
       this.refreshing.set(false);
+      this.settleInitialOnce();
     });
+  }
+
+  private settleInitialOnce(): void {
+    if (!this.initialReady || this.didSettleInitial) return;
+    this.didSettleInitial = true;
+    this.initialReady.settle();
   }
 }
 

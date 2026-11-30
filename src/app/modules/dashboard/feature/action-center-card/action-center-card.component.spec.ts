@@ -1,7 +1,7 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { Router } from '@angular/router';
-import { of, throwError } from 'rxjs';
+import { Observable, of, Subject, throwError } from 'rxjs';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { AuthStore } from '../../../../core/auth/state/auth.store';
 import { NotificationService } from '../../../../core/services/notification.service';
@@ -16,6 +16,10 @@ import { ACTION_ITEMS_PER_SOURCE, MyTeamActionItemsStore } from '../../state/my-
 import { MyTeamCapabilitiesStore } from '../../state/my-team-capabilities.store';
 import { MyTeamLedProgressStore } from '../../state/my-team-led-progress.store';
 import { ActionCenterCardComponent } from './action-center-card.component';
+import {
+  DASHBOARD_WIDGET_INITIAL_READY,
+  DashboardWidgetInitialReadyRef,
+} from '../../widgets/widget-initial-ready';
 
 const DAY = 86_400_000;
 
@@ -66,7 +70,7 @@ describe('ActionCenterCardComponent', () => {
     vi.restoreAllMocks();
   });
 
-  function providers(getActionItems: unknown, ledProgress: LedWorkProgressResponse, caps: MyTeamCapabilitiesResponse): unknown[] {
+  function providers(getActionItems: unknown, ledProgress: LedWorkProgressResponse, caps: MyTeamCapabilitiesResponse, initialReady?: DashboardWidgetInitialReadyRef): unknown[] {
     return [
       MyTeamActionItemsStore,
       MyTeamLedProgressStore,
@@ -77,28 +81,31 @@ describe('ActionCenterCardComponent', () => {
       { provide: MyTeamDeepLinkService, useValue: { navigate: deepLinkNavigate } },
       { provide: ActionCenterDecisionService, useValue: { decide } },
       { provide: NotificationService, useValue: notify },
-      { provide: AuthStore, useValue: { employeeId: () => null } }
+      { provide: AuthStore, useValue: { employeeId: () => null } },
+      ...(initialReady ? [{ provide: DASHBOARD_WIDGET_INITIAL_READY, useValue: initialReady }] : [])
     ];
   }
 
   async function setup(options: {
     caps?: MyTeamCapabilitiesResponse;
-    actionItems?: TeamActionItemsResponse | 'error';
+    actionItems?: TeamActionItemsResponse | 'error' | Observable<TeamActionItemsResponse>;
     ledProgress?: LedWorkProgressResponse;
     decideImpl?: () => Promise<void>;
+    initialReady?: DashboardWidgetInitialReadyRef;
   } = {}): Promise<{ fixture: ComponentFixture<ActionCenterCardComponent>; getActionItems: ReturnType<typeof vi.fn>; el: HTMLElement }> {
     navigate = vi.fn();
     deepLinkNavigate = vi.fn();
     decide = vi.fn(options.decideImpl ?? (() => Promise.resolve()));
     notify = { success: vi.fn(), error: vi.fn() };
     const actionItemsResult = options.actionItems ?? { legalEntityId: 'le-1', sources: [] };
-    const getActionItems = vi.fn(() =>
-      actionItemsResult === 'error' ? throwError(() => new Error('fail')) : of(actionItemsResult)
-    );
+    const getActionItems = vi.fn(() => {
+      if (actionItemsResult === 'error') return throwError(() => new Error('fail'));
+      return actionItemsResult instanceof Observable ? actionItemsResult : of(actionItemsResult);
+    });
 
     await TestBed.configureTestingModule({
       imports: [ActionCenterCardComponent],
-      providers: providers(getActionItems, options.ledProgress ?? EMPTY_LED_PROGRESS, options.caps ?? capabilities()) as never[]
+      providers: providers(getActionItems, options.ledProgress ?? EMPTY_LED_PROGRESS, options.caps ?? capabilities(), options.initialReady) as never[]
     }).compileComponents();
 
     const fixture = TestBed.createComponent(ActionCenterCardComponent);
@@ -132,6 +139,40 @@ describe('ActionCenterCardComponent', () => {
   };
   const MIXED_CAPS = capabilities({ canReviewPeopleApprovals: true, canReviewExceptions: true, hasWorkApprovals: true, leadsWork: true });
   const MIXED_PROGRESS: LedWorkProgressResponse = { ...EMPTY_LED_PROGRESS, overdueTasks: [overdueTask('w1', 7)], overdueTotal: 1 };
+
+  it('settles_initial_readiness_after_every_started_primary_store_is_terminal', async () => {
+    const pending = new Subject<TeamActionItemsResponse>();
+    const initialReady = { settle: vi.fn() };
+    const setupPromise = setup({
+      caps: capabilities({ canReviewPeopleApprovals: true }),
+      actionItems: pending,
+      initialReady,
+    });
+    await Promise.resolve();
+    expect(initialReady.settle).not.toHaveBeenCalled();
+
+    pending.next({ legalEntityId: 'le-1', sources: [] });
+    pending.complete();
+    const { fixture } = await setupPromise;
+    fixture.detectChanges();
+    expect(initialReady.settle).toHaveBeenCalledOnce();
+  });
+
+  it('settles_initial_readiness_for_error_and_when_the_approval_rail_never_starts', async () => {
+    const errorReady = { settle: vi.fn() };
+    await setup({
+      caps: capabilities({ canReviewPeopleApprovals: true }),
+      actionItems: 'error',
+      initialReady: errorReady,
+    });
+    expect(errorReady.settle).toHaveBeenCalledOnce();
+
+    TestBed.resetTestingModule();
+    const noRailReady = { settle: vi.fn() };
+    const { getActionItems } = await setup({ initialReady: noRailReady });
+    expect(getActionItems).not.toHaveBeenCalled();
+    expect(noRailReady.settle).toHaveBeenCalledOnce();
+  });
 
   describe('one inbox with filters', () => {
     it('lists approvals, exceptions and overdue work together, oldest first, each tagged with its type', async () => {
