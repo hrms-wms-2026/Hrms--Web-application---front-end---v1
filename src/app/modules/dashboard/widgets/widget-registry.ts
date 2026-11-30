@@ -11,6 +11,8 @@ export interface WidgetRegistryEntry {
   load: () => Promise<Type<unknown>>;
   /** Visual shape for the card body while its lazy chunk downloads. Never carries layout or access rules. */
   skeleton: WidgetSkeleton;
+  /** Who reports that the initial card surface is presentable for the coordinated first reveal. */
+  initialReadiness: 'frame' | 'component' | 'pinned' | 'excluded';
   inputs?: Record<string, unknown>;
   /** Card renders an in-place (non-CDK-overlay) dropdown that the frame must not clip. */
   overflowVisible?: boolean;
@@ -46,6 +48,7 @@ export const OFF_GRID_WIDGET_KEYS: ReadonlySet<string> = new Set([
 export const WIDGET_REGISTRY: Record<string, WidgetRegistryEntry> = {
   'today-at-a-glance': {
     skeleton: 'timeline',
+    initialReadiness: 'component',
     load: () =>
       import('../feature/today-at-a-glance-card/today-at-a-glance-card.component').then(
         (m) => m.TodayAtAGlanceCardComponent,
@@ -53,6 +56,7 @@ export const WIDGET_REGISTRY: Record<string, WidgetRegistryEntry> = {
   },
   'todays-schedule': {
     skeleton: 'timeline',
+    initialReadiness: 'component',
     load: () =>
       import('../feature/todays-schedule-card/todays-schedule-card.component').then(
         (m) => m.TodaysScheduleCardComponent,
@@ -60,6 +64,7 @@ export const WIDGET_REGISTRY: Record<string, WidgetRegistryEntry> = {
   },
   'today-total-time': {
     skeleton: 'progress',
+    initialReadiness: 'frame',
     load: () =>
       import('../feature/weekly-progress-card/weekly-progress-card.component').then(
         (m) => m.WeeklyProgressCardComponent,
@@ -67,6 +72,7 @@ export const WIDGET_REGISTRY: Record<string, WidgetRegistryEntry> = {
   },
   'active-projects': {
     skeleton: 'list',
+    initialReadiness: 'frame',
     load: () =>
       import('../feature/active-projects-card/active-projects-card.component').then(
         (m) => m.ActiveProjectsCardComponent,
@@ -74,6 +80,7 @@ export const WIDGET_REGISTRY: Record<string, WidgetRegistryEntry> = {
   },
   'my-tasks': {
     skeleton: 'list',
+    initialReadiness: 'excluded',
     load: () =>
       import('../feature/my-tasks-card/my-tasks-card.component').then(
         (m) => m.MyTasksCardComponent,
@@ -81,6 +88,7 @@ export const WIDGET_REGISTRY: Record<string, WidgetRegistryEntry> = {
   },
   notifications: {
     skeleton: 'list',
+    initialReadiness: 'excluded',
     load: () =>
       import('../feature/dashboard-notifications-card/dashboard-notifications-card.component').then(
         (m) => m.DashboardNotificationsCardComponent,
@@ -88,6 +96,7 @@ export const WIDGET_REGISTRY: Record<string, WidgetRegistryEntry> = {
   },
   'quick-actions': {
     skeleton: 'summary',
+    initialReadiness: 'pinned',
     load: () =>
       import('../feature/quick-actions-card/quick-actions-card.component').then(
         (m) => m.QuickActionsCardComponent,
@@ -95,6 +104,7 @@ export const WIDGET_REGISTRY: Record<string, WidgetRegistryEntry> = {
   },
   wellbeing: {
     skeleton: 'summary',
+    initialReadiness: 'excluded',
     load: () =>
       import('../feature/wellbeing-carousel-card/wellbeing-carousel-card.component').then(
         (m) => m.WellbeingCarouselCardComponent,
@@ -102,6 +112,7 @@ export const WIDGET_REGISTRY: Record<string, WidgetRegistryEntry> = {
   },
   'work-pattern': {
     skeleton: 'timeline',
+    initialReadiness: 'excluded',
     load: () =>
       import('../feature/work-pattern-card/work-pattern-card.component').then(
         (m) => m.WorkPatternCardComponent,
@@ -110,6 +121,7 @@ export const WIDGET_REGISTRY: Record<string, WidgetRegistryEntry> = {
   },
   'action-center': {
     skeleton: 'list',
+    initialReadiness: 'component',
     load: () =>
       import('../feature/action-center-card/action-center-card.component').then(
         (m) => m.ActionCenterCardComponent,
@@ -117,6 +129,7 @@ export const WIDGET_REGISTRY: Record<string, WidgetRegistryEntry> = {
   },
   'team-status': {
     skeleton: 'people',
+    initialReadiness: 'frame',
     load: () =>
       import('../feature/team-status-card/team-status-card.component').then(
         (m) => m.TeamStatusCardComponent,
@@ -124,6 +137,7 @@ export const WIDGET_REGISTRY: Record<string, WidgetRegistryEntry> = {
   },
   'team-progress': {
     skeleton: 'progress',
+    initialReadiness: 'frame',
     load: () =>
       import('../feature/team-progress-card/team-progress-card.component').then(
         (m) => m.TeamProgressCardComponent,
@@ -131,6 +145,7 @@ export const WIDGET_REGISTRY: Record<string, WidgetRegistryEntry> = {
   },
   'team-attendance': {
     skeleton: 'people',
+    initialReadiness: 'frame',
     load: () =>
       import('../feature/team-attendance-card/team-attendance-card.component').then(
         (m) => m.TeamAttendanceCardComponent,
@@ -138,6 +153,7 @@ export const WIDGET_REGISTRY: Record<string, WidgetRegistryEntry> = {
   },
   'team-schedule': {
     skeleton: 'timeline',
+    initialReadiness: 'frame',
     load: () =>
       import('../feature/team-schedule-card/team-schedule-card.component').then(
         (m) => m.TeamScheduleCardComponent,
@@ -145,6 +161,7 @@ export const WIDGET_REGISTRY: Record<string, WidgetRegistryEntry> = {
   },
   'team-plan-today': {
     skeleton: 'list',
+    initialReadiness: 'component',
     load: () =>
       import('../feature/team-plan-today-card/team-plan-today-card.component').then(
         (m) => m.TeamPlanTodayCardComponent,
@@ -152,6 +169,7 @@ export const WIDGET_REGISTRY: Record<string, WidgetRegistryEntry> = {
   },
   'team-work-vs-task': {
     skeleton: 'progress',
+    initialReadiness: 'component',
     load: () =>
       import('../feature/team-work-task-card/team-work-task-card.component').then(
         (m) => m.TeamWorkTaskCardComponent,
@@ -159,6 +177,7 @@ export const WIDGET_REGISTRY: Record<string, WidgetRegistryEntry> = {
   },
   'team-module-forecast': {
     skeleton: 'progress',
+    initialReadiness: 'component',
     load: () =>
       import('../feature/team-module-forecast-card/team-module-forecast-card.component').then(
         (m) => m.TeamModuleForecastCardComponent,
@@ -166,6 +185,7 @@ export const WIDGET_REGISTRY: Record<string, WidgetRegistryEntry> = {
   },
   'team-employee-forecast': {
     skeleton: 'people',
+    initialReadiness: 'component',
     load: () =>
       import('../feature/team-employee-forecast-card/team-employee-forecast-card.component').then(
         (m) => m.TeamEmployeeForecastCardComponent,
@@ -173,6 +193,7 @@ export const WIDGET_REGISTRY: Record<string, WidgetRegistryEntry> = {
   },
   'team-quick-actions': {
     skeleton: 'summary',
+    initialReadiness: 'pinned',
     load: () =>
       import('../feature/quick-actions-card/quick-actions-card.component').then(
         (m) => m.QuickActionsCardComponent,

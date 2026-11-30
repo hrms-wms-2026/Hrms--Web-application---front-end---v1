@@ -1,0 +1,84 @@
+import { DestroyRef, Injectable, inject, signal } from '@angular/core';
+
+export const INITIAL_REVEAL_TIMEOUT_MS = 1_500;
+export const PINNED_QUICK_ACTIONS_REVEAL_ID = 'pinned:quick-actions';
+
+export type InitialRevealPhase = 'idle' | 'prepared' | 'waiting' | 'complete' | 'timedOut';
+
+@Injectable()
+export class DashboardInitialRevealCoordinator {
+  private readonly _phase = signal<InitialRevealPhase>('idle');
+  private readonly _generation = signal(0);
+  private readonly _unresolvedIds = signal<ReadonlySet<string>>(new Set());
+  private requiredIds = new Set<string>();
+  private deadline: ReturnType<typeof setTimeout> | null = null;
+
+  readonly phase = this._phase.asReadonly();
+  readonly generation = this._generation.asReadonly();
+  readonly unresolvedIds = this._unresolvedIds.asReadonly();
+
+  constructor() {
+    inject(DestroyRef).onDestroy(() => this.clearDeadline());
+  }
+
+  prepare(requiredIds: readonly string[]): number {
+    this.clearDeadline();
+    const generation = this._generation() + 1;
+    this._generation.set(generation);
+    this.requiredIds = new Set(requiredIds);
+    this._unresolvedIds.set(new Set(this.requiredIds));
+    this._phase.set('prepared');
+    return generation;
+  }
+
+  begin(generation: number): void {
+    if (generation !== this._generation()) return;
+    const phase = this._phase();
+    if (phase === 'waiting' || phase === 'complete' || phase === 'timedOut') return;
+    if (phase !== 'prepared') return;
+    if (this._unresolvedIds().size === 0) {
+      this._phase.set('complete');
+      return;
+    }
+    this._phase.set('waiting');
+    this.deadline = setTimeout(() => {
+      this.deadline = null;
+      if (generation === this._generation() && this._phase() === 'waiting') {
+        this._phase.set('timedOut');
+      }
+    }, INITIAL_REVEAL_TIMEOUT_MS);
+  }
+
+  settle(instanceId: string, generation: number): void {
+    if (generation !== this._generation() || !this.requiredIds.has(instanceId)) return;
+    const unresolved = this._unresolvedIds();
+    if (!unresolved.has(instanceId)) return;
+    const next = new Set(unresolved);
+    next.delete(instanceId);
+    this._unresolvedIds.set(next);
+    if (this._phase() === 'waiting' && next.size === 0) {
+      this.clearDeadline();
+      this._phase.set('complete');
+    }
+  }
+
+  isSkeletonVisible(instanceId: string, generation: number): boolean {
+    if (generation !== this._generation() || !this.requiredIds.has(instanceId)) return false;
+    const phase = this._phase();
+    if (phase === 'prepared' || phase === 'waiting') return true;
+    return phase === 'timedOut' && this._unresolvedIds().has(instanceId);
+  }
+
+  reset(): void {
+    this.clearDeadline();
+    this.requiredIds.clear();
+    this._unresolvedIds.set(new Set());
+    this._phase.set('idle');
+  }
+
+  private clearDeadline(): void {
+    if (this.deadline === null) return;
+    clearTimeout(this.deadline);
+    this.deadline = null;
+  }
+}

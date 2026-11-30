@@ -1,0 +1,118 @@
+import { TestBed } from '@angular/core/testing';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import {
+  DashboardInitialRevealCoordinator,
+  INITIAL_REVEAL_TIMEOUT_MS,
+} from './dashboard-initial-reveal-coordinator';
+
+describe('DashboardInitialRevealCoordinator', () => {
+  let coordinator: DashboardInitialRevealCoordinator;
+
+  beforeEach(() => {
+    vi.useFakeTimers();
+    TestBed.configureTestingModule({ providers: [DashboardInitialRevealCoordinator] });
+    coordinator = TestBed.inject(DashboardInitialRevealCoordinator);
+  });
+
+  afterEach(() => {
+    TestBed.resetTestingModule();
+    vi.useRealTimers();
+  });
+
+  it('prepare_creates_a_new_generation_with_the_exact_required_set', () => {
+    const first = coordinator.prepare(['card-b', 'card-a', 'card-a']);
+    const second = coordinator.prepare(['card-c']);
+
+    expect(first).toBe(1);
+    expect(second).toBe(2);
+    expect(coordinator.phase()).toBe('prepared');
+    expect([...coordinator.unresolvedIds()]).toEqual(['card-c']);
+    expect(coordinator.isSkeletonVisible('card-c', second)).toBe(true);
+    expect(coordinator.isSkeletonVisible('card-a', first)).toBe(false);
+  });
+
+  it('settlement_before_begin_is_retained_and_begin_completes_immediately_when_all_are_ready', () => {
+    const generation = coordinator.prepare(['card-a', 'card-b']);
+
+    coordinator.settle('card-a', generation);
+    coordinator.settle('card-b', generation);
+    coordinator.begin(generation);
+
+    expect(coordinator.phase()).toBe('complete');
+    expect(coordinator.unresolvedIds().size).toBe(0);
+    expect(vi.getTimerCount()).toBe(0);
+  });
+
+  it('all_ids_settling_cancels_the_deadline_and_completes_without_a_minimum_wait', () => {
+    const generation = coordinator.prepare(['card-a', 'card-b']);
+    coordinator.begin(generation);
+
+    coordinator.settle('card-a', generation);
+    coordinator.settle('card-b', generation);
+
+    expect(coordinator.phase()).toBe('complete');
+    expect(coordinator.isSkeletonVisible('card-a', generation)).toBe(false);
+    expect(coordinator.isSkeletonVisible('card-b', generation)).toBe(false);
+    expect(vi.getTimerCount()).toBe(0);
+  });
+
+  it('deadline_at_1500ms_releases_settled_ids_but_keeps_unresolved_ids_covered', () => {
+    const generation = coordinator.prepare(['card-a', 'card-b']);
+    coordinator.begin(generation);
+    coordinator.settle('card-a', generation);
+
+    vi.advanceTimersByTime(INITIAL_REVEAL_TIMEOUT_MS - 1);
+    expect(coordinator.phase()).toBe('waiting');
+    expect(coordinator.isSkeletonVisible('card-a', generation)).toBe(true);
+    expect(coordinator.isSkeletonVisible('card-b', generation)).toBe(true);
+
+    vi.advanceTimersByTime(1);
+    expect(coordinator.phase()).toBe('timedOut');
+    expect([...coordinator.unresolvedIds()]).toEqual(['card-b']);
+    expect(coordinator.isSkeletonVisible('card-a', generation)).toBe(false);
+    expect(coordinator.isSkeletonVisible('card-b', generation)).toBe(true);
+  });
+
+  it('late_settlement_after_timeout_reveals_only_that_unresolved_id', () => {
+    const generation = coordinator.prepare(['card-a', 'card-b']);
+    coordinator.begin(generation);
+    vi.advanceTimersByTime(INITIAL_REVEAL_TIMEOUT_MS);
+
+    coordinator.settle('card-a', generation);
+
+    expect(coordinator.phase()).toBe('timedOut');
+    expect(coordinator.isSkeletonVisible('card-a', generation)).toBe(false);
+    expect(coordinator.isSkeletonVisible('card-b', generation)).toBe(true);
+    expect([...coordinator.unresolvedIds()]).toEqual(['card-b']);
+  });
+
+  it('old_generation_settlement_cannot_release_a_replacement_generation', () => {
+    const oldGeneration = coordinator.prepare(['same-card']);
+    coordinator.begin(oldGeneration);
+    const replacementGeneration = coordinator.prepare(['same-card']);
+    coordinator.begin(replacementGeneration);
+
+    coordinator.settle('same-card', oldGeneration);
+
+    expect(coordinator.phase()).toBe('waiting');
+    expect([...coordinator.unresolvedIds()]).toEqual(['same-card']);
+    expect(coordinator.isSkeletonVisible('same-card', replacementGeneration)).toBe(true);
+  });
+
+  it('reset_and_destroy_cancel_the_deadline', () => {
+    let generation = coordinator.prepare(['card-a']);
+    coordinator.begin(generation);
+    expect(vi.getTimerCount()).toBe(1);
+
+    coordinator.reset();
+    expect(coordinator.phase()).toBe('idle');
+    expect(coordinator.unresolvedIds().size).toBe(0);
+    expect(vi.getTimerCount()).toBe(0);
+
+    generation = coordinator.prepare(['card-b']);
+    coordinator.begin(generation);
+    expect(vi.getTimerCount()).toBe(1);
+    TestBed.resetTestingModule();
+    expect(vi.getTimerCount()).toBe(0);
+  });
+});
