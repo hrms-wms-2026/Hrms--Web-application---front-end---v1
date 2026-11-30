@@ -43,6 +43,9 @@ function setup(bootstrap: DashboardBootstrap) {
         provide: TimeTrackingStore,
         useValue: {
           today: signal(null),
+          todayLoading: signal(false),
+          todayError: signal<string | null>(null),
+          todayLoadedAt: signal<Date | null>(null),
           actionLoading: signal(false),
           activeAction: signal(null),
           loadToday: vi.fn(),

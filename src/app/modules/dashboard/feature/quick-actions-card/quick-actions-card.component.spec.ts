@@ -56,12 +56,25 @@ describe('QuickActionsCardComponent', () => {
     todayError: ReturnType<typeof signal<string | null>>;
     todayLoadedAt: ReturnType<typeof signal<Date | null>>;
   }> {
-    const loadToday = vi.fn(() => options.loadTodayResult ?? Promise.resolve());
     const startBreak = vi.fn();
     const endBreak = vi.fn();
     const todayLoading = signal(options.todayLoading ?? false);
     const todayError = signal(options.todayError ?? null);
     const todayLoadedAt = signal(options.todayLoadedAt ?? (today ? new Date('2026-08-27T09:00:00Z') : null));
+    const loadToday = vi.fn(() => {
+      if (todayLoading()) return Promise.resolve();
+      todayLoading.set(true);
+      return (options.loadTodayResult ?? Promise.resolve()).then(
+        () => {
+          todayLoadedAt.set(new Date('2026-08-27T09:00:00Z'));
+          todayLoading.set(false);
+        },
+        () => {
+          todayError.set('Could not load attendance today.');
+          todayLoading.set(false);
+        },
+      );
+    });
     const storeStub = {
       today: signal(today),
       todayLoading,
@@ -174,6 +187,23 @@ describe('QuickActionsCardComponent', () => {
     reject(new Error('today failed'));
     await pending.catch(() => undefined);
     await fixture.whenStable();
+    expect(initialSettled).toHaveBeenCalledOnce();
+  });
+
+  it('does_not_settle_measurement_when_load_today_deduplicates_an_existing_request', async () => {
+    const { fixture, initialSettled, todayLoading, todayError } = await setup(null, false, true, {
+      waitForTodayMeasurement: true,
+      todayLoading: true,
+      loadTodayResult: Promise.resolve(),
+    });
+
+    await fixture.whenStable();
+    expect(initialSettled).not.toHaveBeenCalled();
+
+    todayError.set('Could not load attendance today.');
+    todayLoading.set(false);
+    fixture.detectChanges();
+
     expect(initialSettled).toHaveBeenCalledOnce();
   });
 

@@ -25,8 +25,10 @@ Keep the change on the trial branch. Do not merge it yet: a fresh controlled-bro
 | Final shell regression after lint correction | 35/35 passed |
 | Full suite before Development integration | 664 files, 6,341/6,341 tests passed |
 | Post-merge review regressions | 4 files, 84/84 tests passed |
-| Post-merge dashboard suite | 121 files, 1,262/1,262 tests passed |
-| Final post-merge full suite with temporary `maxWorkers: 4` runner config | 668 files, 6,372/6,372 tests passed |
+| Reviewer follow-up Quick Actions regression | RED: 1 intended failure / 15 passes; GREEN: 16/16 passed |
+| Quick Actions plus affected host specs | 3 files, 23/23 tests passed |
+| Final post-merge dashboard suite | 121 files, 1,263/1,263 tests passed |
+| Final post-merge full suite with temporary `maxWorkers: 4` runner config | 668 files, 6,373/6,373 tests passed |
 | `npm run check:warnings` | Clean production build; 0 warnings, 0 errors |
 | `npm run lint` | Angular lint, HttpParams and hard-coded-colour gates clean |
 
@@ -47,6 +49,8 @@ A fresh read-only whole-branch review found five important edge cases. A focused
 - one stable polite status that changes once from `Loading your dashboard` to `Dashboard ready`.
 
 The focused GREEN run passed 84/84 tests before the broader gates.
+
+The reviewer follow-up found one remaining de-duplication edge case: when another screen had already started `loadToday()`, the store returned immediately and the measurement instance could treat that returned promise as terminal. A new RED test reproduced the early settlement. Quick Actions now waits on the shared store's real `todayLoading` plus success/error terminal markers for both measurement and reused instances; the follow-up GREEN run passed 16/16. Two host-spec store stubs were brought up to the real signal contract, after which the final dashboard and full-suite gates passed.
 
 ## Live browser acceptance
 

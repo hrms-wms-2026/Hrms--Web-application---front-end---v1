@@ -90,6 +90,7 @@ export class QuickActionsCardComponent implements OnInit {
   /** The first attendance read reached a presentable success, empty or error state. */
   readonly initialSettled = output<void>();
   private readonly todayMeasurementSettled = signal(false);
+  private readonly todayLoadStarted = signal(false);
   private didSettleInitial = false;
 
   protected readonly today = this.store.today;
@@ -150,7 +151,7 @@ export class QuickActionsCardComponent implements OnInit {
 
   constructor() {
     effect(() => {
-      if (this.loadTodayOnInit() || this.todayLoading()) return;
+      if ((this.loadTodayOnInit() && !this.todayLoadStarted()) || this.todayLoading()) return;
       const terminal = this.today() !== null || this.todayLoadedAt() !== null || this.todayError() !== null;
       if (terminal) untracked(() => this.settleInitial());
     });
@@ -174,15 +175,8 @@ export class QuickActionsCardComponent implements OnInit {
     if (!this.loadTodayOnInit()) {
       return;
     }
-    const loading = this.store.loadToday();
-    if (!this.waitForTodayMeasurement()) {
-      this.settleInitial();
-      return;
-    }
-    void Promise.resolve(loading).then(
-      () => this.settleInitial(),
-      () => this.settleInitial()
-    );
+    void this.store.loadToday();
+    this.todayLoadStarted.set(true);
   }
 
   private settleInitial(): void {
