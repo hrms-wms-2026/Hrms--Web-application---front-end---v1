@@ -95,4 +95,18 @@
   .top-navbar__center {
     display: none;
   }
+  /* The help and notification menus are wider than the space to the left of their buttons on a phone, so they
+     would run off the screen. Here they open across the screen just under the top bar instead. */
+  :host ::ng-deep :is(app-help-menu, app-notification-bell) .app-popover__panel {
+    position: fixed;
+    top: 4rem;
+    left: 0.5rem;
+    right: 0.5rem;
+    max-height: calc(100dvh - 5rem);
+    overflow-y: auto;
+  }
+  :host ::ng-deep .top-navbar__right :is(.help-menu__panel, .notification-dropdown) {
+    width: auto;
+    max-width: none;
+  }
 }
