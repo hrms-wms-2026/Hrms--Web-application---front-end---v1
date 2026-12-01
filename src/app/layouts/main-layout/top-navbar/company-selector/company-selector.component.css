@@ -1,5 +1,8 @@
 :host {
   display: inline-block;
+  /* Lets the top bar shrink the selector on narrow screens; the name then ends in an ellipsis. */
+  min-width: 0;
+  max-width: 100%;
 }
 
 .company-selector__trigger {
@@ -18,6 +21,7 @@
   font-weight: 600;
   cursor: pointer;
   transition: background-color 150ms ease, border-color 150ms ease;
+  max-width: 100%;
 }
 
 .company-selector__trigger:hover {
@@ -37,6 +41,7 @@
 }
 
 .company-selector__label {
+  min-width: 0;
   max-width: 14rem;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -148,4 +153,11 @@
 .company-selector__check-icon {
   color: var(--color-accent);
   flex-shrink: 0;
+}
+
+/* Phones: too narrow for the name next to the top bar's controls; the icon and chevron still open the menu. */
+@media (max-width: 420px) {
+  .company-selector__label {
+    display: none;
+  }
 }

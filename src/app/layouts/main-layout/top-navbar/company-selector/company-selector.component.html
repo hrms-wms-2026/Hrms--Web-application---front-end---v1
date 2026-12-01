@@ -3,6 +3,8 @@
       popover-trigger
       type="button"
       class="company-selector__trigger"
+      [attr.aria-label]="'Company: ' + triggerLabel()"
+      [attr.title]="triggerLabel()"
       [attr.aria-expanded]="isOpen()"
       aria-haspopup="menu"
       (click)="toggle()"
