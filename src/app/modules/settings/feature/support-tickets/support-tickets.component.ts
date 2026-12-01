@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, DestroyRef, OnInit, computed, injec
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { DatePipe } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
-import { Router, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { BreadcrumbHeaderComponent } from '../../../../shared/ui/breadcrumb-header/breadcrumb-header.component';
 import { ButtonComponent } from '../../../../shared/ui/button/button.component';
 import { CardComponent } from '../../../../shared/ui/card/card.component';
@@ -51,6 +51,7 @@ export class SupportTicketsComponent implements OnInit {
   private readonly api = inject(SupportTicketsApiService);
   private readonly notifications = inject(NotificationService);
   private readonly router = inject(Router);
+  private readonly route = inject(ActivatedRoute);
   private readonly destroyRef = inject(DestroyRef);
 
   protected readonly statusLabels = SUPPORT_STATUS_LABELS;
@@ -98,6 +99,19 @@ export class SupportTicketsComponent implements OnInit {
 
   ngOnInit(): void {
     this.load();
+    // `?new=1` (the top bar's "Create a support ticket") opens the form. Watched, not read once, because the menu can
+    // be used while this page is already open. The flag is then dropped from the URL, so a refresh or Back does not
+    // open the form again.
+    this.route.queryParamMap.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((params) => {
+      if (params.get('new') !== '1') return;
+      this.openForm();
+      void this.router.navigate([], {
+        relativeTo: this.route,
+        queryParams: { new: null },
+        queryParamsHandling: 'merge',
+        replaceUrl: true
+      });
+    });
   }
 
   load(): void {

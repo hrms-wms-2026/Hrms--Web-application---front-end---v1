@@ -1,7 +1,7 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { HttpErrorResponse } from '@angular/common/http';
-import { Router, provideRouter } from '@angular/router';
-import { of, throwError } from 'rxjs';
+import { ActivatedRoute, Router, convertToParamMap, provideRouter } from '@angular/router';
+import { BehaviorSubject, of, throwError } from 'rxjs';
 import { describe, expect, it, vi } from 'vitest';
 import { SupportTicketsComponent } from './support-tickets.component';
 import { SupportTicketsApiService } from '../../data-access/support-tickets-api.service';
@@ -128,5 +128,52 @@ describe('SupportTicketsComponent', () => {
     expect(notifications.error).toHaveBeenCalledWith('subject is required.');
     expect(component.showForm()).toBe(true);
     expect(component.saving()).toBe(false);
+  });
+
+  describe('opened from the top bar help menu (?new=1)', () => {
+    async function setupWithQuery(query: Record<string, string>) {
+      const queryParamMap = new BehaviorSubject(convertToParamMap(query));
+      api = { list: vi.fn().mockReturnValue(of({ items: [], total: 0, page: 1, pageSize: 20 })), create: vi.fn() };
+      TestBed.resetTestingModule();
+      await TestBed.configureTestingModule({
+        imports: [SupportTicketsComponent],
+        providers: [
+          provideRouter([]),
+          { provide: ActivatedRoute, useValue: { queryParamMap } },
+          { provide: SupportTicketsApiService, useValue: api },
+          { provide: NotificationService, useValue: { success: vi.fn(), error: vi.fn() } }
+        ]
+      }).compileComponents();
+      const navigate = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
+      fixture = TestBed.createComponent(SupportTicketsComponent);
+      component = fixture.componentInstance;
+      fixture.detectChanges();
+      return { queryParamMap, navigate };
+    }
+
+    it('opens the form and drops the flag from the URL', async () => {
+      const { navigate } = await setupWithQuery({ new: '1' });
+
+      expect(component.showForm()).toBe(true);
+      expect(navigate).toHaveBeenCalledWith([], expect.objectContaining({
+        queryParams: { new: null },
+        queryParamsHandling: 'merge',
+        replaceUrl: true
+      }));
+    });
+
+    it('leaves the form closed without the flag', async () => {
+      const { navigate } = await setupWithQuery({});
+
+      expect(component.showForm()).toBe(false);
+      expect(navigate).not.toHaveBeenCalled();
+    });
+
+    it('opens the form when the flag arrives while the page is already open', async () => {
+      const { queryParamMap } = await setupWithQuery({});
+      queryParamMap.next(convertToParamMap({ new: '1' }));
+
+      expect(component.showForm()).toBe(true);
+    });
   });
 });
