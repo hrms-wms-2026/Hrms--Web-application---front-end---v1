@@ -45,6 +45,7 @@
 .ar-controls {
   display: flex;
   align-items: center;
+  justify-content: flex-end;
   gap: 0.75rem;
   margin-left: auto;
 }
@@ -72,5 +73,6 @@
     margin-bottom: 0.75rem;
   }
   .ar-header-row { flex-wrap: wrap; }
-  .ar-controls { width: 100%; margin-left: 0; }
+  /* Keep the controls on the right even when they wrap, so the right-aligned popups open on-screen. */
+  .ar-controls { width: 100%; margin-left: 0; justify-content: flex-end; }
 }

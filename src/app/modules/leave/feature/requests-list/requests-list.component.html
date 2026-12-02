@@ -7,7 +7,7 @@
       <app-date-range-picker
         [from]="store.allFilter().fromDate ?? ''"
         [to]="store.allFilter().toDate ?? ''"
-        align="right"
+        align="auto"
         placeholder="Any dates"
         (rangeChange)="onDateRangeChange($event)"
       />
