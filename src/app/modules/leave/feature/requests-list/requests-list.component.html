@@ -1,16 +1,23 @@
-<section class="to-page">
-  <header class="to-header">
-    <app-breadcrumb-header class="to-breadcrumb" parentLabel="Settings" middleLabel="Time Off" currentLabel="All Requests" icon="settings" />
+<!-- Same sticky header bar and frameless table as People > Employees. -->
+<header class="ar-page-header">
+  <div class="ar-header-row">
+    <app-breadcrumb-header class="ar-header-breadcrumb" parentLabel="Settings" middleLabel="Time Off" currentLabel="All Requests" icon="settings" />
     <h1 class="to-sr-only">All Requests</h1>
-    <div class="to-header-actions">
+    <div class="ar-controls">
+      <app-date-range-picker
+        [from]="store.allFilter().fromDate ?? ''"
+        [to]="store.allFilter().toDate ?? ''"
+        align="right"
+        placeholder="Any dates"
+        (rangeChange)="onDateRangeChange($event)"
+      />
       <app-filter-bar [fields]="filterFields()" [values]="filterValues()" (fieldChanged)="onHeaderFilterChanged($event)" />
     </div>
-  </header>
-  <app-time-off-settings-tabs />
-  <div class="to-toolbar">
-    <app-date-picker placeholder="From" [value]="store.allFilter().fromDate ?? ''" (valueChange)="onFromDateChange($event)" />
-    <app-date-picker placeholder="To" [value]="store.allFilter().toDate ?? ''" (valueChange)="onToDateChange($event)" />
   </div>
+</header>
+
+<section class="ar-section">
+  <app-time-off-settings-tabs />
   @if (store.allLoading()) {
     <div class="to-loading"><app-loader /></div>
   } @else if (store.allError()) {
@@ -20,10 +27,8 @@
       <app-empty-state title="No leave requests found" description="No requests match the current filters." />
     </div>
   } @else {
-    <div class="to-table-card">
-      <app-leave-request-all-table [rows]="store.all()" [columnFilters]="headerFilters()" [filterValues]="headerFilterValues()"
-        (filterChanged)="onHeaderFilterChanged($event)" (rowClicked)="onRowClicked($event)" (cancelRequested)="onCancelRequested($event)" />
-    </div>
+    <app-leave-request-all-table [rows]="store.all()" [columnFilters]="headerFilters()" [filterValues]="headerFilterValues()"
+      (filterChanged)="onHeaderFilterChanged($event)" (rowClicked)="onRowClicked($event)" (cancelRequested)="onCancelRequested($event)" />
   }
 </section>
 

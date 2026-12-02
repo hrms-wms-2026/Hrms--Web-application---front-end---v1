@@ -5,7 +5,7 @@ import { LoaderComponent } from '../../../../shared/ui/loader/loader.component';
 import { CommonModule } from '@angular/common';
 import { PermissionService } from '../../../../core/auth/state/permission.service';
 import { NotificationService } from '../../../../core/services/notification.service';
-import { DatePickerComponent } from '../../../../shared/ui/date-picker/date-picker.component';
+import { DateRangePickerComponent } from '../../../../shared/ui/date-range-picker/date-range-picker.component';
 import { EmptyStateComponent } from '../../../../shared/ui/empty-state/empty-state.component';
 import { ErrorStateComponent } from '../../../../shared/ui/error-state/error-state.component';
 import { SelectOption } from '../../../../shared/ui/select/select.component';
@@ -23,7 +23,7 @@ import { TimeOffSettingsTabsComponent } from '../../ui/time-off-settings-tabs/ti
 @Component({
   selector: 'app-requests-list',
   standalone: true,
-  imports: [CommonModule, TimeOffSettingsTabsComponent, BreadcrumbHeaderComponent, LoaderComponent, DatePickerComponent, EmptyStateComponent, ErrorStateComponent, FilterBarComponent, LeaveCancelConfirmDialogComponent, LeaveRequestAllTableComponent, LeaveApprovalDetailSheetComponent],
+  imports: [CommonModule, TimeOffSettingsTabsComponent, BreadcrumbHeaderComponent, LoaderComponent, DateRangePickerComponent, EmptyStateComponent, ErrorStateComponent, FilterBarComponent, LeaveCancelConfirmDialogComponent, LeaveRequestAllTableComponent, LeaveApprovalDetailSheetComponent],
   templateUrl: './requests-list.component.html',
   styleUrls: ['../../ui/time-off-chrome.css', './requests-list.component.css'],
   changeDetection: ChangeDetectionStrategy.OnPush
@@ -88,12 +88,8 @@ export class RequestsListComponent {
     this.store.setAllFilter({ ...this.store.allFilter(), leaveTypeId: leaveTypeId || undefined });
   }
 
-  onFromDateChange(fromDate: string): void {
-    this.store.setAllFilter({ ...this.store.allFilter(), fromDate: fromDate || undefined });
-  }
-
-  onToDateChange(toDate: string): void {
-    this.store.setAllFilter({ ...this.store.allFilter(), toDate: toDate || undefined });
+  onDateRangeChange(range: { from: string; to: string }): void {
+    this.store.setAllFilter({ ...this.store.allFilter(), fromDate: range.from || undefined, toDate: range.to || undefined });
   }
 
   onRowClicked(requestId: string): void {
