@@ -21,10 +21,9 @@
   --hub-cta-hover: color-mix(in srgb, var(--color-accent) 62%, var(--color-surface));
   --hub-all-bg: var(--color-surface-secondary); --hub-all-text: var(--color-text-secondary);
   --hub-date-bg: var(--color-surface-secondary);
-  --hub-approved-bg: color-mix(in srgb, var(--color-success) 22%, transparent);
-  --hub-pending-bg: color-mix(in srgb, var(--color-warning) 30%, var(--color-surface));
-  --hub-pending-text: var(--color-warning);
-  --hub-approved-text: var(--color-success);
+  /* Status pills follow the app-wide soft dark tints. */
+  --hub-approved-bg: var(--color-success-subtle); --hub-approved-text: var(--color-success-text);
+  --hub-pending-bg: var(--color-warning-subtle); --hub-pending-text: var(--color-warning-text);
   --hub-rejected-bg: var(--color-danger-subtle); --hub-rejected-text: var(--color-danger-text);
   --hub-cancelled-bg: var(--color-surface-secondary);
   --hub-scene-filter: saturate(.5);

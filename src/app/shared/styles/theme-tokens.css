@@ -182,12 +182,14 @@ html.dark {
   --color-text-inverse: #11171e;
   --color-border: #2f3743;
   --color-danger: #ef4444;
-  --color-danger-subtle: #450a0a;
-  --color-danger-text: #fca5a5;
+  /* Status tints, dark: a faint wash of the status colour over the card with muted pastel text,
+     matching the soft light-mode pills instead of deep saturated blocks. */
+  --color-danger-subtle: color-mix(in srgb, var(--color-danger) 14%, var(--color-surface));
+  --color-danger-text: color-mix(in srgb, #fca5a5 70%, var(--color-text-secondary));
   --color-success: #22c55e;
   --color-warning: #f59e0b;
-  --color-warning-subtle: #451a03;
-  --color-warning-text: #fcd34d;
+  --color-warning-subtle: color-mix(in srgb, var(--color-warning) 14%, var(--color-surface));
+  --color-warning-text: color-mix(in srgb, #fcd34d 70%, var(--color-text-secondary));
   --color-greeting-card-border: rgba(255, 255, 255, 0.08);
   --color-glass-bg: rgba(22, 27, 34, 0.72);
   --color-glass-border: rgba(255, 255, 255, 0.12);
@@ -219,8 +221,8 @@ html.dark {
   --color-overlay: rgba(0, 0, 0, 0.65);
   --color-danger-hover: #dc2626;
   --color-info: #60a5fa;
-  --color-success-subtle: #052e16;
-  --color-success-text: #86efac;
+  --color-success-subtle: color-mix(in srgb, var(--color-success) 12%, var(--color-surface));
+  --color-success-text: color-mix(in srgb, #86efac 70%, var(--color-text-secondary));
 
   --color-cat-blue: #479eec;
   --color-cat-green: #4ade80;
