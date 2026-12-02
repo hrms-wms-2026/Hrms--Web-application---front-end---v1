@@ -5,8 +5,8 @@ import { ButtonComponent } from '../../../../shared/ui/button/button.component';
 import { ConfirmModalComponent } from '../../../../shared/ui/confirm-modal/confirm-modal.component';
 import { DataTableCellDirective, DataTableColumn, DataTableComponent } from '../../../../shared/ui/data-table/data-table.component';
 import { DatePickerComponent } from '../../../../shared/ui/date-picker/date-picker.component';
-import { EmptyStateComponent } from '../../../../shared/ui/empty-state/empty-state.component';
 import { ErrorStateComponent } from '../../../../shared/ui/error-state/error-state.component';
+import { IconComponent } from '../../../../shared/ui/icon/icon.component';
 import { InputComponent } from '../../../../shared/ui/input/input.component';
 import { KpiTile, KpiTilesComponent } from '../../../../shared/ui/kpi-tiles/kpi-tiles.component';
 import { ModalComponent } from '../../../../shared/ui/modal/modal.component';
@@ -45,7 +45,7 @@ const shortFormat = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 's
   standalone: true,
   imports: [
     BreadcrumbHeaderComponent, ButtonComponent, ConfirmModalComponent, DataTableComponent, DataTableCellDirective, DatePickerComponent,
-    EmptyStateComponent, ErrorStateComponent, InputComponent, KpiTilesComponent, ModalComponent, SelectComponent, TimeOffSettingsTabsComponent
+    ErrorStateComponent, IconComponent, InputComponent, KpiTilesComponent, ModalComponent, SelectComponent, TimeOffSettingsTabsComponent
   ],
   template: `
     <!-- Same sticky header bar and frameless table as People > Employees. -->
@@ -65,14 +65,39 @@ const shortFormat = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 's
 
       @if (store.holidaysError() && !addOpen() && !removeTarget()) {
         <app-error-state [message]="store.holidaysError()!" [retryable]="true" (retry)="reload()" />
-      } @else if (rows().length === 0) {
-        <div class="hm-empty">
-          <app-empty-state [title]="'No holidays for ' + year()" description="Add the days your company is closed. They don't count as leave and show on the team availability calendar.">
-            <app-button (click)="openAdd()">+ Add holiday</app-button>
-          </app-empty-state>
-        </div>
       } @else {
         <app-kpi-tiles ariaLabel="Holiday totals" [tiles]="tiles()" />
+        @if (rows().length === 0) {
+          <div class="hm-banner" role="status" data-testid="holidays-missing-banner">
+            <app-icon class="hm-banner__icon" name="alert-triangle" />
+            <div>
+              <p class="hm-banner__title">No {{ year() }} holidays have been added</p>
+              <p class="hm-banner__text">Holiday dates currently count toward leave hours. Add your company holidays to exclude them from leave calculations.</p>
+            </div>
+          </div>
+          <div class="hm-empty-card">
+            <svg class="hm-empty-art" viewBox="0 0 220 140" aria-hidden="true">
+              <path d="M20 118c10-26 34-36 52-30-6 14-22 28-52 30z" class="hm-art-leaf" />
+              <path d="M36 122c4-22 22-34 40-34-2 16-18 30-40 34z" class="hm-art-leaf hm-art-leaf--light" />
+              <ellipse cx="118" cy="126" rx="70" ry="6" class="hm-art-shadow" />
+              <g transform="rotate(-6 118 74)">
+                <rect x="62" y="30" width="112" height="92" rx="12" class="hm-art-body" />
+                <rect x="62" y="30" width="112" height="24" rx="12" class="hm-art-head" />
+                <rect x="62" y="44" width="112" height="10" class="hm-art-head" />
+                <g class="hm-art-cell">
+                  <rect x="76" y="64" width="20" height="13" rx="3" /><rect x="104" y="64" width="20" height="13" rx="3" /><rect x="132" y="64" width="20" height="13" rx="3" />
+                  <rect x="76" y="84" width="20" height="13" rx="3" /><rect x="104" y="84" width="20" height="13" rx="3" /><rect x="132" y="84" width="20" height="13" rx="3" />
+                  <rect x="76" y="104" width="20" height="10" rx="3" /><rect x="104" y="104" width="20" height="10" rx="3" /><rect x="132" y="104" width="20" height="10" rx="3" />
+                </g>
+                <g class="hm-art-ring"><path d="M88 22v16" /><path d="M118 22v16" /><path d="M148 22v16" /></g>
+              </g>
+              <g class="hm-art-spark"><path d="M186 14l4 14" /><path d="M200 30l-12 8" /><path d="M204 48h-14" /></g>
+            </svg>
+            <h2 class="hm-empty-card__title">No holidays yet</h2>
+            <p class="hm-empty-card__text">Add your company holidays (e.g., Poya, Thai Pongal, Christmas).<br />These dates do not reduce employee leave hours and will be shown on the team availability calendar.</p>
+            <app-button data-testid="empty-add-holiday" (click)="openAdd()">+ Add holiday</app-button>
+          </div>
+        } @else {
         <app-data-table
           [columns]="columns"
           [rows]="rows()"
@@ -99,6 +124,7 @@ const shortFormat = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 's
             <button type="button" class="hm-remove" [attr.aria-label]="'Remove ' + row.name" [attr.data-testid]="'remove-holiday-' + row.id" (click)="removeTarget.set(row)">Remove</button>
           </ng-template>
         </app-data-table>
+        }
       }
     </section>
 
@@ -143,7 +169,23 @@ const shortFormat = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 's
     .hm-controls { display: flex; align-items: center; justify-content: flex-end; gap: 0.75rem; margin-left: auto; }
     .hm-section { display: flex; flex-direction: column; gap: 1rem; min-width: 0; max-width: 100%; }
     .hm-section app-time-off-settings-tabs { align-self: flex-start; }
-    .hm-empty { padding: 2.5rem 0; }
+    .hm-banner { display: flex; align-items: flex-start; gap: 0.85rem; padding: 0.9rem 1.1rem; border: 1px solid color-mix(in srgb, var(--color-warning) 35%, transparent); border-radius: var(--radius-content); background: var(--color-warning-subtle); }
+    .hm-banner__icon { flex-shrink: 0; width: 22px; height: 22px; margin-top: 2px; color: var(--color-warning-text); }
+    .hm-banner__title { margin: 0; font-size: 0.875rem; font-weight: 700; color: var(--color-text-primary); }
+    .hm-banner__text { margin: 0.15rem 0 0; font-size: 0.82rem; color: var(--color-text-primary); }
+
+    .hm-empty-card { display: flex; flex-direction: column; align-items: center; gap: 0.6rem; padding: 2rem 1.5rem 2.25rem; border: 1px solid var(--color-border); border-radius: var(--radius-content); background: var(--color-surface); text-align: center; }
+    .hm-empty-art { width: 220px; height: 140px; margin-bottom: 0.25rem; }
+    .hm-art-leaf { fill: color-mix(in srgb, var(--color-text-secondary) 28%, transparent); }
+    .hm-art-leaf--light { fill: color-mix(in srgb, var(--color-text-secondary) 16%, transparent); }
+    .hm-art-shadow { fill: color-mix(in srgb, var(--color-text-primary) 8%, transparent); }
+    .hm-art-body { fill: var(--color-surface); stroke: var(--color-border); stroke-width: 2; }
+    .hm-art-head { fill: color-mix(in srgb, var(--color-text-secondary) 22%, var(--color-surface)); }
+    .hm-art-cell rect { fill: color-mix(in srgb, var(--color-text-secondary) 18%, var(--color-surface)); }
+    .hm-art-ring path, .hm-art-spark path { fill: none; stroke: var(--color-text-secondary); stroke-width: 4; stroke-linecap: round; }
+    .hm-art-spark path { stroke-width: 3.5; opacity: 0.7; }
+    .hm-empty-card__title { margin: 0; font-size: 1.35rem; font-weight: 700; color: var(--color-text-primary); }
+    .hm-empty-card__text { margin: 0 0 0.6rem; max-width: 46rem; font-size: 0.875rem; line-height: 1.6; color: var(--color-text-secondary); }
 
     .hm-name { display: flex; align-items: center; gap: 0.75rem; min-width: 0; }
     .hm-name__text { font-weight: 600; color: var(--color-text-primary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -212,14 +254,14 @@ export class HolidaysManagementComponent {
       }))
   );
 
+  /** Active = today or still to come this year; inactive = already passed. */
   readonly tiles = computed<readonly KpiTile[]>(() => {
     const rows = this.rows();
-    const next = rows.find((r) => r.timing !== 'past');
+    const active = rows.filter((r) => r.timing !== 'past').length;
     return [
-      { label: 'Holidays', value: rows.length, icon: 'calendar' },
-      { label: 'Days off', value: rows.reduce((sum, r) => sum + r.days, 0), icon: 'calendar-check', tone: 'success' },
-      { label: 'Upcoming', value: rows.filter((r) => r.timing !== 'past').length, icon: 'calendar-clock' },
-      { label: 'Next holiday', value: next ? next.name : '—', hint: next ? this.dateLabel(next) : 'None left this year', icon: 'clock' }
+      { label: 'Total holidays', value: rows.length, icon: 'calendar', testId: 'holidays-total' },
+      { label: 'Active', value: active, icon: 'check-circle', tone: 'success', testId: 'holidays-active' },
+      { label: 'Inactive', value: rows.length - active, icon: 'layers', testId: 'holidays-inactive' }
     ];
   });
 
