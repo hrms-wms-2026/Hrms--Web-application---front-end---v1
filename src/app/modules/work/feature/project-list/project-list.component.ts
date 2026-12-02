@@ -1,13 +1,17 @@
-import { Component, OnInit, computed, inject, signal } from '@angular/core';
+import { Component, OnInit, computed, inject, signal, viewChild } from '@angular/core';
+import { NgTemplateOutlet } from '@angular/common';
 import { Router } from '@angular/router';
 import { ProjectListStore, AchievedFilter } from '../../state/project-list.store';
 import { ProjectCategoryStore } from '../../state/project-category.store';
+import { DataTableColumnFilters, DataTableFilterValues } from '../../../../shared/ui/data-table/data-table.component';
 import { ProjectFilterBarComponent } from '../../ui/project-filter-bar/project-filter-bar.component';
 import { ProjectFormModalComponent } from '../../ui/project-form-modal/project-form-modal.component';
 import { ProjectListRowComponent } from '../../ui/project-list-row/project-list-row.component';
 import { ProjectExplanationCardComponent } from '../../ui/project-explanation-card/project-explanation-card.component';
 import { ProjectTableViewComponent } from '../../ui/project-table-view/project-table-view.component';
 import { ProjectCardComponent } from '../../ui/project-card/project-card.component';
+import { ProjectKpiFilter, ProjectKpiStripComponent } from '../../ui/project-kpi-strip/project-kpi-strip.component';
+import { projectStatus } from '../../utils/project-status.util';
 import { MemberManagementPopupComponent } from '../../ui/member-management-popup/member-management-popup.component';
 import { ConfirmModalComponent } from '../../../../shared/ui/confirm-modal/confirm-modal.component';
 import { BreadcrumbHeaderComponent } from '../../../../shared/ui/breadcrumb-header/breadcrumb-header.component';
@@ -24,8 +28,9 @@ export type ProjectViewMode = 'table' | 'list' | 'card';
   selector: 'app-project-list',
   standalone: true,
   imports: [
+    NgTemplateOutlet,
     ProjectFilterBarComponent, ProjectFormModalComponent, ConfirmModalComponent,
-    ProjectListRowComponent, ProjectExplanationCardComponent, ProjectTableViewComponent, ProjectCardComponent,
+    ProjectListRowComponent, ProjectExplanationCardComponent, ProjectTableViewComponent, ProjectCardComponent, ProjectKpiStripComponent,
     MemberManagementPopupComponent, BreadcrumbHeaderComponent, ButtonComponent, ViewModeToggleComponent,
     LoaderComponent, ErrorStateComponent, EmptyStateComponent
   ],
@@ -93,8 +98,22 @@ export class ProjectListComponent implements OnInit {
     }))
   );
 
-  readonly selectedProject = computed(() => {
+  /** The KPI strip's status filter, applied on top of the filter bar in every view. */
+  readonly kpiFilter = signal<ProjectKpiFilter>('all');
+
+  readonly visibleProjects = computed(() => {
+    const filter = this.kpiFilter();
     const list = this.store.filteredProjects();
+    if (filter === 'all') return list;
+    const today = new Date();
+    return list.filter((project) => projectStatus(project, today) === filter);
+  });
+
+  /** Category names by id, so each list row can show its project's category. */
+  readonly categoryNames = computed(() => new Map(this.categoryStore.categories().map((c) => [c.id, c.name] as const)));
+
+  readonly selectedProject = computed(() => {
+    const list = this.visibleProjects();
     if (list.length === 0) return null;
     const id = this.selectedProjectId();
     return list.find((p) => p.id === id) ?? list[0];
@@ -167,6 +186,30 @@ export class ProjectListComponent implements OnInit {
     this.actionSubmitting.set(false);
     if (success) {
       this.deleteConfirmOpen.set(false);
+    }
+  }
+
+  private readonly projectFilters = viewChild(ProjectFilterBarComponent);
+
+  /** The Category and Status column headers offer the same filters as the filter bar. */
+  readonly headerFilters = computed<DataTableColumnFilters>(() => ({
+    category: { kind: 'multi', options: this.categoryStore.categories().map((c) => ({ value: c.id, label: c.name })) },
+    status: { kind: 'single', options: [{ value: 'active', label: 'Active' }, { value: 'archived', label: 'Archived' }] }
+  }));
+  readonly headerFilterValues = computed<DataTableFilterValues>(() => ({
+    category: this.store.selectedCategoryIds(),
+    status: this.store.achievedFilter() === 'all' ? [] : [this.store.achievedFilter()]
+  }));
+  readonly hasHeaderFilter = computed(() => Object.values(this.headerFilterValues()).some((v) => !!v?.length));
+
+  /** Route header changes through the filter bar so its own state (and count) stays in sync. */
+  onHeaderFilterChanged(change: { key: string; values: string[] }): void {
+    const bar = this.projectFilters();
+    if (change.key === 'category') {
+      if (bar) bar.selectCategories(change.values); else this.onCategoryFilterChanged(change.values);
+    } else if (change.key === 'status') {
+      const status = (change.values[0] ?? 'all') as AchievedFilter;
+      if (bar) bar.selectStatus(status); else this.onAchievedFilterChanged(status);
     }
   }
 

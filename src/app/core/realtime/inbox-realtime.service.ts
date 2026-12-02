@@ -5,6 +5,7 @@ import { HubConnection, HubConnectionBuilder, IHttpConnectionOptions, LogLevel }
 import { Observable, Subject } from 'rxjs';
 import { environment } from '../../../environments/environment';
 import { AuthStore } from '../auth/state/auth.store';
+import { getSingleHostTenant } from '../auth/utils/single-host-tenant';
 import { PermissionService } from '../auth/state/permission.service';
 import { TrayPresenceStore } from '../tray-presence/state/tray-presence.store';
 import { tenantWorkspaceReady } from '../tray-presence/utils/tenant-workspace-ready';
@@ -14,6 +15,7 @@ import {
   MessageDeletedEvent,
   MessageUpdatedEvent,
   MessageHiddenEvent,
+  NotificationsChangedEvent,
   ParticipantAddedEvent,
   ParticipantReadEvent,
   ParticipantRemovedEvent
@@ -64,6 +66,7 @@ export class InboxRealtimeService {
   private readonly messageHidden = new Subject<MessageHiddenEvent>();
   private readonly participantRead = new Subject<ParticipantReadEvent>();
   private readonly participantRemoved = new Subject<ParticipantRemovedEvent>();
+  private readonly notificationsChanged = new Subject<NotificationsChangedEvent>();
   private readonly reconnected = new Subject<void>();
 
   readonly messageCreated$: Observable<MessageCreatedEvent> = this.messageCreated.asObservable();
@@ -74,6 +77,7 @@ export class InboxRealtimeService {
   readonly messageHidden$: Observable<MessageHiddenEvent> = this.messageHidden.asObservable();
   readonly participantRead$: Observable<ParticipantReadEvent> = this.participantRead.asObservable();
   readonly participantRemoved$: Observable<ParticipantRemovedEvent> = this.participantRemoved.asObservable();
+  readonly notificationsChanged$: Observable<NotificationsChangedEvent> = this.notificationsChanged.asObservable();
   readonly reconnected$: Observable<void> = this.reconnected.asObservable();
   readonly connected = signal(false);
 
@@ -104,6 +108,7 @@ export class InboxRealtimeService {
     connection.on('messageHidden', (event: MessageHiddenEvent) => this.messageHidden.next(event));
     connection.on('participantRead', (event: ParticipantReadEvent) => this.participantRead.next(event));
     connection.on('participantRemoved', (event: ParticipantRemovedEvent) => this.participantRemoved.next(event));
+    connection.on('notificationsChanged', (event: NotificationsChangedEvent) => this.notificationsChanged.next(event));
     connection.onreconnected(() => this.reconnected.next());
     connection.onclose(() => this.lost(connection));
     this.connection = connection;
@@ -150,7 +155,10 @@ export class InboxRealtimeService {
 
   /** The hub is mapped at the API host root, not under /api/v1. */
   private hubUrl(): string {
-    return `${environment.apiUrl.replace(/\/api\/v1\/?$/, '')}/hubs/inbox`;
+    const base = `${environment.apiUrl.replace(/\/api\/v1\/?$/, '')}/hubs/inbox`;
+    // Single-host test mode: the websocket handshake can't carry the tenant header, so use the query value.
+    const slug = getSingleHostTenant();
+    return slug ? `${base}?tenant=${slug}` : base;
   }
 
   private csrfHeaders(): Record<string, string> {

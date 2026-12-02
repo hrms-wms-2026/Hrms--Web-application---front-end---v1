@@ -6,6 +6,7 @@ import {
 import { Observable, catchError, firstValueFrom, map, of } from 'rxjs';
 import { InboxChatsApiService } from '../../data-access/inbox-chats-api.service';
 import { AuthStore } from '../../../../core/auth/state/auth.store';
+import { injectNow } from '../../../../core/clock/clock.service';
 import { FileApiService, buildFileUrl } from '../../../../shared/data-access/file-api.service';
 import { AvatarComponent } from '../../../../shared/ui/avatar/avatar.component';
 import { CommentComposerComponent, ComposerUploader } from '../../../../shared/ui/comment-composer/comment-composer.component';
@@ -28,7 +29,6 @@ const CONVERSATION_ATTACHMENT = 'conversation_attachment';
 const MAX_ATTACHMENTS = 5;
 const MAX_ATTACHMENT_BYTES = 25 * 1024 * 1024;
 const EDIT_WINDOW_MS = 30 * 60 * 1000;
-const CLOCK_TICK_MS = 30 * 1000;
 /** The author may edit or delete a message for this long after sending it (the server enforces it too). */
 /** What the server takes for conversation_attachment (UploadPurposeCatalog). */
 const ATTACHMENT_ACCEPT = '.pdf,.png,.jpg,.jpeg,.webp,.gif,.doc,.docx,.xls,.xlsx,.zip,.mp4,.webm,.mov,.mp3,.wav,.m4a,.ogg';
@@ -548,7 +548,7 @@ const REPLY_ICON = 'M5 7h5v5l-2 5H5.5l2-5H5zM14 7h5v5l-2 5h-2.5l2-5H14z';
     .msg--justification .msg__bubble { border: 1px solid color-mix(in srgb, var(--color-warning, #d97706) 55%, transparent); background: color-mix(in srgb, var(--color-warning, #d97706) 10%, var(--color-surface)); }
     .msg--justification .msg__tag { color: var(--color-warning, #d97706); }
     .msg__files { display: flex; flex-direction: column; gap: 6px; margin-top: 6px; }
-    .msg__file { display: flex; min-width: 220px; align-items: center; gap: 10px; padding: 8px 10px; border: 1px solid var(--color-border); border-radius: 10px; background: var(--color-surface); color: var(--color-text-primary); font: inherit; text-align: left; cursor: pointer; }
+    .msg__file { display: flex; min-width: 0; width: 100%; max-width: 280px; align-items: center; gap: 10px; padding: 8px 10px; border: 1px solid var(--color-border); border-radius: 10px; background: var(--color-surface); color: var(--color-text-primary); font: inherit; text-align: left; cursor: pointer; }
     .msg__file:hover { border-color: color-mix(in srgb, var(--color-accent) 40%, var(--color-border)); }
     .msg__file-icon { width: 18px; height: 18px; flex: 0 0 auto; fill: none; stroke: var(--color-text-secondary); stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
     .msg__file-text { display: flex; min-width: 0; flex: 1; flex-direction: column; }
@@ -561,6 +561,18 @@ const REPLY_ICON = 'M5 7h5v5l-2 5H5.5l2-5H5zM14 7h5v5l-2 5h-2.5l2-5H14z';
       .conv__head { display: flex; }
       .conv__back { display: inline-flex; }
       .msg { max-width: 92%; }
+    }
+    @media (max-width: 640px) {
+      .conv__head { padding: 8px 10px; gap: 8px; }
+      .conv__messages { padding: 12px; gap: 10px; }
+      .conv__footer { padding: 8px 12px; }
+      .msg__case-tools { order: 2; align-self: flex-start; }
+      .msg__case-quote { display: none; }
+      .conv__decision { padding: 12px 14px; gap: 12px; align-items: flex-start; }
+      .conv__decision-icon { width: 36px; height: 36px; }
+      .conv__decision-heading { overflow-wrap: anywhere; }
+      .conv__decision-meta { overflow-wrap: anywhere; }
+      .msg--moved { flex-wrap: wrap; justify-content: center; }
     }
   `]
 })
@@ -619,7 +631,7 @@ export class ConversationPanelComponent implements AfterViewChecked {
   /** The message whose emoji picker is open. */
   protected readonly reactPickerFor = signal<string | null>(null);
   /** Keeps the 15-minute Edit action current while the chat remains open. */
-  private readonly now = signal(Date.now());
+  private readonly now = injectNow('minute');
   protected readonly editingId = signal<string | null>(null);
   /** The last message that failed to send, kept so it can be retried as it was. */
   protected readonly failed = signal<FailedSend | null>(null);
@@ -731,8 +743,6 @@ export class ConversationPanelComponent implements AfterViewChecked {
       catchError(() => of([])));
 
   constructor() {
-    const tick = setInterval(() => this.now.set(Date.now()), CLOCK_TICK_MS);
-    inject(DestroyRef).onDestroy(() => clearInterval(tick));
     effect(() => {
       const ref = this.itemRef();
       const key = this.refKey();

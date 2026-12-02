@@ -9,6 +9,8 @@ import { LegalDocumentDto } from '../models/dto/legal-document.dto';
 import { AcceptEmployeeInvitationRequestDto } from '../models/dto/accept-employee-invitation-request.dto';
 import { AuthResponseDto } from '../models/dto/auth-response.dto';
 import { WorkspaceSelectionRequiredDto } from '../models/dto/workspace-selection.dto';
+import { EMPLOYEE_ONBOARDING_PURPOSE } from '../models/dto/invitation-preview.dto';
+import { clearSingleHostTenant } from '../utils/single-host-tenant';
 import { toCurrentUserViewModel } from '../utils/auth.mapper';
 import { safeServerDetail } from '../../services/error-handler.service';
 import { UNREACHABLE_MESSAGE } from './auth-messages';
@@ -171,10 +173,16 @@ export const AuthStore = signalStore(
       async acceptEmployeeInvitation(
         token: string,
         payload: AcceptEmployeeInvitationRequestDto,
+        purpose: string = EMPLOYEE_ONBOARDING_PURPOSE,
       ): Promise<void> {
         patchState(store, { loading: true, error: null });
         try {
-          const dto = await firstValueFrom(api.acceptEmployeeInvitation(token, payload));
+          // Tenant owner (non-employee) invitations are accepted through accept-password.
+          const request =
+            purpose === EMPLOYEE_ONBOARDING_PURPOSE
+              ? api.acceptEmployeeInvitation(token, payload)
+              : api.acceptInvitationPassword(token, payload);
+          const dto = await firstValueFrom(request);
           const view = toCurrentUserViewModel(dto);
           patchState(store, {
             authenticated: view.authenticated,
@@ -279,6 +287,7 @@ export const AuthStore = signalStore(
           // Session is treated as gone client-side regardless of logout call outcome.
           return false;
         } finally {
+          clearSingleHostTenant();
           patchState(store, initialState);
         }
       },
