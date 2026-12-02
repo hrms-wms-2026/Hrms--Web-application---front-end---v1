@@ -46,12 +46,14 @@
   --color-text-inverse: #ffffff;
   --color-border: #e5e5e5;
   --color-danger: #dc2626;
-  --color-danger-subtle: #fee2e2;
-  --color-danger-text: #991b1b;
+  /* Status tints (pills, badges, notes): soft on purpose — a faint wash of the status colour
+     (~8-10% on white) with slightly muted text, so status never shouts on a screen. */
+  --color-danger-subtle: #fceeee;
+  --color-danger-text: #a61d1d;
   --color-success: #16a34a;
   --color-warning: #d97706;
-  --color-warning-subtle: #fef3c7;
-  --color-warning-text: #92400e;
+  --color-warning-subtle: #fbf1e6;
+  --color-warning-text: #a04b0c;
   --color-greeting-card-border: #e5edfa;
   --radius-content: 12px;
 
@@ -115,8 +117,8 @@
   --color-notice-critical-bg: #b91c1c;
   --color-notice-on-dark: #ffffff;
   --color-notice-on-warning: #1c1917;
-  --color-success-subtle: #dcfce7;
-  --color-success-text: #166534;
+  --color-success-subtle: #e8f6ed;
+  --color-success-text: #167138;
 
   /*
    * Categorical colors: fixed hues for charts, legends and "blue/green/amber/red/violet"
