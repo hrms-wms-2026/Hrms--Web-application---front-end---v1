@@ -4,81 +4,41 @@
     <h1 class="to-sr-only">Entitlements</h1>
     <div class="to-header-actions">
       <app-select [options]="yearOptions" [value]="selectedYear()" (valueChange)="onYearChange($event)" />
-      @if (canManage() && activeTab() === 'entitlements') {
+      @if (canManage()) {
         <app-button variant="secondary" data-testid="new-request-on-behalf-button" (click)="openRequestWizard()">+ New Request</app-button>
         <app-button variant="secondary" (click)="openManualModal()">+ Manual</app-button>
         <app-button (click)="openGenerateModal()">Generate</app-button>
-      }
-      @if (activeTab() === 'all-balances' && balanceStore.all().length > 0) {
-        <app-button variant="secondary" data-testid="export-all-balances-csv" (click)="onExportAllBalances()">Export CSV</app-button>
-      }
-      @if (activeTab() === 'audit') {
-        <app-button variant="secondary" (click)="onExportAudit()" [loading]="auditStore.exporting()">Export CSV</app-button>
       }
     </div>
   </header>
   <app-time-off-settings-tabs />
 
-  <div class="to-tabs" role="tablist" aria-label="Entitlement views">
-    <button type="button" role="tab" data-testid="tab-entitlements" class="to-tab" [class.to-tab--active]="activeTab() === 'entitlements'" [attr.aria-selected]="activeTab() === 'entitlements'" (click)="selectTab('entitlements')">Entitlements</button>
-    @if (canReadAllBalances()) {
-      <button type="button" role="tab" data-testid="tab-all-balances" class="to-tab" [class.to-tab--active]="activeTab() === 'all-balances'" [attr.aria-selected]="activeTab() === 'all-balances'" (click)="selectTab('all-balances')">All Balances</button>
-    }
-    <button type="button" role="tab" data-testid="tab-audit" class="to-tab" [class.to-tab--active]="activeTab() === 'audit'" [attr.aria-selected]="activeTab() === 'audit'" (click)="selectTab('audit')">Audit Trail</button>
-  </div>
-
-  @if (activeTab() === 'entitlements') {
-    @if (entitlementStore.loading()) {
-      <div class="to-loading"><app-loader /></div>
-    } @else if (entitlementStore.loadError()) {
-      <app-error-state [message]="entitlementStore.loadError()!" [retryable]="true" (retry)="entitlementStore.load()" />
-    } @else if (entitlementStore.items().length === 0) {
-      <div class="to-empty">
-        <app-empty-state title="No entitlements for {{ selectedYear() }}" description="Generate from each employee’s active leave policy, or add a manual line for an exception.">
-          @if (canManage()) {
-            <app-button (click)="openGenerateModal()">Generate entitlements</app-button>
-            <app-button variant="secondary" (click)="openManualModal()">+ Manual entitlement</app-button>
-          }
-        </app-empty-state>
-      </div>
-    } @else {
-      <app-kpi-tiles ariaLabel="Entitlement totals" [tiles]="entitlementKpiTiles()" />
-      <div class="to-toolbar">
-        <app-input
-          type="search"
-          placeholder="Search name or employee number"
-          [value]="entitlementStore.filters().search ?? ''"
-          (valueChange)="onSearchChange($event)"
-        />
-      </div>
-      <div class="to-table-card">
-        <app-leave-entitlement-list-table [entitlements]="entitlementStore.items()" [canManage]="canManage()" (adjustEntitlement)="openAdjustModal($event)" (recalculateEntitlement)="onRecalculate($event)" />
-      </div>
-    }
-  } @else if (activeTab() === 'all-balances') {
-    @if (balanceStore.allLoading()) {
-      <div class="to-loading"><app-loader /></div>
-    } @else if (balanceStore.allError()) {
-      <app-error-state [message]="balanceStore.allError()!" [retryable]="true" (retry)="balanceStore.loadAll(entitlementStore.year())" />
-    } @else if (balanceStore.all().length === 0) {
-      <app-empty-state title="No balances found" description="No entitlements match the current year." />
-    } @else {
-      <div class="to-table-card">
-        <app-leave-balance-list-table [balances]="balanceStore.all()" [showDepartmentColumn]="true" [showLegalEntityColumn]="true" />
-      </div>
-    }
-  } @else if (activeTab() === 'audit') {
-    @if (auditStore.loading() && auditStore.rows().length === 0) {
-      <div class="to-loading"><app-loader /></div>
-    } @else if (auditStore.error()) {
-      <app-error-state [message]="auditStore.error()!" [retryable]="true" (retry)="auditStore.load()" />
-    } @else if (auditStore.rows().length === 0) {
-      <app-empty-state title="No balance changes recorded yet" description="Credits, deductions, and adjustments will appear here as they happen." />
-    } @else {
-      <div class="to-table-card">
-        <app-leave-balance-audit-table [rows]="auditStore.rows()" [hasMore]="auditStore.hasMore()" [loading]="auditStore.loading()" (loadMoreRequested)="auditStore.loadMore()" />
-      </div>
-    }
+  @if (entitlementStore.loading()) {
+    <div class="to-loading"><app-loader /></div>
+  } @else if (entitlementStore.loadError()) {
+    <app-error-state [message]="entitlementStore.loadError()!" [retryable]="true" (retry)="entitlementStore.load()" />
+  } @else if (entitlementStore.items().length === 0) {
+    <div class="to-empty">
+      <app-empty-state title="No entitlements for {{ selectedYear() }}" description="Generate from each employee’s active leave policy, or add a manual line for an exception.">
+        @if (canManage()) {
+          <app-button (click)="openGenerateModal()">Generate entitlements</app-button>
+          <app-button variant="secondary" (click)="openManualModal()">+ Manual entitlement</app-button>
+        }
+      </app-empty-state>
+    </div>
+  } @else {
+    <app-kpi-tiles ariaLabel="Entitlement totals" [tiles]="entitlementKpiTiles()" />
+    <div class="to-toolbar">
+      <app-input
+        type="search"
+        placeholder="Search name or employee number"
+        [value]="entitlementStore.filters().search ?? ''"
+        (valueChange)="onSearchChange($event)"
+      />
+    </div>
+    <div class="to-table-card">
+      <app-leave-entitlement-list-table [entitlements]="entitlementStore.items()" [canManage]="canManage()" (adjustEntitlement)="openAdjustModal($event)" (recalculateEntitlement)="onRecalculate($event)" />
+    </div>
   }
 </section>
 
