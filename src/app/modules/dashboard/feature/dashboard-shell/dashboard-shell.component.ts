@@ -23,7 +23,6 @@ import {
   DashboardGridComponent,
   GridReorderEvent,
   GridResizeEvent,
-  PinnedSize,
 } from '../../ui/dashboard-grid/dashboard-grid.component';
 import { DashboardSkeletonComponent } from '../../ui/dashboard-skeleton/dashboard-skeleton.component';
 import { QuickActionsCardComponent } from '../quick-actions-card/quick-actions-card.component';
@@ -36,10 +35,14 @@ import {
 } from '../../state/dashboard-initial-reveal-coordinator';
 import { WidgetLazySkeletonComponent } from '../../ui/widget-lazy-skeleton/widget-lazy-skeleton.component';
 import { DashboardPerformanceMarks, markDashboard } from '../../performance/dashboard-performance';
+import { PermissionService } from '../../../../core/auth/state/permission.service';
+import {
+  quickActionCountForPermissions,
+  quickActionsNaturalSize,
+} from '../quick-actions-card/quick-actions-footprint';
 
 /** localStorage key prefixes written by the pre-server-side customize implementation; cleared once. */
 const LEGACY_STORAGE_PREFIXES = ['onexso.dashboard_layout', 'onexso.my_team_widget_order'];
-const QUICK_ACTIONS_GATE_TIMEOUT_MS = 500;
 
 function clearLegacyDashboardStorage(): void {
   try {
@@ -119,9 +122,6 @@ function clearLegacyDashboardStorage(): void {
                 [class.dash-initial-live--hidden]="pinnedInitialSkeletonVisible()"
                 [attr.aria-hidden]="pinnedInitialSkeletonVisible() ? 'true' : null"
                 [onTeamDashboard]="dashboardKey() === 'my-team'"
-                [waitForTodayMeasurement]="false"
-                [loadTodayOnInit]="!manifestLoadingEnabled"
-                (naturalSize)="onQuickActionsNaturalSize($event)"
                 (initialSettled)="onQuickActionsInitialSettled()"
               />
               @if (pinnedInitialSkeletonVisible()) {
@@ -140,26 +140,6 @@ function clearLegacyDashboardStorage(): void {
               {{ coordinatedRevealStatus() }}
             </div>
           }
-        } @else if (!quickActionsGateReady() && permissionsReady()) {
-          <div role="status" aria-live="polite" data-testid="dashboard-manifest-loading">
-            <span class="sr-only">Loading your dashboard</span>
-            <span class="mx-auto block h-1 w-24 overflow-hidden rounded-full bg-[var(--color-surface-secondary)]" aria-hidden="true"></span>
-          </div>
-          <!-- Keep the permission-filtered measurement measurable but never visible, focusable or exposed to AT. -->
-          <div
-            class="pointer-events-none invisible absolute right-0 top-0 w-fit max-w-full"
-            data-testid="quick-actions-measurement"
-            inert
-            aria-hidden="true"
-          >
-            <app-quick-actions-card
-              [onTeamDashboard]="dashboardKey() === 'my-team'"
-              [waitForTodayMeasurement]="true"
-              [loadTodayOnInit]="true"
-              (naturalSize)="acceptQuickActionsMeasurement($event)"
-              (initialSettled)="onQuickActionsInitialSettled()"
-            />
-          </div>
         } @else {
           <div role="status" aria-live="polite" data-testid="dashboard-manifest-loading">
             <span class="sr-only">Loading your dashboard</span>
@@ -296,6 +276,7 @@ export class DashboardShellComponent implements OnInit {
   protected readonly store = inject(DashboardStore);
   protected readonly initialReveal = inject(DashboardInitialRevealCoordinator);
   private readonly auth = inject(AuthStore);
+  private readonly permissions = inject(PermissionService);
   protected readonly manifestLoadingEnabled = inject(DASHBOARD_MANIFEST_LOADING);
 
   /** Signed in, on My Work, with no employee profile (e.g. a company owner who has not added themselves). */
@@ -313,9 +294,16 @@ export class DashboardShellComponent implements OnInit {
   private readonly document = inject(DOCUMENT);
 
   protected readonly drawerOpen = signal(false);
-  /** The pinned Quick Actions card's natural size; the grid turns it into the cells of its top-right corner. */
-  protected readonly quickActionsSize = signal<PinnedSize | null>(null);
-  protected readonly quickActionsGateReady = signal(!this.manifestLoadingEnabled);
+  protected readonly permissionsReady = computed(() => !this.auth.loading());
+  /** Deterministic permission-derived footprint; attendance never participates in geometry. */
+  protected readonly quickActionsSize = computed(() =>
+    this.manifestLoadingEnabled && !this.permissionsReady()
+      ? null
+      : quickActionsNaturalSize(quickActionCountForPermissions(this.permissions)),
+  );
+  protected readonly quickActionsGateReady = computed(
+    () => !this.manifestLoadingEnabled || this.quickActionsSize() !== null,
+  );
   protected readonly initialRevealGeneration = signal<number | null>(null);
   protected readonly coordinatedRevealStatus = computed(() => {
     const phase = this.initialReveal.phase();
@@ -327,9 +315,8 @@ export class DashboardShellComponent implements OnInit {
     const generation = this.initialRevealGeneration();
     return generation !== null && this.initialReveal.isSkeletonVisible(PINNED_QUICK_ACTIONS_REVEAL_ID, generation);
   });
-  protected readonly permissionsReady = computed(() => !this.auth.loading());
   protected readonly confirmingReset = signal(false);
-  private quickActionsGateTimer: ReturnType<typeof setTimeout> | null = null;
+  private footprintMarked = !this.manifestLoadingEnabled;
   private preparedRevealSignature: string | null = null;
   private initialRevealFinished = false;
   private quickActionsInitiallySettled = false;
@@ -367,20 +354,10 @@ export class DashboardShellComponent implements OnInit {
     });
 
     effect(() => {
-      const boot = this.store.bootstrap();
-      if (
-        !this.manifestLoadingEnabled ||
-        !boot ||
-        this.quickActionsGateReady() ||
-        this.quickActionsGateTimer !== null
-      ) {
-        return;
-      }
-      this.quickActionsGateTimer = setTimeout(() => {
-        this.quickActionsGateTimer = null;
+      if (!this.footprintMarked && this.quickActionsSize() !== null) {
+        this.footprintMarked = true;
         markDashboard(DashboardPerformanceMarks.footprintReady);
-        this.quickActionsGateReady.set(true);
-      }, QUICK_ACTIONS_GATE_TIMEOUT_MS);
+      }
     });
 
     effect(() => {
@@ -460,7 +437,6 @@ export class DashboardShellComponent implements OnInit {
     });
 
     inject(DestroyRef).onDestroy(() => {
-      if (this.quickActionsGateTimer !== null) clearTimeout(this.quickActionsGateTimer);
       this.store.dispose();
       this.pageToolbar.clear();
     });
@@ -484,22 +460,6 @@ export class DashboardShellComponent implements OnInit {
 
   protected onResized(e: GridResizeEvent): void {
     this.store.resize(e.id, e.w, e.h);
-  }
-
-  protected acceptQuickActionsMeasurement(size: PinnedSize): void {
-    if (this.quickActionsGateReady()) return;
-    this.quickActionsSize.set(size);
-    markDashboard(DashboardPerformanceMarks.footprintReady);
-    this.quickActionsGateReady.set(true);
-    if (this.quickActionsGateTimer !== null) {
-      clearTimeout(this.quickActionsGateTimer);
-      this.quickActionsGateTimer = null;
-    }
-  }
-
-  protected onQuickActionsNaturalSize(size: PinnedSize): void {
-    // Manifest mode locks the first accepted footprint so later tile/content changes never repack the live grid.
-    if (!this.manifestLoadingEnabled) this.quickActionsSize.set(size);
   }
 
   protected onQuickActionsInitialSettled(): void {

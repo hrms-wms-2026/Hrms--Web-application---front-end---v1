@@ -1,4 +1,4 @@
-import { Component, input, output, signal, viewChild } from '@angular/core';
+import { Component, OnInit, inject, input, output, signal, viewChild } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
 import { NEVER, of } from 'rxjs';
@@ -22,7 +22,6 @@ import { AuthStore } from '../../../../core/auth/state/auth.store';
 import { DashboardKey } from '../../models/dashboard-layout.model';
 import { NoEmployeeProfilePanelComponent } from '../no-employee-profile-panel/no-employee-profile-panel.component';
 import { QuickActionsCardComponent } from '../quick-actions-card/quick-actions-card.component';
-import { PinnedSize } from '../../ui/dashboard-grid/dashboard-grid.component';
 import {
   DashboardInitialRevealCoordinator,
   PINNED_QUICK_ACTIONS_REVEAL_ID,
@@ -51,12 +50,14 @@ class PanelStubComponent {
     </div>
   `,
 })
-class QuickActionsStubComponent {
+class QuickActionsStubComponent implements OnInit {
+  private readonly store = inject(TimeTrackingStore);
   readonly onTeamDashboard = input(false);
-  readonly waitForTodayMeasurement = input(false);
-  readonly loadTodayOnInit = input(true);
-  readonly naturalSize = output<PinnedSize>();
   readonly initialSettled = output<void>();
+
+  ngOnInit(): void {
+    void this.store.loadToday();
+  }
 }
 
 function widget(id: string, key: string, layout = { x: 0, y: 0, w: 4, h: 2 }): BootstrapWidget {
@@ -159,7 +160,7 @@ function setup(
     reset: vi.fn(() => of({ layoutVersion: 4 })),
   };
   api.manifestByKey.mockImplementation((_key: string, breakpoint: string) =>
-    api.manifest('d1', breakpoint),
+    opts.pendingList ? NEVER : api.manifest('d1', breakpoint),
   );
   // First clientWidth read (the provisional one in the constructor) is mobile; later reads are the real, desktop width.
   const widths = [...(opts.widthSequence ?? [0])];
@@ -249,17 +250,11 @@ describe('DashboardShellComponent', () => {
     expect(mark).toHaveBeenCalledWith(DashboardPerformanceMarks.loadRequested);
   });
 
-  it('marks the pinned footprint as ready when its initial measurement is accepted', async () => {
+  it('marks the deterministic pinned footprint as ready', async () => {
     const mark = vi.fn();
     vi.stubGlobal('performance', { mark, measure: vi.fn() });
     const ctx = setup({ manifestLoading: true });
     await ready(ctx.fixture);
-    const shell = ctx.fixture.componentInstance.shell() as unknown as {
-      acceptQuickActionsMeasurement(size: PinnedSize): void;
-    };
-
-    shell.acceptQuickActionsMeasurement({ width: 320, height: 84 });
-
     expect(mark).toHaveBeenCalledWith(DashboardPerformanceMarks.footprintReady);
   });
 
@@ -332,9 +327,9 @@ describe('DashboardShellComponent', () => {
       available: [avail('team-quick-actions'), avail('gamma')],
     });
     await ready(ctx.fixture);
-    // The card sits in the grid's pinned top-right corner (3 x 1 until it has measured itself).
+    // The three-action card gets a deterministic top-right footprint.
     const corner = q(ctx.el, 'grid-pinned')!;
-    expect(corner.style.gridColumn).toBe('10 / span 3');
+    expect(corner.style.gridColumn).toBe('9 / span 4');
     expect(corner.style.gridRow).toBe('1 / span 1');
     const card = corner.querySelector('[data-testid="dashboard-pinned-quick-actions"]')!;
     // On the My Team dashboard the card links back to My Work.
@@ -692,7 +687,7 @@ describe('DashboardShellComponent', () => {
     expect(ctx.el.querySelector('[data-instance-id]')).toBeNull();
   });
 
-  it('manifest_mode_mounts_the_grid_once_after_permissions_and_quick_actions_measurement', async () => {
+  it('manifest_mode_mounts_the_grid_once permissions determine the Quick Actions footprint', async () => {
     const ctx = setup({
       manifestLoading: true,
       permissionsLoading: true,
@@ -713,20 +708,6 @@ describe('DashboardShellComponent', () => {
     ctx.fixture.detectChanges();
     await ctx.fixture.whenStable();
     ctx.fixture.detectChanges();
-    expect(q(ctx.el, 'quick-actions-measurement')).not.toBeNull();
-    expect(ctx.el.querySelector('app-dashboard-grid')).toBeNull();
-    expect(q(ctx.el, 'quick-actions-measurement')?.getAttribute('aria-hidden')).toBe('true');
-    expect(q(ctx.el, 'quick-actions-measurement')?.hasAttribute('inert')).toBe(true);
-    expect(q(ctx.el, 'quick-actions-measurement')?.classList.contains('invisible')).toBe(true);
-    expect(q(ctx.el, 'quick-actions-measurement')?.classList.contains('absolute')).toBe(true);
-
-    const measuring = ctx.fixture.debugElement.query(
-      By.css('[data-testid="quick-actions-measurement"] app-quick-actions-card'),
-    );
-    expect(measuring.componentInstance.waitForTodayMeasurement()).toBe(true);
-    measuring.componentInstance.naturalSize.emit({ width: 320, height: 84 });
-    ctx.fixture.detectChanges();
-
     expect(q(ctx.el, 'quick-actions-measurement')).toBeNull();
     expect(ctx.el.querySelector('app-dashboard-grid')).not.toBeNull();
     const cells = Array.from(ctx.el.querySelectorAll<HTMLElement>('[data-instance-id]'));
@@ -735,14 +716,21 @@ describe('DashboardShellComponent', () => {
     expect(cells[0].style.gridRow).toBe('1 / span 2');
     expect(cells[0].querySelector('[data-testid="unsupported-widget"]')).not.toBeNull();
 
-    const pinned = q(ctx.el, 'grid-pinned')!;
-    const firstFootprint = [pinned.style.gridColumn, pinned.style.gridRow];
-    const mounted = ctx.fixture.debugElement.query(
-      By.css('[data-testid="dashboard-pinned-quick-actions"]'),
-    );
-    mounted.componentInstance.naturalSize.emit({ width: 900, height: 420 });
-    ctx.fixture.detectChanges();
-    expect([pinned.style.gridColumn, pinned.style.gridRow]).toEqual(firstFootprint);
+  });
+
+  it('uses permissions to mount one visible Quick Actions card without a hidden attendance measurement', async () => {
+    const ctx = setup({ manifestLoading: true, permissionsLoading: true });
+    await ready(ctx.fixture);
+    expect(ctx.el.querySelector('app-dashboard-grid')).toBeNull();
+
+    ctx.auth.loading.set(false);
+    await ready(ctx.fixture);
+
+    expect(q(ctx.el, 'quick-actions-measurement')).toBeNull();
+    expect(ctx.el.querySelector('app-dashboard-grid')).not.toBeNull();
+    expect(ctx.el.querySelectorAll('app-quick-actions-card')).toHaveLength(1);
+    const tracking = TestBed.inject(TimeTrackingStore) as unknown as { loadToday: ReturnType<typeof vi.fn> };
+    expect(tracking.loadToday).toHaveBeenCalledTimes(1);
   });
 
   it('manifest_mode_prepares_one_shared_reveal_and_keeps_mounted_content_behind_exact_skeletons', async () => {
@@ -751,10 +739,6 @@ describe('DashboardShellComponent', () => {
       bootstrap: boot({ widgets: [widget('w1', 'alpha'), widget('w2', 'beta', { x: 4, y: 0, w: 4, h: 2 })] }),
     });
     ctx.fixture.detectChanges();
-    const shell = ctx.fixture.componentInstance.shell() as unknown as {
-      acceptQuickActionsMeasurement(size: PinnedSize): void;
-    };
-    shell.acceptQuickActionsMeasurement({ width: 320, height: 84 });
     const shellDebug = ctx.fixture.debugElement.query(By.directive(DashboardShellComponent));
     const coordinator = shellDebug.injector.get(DashboardInitialRevealCoordinator);
     const begin = vi.spyOn(coordinator, 'begin');
@@ -791,10 +775,8 @@ describe('DashboardShellComponent', () => {
     const ctx = setup({ manifestLoading: true, bootstrap: boot({ widgets: [widget('w1', 'alpha')] }) });
     ctx.fixture.detectChanges();
     const shell = ctx.fixture.componentInstance.shell() as unknown as {
-      acceptQuickActionsMeasurement(size: PinnedSize): void;
       store: DashboardStore;
     };
-    shell.acceptQuickActionsMeasurement({ width: 320, height: 84 });
     const coordinator = ctx.fixture.debugElement
       .query(By.directive(DashboardShellComponent))
       .injector.get(DashboardInitialRevealCoordinator);
@@ -825,10 +807,8 @@ describe('DashboardShellComponent', () => {
     const ctx = setup({ manifestLoading: true, bootstrap: boot({ widgets: [widget('w1', 'alpha')] }) });
     ctx.fixture.detectChanges();
     const shell = ctx.fixture.componentInstance.shell() as unknown as {
-      acceptQuickActionsMeasurement(size: PinnedSize): void;
       store: DashboardStore;
     };
-    shell.acceptQuickActionsMeasurement({ width: 320, height: 84 });
     const coordinator = ctx.fixture.debugElement
       .query(By.directive(DashboardShellComponent))
       .injector.get(DashboardInitialRevealCoordinator);
@@ -847,19 +827,14 @@ describe('DashboardShellComponent', () => {
     expect(coordinator.phase()).toBe('waiting');
   });
 
-  it('manifest_mode_uses_the_fixed_pinned_fallback_when_measurement_cannot_settle', async () => {
-    const mark = vi.fn();
-    vi.stubGlobal('performance', { mark, measure: vi.fn() });
+  it('manifest_mode_does_not_use_a_time_based_footprint_fallback', async () => {
     const ctx = setup({ manifestLoading: true, permissionsLoading: true });
     await ready(ctx.fixture);
     expect(ctx.el.querySelector('app-dashboard-grid')).toBeNull();
 
     await new Promise((resolve) => setTimeout(resolve, 550));
     ctx.fixture.detectChanges();
-    const pinned = q(ctx.el, 'grid-pinned')!;
-    expect(pinned.style.gridColumn).toBe('10 / span 3');
-    expect(pinned.style.gridRow).toBe('1 / span 1');
-    expect(mark).toHaveBeenCalledWith(DashboardPerformanceMarks.footprintReady);
+    expect(ctx.el.querySelector('app-dashboard-grid')).toBeNull();
   });
 
   it('shows_error_state_and_reload_calls_load_again', async () => {

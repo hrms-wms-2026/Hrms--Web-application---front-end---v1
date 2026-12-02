@@ -13,6 +13,14 @@ export interface GridReorderEvent {
 export interface PinnedSize {
   width: number;
   height: number;
+  wrap?: {
+    itemCount: number;
+    itemMinWidth: number;
+    itemHeight: number;
+    horizontalChrome: number;
+    verticalChrome: number;
+    gap: number;
+  };
 }
 
 export interface GridResizeEvent {
@@ -207,7 +215,27 @@ export class DashboardGridComponent {
     }
     const cellPx = (width - gap * (cols - 1)) / cols;
     const w = Math.min(cols, Math.max(1, Math.ceil((size.width + gap) / (cellPx + gap) - 0.001)));
-    const h = Math.max(1, Math.ceil((size.height + gap) / (this.rowHeight() + gap) - 0.001));
+    const reservedWidth = w * cellPx + (w - 1) * gap;
+    const wrappedHeight = size.wrap
+      ? (() => {
+          const metrics = size.wrap;
+          const contentWidth = Math.max(0, reservedWidth - metrics.horizontalChrome);
+          const perRow = Math.max(
+            1,
+            Math.min(
+              metrics.itemCount,
+              Math.floor((contentWidth + metrics.gap) / (metrics.itemMinWidth + metrics.gap)),
+            ),
+          );
+          const rows = Math.ceil(metrics.itemCount / perRow);
+          return (
+            metrics.verticalChrome +
+            rows * metrics.itemHeight +
+            Math.max(0, rows - 1) * metrics.gap
+          );
+        })()
+      : size.height;
+    const h = Math.max(1, Math.ceil((wrappedHeight + gap) / (this.rowHeight() + gap) - 0.001));
     return { x: cols - w, y: 0, w, h };
   });
   protected readonly drag = signal<ActiveDrag | null>(null);

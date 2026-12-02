@@ -5,6 +5,7 @@ import { DashboardLayoutApiService } from '../../data-access/dashboard-layout-ap
 import { BootstrapWidget } from '../../models/dashboard-layout.model';
 import { DashboardGridComponent } from './dashboard-grid.component';
 import { WidgetFrameComponent } from '../widget-frame/widget-frame.component';
+import { quickActionsNaturalSize } from '../../feature/quick-actions-card/quick-actions-footprint';
 
 function widget(id: string, over: Partial<BootstrapWidget> = {}): BootstrapWidget {
   return {
@@ -57,6 +58,37 @@ function key(target: HTMLElement, k: string, shiftKey = false) {
 }
 
 describe('DashboardGridComponent', () => {
+  it.each([
+    { columns: 12, width: 1200, count: 3 as const },
+    { columns: 6, width: 900, count: 3 as const },
+    { columns: 4, width: 360, count: 3 as const },
+    { columns: 4, width: 280, count: 2 as const },
+  ])('reserves enough cells for deterministic Quick Actions wrapping: $columns cols at $width px', ({ columns, width, count }) => {
+    const { fixture } = setup([]);
+    fixture.componentRef.setInput('columns', columns);
+    fixture.componentRef.setInput('pinnedSize', quickActionsNaturalSize(count));
+    const component = fixture.componentInstance as unknown as {
+      gridWidth: { set(value: number): void };
+      pinned(): { w: number; h: number };
+    };
+    component.gridWidth.set(width);
+    fixture.detectChanges();
+
+    const rect = component.pinned();
+    const gap = 12;
+    const rowHeight = 96;
+    const cellWidth = (width - gap * (columns - 1)) / columns;
+    const reservedWidth = rect.w * cellWidth + (rect.w - 1) * gap;
+    const reservedHeight = rect.h * rowHeight + (rect.h - 1) * gap;
+    const size = quickActionsNaturalSize(count);
+    const wrap = size.wrap!;
+    const perRow = Math.max(1, Math.floor((reservedWidth - wrap.horizontalChrome + wrap.gap) / (wrap.itemMinWidth + wrap.gap)));
+    const rows = Math.ceil(wrap.itemCount / perRow);
+    const renderedHeight = wrap.verticalChrome + rows * wrap.itemHeight + (rows - 1) * wrap.gap;
+
+    expect(reservedWidth).toBeGreaterThanOrEqual(Math.min(size.width, width));
+    expect(reservedHeight).toBeGreaterThanOrEqual(renderedHeight);
+  });
   it('passes_the_initial_reveal_generation_to_every_widget_frame', () => {
     const { fixture } = setup([widget('a')]);
     fixture.componentRef.setInput('initialRevealGeneration', 7);
