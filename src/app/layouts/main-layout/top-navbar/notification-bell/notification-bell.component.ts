@@ -10,6 +10,7 @@ import { TrayPresenceStore } from '../../../../core/tray-presence/state/tray-pre
 import { tenantWorkspaceReady } from '../../../../core/tray-presence/utils/tenant-workspace-ready';
 import { NotificationItem } from '../../../../core/services/notification-api.service';
 import { NotificationNavigationService } from '../../../../core/services/notification-navigation.service';
+import { InitialRouteReadyService } from '../../../../core/startup/initial-route-ready.service';
 import { PopoverComponent } from '../../../../shared/ui/popover/popover.component';
 import { WorkApprovalsApiService } from '../../../../modules/work/data-access/work-approvals-api.service';
 import {
@@ -102,6 +103,7 @@ export class NotificationBellComponent implements OnDestroy {
   private readonly trayPresence = inject(TrayPresenceStore);
   private readonly authStore = inject(AuthStore);
   private readonly workApprovalsApi = inject(WorkApprovalsApiService);
+  private readonly initialRouteReady = inject(InitialRouteReadyService);
 
   protected readonly isOpen = signal(false);
   protected readonly pendingDecisionIds = signal<ReadonlySet<string>>(new Set());
@@ -114,7 +116,7 @@ export class NotificationBellComponent implements OnDestroy {
     effect(() => {
       const unlocked = tenantWorkspaceReady(this.authStore, this.permissionService, this.trayPresence);
       untracked(() => {
-        if (unlocked) this.startPolling();
+        if (unlocked) this.initialRouteReady.runNonCritical(() => this.startPolling());
         else this.stopPolling();
       });
     });
@@ -146,7 +148,10 @@ export class NotificationBellComponent implements OnDestroy {
   toggle(): void {
     const next = !this.isOpen();
     this.isOpen.set(next);
-    if (next) void this.openAndClear();
+    if (next) {
+      this.startPolling();
+      void this.openAndClear();
+    }
   }
 
   // Opening the panel is the "I've seen these" signal - clear the unread badge

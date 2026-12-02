@@ -2,6 +2,7 @@ import { computed, effect, inject, untracked } from '@angular/core';
 import { AuthStore } from '../../../core/auth/state/auth.store';
 import { PermissionService } from '../../../core/auth/state/permission.service';
 import { TrayPresenceStore } from '../../../core/tray-presence/state/tray-presence.store';
+import { InitialRouteReadyService } from '../../../core/startup/initial-route-ready.service';
 import { tenantWorkspaceReady } from '../../../core/tray-presence/utils/tenant-workspace-ready';
 import { patchState, signalStore, withComputed, withHooks, withMethods, withState } from '@ngrx/signals';
 import { Subscription, debounceTime, firstValueFrom, map, merge } from 'rxjs';
@@ -106,6 +107,7 @@ export const InboxStore = signalStore(
     }
 
     function loadCounts(): Promise<void> {
+      if (countsInFlight) return countsInFlight;
       const request = (async () => {
         try {
           patchState(store, { counts: await firstValueFrom(api.counts()) });
@@ -214,21 +216,24 @@ export const InboxStore = signalStore(
     };
   }),
   withHooks((store, realtime = inject(InboxRealtimeService), auth = inject(AuthStore),
-    permissions = inject(PermissionService), tray = inject(TrayPresenceStore)) => {
+    permissions = inject(PermissionService), tray = inject(TrayPresenceStore),
+    initialRouteReady = inject(InitialRouteReadyService)) => {
     const subscription = new Subscription();
     return {
       onInit(): void {
         // The rail badge needs counts as soon as the workspace is usable, before the Inbox is opened.
         effect(() => {
-          if (tenantWorkspaceReady(auth, permissions, tray)) untracked(() => void store.loadCounts());
+          if (tenantWorkspaceReady(auth, permissions, tray)) {
+            untracked(() => initialRouteReady.runNonCritical(() => void store.loadCounts()));
+          }
         });
         subscription.add(merge(realtime.inboxChanged$.pipe(map(() => undefined)), realtime.reconnected$)
           .pipe(debounceTime(REALTIME_DEBOUNCE_MS))
-          .subscribe(() => void store.refresh()));
+          .subscribe(() => initialRouteReady.runNonCritical(() => void store.refresh())));
         // A chat message only changes the unread count, not the list.
         subscription.add(realtime.messageCreated$
           .pipe(debounceTime(REALTIME_DEBOUNCE_MS))
-          .subscribe(() => void store.loadCounts()));
+          .subscribe(() => initialRouteReady.runNonCritical(() => void store.loadCounts())));
       },
       onDestroy(): void {
         subscription.unsubscribe();

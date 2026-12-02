@@ -40,6 +40,7 @@ import {
   quickActionsNaturalSize,
 } from '../quick-actions-card/quick-actions-footprint';
 import { WidgetComponentLoader } from '../../widgets/widget-component-loader';
+import { InitialRouteReadyService } from '../../../../core/startup/initial-route-ready.service';
 
 /** localStorage key prefixes written by the pre-server-side customize implementation; cleared once. */
 const LEGACY_STORAGE_PREFIXES = ['onexso.dashboard_layout', 'onexso.my_team_widget_order'];
@@ -279,6 +280,7 @@ export class DashboardShellComponent implements OnInit {
   private readonly auth = inject(AuthStore);
   private readonly permissions = inject(PermissionService);
   private readonly componentLoader = inject(WidgetComponentLoader);
+  private readonly initialRouteReady = inject(InitialRouteReadyService);
   protected readonly manifestLoadingEnabled = inject(DASHBOARD_MANIFEST_LOADING);
 
   /** Signed in, on My Work, with no employee profile (e.g. a company owner who has not added themselves). */
@@ -389,6 +391,14 @@ export class DashboardShellComponent implements OnInit {
       this.initialRevealGeneration.set(nextGeneration);
       if (this.quickActionsInitiallySettled) {
         this.initialReveal.settle(PINNED_QUICK_ACTIONS_REVEAL_ID, nextGeneration);
+      }
+    });
+
+    effect(() => {
+      const phase = this.initialReveal.phase();
+      const failedOpen = this.noEmployeeProfile() || this.store.error() !== null;
+      if (phase === 'complete' || phase === 'timedOut' || failedOpen) {
+        untracked(() => this.initialRouteReady.markReady());
       }
     });
 

@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, DestroyRef, HostListener, computed, effect, inject, signal } from '@angular/core';
 import { ConfirmModalComponent } from '../../../shared/ui/confirm-modal/confirm-modal.component';
 import { DraftChip, DraftsStore } from '../../../shared/state/drafts.store';
+import { InitialRouteReadyService } from '../../../core/startup/initial-route-ready.service';
 import { NavigationStateService } from '../nav/navigation-state.service';
 
 const BAR_OFFSET = '40px';
@@ -233,6 +234,7 @@ const BAR_OFFSET = '40px';
 export class DraftsBarComponent {
   protected readonly store = inject(DraftsStore);
   private readonly navState = inject(NavigationStateService, { optional: true });
+  private readonly initialRouteReady = inject(InitialRouteReadyService);
 
   protected readonly hasSubNav = computed(() => !!this.navState && this.navState.activeChildren().length > 1);
 
@@ -241,7 +243,7 @@ export class DraftsBarComponent {
   protected readonly deleteError = signal<string | null>(null);
 
   constructor() {
-    void this.store.load();
+    this.initialRouteReady.runNonCritical(() => void this.store.load());
     const root = document.documentElement;
     effect(() => {
       const hasChips = this.store.chips().length > 0;
@@ -254,7 +256,7 @@ export class DraftsBarComponent {
 
   @HostListener('window:focus')
   protected onWindowFocus(): void {
-    void this.store.load();
+    this.initialRouteReady.runNonCritical(() => void this.store.load());
   }
 
   protected open(chip: DraftChip): void {

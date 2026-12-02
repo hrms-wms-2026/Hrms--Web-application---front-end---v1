@@ -3,6 +3,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { DraftChip, DraftsStore } from '../../../shared/state/drafts.store';
 import { NavigationStateService } from '../nav/navigation-state.service';
 import { DraftsBarComponent } from './drafts-bar.component';
+import { InitialRouteReadyService } from '../../../core/startup/initial-route-ready.service';
 
 describe('DraftsBarComponent', () => {
   let fixture: ComponentFixture<DraftsBarComponent>;
@@ -25,7 +26,10 @@ describe('DraftsBarComponent', () => {
     store.openDraft.mockClear();
     TestBed.configureTestingModule({
       imports: [DraftsBarComponent],
-      providers: [{ provide: DraftsStore, useValue: store }]
+      providers: [
+        { provide: DraftsStore, useValue: store },
+        { provide: InitialRouteReadyService, useValue: { runNonCritical: (task: () => void) => task() } }
+      ]
     });
     fixture = TestBed.createComponent(DraftsBarComponent);
     fixture.detectChanges();
@@ -104,6 +108,7 @@ describe('DraftsBarComponent', () => {
       imports: [DraftsBarComponent],
       providers: [
         { provide: DraftsStore, useValue: store },
+        { provide: InitialRouteReadyService, useValue: { runNonCritical: (task: () => void) => task() } },
         { provide: NavigationStateService, useValue: navStateMock }
       ]
     });

@@ -37,9 +37,11 @@ export const DraftsStore = signalStore(
     permissions = inject(PermissionService)
   ) => {
     let requestId = 0;
+    let loadInFlight: Promise<void> | null = null;
 
-    return {
-      async load(): Promise<void> {
+    function load(): Promise<void> {
+      if (loadInFlight) return loadInFlight;
+      const request = (async () => {
         const id = ++requestId;
         const [tasks, employees] = await Promise.allSettled([
           firstValueFrom(taskDrafts.list()),
@@ -68,7 +70,16 @@ export const DraftsStore = signalStore(
             }))
           : [];
         patchState(store, { chips: [...taskChips, ...employeeChips] });
-      },
+      })();
+      loadInFlight = request;
+      void request.finally(() => {
+        if (loadInFlight === request) loadInFlight = null;
+      });
+      return request;
+    }
+
+    return {
+      load,
 
       openDraft(chip: DraftChip): void {
         patchState(store, { activeDraft: chip });

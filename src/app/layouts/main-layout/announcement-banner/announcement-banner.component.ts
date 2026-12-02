@@ -2,6 +2,7 @@ import { HttpClient } from '@angular/common/http';
 import { ChangeDetectionStrategy, Component, DestroyRef, OnInit, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { environment } from '../../../../environments/environment';
+import { InitialRouteReadyService } from '../../../core/startup/initial-route-ready.service';
 
 export interface ActiveAnnouncement {
   readonly id: string;
@@ -27,6 +28,7 @@ const LONG_BODY_CHARS = 90;
 export class AnnouncementBannerComponent implements OnInit {
   private readonly http = inject(HttpClient);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly initialRouteReady = inject(InitialRouteReadyService);
 
   private readonly announcements = signal<readonly ActiveAnnouncement[]>([]);
   private readonly dismissed = signal<ReadonlySet<string>>(new Set());
@@ -40,14 +42,16 @@ export class AnnouncementBannerComponent implements OnInit {
   );
 
   ngOnInit(): void {
-    this.http
-      .get<ActiveAnnouncement[]>(`${environment.apiUrl}/announcements/active`)
-      .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe({
-        next: (items) => this.announcements.set(items),
-        // A banner is never worth an error message: show nothing if the feed fails.
-        error: () => this.announcements.set([])
-      });
+    this.initialRouteReady.runNonCritical(() => {
+      this.http
+        .get<ActiveAnnouncement[]>(`${environment.apiUrl}/announcements/active`)
+        .pipe(takeUntilDestroyed(this.destroyRef))
+        .subscribe({
+          next: (items) => this.announcements.set(items),
+          // A banner is never worth an error message: show nothing if the feed fails.
+          error: () => this.announcements.set([])
+        });
+    });
   }
 
   dismiss(id: string): void {

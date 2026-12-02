@@ -11,6 +11,7 @@ import { NotificationsStore } from '../../../../core/state/notifications.store';
 import { TrayPresenceStore } from '../../../../core/tray-presence/state/tray-presence.store';
 import { TaskApiService } from '../../../../modules/work/data-access/task-api.service';
 import { WorkApprovalsApiService } from '../../../../modules/work/data-access/work-approvals-api.service';
+import { InitialRouteReadyService } from '../../../../core/startup/initial-route-ready.service';
 
 describe('NotificationBellComponent', () => {
   const realtime = {
@@ -18,6 +19,17 @@ describe('NotificationBellComponent', () => {
     reconnected$: new Subject<void>(),
     connected: signal(true),
   };
+
+  beforeEach(() => {
+    TestBed.configureTestingModule({
+      providers: [
+        {
+          provide: InitialRouteReadyService,
+          useValue: { runNonCritical: (task: () => void) => task() }
+        }
+      ]
+    });
+  });
 
   function setupBell() {
     const storeStub = {

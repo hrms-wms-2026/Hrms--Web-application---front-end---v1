@@ -1,9 +1,10 @@
 import { TestBed } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { AnnouncementBannerComponent } from './announcement-banner.component';
 import { environment } from '../../../../environments/environment';
+import { InitialRouteReadyService } from '../../../core/startup/initial-route-ready.service';
 
 describe('AnnouncementBannerComponent', () => {
   let http: HttpTestingController;
@@ -12,7 +13,14 @@ describe('AnnouncementBannerComponent', () => {
     TestBed.resetTestingModule();
     await TestBed.configureTestingModule({
       imports: [AnnouncementBannerComponent],
-      providers: [provideHttpClient(), provideHttpClientTesting()]
+      providers: [
+        provideHttpClient(),
+        provideHttpClientTesting(),
+        {
+          provide: InitialRouteReadyService,
+          useValue: { runNonCritical: (task: () => void) => task(), markReady: vi.fn() }
+        }
+      ]
     }).compileComponents();
     http = TestBed.inject(HttpTestingController);
   });

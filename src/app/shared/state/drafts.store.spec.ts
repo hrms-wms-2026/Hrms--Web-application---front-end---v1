@@ -1,5 +1,5 @@
 import { TestBed } from '@angular/core/testing';
-import { of, throwError } from 'rxjs';
+import { of, Subject, throwError } from 'rxjs';
 import { PermissionService } from '../../core/auth/state/permission.service';
 import { PeopleApiService } from '../../modules/people/data-access/people-api.service';
 import { TaskDraftApiService } from '../../modules/work/data-access/task-draft-api.service';
@@ -45,6 +45,21 @@ describe('DraftsStore', () => {
       { kind: 'employee', id: 'e2', label: 'Untitled employee', badge: 'Waiting for seat', projectId: null }
     ]);
     expect(peopleApi.listDrafts).toHaveBeenCalledWith({ mine: true, page: 1, pageSize: 50 });
+  });
+
+  it('joins duplicate loads while the first request is in flight', async () => {
+    const taskReply = new Subject<never[]>();
+    taskApi.list.mockReturnValue(taskReply.asObservable());
+    peopleApi.listDrafts.mockReturnValue(of({ items: [], totalCount: 0, page: 1, pageSize: 50 }));
+
+    const first = store.load();
+    const second = store.load();
+    taskReply.next([]);
+    taskReply.complete();
+    await Promise.all([first, second]);
+
+    expect(taskApi.list).toHaveBeenCalledTimes(1);
+    expect(peopleApi.listDrafts).toHaveBeenCalledTimes(1);
   });
 
   it('labels awaiting-approval drafts', async () => {
