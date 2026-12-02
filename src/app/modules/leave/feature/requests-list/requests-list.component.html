@@ -2,10 +2,12 @@
   <header class="to-header">
     <app-breadcrumb-header class="to-breadcrumb" parentLabel="Settings" middleLabel="Time Off" currentLabel="All Requests" icon="settings" />
     <h1 class="to-sr-only">All Requests</h1>
+    <div class="to-header-actions">
+      <app-filter-bar [fields]="filterFields()" [values]="filterValues()" (fieldChanged)="onHeaderFilterChanged($event)" />
+    </div>
   </header>
   <app-time-off-settings-tabs />
   <div class="to-toolbar">
-    <app-filter-bar panelAlign="left" [fields]="filterFields()" [values]="filterValues()" (fieldChanged)="onHeaderFilterChanged($event)" />
     <app-date-picker placeholder="From" [value]="store.allFilter().fromDate ?? ''" (valueChange)="onFromDateChange($event)" />
     <app-date-picker placeholder="To" [value]="store.allFilter().toDate ?? ''" (valueChange)="onToDateChange($event)" />
   </div>
