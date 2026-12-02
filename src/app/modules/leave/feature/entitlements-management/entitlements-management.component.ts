@@ -1,5 +1,5 @@
 /** Quiet Operations Desk: HR's home for entitlement bookkeeping and the organization-wide balance ledger. */
-import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, ElementRef, computed, inject, signal, viewChild } from '@angular/core';
 import { BreadcrumbHeaderComponent } from '../../../../shared/ui/breadcrumb-header/breadcrumb-header.component';
 import { LoaderComponent } from '../../../../shared/ui/loader/loader.component';
 import { KpiTile, KpiTilesComponent } from '../../../../shared/ui/kpi-tiles/kpi-tiles.component';
@@ -10,7 +10,6 @@ import { NotificationService } from '../../../../core/services/notification.serv
 import { ButtonComponent } from '../../../../shared/ui/button/button.component';
 import { EmptyStateComponent } from '../../../../shared/ui/empty-state/empty-state.component';
 import { ErrorStateComponent } from '../../../../shared/ui/error-state/error-state.component';
-import { InputComponent } from '../../../../shared/ui/input/input.component';
 import { SelectComponent, SelectOption } from '../../../../shared/ui/select/select.component';
 import { LegalEntityApiService } from '../../../organization/data-access/legal-entity-api.service';
 import { LegalEntityListItem } from '../../../organization/models/legal-entity.model';
@@ -31,7 +30,7 @@ import { TimeOffSettingsTabsComponent } from '../../ui/time-off-settings-tabs/ti
 @Component({
   selector: 'app-entitlements-management',
   standalone: true,
-  imports: [CommonModule, TimeOffSettingsTabsComponent, BreadcrumbHeaderComponent, LoaderComponent, KpiTilesComponent, ButtonComponent, EmptyStateComponent, ErrorStateComponent, InputComponent, SelectComponent, LeaveEntitlementListTableComponent, LeaveEntitlementGenerateModalComponent, LeaveEntitlementManualFormModalComponent, LeaveEntitlementAdjustModalComponent, NewLeaveRequestWizardComponent],
+  imports: [CommonModule, TimeOffSettingsTabsComponent, BreadcrumbHeaderComponent, LoaderComponent, KpiTilesComponent, ButtonComponent, EmptyStateComponent, ErrorStateComponent, SelectComponent, LeaveEntitlementListTableComponent, LeaveEntitlementGenerateModalComponent, LeaveEntitlementManualFormModalComponent, LeaveEntitlementAdjustModalComponent, NewLeaveRequestWizardComponent],
   templateUrl: './entitlements-management.component.html',
   styleUrls: ['../../ui/time-off-chrome.css', './entitlements-management.component.css'],
   changeDetection: ChangeDetectionStrategy.OnPush
@@ -52,6 +51,8 @@ export class EntitlementsManagementComponent {
   readonly adjustTarget = signal<LeaveEntitlementResponse | null>(null);
   readonly adjustNeedsConfirmation = signal(false);
   readonly requestWizardOpen = signal(false);
+  private readonly searchInput = viewChild<ElementRef<HTMLInputElement>>('entSearchInput');
+  readonly searchExpanded = signal(!!this.entitlementStore.filters().search);
   readonly uploadedDocuments = signal<LeaveUploadedDocument[]>([]);
   readonly yearOptions: SelectOption[] = yearOptions();
   readonly selectedYear = computed(() => String(this.entitlementStore.year()));
@@ -86,6 +87,15 @@ export class EntitlementsManagementComponent {
 
   onSearchChange(search: string): void {
     this.entitlementStore.setFilters({ ...this.entitlementStore.filters(), search: search || undefined });
+  }
+
+  toggleSearch(): void {
+    this.searchExpanded.update((open) => !open);
+    if (this.searchExpanded()) {
+      setTimeout(() => this.searchInput()?.nativeElement.focus());
+    } else if (this.entitlementStore.filters().search) {
+      this.onSearchChange('');
+    }
   }
 
   formatHours(value: number): string {

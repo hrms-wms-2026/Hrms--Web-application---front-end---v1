@@ -3,6 +3,40 @@
     <app-breadcrumb-header class="to-breadcrumb" parentLabel="Settings" middleLabel="Time Off" currentLabel="Entitlements" icon="settings" />
     <h1 class="to-sr-only">Entitlements</h1>
     <div class="to-header-actions">
+      <div class="ent-search-container">
+        @if (searchExpanded()) {
+          <div class="ent-search-expandable ui-field ui-field--sm">
+            <span class="ui-field__addon" aria-hidden="true"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>
+            </svg></span>
+            <input
+              #entSearchInput
+              type="text"
+              class="ui-field__control"
+              placeholder="Search name or employee number"
+              aria-label="Search entitlements"
+              data-testid="entitlements-search"
+              [value]="entitlementStore.filters().search ?? ''"
+              (input)="onSearchChange($any($event.target).value)"
+            />
+            <span class="ui-field__trailing"><button type="button" class="ui-field__icon-btn" (click)="toggleSearch()" title="Close search" aria-label="Close search">&times;</button></span>
+          </div>
+        } @else {
+          <button
+            type="button"
+            class="ent-icon-btn"
+            [class.ent-icon-btn--active]="!!entitlementStore.filters().search"
+            data-testid="entitlements-search-toggle"
+            (click)="toggleSearch()"
+            title="Search entitlements"
+            aria-label="Search entitlements"
+          >
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>
+            </svg>
+          </button>
+        }
+      </div>
       <app-select [options]="yearOptions" [value]="selectedYear()" (valueChange)="onYearChange($event)" />
       @if (canManage()) {
         <app-button variant="secondary" data-testid="new-request-on-behalf-button" (click)="openRequestWizard()">+ New Request</app-button>
@@ -28,14 +62,6 @@
     </div>
   } @else {
     <app-kpi-tiles ariaLabel="Entitlement totals" [tiles]="entitlementKpiTiles()" />
-    <div class="to-toolbar">
-      <app-input
-        type="search"
-        placeholder="Search name or employee number"
-        [value]="entitlementStore.filters().search ?? ''"
-        (valueChange)="onSearchChange($event)"
-      />
-    </div>
     <div class="to-table-card">
       <app-leave-entitlement-list-table [entitlements]="entitlementStore.items()" [canManage]="canManage()" (adjustEntitlement)="openAdjustModal($event)" (recalculateEntitlement)="onRecalculate($event)" />
     </div>
