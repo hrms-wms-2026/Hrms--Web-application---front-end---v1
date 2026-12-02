@@ -4,6 +4,7 @@ import {
   DashboardInitialRevealCoordinator,
   INITIAL_REVEAL_TIMEOUT_MS,
 } from './dashboard-initial-reveal-coordinator';
+import { DashboardPerformanceMarks } from '../performance/dashboard-performance';
 
 describe('DashboardInitialRevealCoordinator', () => {
   let coordinator: DashboardInitialRevealCoordinator;
@@ -17,6 +18,41 @@ describe('DashboardInitialRevealCoordinator', () => {
   afterEach(() => {
     TestBed.resetTestingModule();
     vi.useRealTimers();
+    vi.unstubAllGlobals();
+  });
+
+  it('marks preparation and an immediate all-settled release', () => {
+    const mark = vi.fn();
+    const measure = vi.fn();
+    vi.stubGlobal('performance', { mark, measure });
+
+    const generation = coordinator.prepare(['card-a']);
+    coordinator.begin(generation);
+    coordinator.settle('card-a', generation);
+
+    expect(mark.mock.calls.map(([name]) => name)).toEqual([
+      DashboardPerformanceMarks.revealPrepared,
+      DashboardPerformanceMarks.revealReleased,
+    ]);
+    expect(measure).toHaveBeenCalledWith(
+      'dashboard:reveal-wait',
+      DashboardPerformanceMarks.revealPrepared,
+      DashboardPerformanceMarks.revealReleased,
+    );
+  });
+
+  it('marks the fail-open boundary separately when the reveal deadline wins', () => {
+    const mark = vi.fn();
+    vi.stubGlobal('performance', { mark, measure: vi.fn() });
+
+    const generation = coordinator.prepare(['card-a']);
+    coordinator.begin(generation);
+    vi.advanceTimersByTime(INITIAL_REVEAL_TIMEOUT_MS);
+
+    expect(mark.mock.calls.map(([name]) => name)).toEqual([
+      DashboardPerformanceMarks.revealPrepared,
+      DashboardPerformanceMarks.revealTimedOut,
+    ]);
   });
 
   it('prepare_creates_a_new_generation_with_the_exact_required_set', () => {

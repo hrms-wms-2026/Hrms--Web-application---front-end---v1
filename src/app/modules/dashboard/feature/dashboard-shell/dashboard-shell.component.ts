@@ -34,6 +34,7 @@ import {
   PINNED_QUICK_ACTIONS_REVEAL_ID,
 } from '../../state/dashboard-initial-reveal-coordinator';
 import { WidgetLazySkeletonComponent } from '../../ui/widget-lazy-skeleton/widget-lazy-skeleton.component';
+import { DashboardPerformanceMarks, markDashboard } from '../../performance/dashboard-performance';
 
 /** localStorage key prefixes written by the pre-server-side customize implementation; cleared once. */
 const LEGACY_STORAGE_PREFIXES = ['onexso.dashboard_layout', 'onexso.my_team_widget_order'];
@@ -337,7 +338,7 @@ export class DashboardShellComponent {
     // render, reading the real width then. Later breakpoint changes are forwarded to the store.
     afterNextRender(() => {
       void this.store.setBreakpoint(breakpointForWidth(this.host.nativeElement.clientWidth));
-      if (!this.noEmployeeProfile()) void this.store.load(this.dashboardKey());
+      if (!this.noEmployeeProfile()) this.requestLoad();
       this.measured.set(true);
     });
 
@@ -351,7 +352,7 @@ export class DashboardShellComponent {
       }
       if (lackedProfile && this.measured()) {
         lackedProfile = false;
-        untracked(() => void this.store.load(this.dashboardKey()));
+        untracked(() => this.requestLoad());
       }
     });
 
@@ -374,6 +375,7 @@ export class DashboardShellComponent {
       }
       this.quickActionsGateTimer = setTimeout(() => {
         this.quickActionsGateTimer = null;
+        markDashboard(DashboardPerformanceMarks.footprintReady);
         this.quickActionsGateReady.set(true);
       }, QUICK_ACTIONS_GATE_TIMEOUT_MS);
     });
@@ -464,7 +466,7 @@ export class DashboardShellComponent {
   /** Loads the dashboard again (hosts call this from their "Try again" button). */
   reload(): void {
     if (this.store.editing()) return;
-    void this.store.load(this.dashboardKey());
+    this.requestLoad();
   }
 
   protected onReordered(e: GridReorderEvent): void {
@@ -478,6 +480,7 @@ export class DashboardShellComponent {
   protected acceptQuickActionsMeasurement(size: PinnedSize): void {
     if (this.quickActionsGateReady()) return;
     this.quickActionsSize.set(size);
+    markDashboard(DashboardPerformanceMarks.footprintReady);
     this.quickActionsGateReady.set(true);
     if (this.quickActionsGateTimer !== null) {
       clearTimeout(this.quickActionsGateTimer);
@@ -496,6 +499,11 @@ export class DashboardShellComponent {
     if (generation !== null) {
       this.initialReveal.settle(PINNED_QUICK_ACTIONS_REVEAL_ID, generation);
     }
+  }
+
+  private requestLoad(): void {
+    markDashboard(DashboardPerformanceMarks.loadRequested);
+    void this.store.load(this.dashboardKey());
   }
 
   /** The grid removed its last focusable widget from the keyboard: keep focus in the edit UI. */

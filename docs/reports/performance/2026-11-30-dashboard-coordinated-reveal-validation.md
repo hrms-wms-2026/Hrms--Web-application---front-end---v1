@@ -91,6 +91,26 @@ The browser bridge used for the final live pass deliberately omitted `Performanc
 
 The immediately preceding unchanged-geometry trial measured median CLS `0.000047` and last card `1,366.8 ms`, but those values are historical evidence, not fresh measurements of this change.
 
+## 2026-12-02 instrumented production-optimized baseline
+
+Task 1 of the load-time-halving plan added guarded User Timing marks without changing request or reveal ordering. The controlled run used the seeded plain employee Roshan Perera, the feature backend at `https://dapi.onexso.com:7229`, the feature frontend at `https://dapi.onexso.com:4212`, and a 1920×1080 headed Chromium viewport. The frontend was built with production optimization, licence extraction, source maps disabled and output hashing enabled while retaining the development environment replacement because `environment.prod.ts` intentionally disables manifest loading.
+
+One warm-up (`1,021.2 ms`) was excluded. The three valid samples were spaced by 20 seconds; every sample completed through the normal coordinated-release path with no API failure or 429 response.
+
+| Metric | Run 1 | Run 2 | Run 3 | Median |
+|---|---:|---:|---:|---:|
+| Navigation → coordinated release | 578.3 ms | 676.2 ms | 491.2 ms | **578.3 ms** |
+| Manifest request | 68.0 ms | 109.6 ms | 57.3 ms | **68.0 ms** |
+| Server-widget data | 163.9 ms | 139.7 ms | 136.8 ms | **139.7 ms** |
+| Prepared → released | 181.8 ms | 151.5 ms | 120.3 ms | **151.5 ms** |
+| CLS | 0.000052 | 0.000052 | 0.000052 | **0.000052** |
+
+Median phase marks from navigation start were: load requested `206.7 ms`, manifest start `246.0 ms`, manifest end `314.0 ms`, footprint ready `396.4 ms`, data settled `478.1 ms`, reveal prepared `396.5 ms`, and reveal released `578.3 ms`.
+
+This is the fresh pre-optimization baseline for Tasks 2–6. It does **not** yet pass the fixed `526 ms` acceptance gate: the median is `52.3 ms` over target, although one sample completed in `491.2 ms`. The final acceptance comparison must repeat the same build, account, API, viewport, clock and spacing after Pass 1.
+
+Visual evidence: `output/playwright/.playwright-cli/page-2026-12-02T05-27-55-379Z.png`.
+
 ## Recommendation
 
 **Keep on the trial branch; merge gate pending.** The architecture, accessibility behavior, fail-open policy and regressions are strongly covered and the normal manager/employee result is correct. Before merge or PR, rerun the existing controlled Playwright harness with interception and PerformanceObserver enabled. Accept only if CLS remains below 0.05, navigation-start median last meaningful card is no more than 20% above 1,366.8 ms, the delayed card alone stays covered after 1,500 ms, and an initial request error releases the coordinated barrier.

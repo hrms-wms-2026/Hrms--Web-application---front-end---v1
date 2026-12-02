@@ -1,4 +1,9 @@
 import { DestroyRef, Injectable, inject, signal } from '@angular/core';
+import {
+  DashboardPerformanceMarks,
+  markDashboard,
+  measureDashboard,
+} from '../performance/dashboard-performance';
 
 export const INITIAL_REVEAL_TIMEOUT_MS = 1_500;
 export const PINNED_QUICK_ACTIONS_REVEAL_ID = 'pinned:quick-actions';
@@ -28,6 +33,7 @@ export class DashboardInitialRevealCoordinator {
     this.requiredIds = new Set(requiredIds);
     this._unresolvedIds.set(new Set(this.requiredIds));
     this._phase.set('prepared');
+    markDashboard(DashboardPerformanceMarks.revealPrepared);
     return generation;
   }
 
@@ -38,6 +44,7 @@ export class DashboardInitialRevealCoordinator {
     if (phase !== 'prepared') return;
     if (this._unresolvedIds().size === 0) {
       this._phase.set('complete');
+      this.markReleased();
       return;
     }
     this._phase.set('waiting');
@@ -45,6 +52,12 @@ export class DashboardInitialRevealCoordinator {
       this.deadline = null;
       if (generation === this._generation() && this._phase() === 'waiting') {
         this._phase.set('timedOut');
+        markDashboard(DashboardPerformanceMarks.revealTimedOut);
+        measureDashboard(
+          'dashboard:reveal-wait',
+          DashboardPerformanceMarks.revealPrepared,
+          DashboardPerformanceMarks.revealTimedOut,
+        );
       }
     }, INITIAL_REVEAL_TIMEOUT_MS);
   }
@@ -59,6 +72,7 @@ export class DashboardInitialRevealCoordinator {
     if (this._phase() === 'waiting' && next.size === 0) {
       this.clearDeadline();
       this._phase.set('complete');
+      this.markReleased();
     }
   }
 
@@ -80,5 +94,14 @@ export class DashboardInitialRevealCoordinator {
     if (this.deadline === null) return;
     clearTimeout(this.deadline);
     this.deadline = null;
+  }
+
+  private markReleased(): void {
+    markDashboard(DashboardPerformanceMarks.revealReleased);
+    measureDashboard(
+      'dashboard:reveal-wait',
+      DashboardPerformanceMarks.revealPrepared,
+      DashboardPerformanceMarks.revealReleased,
+    );
   }
 }

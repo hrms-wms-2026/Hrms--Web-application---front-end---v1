@@ -16,6 +16,11 @@ import {
   readLayoutProblem,
 } from '../models/dashboard-layout.model';
 import { OFF_GRID_WIDGET_KEYS } from '../widgets/widget-registry';
+import {
+  DashboardPerformanceMarks,
+  markDashboard,
+  measureDashboard,
+} from '../performance/dashboard-performance';
 
 const CONFLICT_MESSAGE = 'Your dashboard changed in another tab or device — reloaded.';
 const SET_MISMATCH_MESSAGE = 'Your available widgets changed — reloaded.';
@@ -498,6 +503,7 @@ export class DashboardStore {
     retention: DataRetention,
   ): Promise<void> {
     this.phase.set('manifestLoading');
+    markDashboard(DashboardPerformanceMarks.manifestStart);
     let manifest: DashboardManifest;
     let available: AvailableWidget[];
     try {
@@ -518,6 +524,13 @@ export class DashboardStore {
       this.staleWhileEditing = true;
       return;
     }
+
+    markDashboard(DashboardPerformanceMarks.manifestEnd);
+    measureDashboard(
+      'dashboard:manifest',
+      DashboardPerformanceMarks.manifestStart,
+      DashboardPerformanceMarks.manifestEnd,
+    );
 
     this.staleWhileEditing = false;
     const current = this.bootstrap();
@@ -570,6 +583,7 @@ export class DashboardStore {
     this.acceptedLoadRevision.update((revision) => revision + 1);
     this.serverAvailable.set(available);
     this.phase.set('manifestReady');
+    markDashboard(DashboardPerformanceMarks.dataStart);
 
     const loadingIds = new Set(
       boot.widgets
@@ -580,6 +594,7 @@ export class DashboardStore {
       (widget) => widget.dataSource === 'server' && loadingIds.has(widget.instanceId),
     );
     if (!serverWidgets.length) {
+      this.markDataSettled();
       this.phase.set('ready');
       return;
     }
@@ -646,7 +661,19 @@ export class DashboardStore {
       }
       throw err;
     }
-    if (token === this.refreshSeq) this.phase.set('ready');
+    if (token === this.refreshSeq) {
+      this.markDataSettled();
+      this.phase.set('ready');
+    }
+  }
+
+  private markDataSettled(): void {
+    markDashboard(DashboardPerformanceMarks.dataSettled);
+    measureDashboard(
+      'dashboard:data',
+      DashboardPerformanceMarks.dataStart,
+      DashboardPerformanceMarks.dataSettled,
+    );
   }
 
   private async safeRefresh(retention: DataRetention = 'auto'): Promise<void> {

@@ -1,7 +1,7 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { TestBed } from '@angular/core/testing';
 import { Subject, of, throwError } from 'rxjs';
-import { vi } from 'vitest';
+import { afterEach, vi } from 'vitest';
 import { NotificationService } from '../../../core/services/notification.service';
 import { DashboardLayoutApiService } from '../data-access/dashboard-layout-api.service';
 import {
@@ -12,6 +12,7 @@ import {
   ManifestWidget,
 } from '../models/dashboard-layout.model';
 import { DASHBOARD_MANIFEST_LOADING, DashboardStore } from './dashboard.store';
+import { DashboardPerformanceMarks } from '../performance/dashboard-performance';
 
 const size = { minW: 2, minH: 2, maxW: 12, maxH: 6 };
 
@@ -119,6 +120,8 @@ function manifestStale(): HttpErrorResponse {
 }
 
 describe('DashboardStore', () => {
+  afterEach(() => vi.unstubAllGlobals());
+
   function setup(
     initial: BootstrapWidget[] = [widget('i-a', 'a', 0, 0), widget('i-b', 'b', 6, 0)],
     manifestLoading = false,
@@ -205,6 +208,63 @@ describe('DashboardStore', () => {
 
     expect(store.phase()).toBe('ready');
     expect(store.widgets()[0].data).toEqual({ value: 7 });
+  });
+
+  it('marks the authoritative manifest and server-data request boundaries', async () => {
+    const mark = vi.fn();
+    const measure = vi.fn();
+    vi.stubGlobal('performance', { mark, measure });
+    const { store, api } = setup([], true);
+    const manifest = new Subject<DashboardManifest>();
+    const data = new Subject<{
+      instanceId: string;
+      status: 'success';
+      fetchedAt: string;
+      payload: unknown;
+    }>();
+    api.manifest.mockReturnValue(manifest);
+    api.widgetData.mockReturnValue(data);
+
+    const pending = store.load('my-work');
+    await vi.waitFor(() => expect(api.manifest).toHaveBeenCalled());
+    expect(mark.mock.calls.map(([name]) => name)).toEqual([
+      DashboardPerformanceMarks.manifestStart,
+    ]);
+
+    manifest.next(manifestOf([manifestWidget('i-server', 'server-card', 'server', 0, 0)]));
+    manifest.complete();
+    await vi.waitFor(() => expect(store.phase()).toBe('dataLoading'));
+    expect(mark.mock.calls.map(([name]) => name)).toEqual([
+      DashboardPerformanceMarks.manifestStart,
+      DashboardPerformanceMarks.manifestEnd,
+      DashboardPerformanceMarks.dataStart,
+    ]);
+
+    data.next({
+      instanceId: 'i-server',
+      status: 'success',
+      fetchedAt: '2026-12-02T05:00:00Z',
+      payload: { value: 1 },
+    });
+    data.complete();
+    await pending;
+
+    expect(mark.mock.calls.map(([name]) => name)).toEqual([
+      DashboardPerformanceMarks.manifestStart,
+      DashboardPerformanceMarks.manifestEnd,
+      DashboardPerformanceMarks.dataStart,
+      DashboardPerformanceMarks.dataSettled,
+    ]);
+    expect(measure).toHaveBeenCalledWith(
+      'dashboard:manifest',
+      DashboardPerformanceMarks.manifestStart,
+      DashboardPerformanceMarks.manifestEnd,
+    );
+    expect(measure).toHaveBeenCalledWith(
+      'dashboard:data',
+      DashboardPerformanceMarks.dataStart,
+      DashboardPerformanceMarks.dataSettled,
+    );
   });
 
   it('active_edit_draft_uses_settled_provider_data_without_losing_its_layout', async () => {

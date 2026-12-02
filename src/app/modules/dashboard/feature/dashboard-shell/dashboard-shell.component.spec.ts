@@ -27,6 +27,7 @@ import {
   DashboardInitialRevealCoordinator,
   PINNED_QUICK_ACTIONS_REVEAL_ID,
 } from '../../state/dashboard-initial-reveal-coordinator';
+import { DashboardPerformanceMarks } from '../../performance/dashboard-performance';
 
 @Component({
   selector: 'app-no-employee-profile-panel',
@@ -231,6 +232,31 @@ async function enterEdit(ctx: ReturnType<typeof setup>) {
 describe('DashboardShellComponent', () => {
   afterEach(() => {
     delete (HTMLElement.prototype as unknown as Record<string, unknown>)['clientWidth'];
+    vi.unstubAllGlobals();
+  });
+
+  it('marks the moment the initial dashboard load is requested', async () => {
+    const mark = vi.fn();
+    vi.stubGlobal('performance', { mark, measure: vi.fn() });
+    const ctx = setup();
+
+    await ready(ctx.fixture);
+
+    expect(mark).toHaveBeenCalledWith(DashboardPerformanceMarks.loadRequested);
+  });
+
+  it('marks the pinned footprint as ready when its initial measurement is accepted', async () => {
+    const mark = vi.fn();
+    vi.stubGlobal('performance', { mark, measure: vi.fn() });
+    const ctx = setup({ manifestLoading: true });
+    await ready(ctx.fixture);
+    const shell = ctx.fixture.componentInstance.shell() as unknown as {
+      acceptQuickActionsMeasurement(size: PinnedSize): void;
+    };
+
+    shell.acceptQuickActionsMeasurement({ width: 320, height: 84 });
+
+    expect(mark).toHaveBeenCalledWith(DashboardPerformanceMarks.footprintReady);
   });
 
   it('loads_once_after_first_real_measurement_not_the_provisional_one', async () => {
@@ -803,6 +829,8 @@ describe('DashboardShellComponent', () => {
   });
 
   it('manifest_mode_uses_the_fixed_pinned_fallback_when_measurement_cannot_settle', async () => {
+    const mark = vi.fn();
+    vi.stubGlobal('performance', { mark, measure: vi.fn() });
     const ctx = setup({ manifestLoading: true, permissionsLoading: true });
     await ready(ctx.fixture);
     expect(ctx.el.querySelector('app-dashboard-grid')).toBeNull();
@@ -812,6 +840,7 @@ describe('DashboardShellComponent', () => {
     const pinned = q(ctx.el, 'grid-pinned')!;
     expect(pinned.style.gridColumn).toBe('10 / span 3');
     expect(pinned.style.gridRow).toBe('1 / span 1');
+    expect(mark).toHaveBeenCalledWith(DashboardPerformanceMarks.footprintReady);
   });
 
   it('shows_error_state_and_reload_calls_load_again', async () => {
