@@ -1,4 +1,4 @@
-import { DestroyRef, Injectable, inject, signal } from '@angular/core';
+import { DestroyRef, Injectable, InjectionToken, inject, signal } from '@angular/core';
 import {
   DashboardPerformanceMarks,
   markDashboard,
@@ -7,6 +7,20 @@ import {
 
 export const INITIAL_REVEAL_TIMEOUT_MS = 1_500;
 export const PINNED_QUICK_ACTIONS_REVEAL_ID = 'pinned:quick-actions';
+export type RevealFrameScheduler = (callback: () => void) => () => void;
+export const DASHBOARD_REVEAL_FRAME_SCHEDULER = new InjectionToken<RevealFrameScheduler>(
+  'DASHBOARD_REVEAL_FRAME_SCHEDULER',
+  {
+    factory: () => (callback) => {
+      if (typeof requestAnimationFrame === 'function') {
+        const id = requestAnimationFrame(callback);
+        return () => cancelAnimationFrame(id);
+      }
+      const id = setTimeout(callback, 0);
+      return () => clearTimeout(id);
+    },
+  },
+);
 
 export type InitialRevealPhase = 'idle' | 'prepared' | 'waiting' | 'complete' | 'timedOut';
 
@@ -17,17 +31,20 @@ export class DashboardInitialRevealCoordinator {
   private readonly _unresolvedIds = signal<ReadonlySet<string>>(new Set());
   private requiredIds = new Set<string>();
   private deadline: ReturnType<typeof setTimeout> | null = null;
+  private cancelRelease: (() => void) | null = null;
+  private readonly scheduleFrame = inject(DASHBOARD_REVEAL_FRAME_SCHEDULER);
 
   readonly phase = this._phase.asReadonly();
   readonly generation = this._generation.asReadonly();
   readonly unresolvedIds = this._unresolvedIds.asReadonly();
 
   constructor() {
-    inject(DestroyRef).onDestroy(() => this.clearDeadline());
+    inject(DestroyRef).onDestroy(() => this.clearTimers());
   }
 
   prepare(requiredIds: readonly string[]): number {
     this.clearDeadline();
+    this.clearRelease();
     const generation = this._generation() + 1;
     this._generation.set(generation);
     this.requiredIds = new Set(requiredIds);
@@ -43,8 +60,8 @@ export class DashboardInitialRevealCoordinator {
     if (phase === 'waiting' || phase === 'complete' || phase === 'timedOut') return;
     if (phase !== 'prepared') return;
     if (this._unresolvedIds().size === 0) {
-      this._phase.set('complete');
-      this.markReleased();
+      this._phase.set('waiting');
+      this.scheduleRelease(generation);
       return;
     }
     this._phase.set('waiting');
@@ -71,8 +88,7 @@ export class DashboardInitialRevealCoordinator {
     this._unresolvedIds.set(next);
     if (this._phase() === 'waiting' && next.size === 0) {
       this.clearDeadline();
-      this._phase.set('complete');
-      this.markReleased();
+      this.scheduleRelease(generation);
     }
   }
 
@@ -84,7 +100,7 @@ export class DashboardInitialRevealCoordinator {
   }
 
   reset(): void {
-    this.clearDeadline();
+    this.clearTimers();
     this.requiredIds.clear();
     this._unresolvedIds.set(new Set());
     this._phase.set('idle');
@@ -94,6 +110,35 @@ export class DashboardInitialRevealCoordinator {
     if (this.deadline === null) return;
     clearTimeout(this.deadline);
     this.deadline = null;
+  }
+
+  private clearRelease(): void {
+    this.cancelRelease?.();
+    this.cancelRelease = null;
+  }
+
+  private clearTimers(): void {
+    this.clearDeadline();
+    this.clearRelease();
+  }
+
+  private scheduleRelease(generation: number): void {
+    if (this.cancelRelease !== null) return;
+    let ranSynchronously = false;
+    const cancel = this.scheduleFrame(() => {
+      ranSynchronously = true;
+      this.cancelRelease = null;
+      if (
+        generation !== this._generation() ||
+        this._phase() !== 'waiting' ||
+        this._unresolvedIds().size !== 0
+      ) {
+        return;
+      }
+      this._phase.set('complete');
+      this.markReleased();
+    });
+    this.cancelRelease = ranSynchronously ? null : cancel;
   }
 
   private markReleased(): void {

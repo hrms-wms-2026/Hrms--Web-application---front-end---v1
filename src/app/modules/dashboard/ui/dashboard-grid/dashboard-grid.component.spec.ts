@@ -98,6 +98,20 @@ describe('DashboardGridComponent', () => {
     expect(frame.componentInstance.initialRevealGeneration()).toBe(7);
   });
 
+  it('emits initialSkeletonPainted once per reveal generation', () => {
+    const { fixture } = setup([widget('a')]);
+    const painted = vi.fn();
+    fixture.componentInstance.initialSkeletonPainted.subscribe(painted);
+
+    fixture.componentRef.setInput('initialRevealGeneration', 7);
+    fixture.detectChanges();
+    fixture.detectChanges();
+    fixture.componentRef.setInput('initialRevealGeneration', 8);
+    fixture.detectChanges();
+
+    expect(painted.mock.calls).toEqual([[7], [8]]);
+  });
+
   it('places_widget_by_grid_lines', () => {
     const { el } = setup([widget('a'), widget('b', { layout: { x: 0, y: 0, w: 4, h: 3 } })]);
     const a = cell(el, 'a');

@@ -21,6 +21,7 @@ import {
   WidgetInitialReadyStore,
 } from '../../widgets/widget-initial-ready';
 import { WIDGET_REGISTRY, WidgetRegistryEntry } from '../../widgets/widget-registry';
+import { WidgetComponentLoader } from '../../widgets/widget-component-loader';
 import { UnsupportedWidgetComponent } from '../unsupported-widget/unsupported-widget.component';
 import { WidgetLazySkeletonComponent } from '../widget-lazy-skeleton/widget-lazy-skeleton.component';
 
@@ -172,6 +173,7 @@ export class WidgetFrameComponent {
   private readonly initialReady = inject(WidgetInitialReadyStore);
   private readonly revealCoordinator = inject(DashboardInitialRevealCoordinator, { optional: true });
   private readonly manifestLoadingEnabled = inject(DASHBOARD_MANIFEST_LOADING);
+  private readonly componentLoader = inject(WidgetComponentLoader);
 
   /** Registry entry to render, or null for the unsupported placeholder. */
   protected readonly entry = computed(() => {
@@ -263,7 +265,7 @@ export class WidgetFrameComponent {
         return;
       }
       untracked(() => {
-        e.load().then(
+        this.componentLoader.load(this.widget().widgetKey).then(
           (component) => {
             if (this.entry() === e) {
               this.loaded.set({ entry: e, component });

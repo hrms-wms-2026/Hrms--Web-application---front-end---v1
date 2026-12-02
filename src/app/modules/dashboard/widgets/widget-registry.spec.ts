@@ -18,7 +18,10 @@ import { TodaysScheduleCardComponent } from '../feature/todays-schedule-card/tod
 import { WeeklyProgressCardComponent } from '../feature/weekly-progress-card/weekly-progress-card.component';
 import { WellbeingCarouselCardComponent } from '../feature/wellbeing-carousel-card/wellbeing-carousel-card.component';
 import { WorkPatternCardComponent } from '../feature/work-pattern-card/work-pattern-card.component';
-import { DashboardInitialRevealCoordinator } from '../state/dashboard-initial-reveal-coordinator';
+import {
+  DASHBOARD_REVEAL_FRAME_SCHEDULER,
+  DashboardInitialRevealCoordinator,
+} from '../state/dashboard-initial-reveal-coordinator';
 import {
   WidgetInitialReadyStore,
   injectDashboardWidgetInitialReady,
@@ -37,7 +40,17 @@ describe('WidgetInitialReadyStore', () => {
   } {
     vi.useFakeTimers();
     TestBed.configureTestingModule({
-      providers: [DashboardInitialRevealCoordinator, WidgetInitialReadyStore],
+      providers: [
+        DashboardInitialRevealCoordinator,
+        WidgetInitialReadyStore,
+        {
+          provide: DASHBOARD_REVEAL_FRAME_SCHEDULER,
+          useValue: (callback: () => void) => {
+            callback();
+            return () => undefined;
+          },
+        },
+      ],
     });
     return {
       coordinator: TestBed.inject(DashboardInitialRevealCoordinator),

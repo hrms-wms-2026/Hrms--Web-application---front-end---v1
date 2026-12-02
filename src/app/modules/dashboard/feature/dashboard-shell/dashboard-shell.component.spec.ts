@@ -24,9 +24,11 @@ import { NoEmployeeProfilePanelComponent } from '../no-employee-profile-panel/no
 import { QuickActionsCardComponent } from '../quick-actions-card/quick-actions-card.component';
 import {
   DashboardInitialRevealCoordinator,
+  DASHBOARD_REVEAL_FRAME_SCHEDULER,
   PINNED_QUICK_ACTIONS_REVEAL_ID,
 } from '../../state/dashboard-initial-reveal-coordinator';
 import { DashboardPerformanceMarks } from '../../performance/dashboard-performance';
+import { WIDGET_REGISTRY } from '../../widgets/widget-registry';
 
 @Component({
   selector: 'app-no-employee-profile-panel',
@@ -172,6 +174,13 @@ function setup(
   TestBed.configureTestingModule({
     providers: [
       provideRouter([]),
+      {
+        provide: DASHBOARD_REVEAL_FRAME_SCHEDULER,
+        useValue: (callback: () => void) => {
+          callback();
+          return () => undefined;
+        },
+      },
       {
         provide: TimeTrackingStore,
         useValue: {
@@ -731,6 +740,36 @@ describe('DashboardShellComponent', () => {
     expect(ctx.el.querySelectorAll('app-quick-actions-card')).toHaveLength(1);
     const tracking = TestBed.inject(TimeTrackingStore) as unknown as { loadToday: ReturnType<typeof vi.fn> };
     expect(tracking.loadToday).toHaveBeenCalledTimes(1);
+  });
+
+  it('preloads accepted visible widget keys once and never loads off-grid keys', async () => {
+    const registry = WIDGET_REGISTRY as Record<string, (typeof WIDGET_REGISTRY)[string]>;
+    const previousAlpha = registry['alpha'];
+    const previousHidden = registry['work-pattern'];
+    const visibleLoad = vi.fn(() => Promise.resolve(QuickActionsStubComponent));
+    const hiddenLoad = vi.fn(() => Promise.resolve(QuickActionsStubComponent));
+    registry['alpha'] = { load: visibleLoad, skeleton: 'summary', initialReadiness: 'frame' };
+    registry['work-pattern'] = { load: hiddenLoad, skeleton: 'summary', initialReadiness: 'excluded' };
+    try {
+      const ctx = setup({
+        manifestLoading: true,
+        bootstrap: boot({
+          widgets: [
+            widget('visible-1', 'alpha'),
+            widget('visible-2', 'alpha', { x: 4, y: 0, w: 4, h: 2 }),
+            widget('hidden', 'work-pattern', { x: 0, y: 2, w: 4, h: 2 }),
+          ],
+        }),
+      });
+      await ready(ctx.fixture);
+
+      expect(visibleLoad).toHaveBeenCalledTimes(1);
+      expect(hiddenLoad).not.toHaveBeenCalled();
+    } finally {
+      if (previousAlpha) registry['alpha'] = previousAlpha;
+      else delete registry['alpha'];
+      registry['work-pattern'] = previousHidden;
+    }
   });
 
   it('manifest_mode_prepares_one_shared_reveal_and_keeps_mounted_content_behind_exact_skeletons', async () => {

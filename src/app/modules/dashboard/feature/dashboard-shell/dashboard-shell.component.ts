@@ -6,7 +6,6 @@ import {
   ElementRef,
   OnInit,
   afterNextRender,
-  afterRenderEffect,
   computed,
   effect,
   inject,
@@ -40,6 +39,7 @@ import {
   quickActionCountForPermissions,
   quickActionsNaturalSize,
 } from '../quick-actions-card/quick-actions-footprint';
+import { WidgetComponentLoader } from '../../widgets/widget-component-loader';
 
 /** localStorage key prefixes written by the pre-server-side customize implementation; cleared once. */
 const LEGACY_STORAGE_PREFIXES = ['onexso.dashboard_layout', 'onexso.my_team_widget_order'];
@@ -72,7 +72,7 @@ function clearLegacyDashboardStorage(): void {
 @Component({
   selector: 'app-dashboard-shell',
   standalone: true,
-  providers: [DashboardStore, DashboardInitialRevealCoordinator],
+  providers: [DashboardStore, DashboardInitialRevealCoordinator, WidgetComponentLoader],
   imports: [
     DashboardGridComponent,
     WidgetStoreDrawerComponent,
@@ -108,6 +108,7 @@ function clearLegacyDashboardStorage(): void {
             (resized)="onResized($event)"
             (removed)="store.remove($event)"
             (pinnedChange)="store.setReserved($event)"
+            (initialSkeletonPainted)="onInitialSkeletonPainted($event)"
             (focusOutside)="focusAddWidget()"
           >
             <!-- Pinned to the grid's top-right corner on both dashboards: never dragged, resized or removed. -->
@@ -277,6 +278,7 @@ export class DashboardShellComponent implements OnInit {
   protected readonly initialReveal = inject(DashboardInitialRevealCoordinator);
   private readonly auth = inject(AuthStore);
   private readonly permissions = inject(PermissionService);
+  private readonly componentLoader = inject(WidgetComponentLoader);
   protected readonly manifestLoadingEnabled = inject(DASHBOARD_MANIFEST_LOADING);
 
   /** Signed in, on My Work, with no employee profile (e.g. a company owner who has not added themselves). */
@@ -382,17 +384,12 @@ export class DashboardShellComponent implements OnInit {
       if (signature === this.preparedRevealSignature) return;
 
       const nextGeneration = this.initialReveal.prepare(requiredIds);
+      void this.componentLoader.preload(widgets.map((widget) => widget.widgetKey));
       this.preparedRevealSignature = signature;
       this.initialRevealGeneration.set(nextGeneration);
       if (this.quickActionsInitiallySettled) {
         this.initialReveal.settle(PINNED_QUICK_ACTIONS_REVEAL_ID, nextGeneration);
       }
-    });
-
-    afterRenderEffect(() => {
-      const generation = this.initialRevealGeneration();
-      if (generation === null) return;
-      untracked(() => this.initialReveal.begin(generation));
     });
 
     // "Customize" lives in the top navbar as a small circle; while editing it opens into a capsule with
@@ -468,6 +465,10 @@ export class DashboardShellComponent implements OnInit {
     if (generation !== null) {
       this.initialReveal.settle(PINNED_QUICK_ACTIONS_REVEAL_ID, generation);
     }
+  }
+
+  protected onInitialSkeletonPainted(generation: number): void {
+    this.initialReveal.begin(generation);
   }
 
   private requestLoad(provisionalBreakpoint?: ReturnType<typeof breakpointForWidth>): void {

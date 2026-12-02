@@ -188,6 +188,7 @@ export class DashboardGridComponent {
   readonly reordered = output<GridReorderEvent>();
   readonly resized = output<GridResizeEvent>();
   readonly removed = output<string>();
+  readonly initialSkeletonPainted = output<number>();
   /** The cells the pinned card takes (top-right corner); the owner packs the widgets around them. */
   readonly pinnedChange = output<GridRect>();
   /** Emitted when a keyboard removal leaves no other widget to focus; the owner moves focus elsewhere. */
@@ -196,6 +197,7 @@ export class DashboardGridComponent {
   protected readonly helpId = `dashboard-grid-help-${nextGridId++}`;
   protected readonly announcement = signal('');
   private pendingAnnouncement: PendingAnnouncement | null = null;
+  private paintedGeneration: number | null = null;
 
   private readonly gridEl = viewChild.required<ElementRef<HTMLElement>>('grid');
   private readonly gridWidth = signal(0);
@@ -285,8 +287,15 @@ export class DashboardGridComponent {
 
     afterRenderEffect(() => {
       this.cells();
+      const generation = this.initialRevealGeneration();
       const animate = this.editing();
-      untracked(() => this.settleMovedCells(animate));
+      untracked(() => {
+        this.settleMovedCells(animate);
+        if (generation !== null && generation !== this.paintedGeneration) {
+          this.paintedGeneration = generation;
+          this.initialSkeletonPainted.emit(generation);
+        }
+      });
     });
 
     // After a keyboard move/resize the owner re-packs the layout; announce where the widget actually settled.

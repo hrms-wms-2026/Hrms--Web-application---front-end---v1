@@ -1,11 +1,12 @@
 import { Component, input } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { DashboardLayoutApiService } from '../../data-access/dashboard-layout-api.service';
 import { Subject } from 'rxjs';
 import { BootstrapWidget, WidgetDataResponse } from '../../models/dashboard-layout.model';
 import {
   DashboardInitialRevealCoordinator,
+  DASHBOARD_REVEAL_FRAME_SCHEDULER,
   INITIAL_REVEAL_TIMEOUT_MS,
 } from '../../state/dashboard-initial-reveal-coordinator';
 import { DASHBOARD_MANIFEST_LOADING } from '../../state/dashboard.store';
@@ -51,6 +52,20 @@ async function setup(w: BootstrapWidget, editing = false) {
 }
 
 describe('WidgetFrameComponent', () => {
+  beforeEach(() => {
+    TestBed.configureTestingModule({
+      providers: [
+        {
+          provide: DASHBOARD_REVEAL_FRAME_SCHEDULER,
+          useValue: (callback: () => void) => {
+            callback();
+            return () => undefined;
+          },
+        },
+      ],
+    });
+  });
+
   afterEach(() => {
     delete registry['fake'];
     delete registry['fake-two'];

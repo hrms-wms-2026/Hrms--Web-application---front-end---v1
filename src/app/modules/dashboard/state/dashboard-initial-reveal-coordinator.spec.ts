@@ -2,16 +2,32 @@ import { TestBed } from '@angular/core/testing';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   DashboardInitialRevealCoordinator,
+  DASHBOARD_REVEAL_FRAME_SCHEDULER,
   INITIAL_REVEAL_TIMEOUT_MS,
 } from './dashboard-initial-reveal-coordinator';
 import { DashboardPerformanceMarks } from '../performance/dashboard-performance';
 
 describe('DashboardInitialRevealCoordinator', () => {
   let coordinator: DashboardInitialRevealCoordinator;
+  let frames: (() => void)[];
 
   beforeEach(() => {
     vi.useFakeTimers();
-    TestBed.configureTestingModule({ providers: [DashboardInitialRevealCoordinator] });
+    frames = [];
+    TestBed.configureTestingModule({
+      providers: [
+        DashboardInitialRevealCoordinator,
+        {
+          provide: DASHBOARD_REVEAL_FRAME_SCHEDULER,
+          useValue: (callback: () => void) => {
+            frames.push(callback);
+            return () => {
+              frames = frames.filter((queued) => queued !== callback);
+            };
+          },
+        },
+      ],
+    });
     coordinator = TestBed.inject(DashboardInitialRevealCoordinator);
   });
 
@@ -29,6 +45,8 @@ describe('DashboardInitialRevealCoordinator', () => {
     const generation = coordinator.prepare(['card-a']);
     coordinator.begin(generation);
     coordinator.settle('card-a', generation);
+    expect(coordinator.phase()).toBe('waiting');
+    frames.shift()!();
 
     expect(mark.mock.calls.map(([name]) => name)).toEqual([
       DashboardPerformanceMarks.revealPrepared,
@@ -55,6 +73,19 @@ describe('DashboardInitialRevealCoordinator', () => {
     ]);
   });
 
+  it('starts the 1500ms deadline only after the skeleton paint signal', () => {
+    const generation = coordinator.prepare(['card-a']);
+
+    vi.advanceTimersByTime(INITIAL_REVEAL_TIMEOUT_MS);
+    expect(coordinator.phase()).toBe('prepared');
+
+    coordinator.begin(generation);
+    vi.advanceTimersByTime(INITIAL_REVEAL_TIMEOUT_MS - 1);
+    expect(coordinator.phase()).toBe('waiting');
+    vi.advanceTimersByTime(1);
+    expect(coordinator.phase()).toBe('timedOut');
+  });
+
   it('prepare_creates_a_new_generation_with_the_exact_required_set', () => {
     const first = coordinator.prepare(['card-b', 'card-a', 'card-a']);
     const second = coordinator.prepare(['card-c']);
@@ -67,12 +98,14 @@ describe('DashboardInitialRevealCoordinator', () => {
     expect(coordinator.isSkeletonVisible('card-a', first)).toBe(false);
   });
 
-  it('settlement_before_begin_is_retained_and_begin_completes_immediately_when_all_are_ready', () => {
+  it('settlement_before_skeleton_paint_is_retained_and_releases on one frame', () => {
     const generation = coordinator.prepare(['card-a', 'card-b']);
 
     coordinator.settle('card-a', generation);
     coordinator.settle('card-b', generation);
     coordinator.begin(generation);
+    expect(coordinator.phase()).toBe('waiting');
+    frames.shift()!();
 
     expect(coordinator.phase()).toBe('complete');
     expect(coordinator.unresolvedIds().size).toBe(0);
@@ -85,6 +118,9 @@ describe('DashboardInitialRevealCoordinator', () => {
 
     coordinator.settle('card-a', generation);
     coordinator.settle('card-b', generation);
+    expect(coordinator.phase()).toBe('waiting');
+    expect(frames).toHaveLength(1);
+    frames.shift()!();
 
     expect(coordinator.phase()).toBe('complete');
     expect(coordinator.isSkeletonVisible('card-a', generation)).toBe(false);
