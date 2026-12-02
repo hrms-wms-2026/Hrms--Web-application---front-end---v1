@@ -62,6 +62,8 @@ Never build a new chart component on another screen.
 - **Donut:** always `app-dashboard-donut` + `app-donut-key` (variants `list | compact | wrap | chips`), bound to one `[(active)]` signal. Hovering a slice or key row lights it, and the centre shows value + `label · %`. The key shows the % right beside the label ("Completed 12%"). **Never hand-draw a donut SVG.**
 - **One donut size:** `dashboardDonutPx(view)` → 168px (`DASHBOARD_DONUT_PX`), 140px only in 2x2 mini views. A donut never resizes otherwise. If it doesn't fit, leave it out.
 - **Bar charts:** always `app-dashboard-bar-chart` behind a thin adapter component in `ui/` (see `work-task-day-chart`). It supports `pair` stacks, a target `marker`, a count `badge`, `dim`, a legend and `axisSuffix`. Pass `heading` so the hover headline replaces the title. No overlay polylines.
+  - Opt-in (2026-12-02, My weekly progress): `axisMax` for a fixed axis top read from settings (ticks = max, half, 0), `gridlines` for dashed lines at the ticks, a bar's `valueLabel` over its fill and `highlight` to point out a bucket (today) without the lighter `current` look.
+  - **Hours and days that come from settings are never hard-coded.** A chart of working days or working hours takes its columns and axis from the legal entity schedule the API returns (for example `schedule` on `work/my-weekly-progress`: daily minutes = work end - start - break, working days ordered from the first day of the week), and shows the empty state when the schedule is not set.
 - Percentages go through `formatPercent`, so a tiny value reads 0.5%, not 0%. All numbers use `font-variant-numeric: tabular-nums`.
 
 ## 5. The 2-row (mini) view and summary cards
