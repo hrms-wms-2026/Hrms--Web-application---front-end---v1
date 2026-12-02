@@ -1,6 +1,6 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { TestBed } from '@angular/core/testing';
-import { Subject, of, throwError } from 'rxjs';
+import { NEVER, Subject, of, throwError } from 'rxjs';
 import { afterEach, vi } from 'vitest';
 import { NotificationService } from '../../../core/services/notification.service';
 import { DashboardLayoutApiService } from '../data-access/dashboard-layout-api.service';
@@ -133,7 +133,8 @@ describe('DashboardStore', () => {
           of([{ id: 'dash-1', key: 'my-work', title: 'My Work', layoutVersion: 3 }]),
         ),
       bootstrap: vi.fn().mockReturnValue(of(bootstrapOf(initial))),
-      manifest: vi.fn(),
+      manifest: vi.fn((_id: string, _breakpoint: string) => of(manifestOf([]))),
+      manifestByKey: vi.fn((_key: string, _breakpoint: string) => of(manifestOf([]))),
       available: vi.fn().mockReturnValue(of(availableList)),
       widgetData: vi.fn(),
       addWidget: vi.fn(),
@@ -141,6 +142,9 @@ describe('DashboardStore', () => {
       saveLayout: vi.fn(),
       reset: vi.fn(),
     };
+    api.manifestByKey.mockImplementation((_key: string, breakpoint: string) =>
+      api.manifest('dash-1', breakpoint),
+    );
     const notifications = { error: vi.fn(), warning: vi.fn(), info: vi.fn(), success: vi.fn() };
     TestBed.configureTestingModule({
       providers: [
@@ -166,6 +170,97 @@ describe('DashboardStore', () => {
     expect(api.available).toHaveBeenCalledWith('dash-1', 'desktop');
     expect(store.widgets().map((w) => w.instanceId)).toEqual(['i-a', 'i-b']);
     expect(store.editing()).toBe(false);
+  });
+
+  it('manifest load starts directly by key and does not put discovery or catalog on the critical path', async () => {
+    const { store, api } = setup([], true);
+    const manifest = new Subject<DashboardManifest>();
+    api.manifestByKey.mockReturnValue(manifest);
+    api.available.mockReturnValue(NEVER);
+
+    const pending = store.load('my-work', 'tablet');
+    await vi.waitFor(() => expect(api.manifestByKey).toHaveBeenCalledWith('my-work', 'tablet'));
+    expect(api.listMine).not.toHaveBeenCalled();
+    expect(api.available).not.toHaveBeenCalled();
+
+    manifest.next(manifestOf([], 'manifest-tablet', 'tablet'));
+    manifest.complete();
+    await pending;
+
+    expect(store.bootstrap()?.id).toBe('dash-1');
+    expect(store.phase()).toBe('ready');
+  });
+
+  it('does not duplicate a pending key request when the authoritative breakpoint matches', async () => {
+    const { store, api } = setup([], true);
+    const manifest = new Subject<DashboardManifest>();
+    api.manifestByKey.mockReturnValue(manifest);
+
+    const load = store.load('my-work', 'desktop');
+    await vi.waitFor(() => expect(api.manifestByKey).toHaveBeenCalledTimes(1));
+    const reconcile = store.setBreakpoint('desktop');
+    expect(api.manifestByKey).toHaveBeenCalledTimes(1);
+
+    manifest.next(manifestOf([]));
+    manifest.complete();
+    await Promise.all([load, reconcile]);
+  });
+
+  it('cancels a provisional key request when the authoritative breakpoint differs', async () => {
+    const { store, api } = setup([], true);
+    const desktop = new Subject<DashboardManifest>();
+    const mobile = new Subject<DashboardManifest>();
+    api.manifestByKey.mockReturnValueOnce(desktop).mockReturnValueOnce(mobile);
+
+    const provisional = store.load('my-work', 'desktop');
+    await vi.waitFor(() => expect(api.manifestByKey).toHaveBeenCalledTimes(1));
+    const reconcile = store.setBreakpoint('mobile');
+    await vi.waitFor(() => expect(api.manifestByKey).toHaveBeenCalledTimes(2));
+    expect(api.manifestByKey.mock.calls).toEqual([
+      ['my-work', 'desktop'],
+      ['my-work', 'mobile'],
+    ]);
+
+    mobile.next(manifestOf([], 'manifest-mobile', 'mobile'));
+    mobile.complete();
+    await Promise.all([provisional, reconcile]);
+    expect(store.bootstrap()?.grid.breakpoint).toBe('mobile');
+  });
+
+  it('joins one deferred catalog request when Add is opened early', async () => {
+    const { store, api } = setup([], true);
+    const catalog = new Subject<AvailableWidget[]>();
+    api.manifestByKey.mockReturnValue(of(manifestOf([])));
+    api.available.mockReturnValue(catalog);
+
+    await store.load('my-work', 'desktop');
+    await Promise.resolve();
+    expect(api.available).toHaveBeenCalledTimes(1);
+    expect(store.availablePhase()).toBe('loading');
+
+    const joined = store.ensureAvailable();
+    expect(api.available).toHaveBeenCalledTimes(1);
+    catalog.next(availableList);
+    catalog.complete();
+    await joined;
+
+    expect(store.availablePhase()).toBe('ready');
+    expect(store.available().map((item) => item.key)).toEqual(['a', 'b', 'c', 'd']);
+  });
+
+  it('exposes a deferred catalog failure and retries with one new request', async () => {
+    const { store, api } = setup([], true);
+    api.manifestByKey.mockReturnValue(of(manifestOf([])));
+    api.available.mockReturnValueOnce(throwError(() => new Error('catalog failed')));
+
+    await store.load('my-work', 'desktop');
+    await vi.waitFor(() => expect(store.availablePhase()).toBe('error'));
+
+    api.available.mockReturnValueOnce(of(availableList));
+    await store.ensureAvailable();
+
+    expect(api.available).toHaveBeenCalledTimes(2);
+    expect(store.availablePhase()).toBe('ready');
   });
 
   it('manifest flow publishes geometry before server data settles and reaches ready', async () => {

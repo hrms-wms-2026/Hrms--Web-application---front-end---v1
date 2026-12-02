@@ -40,7 +40,16 @@ import { AvailableWidget } from '../../models/dashboard-layout.model';
         </header>
 
         <div class="flex-1 overflow-y-auto p-4">
-          @if (items().length === 0) {
+          @if (phase() === 'loading' || phase() === 'idle') {
+            <div class="min-h-32 rounded-xl border border-[var(--color-border)] px-4 py-8 text-center text-sm text-[var(--color-text-secondary)]" role="status" data-testid="widget-store-loading">
+              Loading available widgets…
+            </div>
+          } @else if (phase() === 'error') {
+            <div class="min-h-32 rounded-xl border border-[var(--color-border)] px-4 py-8 text-center text-sm text-[var(--color-text-secondary)]" data-testid="widget-store-error">
+              <p>Available widgets could not be loaded.</p>
+              <button type="button" class="mt-3 rounded-lg border border-[var(--color-border)] px-3 py-1.5 font-semibold text-[var(--color-text-primary)]" data-testid="widget-store-retry" (click)="retry.emit()">Try again</button>
+            </div>
+          } @else if (items().length === 0) {
             <p class="rounded-xl border border-dashed border-[var(--color-border)] px-4 py-8 text-center text-sm text-[var(--color-text-secondary)]" data-testid="widget-store-empty">
               All widgets are on your dashboard
             </p>
@@ -75,8 +84,10 @@ import { AvailableWidget } from '../../models/dashboard-layout.model';
 export class WidgetStoreDrawerComponent {
   readonly open = input(false);
   readonly items = input<AvailableWidget[]>([]);
+  readonly phase = input<'idle' | 'loading' | 'ready' | 'error'>('idle');
   readonly added = output<string>();
   readonly closed = output<void>();
+  readonly retry = output<void>();
 
   protected readonly announcement = signal('');
   private readonly closeButton = viewChild<ElementRef<HTMLButtonElement>>('closeButton');

@@ -4,6 +4,7 @@ import {
   Component,
   DestroyRef,
   ElementRef,
+  OnInit,
   afterNextRender,
   afterRenderEffect,
   computed,
@@ -209,8 +210,10 @@ function clearLegacyDashboardStorage(): void {
     <app-widget-store-drawer
       [open]="drawerOpen()"
       [items]="store.available()"
+      [phase]="store.availablePhase()"
       (added)="store.add($event)"
       (closed)="closeDrawer()"
+      (retry)="loadAvailable()"
     />
 
     <app-confirm-modal
@@ -287,7 +290,7 @@ function clearLegacyDashboardStorage(): void {
     }
   `,
 })
-export class DashboardShellComponent {
+export class DashboardShellComponent implements OnInit {
   readonly dashboardKey = input.required<DashboardKey>();
 
   protected readonly store = inject(DashboardStore);
@@ -334,11 +337,11 @@ export class DashboardShellComponent {
   constructor() {
     clearLegacyDashboardStorage();
 
-    // The first breakpoint value is provisional (the host may not be laid out yet), so load only after the first
-    // render, reading the real width then. Later breakpoint changes are forwarded to the store.
+    // The document viewport gives manifest mode an immediate provisional request. The real container width is
+    // authoritative after render and either joins that request or replaces it.
     afterNextRender(() => {
       void this.store.setBreakpoint(breakpointForWidth(this.host.nativeElement.clientWidth));
-      if (!this.noEmployeeProfile()) this.requestLoad();
+      if (!this.manifestLoadingEnabled && !this.noEmployeeProfile()) this.requestLoad();
       this.measured.set(true);
     });
 
@@ -463,6 +466,12 @@ export class DashboardShellComponent {
     });
   }
 
+  ngOnInit(): void {
+    if (this.manifestLoadingEnabled && !this.noEmployeeProfile()) {
+      this.requestLoad(breakpointForWidth(this.document.documentElement.clientWidth));
+    }
+  }
+
   /** Loads the dashboard again (hosts call this from their "Try again" button). */
   reload(): void {
     if (this.store.editing()) return;
@@ -501,9 +510,9 @@ export class DashboardShellComponent {
     }
   }
 
-  private requestLoad(): void {
+  private requestLoad(provisionalBreakpoint?: ReturnType<typeof breakpointForWidth>): void {
     markDashboard(DashboardPerformanceMarks.loadRequested);
-    void this.store.load(this.dashboardKey());
+    void this.store.load(this.dashboardKey(), provisionalBreakpoint);
   }
 
   /** The grid removed its last focusable widget from the keyboard: keep focus in the edit UI. */
@@ -520,6 +529,11 @@ export class DashboardShellComponent {
   protected openDrawer(event?: Event): void {
     this.drawerOpener = (event?.currentTarget as HTMLElement | null) ?? null;
     this.drawerOpen.set(true);
+    void this.store.ensureAvailable();
+  }
+
+  protected loadAvailable(): void {
+    void this.store.ensureAvailable();
   }
 
   protected closeDrawer(): void {

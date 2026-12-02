@@ -9,6 +9,7 @@ import {
   Breakpoint,
   DashboardBootstrap,
   DashboardManifest,
+  DashboardKey,
   DashboardSummary,
   GridRect,
   LayoutItem,
@@ -33,6 +34,12 @@ export class DashboardLayoutApiService {
 
   manifest(id: string, breakpoint: Breakpoint): Observable<DashboardManifest> {
     return this.http.get<DashboardManifest>(`${this.basePath}/${id}/manifest`, {
+      params: toHttpParams({ breakpoint }),
+    });
+  }
+
+  manifestByKey(key: DashboardKey, breakpoint: Breakpoint): Observable<DashboardManifest> {
+    return this.http.get<DashboardManifest>(`${this.basePath}/by-key/${key}/manifest`, {
       params: toHttpParams({ breakpoint }),
     });
   }

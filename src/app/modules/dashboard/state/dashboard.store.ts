@@ -1,6 +1,6 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { Injectable, InjectionToken, computed, inject, signal } from '@angular/core';
-import { Subject, firstValueFrom, takeUntil } from 'rxjs';
+import { Observable, Subject, firstValueFrom, takeUntil } from 'rxjs';
 import { environment } from '../../../../environments/environment';
 import { NotificationService } from '../../../core/services/notification.service';
 import { DashboardLayoutApiService } from '../data-access/dashboard-layout-api.service';
@@ -94,6 +94,7 @@ export class DashboardStore {
   private readonly manifestLoadingEnabled = inject(DASHBOARD_MANIFEST_LOADING);
 
   private dashboardId: string | null = null;
+  private dashboardKey: DashboardKey | null = null;
   private currentBreakpoint: Breakpoint = 'desktop';
   private refreshSeq = 0;
   private readonly refreshCancelled = new Subject<void>();
@@ -106,6 +107,9 @@ export class DashboardStore {
   readonly editing = signal(false);
   readonly draft = signal<BootstrapWidget[]>([]);
   readonly serverAvailable = signal<AvailableWidget[]>([]);
+  readonly availablePhase = signal<'idle' | 'loading' | 'ready' | 'error'>('idle');
+  private availablePromise: Promise<void> | null = null;
+  private availableSeq = 0;
   readonly saving = signal(false);
   readonly error = signal<string | null>(null);
   readonly phase = signal<DashboardLoadPhase>('idle');
@@ -152,14 +156,21 @@ export class DashboardStore {
     );
   });
 
-  async load(key: DashboardKey): Promise<void> {
+  async load(key: DashboardKey, provisionalBreakpoint?: Breakpoint): Promise<void> {
     if (this.editing()) {
       // Never replace the bootstrap a draft is based on; reload once editing ends.
       this.staleWhileEditing = true;
       return;
     }
     this.error.set(null);
+    this.dashboardKey = key;
+    if (provisionalBreakpoint) this.currentBreakpoint = provisionalBreakpoint;
     try {
+      if (this.manifestLoadingEnabled) {
+        this.dashboardId = null;
+        await this.refresh(true, 'auto', key);
+        return;
+      }
       const summaries = await firstValueFrom(this.api.listMine());
       const found = summaries.find((s) => s.key === key);
       if (!found) {
@@ -179,9 +190,13 @@ export class DashboardStore {
       return;
     }
     this.currentBreakpoint = bp;
-    if (this.dashboardId && !this.editing()) {
+    if ((this.dashboardId || (this.manifestLoadingEnabled && this.dashboardKey)) && !this.editing()) {
       try {
-        await this.refresh(true, 'preserve');
+        await this.refresh(
+          true,
+          'preserve',
+          this.dashboardId === null ? (this.dashboardKey ?? undefined) : undefined,
+        );
       } catch (err) {
         this.fail(err, 'Could not load the dashboard.');
       }
@@ -458,15 +473,19 @@ export class DashboardStore {
   private async refresh(
     allowManifestRetry = true,
     retention: DataRetention = 'auto',
+    dashboardKey?: DashboardKey,
   ): Promise<void> {
     this.refreshCancelled.next();
     const token = ++this.refreshSeq;
-    const id = this.dashboardId!;
     const bp = this.currentBreakpoint;
     if (this.manifestLoadingEnabled) {
-      await this.refreshManifest(token, id, bp, allowManifestRetry, retention);
+      const manifestRequest = dashboardKey
+        ? () => this.api.manifestByKey(dashboardKey, bp)
+        : () => this.api.manifest(this.dashboardId!, bp);
+      await this.refreshManifest(token, bp, allowManifestRetry, retention, manifestRequest);
       return;
     }
+    const id = this.dashboardId!;
     let boot: DashboardBootstrap;
     let available: AvailableWidget[];
     try {
@@ -492,25 +511,22 @@ export class DashboardStore {
     this.bootstrap.set(boot);
     this.acceptedLoadRevision.update((revision) => revision + 1);
     this.serverAvailable.set(available);
+    this.availablePhase.set('ready');
     this.phase.set('ready');
   }
 
   private async refreshManifest(
     token: number,
-    id: string,
     bp: Breakpoint,
     allowManifestRetry: boolean,
     retention: DataRetention,
+    manifestRequest: () => Observable<DashboardManifest>,
   ): Promise<void> {
     this.phase.set('manifestLoading');
     markDashboard(DashboardPerformanceMarks.manifestStart);
     let manifest: DashboardManifest;
-    let available: AvailableWidget[];
     try {
-      [manifest, available] = await Promise.all([
-        firstValueFrom(this.api.manifest(id, bp).pipe(takeUntil(this.refreshCancelled))),
-        firstValueFrom(this.api.available(id, bp).pipe(takeUntil(this.refreshCancelled))),
-      ]);
+      manifest = await firstValueFrom(manifestRequest().pipe(takeUntil(this.refreshCancelled)));
     } catch (err) {
       if (token !== this.refreshSeq) return;
       if (this.editing()) {
@@ -533,6 +549,7 @@ export class DashboardStore {
     );
 
     this.staleWhileEditing = false;
+    this.dashboardId = manifest.id;
     const current = this.bootstrap();
     const currentSet = new Set(
       current?.widgets.map((widget) => `${widget.instanceId}\u0000${widget.widgetKey}`) ?? [],
@@ -581,7 +598,7 @@ export class DashboardStore {
     };
     this.bootstrap.set(boot);
     this.acceptedLoadRevision.update((revision) => revision + 1);
-    this.serverAvailable.set(available);
+    this.invalidateAvailable();
     this.phase.set('manifestReady');
     markDashboard(DashboardPerformanceMarks.dataStart);
 
@@ -595,7 +612,7 @@ export class DashboardStore {
     );
     if (!serverWidgets.length) {
       this.markDataSettled();
-      this.phase.set('ready');
+      this.markReadyAndPrefetchAvailable();
       return;
     }
     this.phase.set('dataLoading');
@@ -663,8 +680,50 @@ export class DashboardStore {
     }
     if (token === this.refreshSeq) {
       this.markDataSettled();
-      this.phase.set('ready');
+      this.markReadyAndPrefetchAvailable();
     }
+  }
+
+  async ensureAvailable(): Promise<void> {
+    if (this.availablePhase() === 'ready') return;
+    if (this.availablePromise) return this.availablePromise;
+    const id = this.dashboardId;
+    if (!id) return;
+
+    const bp = this.currentBreakpoint;
+    const token = this.availableSeq;
+    this.availablePhase.set('loading');
+    const request = firstValueFrom(this.api.available(id, bp))
+      .then((available) => {
+        if (token !== this.availableSeq) return;
+        this.serverAvailable.set(available);
+        this.availablePhase.set('ready');
+      })
+      .catch(() => {
+        if (token !== this.availableSeq) return;
+        this.availablePhase.set('error');
+      })
+      .finally(() => {
+        if (token === this.availableSeq) this.availablePromise = null;
+      });
+    this.availablePromise = request;
+    return request;
+  }
+
+  private invalidateAvailable(): void {
+    this.availableSeq += 1;
+    this.availablePromise = null;
+    this.serverAvailable.set([]);
+    this.availablePhase.set('idle');
+  }
+
+  private markReadyAndPrefetchAvailable(): void {
+    this.phase.set('ready');
+    queueMicrotask(() => {
+      if (this.phase() === 'ready' && this.availablePhase() === 'idle') {
+        void this.ensureAvailable();
+      }
+    });
   }
 
   private markDataSettled(): void {

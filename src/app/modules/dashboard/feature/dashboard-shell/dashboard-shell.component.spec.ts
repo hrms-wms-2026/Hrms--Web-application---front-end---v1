@@ -149,7 +149,8 @@ function setup(
         : of([{ id: 'd1', key: opts.key ?? 'my-team', title: 'x', layoutVersion: 3 }]),
     ),
     bootstrap: vi.fn(() => of(opts.bootstrap ?? boot())),
-    manifest: vi.fn(() => of(manifest(opts.bootstrap ?? boot()))),
+    manifest: vi.fn((_id: string, _breakpoint: string) => of(manifest(opts.bootstrap ?? boot()))),
+    manifestByKey: vi.fn((_key: string, _breakpoint: string) => of(manifest(opts.bootstrap ?? boot()))),
     available: vi.fn(() => of(opts.available ?? [avail('beta'), avail('gamma')])),
     widgetData: vi.fn(() => of()),
     addWidget: vi.fn(),
@@ -157,6 +158,9 @@ function setup(
     saveLayout: vi.fn(() => of({ layoutVersion: 4 })),
     reset: vi.fn(() => of({ layoutVersion: 4 })),
   };
+  api.manifestByKey.mockImplementation((_key: string, breakpoint: string) =>
+    api.manifest('d1', breakpoint),
+  );
   // First clientWidth read (the provisional one in the constructor) is mobile; later reads are the real, desktop width.
   const widths = [...(opts.widthSequence ?? [0])];
   let reads = 0;
@@ -266,6 +270,21 @@ describe('DashboardShellComponent', () => {
     expect(ctx.api.listMine).toHaveBeenCalledTimes(1);
     expect(ctx.api.bootstrap).toHaveBeenCalledTimes(1);
     expect(ctx.api.bootstrap).toHaveBeenCalledWith('d1', 'desktop');
+  });
+
+  it('starts the key manifest in ngOnInit using the document viewport breakpoint', async () => {
+    const descriptor = Object.getOwnPropertyDescriptor(document.documentElement, 'clientWidth');
+    Object.defineProperty(document.documentElement, 'clientWidth', { configurable: true, value: 900 });
+    try {
+      const ctx = setup({ manifestLoading: true });
+      ctx.fixture.detectChanges();
+
+      expect(ctx.api.manifestByKey).toHaveBeenCalledWith('my-team', 'tablet');
+      expect(ctx.api.listMine).not.toHaveBeenCalled();
+    } finally {
+      if (descriptor) Object.defineProperty(document.documentElement, 'clientWidth', descriptor);
+      else delete (document.documentElement as unknown as Record<string, unknown>)['clientWidth'];
+    }
   });
 
   it('clears_legacy_localStorage_customization_keys_once_on_construction', async () => {
