@@ -176,8 +176,8 @@
 }
 
 .summary-icon svg { width: 1.05rem; height: 1.05rem; }
-.summary-icon--green { background: var(--color-success-subtle); color: var(--color-success); }
-.summary-icon--rose { background: var(--color-danger-subtle); color: var(--color-danger); }
+.summary-icon--green { background: var(--color-success-subtle); color: var(--color-success-text); }
+.summary-icon--rose { background: var(--color-danger-subtle); color: var(--color-danger-text); }
 .summary-icon--blue { background: var(--color-accent-subtle); color: var(--color-accent); }
 .summary-icon--violet { background: var(--color-cat-violet-subtle); color: var(--color-cat-violet); }
 .summary-icon--sky { background: color-mix(in srgb, var(--color-info) 14%, var(--color-surface)); color: var(--color-info); }

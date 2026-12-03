@@ -294,9 +294,9 @@ const TABLE_POPOVER_POSITIONS: ConnectionPositionPair[] = [
     }
     .task-table__status-dot { display: inline-block; width: 7px; height: 7px; border-radius: 999px; flex-shrink: 0; }
     .task-table__priority-icon { width: 11px; height: 11px; fill: none; stroke: currentColor; stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; flex-shrink: 0; }
-    .task-table__priority-btn[data-priority="critical"], .task-table__priority-icon[data-priority="critical"] { color: var(--color-danger); }
-    .task-table__priority-btn[data-priority="high"], .task-table__priority-icon[data-priority="high"] { color: var(--color-danger); }
-    .task-table__priority-btn[data-priority="medium"], .task-table__priority-icon[data-priority="medium"] { color: var(--color-warning); }
+    .task-table__priority-btn[data-priority="critical"], .task-table__priority-icon[data-priority="critical"] { color: var(--color-danger-text); }
+    .task-table__priority-btn[data-priority="high"], .task-table__priority-icon[data-priority="high"] { color: var(--color-danger-text); }
+    .task-table__priority-btn[data-priority="medium"], .task-table__priority-icon[data-priority="medium"] { color: var(--color-warning-text); }
     .task-table__priority-btn[data-priority="medium"] .task-table__priority-icon { transform: rotate(90deg); }
     .task-table__priority-btn[data-priority="low"], .task-table__priority-icon[data-priority="low"] { color: var(--color-text-secondary); }
     .task-table__priority-btn[data-priority="low"] .task-table__priority-icon { transform: rotate(180deg); }

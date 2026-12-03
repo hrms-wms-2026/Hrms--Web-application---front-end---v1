@@ -114,7 +114,7 @@ import { MemberButtonComponent } from '../member-button/member-button.component'
                 <span
                   data-testid="project-details-deadline"
                   [class]="status.overdue
-                    ? 'rounded-full px-2.5 py-0.5 text-xs font-semibold bg-[color-mix(in_srgb,var(--color-danger)_15%,var(--color-surface))] text-[var(--color-danger)]'
+                    ? 'rounded-full px-2.5 py-0.5 text-xs font-semibold bg-[color-mix(in_srgb,var(--color-danger)_15%,var(--color-surface))] text-[var(--color-danger-text)]'
                     : 'rounded-full px-2.5 py-0.5 text-xs font-semibold bg-[var(--color-surface-secondary)] text-[var(--color-text-secondary)]'"
                 >{{ status.label }}</span>
               }
@@ -216,7 +216,7 @@ export class ProjectExplanationCardComponent {
     const base = 'shrink-0 rounded-full px-3 py-1 text-xs font-bold';
     switch (this.status()) {
       case 'overdue':
-        return `${base} bg-[color-mix(in_srgb,var(--color-danger)_15%,var(--color-surface))] text-[var(--color-danger)]`;
+        return `${base} bg-[color-mix(in_srgb,var(--color-danger)_15%,var(--color-surface))] text-[var(--color-danger-text)]`;
       case 'completed':
         return `${base} bg-[var(--color-success-subtle)] text-[var(--color-success-text)]`;
       default:
