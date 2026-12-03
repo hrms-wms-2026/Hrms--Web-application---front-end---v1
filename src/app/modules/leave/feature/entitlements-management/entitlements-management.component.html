@@ -37,7 +37,7 @@
           </button>
         }
       </div>
-      <app-select [options]="yearOptions" [value]="selectedYear()" (valueChange)="onYearChange($event)" />
+      <app-select size="sm" ariaLabel="Year" [searchable]="false" [options]="yearOptions" [value]="selectedYear()" (valueChange)="onYearChange($event)" />
       @if (canManage()) {
         <app-button variant="secondary" data-testid="new-request-on-behalf-button" (click)="openRequestWizard()">+ New Request</app-button>
         <app-button variant="secondary" (click)="openManualModal()">+ Manual</app-button>

@@ -4,7 +4,7 @@
     <h1 class="to-sr-only">Blackout days</h1>
     <div class="to-header-actions">
       @if (canManage()) {
-        <app-select ariaLabel="Status" [options]="statusOptions" [value]="store.status()" (valueChange)="onStatusChange($event)" />
+        <app-select size="sm" ariaLabel="Status" [searchable]="false" [options]="statusOptions" [value]="store.status()" (valueChange)="onStatusChange($event)" />
         <app-button data-testid="new-blackout" (pressed)="openCreate()">+ New blackout</app-button>
       }
     </div>

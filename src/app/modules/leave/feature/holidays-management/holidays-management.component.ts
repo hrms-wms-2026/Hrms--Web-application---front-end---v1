@@ -54,7 +54,7 @@ const shortFormat = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 's
         <app-breadcrumb-header class="hm-header-breadcrumb" parentLabel="Settings" middleLabel="Time Off" currentLabel="Holidays" icon="settings" />
         <h1 class="to-sr-only">Holidays</h1>
         <div class="hm-controls">
-          <app-select [options]="yearOptions" [value]="year()" (valueChange)="onYearChange($event)" />
+          <app-select size="sm" ariaLabel="Year" [searchable]="false" [options]="yearOptions" [value]="year()" (valueChange)="onYearChange($event)" />
           <app-button data-testid="open-add-holiday" (click)="openAdd()">+ Add holiday</app-button>
         </div>
       </div>
@@ -161,7 +161,7 @@ const shortFormat = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 's
     .hm-page-header {
       position: sticky; top: -1.75rem; z-index: 100;
       margin: -1.75rem -2rem 1rem; padding: 0.5rem 2rem;
-      background: var(--color-surface); border-bottom: 1px solid var(--color-border);
+      background: var(--color-content-bg); border-bottom: 1px solid var(--color-border);
     }
     .hm-header-row { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; width: 100%; min-height: 36px; }
     .hm-header-breadcrumb { display: inline-flex; align-items: center; flex-shrink: 0; }

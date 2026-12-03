@@ -44,6 +44,11 @@
   gap: 0.5rem;
   margin-left: auto;
 }
+/* Selects in the header bar read as secondary buttons, like the icon and date buttons beside them. */
+.to-header-actions ::ng-deep .app-select__control,
+.hm-controls ::ng-deep .app-select__control {
+  background: var(--color-surface);
+}
 .to-tabs {
   display: flex;
   align-items: center;
