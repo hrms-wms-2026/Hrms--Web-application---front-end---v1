@@ -1848,6 +1848,248 @@ describe('AddEmployeeWizardComponent', () => {
     expect(router.navigate).not.toHaveBeenCalled();
   });
 
+  describe('editing from the review step (MTG-09)', () => {
+    /** Answers the requests a step makes when it opens (work setup: clock-in defaults; checklist: matches). */
+    async function flushStepRequests(): Promise<void> {
+      for (const req of httpMock.match((r) => r.url.includes('/onboarding/drafts/clock-in-defaults'))) {
+        req.flush({ photoRequired: false, locationCapture: false });
+      }
+      for (const req of httpMock.match((r) => r.url.includes('/onboarding/checklist-templates/matches'))) {
+        req.flush([]);
+      }
+      await fixture.whenStable();
+      fixture.detectChanges();
+    }
+
+    /** Review loads the approval preview; answer it before leaving Review (leaving cancels it). */
+    function openReview(): void {
+      fixture.componentInstance.store.goToStep('review_and_submit');
+      fixture.detectChanges();
+      for (const req of httpMock.match((r) => r.url.includes('/onboarding/drafts/approval-preview'))) {
+        req.flush({ positionApprovalRequired: false, positionApprovalBypassed: false, positionApprovers: [], seatsAvailable: true, availableSeats: 5, seatApprovers: [] });
+      }
+      fixture.detectChanges();
+    }
+
+    function button(selector: string): HTMLButtonElement | null {
+      return fixture.nativeElement.querySelector(selector) as HTMLButtonElement | null;
+    }
+
+    function footerText(): string {
+      return (fixture.nativeElement.querySelector('.add-emp-modal-footer') as HTMLElement).textContent ?? '';
+    }
+
+    it('shows an Edit link for every review section', async () => {
+      await setupWithCompany();
+      openReview();
+
+      for (const label of ['Edit employee details', 'Edit reporting', 'Edit work setup', 'Edit checklist']) {
+        expect(button(`button[aria-label="${label}"]`)).not.toBeNull();
+      }
+    });
+
+    it('opens a step from its Edit link and returns to Review in one click with values kept', async () => {
+      await setupWithCompany();
+      const component = fixture.componentInstance;
+      component.form.controls.workModeId.setValue('1');
+      openReview();
+
+      button('button[aria-label="Edit work setup"]')!.click();
+      await flushStepRequests();
+
+      expect(component.store.step()).toBe('work_setup');
+      expect(footerText()).toContain('Back to review');
+      expect(footerText()).not.toContain('Continue');
+
+      (button('[data-testid="add-emp-back-to-review"] button') ?? button('[data-testid="add-emp-back-to-review"]'))!.click();
+      fixture.detectChanges();
+
+      expect(component.store.step()).toBe('review_and_submit');
+      expect(component.form.controls.workModeId.value).toBe('1');
+      await flushStepRequests();
+    });
+
+    it('Back to review stays on the step and shows its errors when the step is invalid', async () => {
+      await setupWithCompany();
+      const component = fixture.componentInstance;
+      openReview();
+
+      component.editFromReview('employee_details');
+      fixture.detectChanges();
+      component.form.controls.firstName.setValue('');
+      component.backToReview();
+      fixture.detectChanges();
+
+      expect(component.store.step()).toBe('employee_details');
+      expect(component.submitAttempted()).toBe(true);
+    });
+
+    it('Back to review stops on a later step that became invalid', async () => {
+      await setupWithCompany();
+      const component = fixture.componentInstance;
+      openReview();
+
+      component.editFromReview('reporting');
+      component.form.controls.workModeId.setValue('');
+      component.backToReview();
+      await flushStepRequests();
+
+      expect(component.store.step()).toBe('work_setup');
+      expect(component.workSetupAttempted()).toBe(true);
+      await flushStepRequests();
+    });
+
+    it('lets the stepper jump forward to a step already reached, but not past it', async () => {
+      await setupWithCompany();
+      const component = fixture.componentInstance;
+      component.form.controls.workModeId.setValue('1');
+      component.store.goToStep('work_setup');
+      fixture.detectChanges();
+      await flushStepRequests();
+
+      component.jumpToStep(1);
+      fixture.detectChanges();
+      expect(component.store.step()).toBe('reporting');
+      expect(component.canJumpToStep(2)).toBe(true);
+      expect(component.canJumpToStep(3)).toBe(false);
+      expect(component.canReturnToReview()).toBe(false);
+
+      const stepButtons = fixture.nativeElement.querySelectorAll('.add-emp-stepper__btn') as NodeListOf<HTMLButtonElement>;
+      expect(stepButtons[2].disabled).toBe(false);
+      expect(stepButtons[3].disabled).toBe(true);
+
+      component.jumpToStep(2);
+      await flushStepRequests();
+      expect(component.store.step()).toBe('work_setup');
+    });
+
+    it('blocks a forward stepper jump while the current step is invalid', async () => {
+      await setupWithCompany();
+      const component = fixture.componentInstance;
+      openReview();
+
+      component.jumpToStep(0);
+      component.form.controls.firstName.setValue('');
+      component.jumpToStep(4);
+      fixture.detectChanges();
+
+      expect(component.store.step()).toBe('employee_details');
+      expect(component.submitAttempted()).toBe(true);
+    });
+
+    it('keeps the selected checklist and edited tasks when a section is edited from Review', async () => {
+      await advanceToChecklistStepWithOneMatch();
+      const component = fixture.componentInstance;
+      // Keep the new hire's own task; drop the one that still needs an assignee (it would block, by design).
+      const tasks = component.store.draftTasks();
+      const own = tasks.find((t) => t.assignee === 'employee')!;
+      for (const other of tasks.filter((t) => t !== own)) component.removeTask(other.clientId);
+      component.onTaskTitleChange(own.clientId, 'Sign paperwork today');
+      openReview();
+
+      component.editFromReview('employee_details');
+      fixture.detectChanges();
+      component.backToReview();
+      await flushStepRequests();
+
+      expect(component.store.step()).toBe('review_and_submit');
+      expect(component.store.selectedTemplateId()).toBe('tmpl-1');
+      expect(component.store.draftTasks().map((t) => t.title)).toEqual(['Sign paperwork today']);
+      const checklist = (fixture.nativeElement.querySelector('[data-testid="add-emp-review-checklist"]') as HTMLElement).textContent ?? '';
+      expect(checklist).toContain('Engineering Onboarding');
+      expect(checklist).toContain('1 task');
+    });
+
+    it('offers Back to review on a resumed draft that was saved on Review', async () => {
+      await setupWithCompany({ draftId: 'draft-resume-review' });
+      httpMock.expectOne(`${environment.apiUrl}/onboarding/drafts/draft-resume-review`).flush({
+        id: 'draft-resume-review',
+        firstName: 'Hello',
+        lastName: 'wms',
+        workEmail: 'hello@test.dev',
+        legalEntityId: 'le-1',
+        departmentId: 'dept-1',
+        departmentName: 'Engineering',
+        positionId: 'pos-1',
+        positionName: 'Frontend Engineer',
+        employmentType: 'full_time',
+        startDate: '2026-08-20',
+        employeeNumber: 'ET231',
+        workModeId: '1',
+        workModeLabel: 'On-Site',
+        selectedTemplateId: null,
+        editedTasksJson: null,
+        status: 'draft',
+        draftReason: 'saved_manually',
+        lastSavedStep: 'review_and_submit',
+        startedById: 'user-1',
+        reportsToEmployeeId: null,
+        version: '1'
+      });
+      await fixture.whenStable();
+      httpMock.expectOne((r) => r.url.includes('/departments')).flush({ items: [], page: 1, pageSize: 25, totalCount: 0, totalPages: 0 });
+      await fixture.whenStable();
+      flushEmployeeNumberSuggestionRequests();
+      await fixture.whenStable();
+      await Promise.resolve();
+      await Promise.resolve();
+      httpMock.expectOne((r) => r.url.includes('/positions')).flush({ items: [], page: 1, pageSize: 25, totalCount: 0, totalPages: 0 });
+      await fixture.whenStable();
+      await Promise.resolve();
+      await Promise.resolve();
+      httpMock.expectOne((r) => r.url.includes('/onboarding/checklist-templates/matches')).flush([]);
+      await fixture.whenStable();
+      flushWorkModesRequest();
+      flushEmployeeNumberSuggestionRequests();
+      fixture.detectChanges();
+      for (const req of httpMock.match((r) => r.url.includes('/onboarding/drafts/approval-preview'))) {
+        req.flush({ positionApprovalRequired: false, positionApprovalBypassed: false, positionApprovers: [], seatsAvailable: true, availableSeats: 5, seatApprovers: [] });
+      }
+
+      const component = fixture.componentInstance;
+      expect(component.store.step()).toBe('review_and_submit');
+      button('button[aria-label="Edit work setup"]')!.click();
+      await flushStepRequests();
+
+      expect(component.store.step()).toBe('work_setup');
+      expect(footerText()).toContain('Back to review');
+      expect(component.form.controls.firstName.value).toBe('Hello');
+      expect(component.form.controls.workModeId.value).toBe('1');
+      await flushStepRequests();
+    });
+
+    it('shows the checklist and task count on Review', async () => {
+      await setupWithCompany();
+      const component = fixture.componentInstance;
+      openReview();
+
+      const checklist = () => (fixture.nativeElement.querySelector('[data-testid="add-emp-review-checklist"]') as HTMLElement).textContent ?? '';
+      expect(checklist()).toContain('No checklist');
+
+      component.store.selectChecklistTemplate('tmpl-1');
+      httpMock.expectOne(`${environment.apiUrl}/people/checklist-templates/tmpl-1`).flush({
+        id: 'tmpl-1',
+        name: 'Engineering Onboarding',
+        templateType: 'onboarding',
+        legalEntityId: 'le-1',
+        departmentId: null,
+        departmentName: null,
+        positionId: null,
+        positionName: null,
+        isActive: true,
+        tasks: [
+          { title: 'Provision laptop', ownerType: 'employee', assignedToId: null, dueOffsetDays: 1, sequence: 1, isRequired: true, isBypassable: false, bypassPenaltyDescription: null, category: null },
+          { title: 'Sign contract', ownerType: 'employee', assignedToId: null, dueOffsetDays: 0, sequence: 2, isRequired: true, isBypassable: false, bypassPenaltyDescription: null, category: null }
+        ]
+      });
+      await fixture.whenStable();
+      fixture.detectChanges();
+
+      expect(checklist()).toContain('Engineering Onboarding');
+      expect(checklist()).toContain('2 tasks');
+    });
+  });
+
   describe('self mode ("Add yourself as an employee")', () => {
     const selfResponse = {
       draftId: 'draft-self', employeeId: 'emp-self', status: 'finalized', draftReason: null,

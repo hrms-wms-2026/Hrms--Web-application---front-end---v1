@@ -3,14 +3,14 @@ import { NgTemplateOutlet } from '@angular/common';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { KeyboardClickDirective } from '../../../../shared/directives/keyboard-click.directive';
 import { StopClickPropagationDirective } from '../../../../shared/directives/stop-click-propagation.directive';
-import { IconComponent } from '../../../../shared/ui/icon/icon.component';
 import { KpiTilesComponent } from '../../../../shared/ui/kpi-tiles/kpi-tiles.component';
 import { PopoutHeaderActionsComponent } from '../../../../shared/ui/popout-header-actions/popout-header-actions.component';
 import { WidgetEmptyComponent } from '../../../../shared/ui/widget-empty/widget-empty.component';
 import { WidgetCardComponent, WidgetState } from '../../../../shared/ui/widget-card/widget-card.component';
 import { WeeklyWorkProgressApiService } from '../../data-access/weekly-work-progress-api.service';
 import { WeekProgress, WeeklyWorkProgressResponse } from '../../models/weekly-work-progress.model';
-import { DailyWorkChartComponent } from '../../ui/daily-work-chart/daily-work-chart.component';
+import { WeeklyHoursChartComponent } from '../../ui/weekly-hours-chart/weekly-hours-chart.component';
+import { weeklyHoursPlan } from '../../utils/weekly-hours-columns.util';
 import { dashboardDonutPx } from '../../../../shared/ui/charts/utils/dashboard-donut.util';
 import { DashboardDonutComponent, DashboardDonutSlice } from '../../../../shared/ui/charts/dashboard-donut/dashboard-donut.component';
 import { injectHostSize } from '../../utils/host-size.util';
@@ -38,8 +38,9 @@ import { WeeklyWorkProgressDetailDialogComponent } from '../weekly-work-progress
  * My Work "My weekly progress". One card whose layout follows its own rendered size (the dashboard widget
  * standard): a 2x2 card shows the fixed-size donut; a wide 2-row card the figure beside this week / last week bars
  * (and tiles once wide enough); a narrow tall card stacks the tiles under the donut; the standard view shows worked
- * against expected hours, a progress bar, tiles and the change on last week, and a large card adds the Daily Work vs
- * Schedule chart and then the weekly comparison. Data comes from the dashboard bootstrap; the card only calls the API
+ * against expected hours with the completed share, a progress bar, the "Weekly worked hours" day chart and the change
+ * on last week, and a large card adds the weekly comparison. The day chart's columns and hour axis come from the
+ * legal entity's working days and work hours (the response's `schedule`), never from fixed values. Data comes from the dashboard bootstrap; the card only calls the API
  * outside a dashboard, when the bootstrap had none, or for last week.
  */
 @Component({
@@ -49,11 +50,10 @@ import { WeeklyWorkProgressDetailDialogComponent } from '../weekly-work-progress
     WidgetEmptyComponent,
     NgTemplateOutlet,
     DashboardDonutComponent,
-    IconComponent,
     WidgetCardComponent,
     PopoutHeaderActionsComponent,
     KpiTilesComponent,
-    DailyWorkChartComponent,
+    WeeklyHoursChartComponent,
     KeyboardClickDirective,
     StopClickPropagationDirective,
     WeeklyWorkProgressDetailDialogComponent
@@ -115,8 +115,11 @@ export class WeeklyProgressCardComponent implements OnInit {
     return data ? weeklyTiles(data.thisWeek, data.plannerEnabled) : [];
   });
 
-  /** standard: Expected is already in the headline, so the tiles start at Scheduled (Worked without the planner). */
-  protected readonly summaryTiles = computed(() => this.tiles().filter((t) => t.key !== 'expected'));
+  /** standard: the day columns and axis top from the legal entity schedule; null (no chart) without work hours set. */
+  protected readonly hoursPlan = computed(() => {
+    const data = this.shown();
+    return data ? weeklyHoursPlan(data.thisWeek, data.schedule, data.today) : null;
+  });
 
   /** mini-wide: three tiles beside the bars (Expected, Scheduled or Remaining without the planner, Worked). */
   protected readonly miniTiles = computed(() => this.tiles().filter((t) => t.key !== 'remaining').slice(0, 3));

@@ -1,4 +1,4 @@
-/** Read-only policy view: the rules in force as plain facts, who it applies to, and its versions. */
+/** Read-only policy view: overview tiles, the rules in force grouped and explained in plain words, who it applies to, and its versions. */
 import { ChangeDetectionStrategy, Component, EventEmitter, Input, Output } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import {
@@ -9,10 +9,16 @@ import {
   LeavePolicyVersion
 } from '../../models/leave-policy.model';
 import { formatAmount, formatHours } from '../../utils/leave-amount';
+import { KpiTile, KpiTilesComponent } from '../../../../shared/ui/kpi-tiles/kpi-tiles.component';
 
 export interface PolicyFact { readonly label: string; readonly value: string; }
+/** Short approval wording that fits a KPI tile; the full sentence is in the Approval card. */
+const APPROVAL_SHORT: Readonly<Record<string, string | undefined>> = { any_one: 'Any one', all_must_approve: 'Everyone', in_order: 'In order', none: 'Automatic' };
 
-@Component({ selector: 'app-leave-policy-detail-panel', standalone: true, imports: [CommonModule], templateUrl: './leave-policy-detail-panel.component.html', styleUrl: './leave-policy-detail-panel.component.css', changeDetection: ChangeDetectionStrategy.OnPush })
+export interface PolicyRule extends PolicyFact { readonly note: string; }
+export interface PolicyRuleGroup { readonly id: string; readonly title: string; readonly rules: readonly PolicyRule[]; }
+
+@Component({ selector: 'app-leave-policy-detail-panel', standalone: true, imports: [CommonModule, KpiTilesComponent], templateUrl: './leave-policy-detail-panel.component.html', styleUrl: './leave-policy-detail-panel.component.css', changeDetection: ChangeDetectionStrategy.OnPush })
 export class LeavePolicyDetailPanelComponent {
   @Input({ required: true }) policy: LeavePolicyDetail | null = null;
   @Input() canManage = false;
@@ -20,22 +26,85 @@ export class LeavePolicyDetailPanelComponent {
   @Output() deleteVersion = new EventEmitter<string>();
   @Output() setActive = new EventEmitter<boolean>();
 
-  facts(version: LeavePolicyVersion): readonly PolicyFact[] {
-    const eligibility = LEAVE_ELIGIBILITY_OPTIONS.find((o) => o.value === version.eligibleFrom)?.label ?? version.eligibleFrom;
-    const facts: PolicyFact[] = [
-      { label: 'Amount', value: formatAmount(version.amountHours, version.amountPeriod) },
-      { label: 'Carry over', value: version.carryForwardCapHours == null ? 'All unused hours' : `Up to ${formatHours(version.carryForwardCapHours)}` },
-      { label: 'Carried hours', value: version.carryForwardExpiryMonths == null ? 'Never expire' : `Expire after ${version.carryForwardExpiryMonths} months` },
-      { label: 'New joiners', value: version.eligibleFrom === 'after_months' ? `After ${version.eligibleAfterMonths} months` : eligibility },
-      { label: 'Notice', value: `${version.minimumNoticeDays} days` },
-      { label: 'Shortest request', value: formatHours(version.minRequestHours) },
-      { label: 'Longest request', value: version.maxRequestHours == null ? 'No limit' : formatHours(version.maxRequestHours) },
-      { label: 'Team absence', value: version.maxTeamAbsencePercent == null ? 'No limit' : `${version.maxTeamAbsencePercent}%` },
-      { label: 'Approval', value: LEAVE_POLICY_APPROVAL_MODE_OPTIONS.find((o) => o.value === version.approvalMode)?.label ?? version.approvalMode }
+  /** The four numbers people ask about first. */
+  tiles(version: LeavePolicyVersion): readonly KpiTile[] {
+    return [
+      { label: 'Allowance', value: formatAmount(version.amountHours, version.amountPeriod), icon: 'calendar' },
+      { label: 'Carry over', value: version.carryForwardCapHours == null ? 'All hours' : `Up to ${formatHours(version.carryForwardCapHours)}`, icon: 'layers' },
+      { label: 'Notice', value: version.minimumNoticeDays === 0 ? 'None' : `${version.minimumNoticeDays} days`, icon: 'clock' },
+      { label: 'Approval', value: APPROVAL_SHORT[version.approvalMode] ?? this.approvalLabel(version), icon: 'check-circle', tone: 'success' }
     ];
-    for (const b of version.blackouts)
-      facts.push({ label: 'Blackout', value: `${this.date(b.startDate)} – ${this.date(b.endDate)}${b.reason ? ` (${b.reason})` : ''}` });
-    return facts;
+  }
+
+  /** The rules in force, grouped, each with its value and one plain sentence explaining it. */
+  groups(version: LeavePolicyVersion): readonly PolicyRuleGroup[] {
+    const eligibility = version.eligibleFrom === 'after_months'
+      ? `After ${version.eligibleAfterMonths} months`
+      : LEAVE_ELIGIBILITY_OPTIONS.find((o) => o.value === version.eligibleFrom)?.label ?? version.eligibleFrom;
+    const cap = version.carryForwardCapHours;
+    const expiry = version.carryForwardExpiryMonths;
+    const maxReq = version.maxRequestHours;
+    const team = version.maxTeamAbsencePercent;
+    const notice = version.minimumNoticeDays;
+    const groups: PolicyRuleGroup[] = [
+      {
+        id: 'earning',
+        title: 'Earning and carry over',
+        rules: [
+          { label: 'Allowance', value: formatAmount(version.amountHours, version.amountPeriod), note: `Each employee gets ${formatHours(version.amountHours)} of leave every ${version.amountPeriod}.` },
+          { label: 'Unused hours', value: cap == null ? 'All unused hours' : `Up to ${formatHours(cap)}`,
+            note: cap == null ? 'Everything not taken moves to next year.' : `At most ${formatHours(cap)} moves to next year; the rest is lost.` },
+          { label: 'Carried hours', value: expiry == null ? 'Never expire' : `Expire after ${expiry} months`,
+            note: expiry == null ? 'Hours carried over can be used at any time.' : `Hours carried over must be used within ${expiry} months.` },
+          { label: 'New joiners', value: eligibility,
+            note: version.eligibleFrom === 'immediately' ? 'New starters can book this leave from day one.' : `New starters can book this leave ${eligibility.toLowerCase()}.` }
+        ]
+      },
+      {
+        id: 'requests',
+        title: 'Booking a request',
+        rules: [
+          { label: 'Notice', value: notice === 0 ? 'None' : `${notice} days`,
+            note: notice === 0 ? 'Can be booked for the same day.' : `Must be booked at least ${notice} days ahead.` },
+          { label: 'Shortest request', value: formatHours(version.minRequestHours), note: `Each request must be at least ${formatHours(version.minRequestHours)}.` },
+          { label: 'Longest request', value: maxReq == null ? 'No limit' : formatHours(maxReq),
+            note: maxReq == null ? 'One request can be as long as the balance allows.' : `One request can be at most ${formatHours(maxReq)}.` },
+          { label: 'Team absence', value: team == null ? 'No limit' : `${team}%`,
+            note: team == null ? 'Any number of teammates can be off together.' : `No more than ${team}% of a team can be off at once.` }
+        ]
+      },
+      {
+        id: 'approval',
+        title: 'Approval',
+        rules: [{ label: 'Who approves', value: this.approvalLabel(version), note: this.approvalNote(version) }]
+      }
+    ];
+    if (version.blackouts.length) {
+      groups.push({
+        id: 'blackouts',
+        title: 'Blackout dates',
+        rules: version.blackouts.map((b) => ({
+          label: `${this.date(b.startDate)} – ${this.date(b.endDate)}`,
+          value: 'No leave',
+          note: b.reason || 'Requests that touch these dates are blocked.'
+        }))
+      });
+    }
+    return groups;
+  }
+
+  private approvalLabel(version: LeavePolicyVersion): string {
+    return LEAVE_POLICY_APPROVAL_MODE_OPTIONS.find((o) => o.value === version.approvalMode)?.label ?? version.approvalMode;
+  }
+
+  private approvalNote(version: LeavePolicyVersion): string {
+    switch (version.approvalMode) {
+      case 'any_one': return "One approval from any of the employee's approvers is enough.";
+      case 'all_must_approve': return 'Every approver has to approve before the leave is confirmed.';
+      case 'in_order': return 'Approvers approve one after another, in order.';
+      case 'none': return 'Requests are approved automatically.';
+      default: return '';
+    }
   }
 
   assignmentLabel(kind: keyof typeof LEAVE_POLICY_SOURCE_LABELS, name: string): string {

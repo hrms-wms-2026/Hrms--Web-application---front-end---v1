@@ -1,20 +1,23 @@
-<section class="to-page">
-  <header class="to-header">
-    <app-breadcrumb-header class="to-breadcrumb" parentLabel="Settings" middleLabel="Time Off" currentLabel="All Requests" icon="settings" />
+<!-- Same sticky header bar and frameless table as People > Employees. -->
+<header class="ar-page-header">
+  <div class="ar-header-row">
+    <app-breadcrumb-header class="ar-header-breadcrumb" parentLabel="Settings" middleLabel="Time Off" currentLabel="All Requests" icon="settings" />
     <h1 class="to-sr-only">All Requests</h1>
-  </header>
+    <div class="ar-controls">
+      <app-date-range-picker
+        [from]="store.allFilter().fromDate ?? ''"
+        [to]="store.allFilter().toDate ?? ''"
+        align="auto"
+        placeholder="Any dates"
+        (rangeChange)="onDateRangeChange($event)"
+      />
+      <app-filter-bar [fields]="filterFields()" [values]="filterValues()" (fieldChanged)="onHeaderFilterChanged($event)" />
+    </div>
+  </div>
+</header>
+
+<section class="ar-section">
   <app-time-off-settings-tabs />
-  <div class="to-tabs" role="tablist" aria-label="Request status">
-    <button type="button" role="tab" class="to-tab" [class.to-tab--active]="statusFilter() === ''" [attr.aria-selected]="statusFilter() === ''" (click)="setStatusFilter(undefined)">All</button>
-    <button type="button" role="tab" class="to-tab" [class.to-tab--active]="statusFilter() === 'pending'" [attr.aria-selected]="statusFilter() === 'pending'" (click)="setStatusFilter('pending')">Pending</button>
-    <button type="button" role="tab" class="to-tab" [class.to-tab--active]="statusFilter() === 'approved'" [attr.aria-selected]="statusFilter() === 'approved'" (click)="setStatusFilter('approved')">Approved</button>
-    <button type="button" role="tab" class="to-tab" [class.to-tab--active]="statusFilter() === 'rejected'" [attr.aria-selected]="statusFilter() === 'rejected'" (click)="setStatusFilter('rejected')">Rejected</button>
-  </div>
-  <div class="to-toolbar">
-    <app-select [options]="leaveTypeOptions()" [value]="store.allFilter().leaveTypeId ?? ''" (valueChange)="onLeaveTypeFilterChange($event)" />
-    <app-date-picker placeholder="From" [value]="store.allFilter().fromDate ?? ''" (valueChange)="onFromDateChange($event)" />
-    <app-date-picker placeholder="To" [value]="store.allFilter().toDate ?? ''" (valueChange)="onToDateChange($event)" />
-  </div>
   @if (store.allLoading()) {
     <div class="to-loading"><app-loader /></div>
   } @else if (store.allError()) {
@@ -24,10 +27,8 @@
       <app-empty-state title="No leave requests found" description="No requests match the current filters." />
     </div>
   } @else {
-    <div class="to-table-card">
-      <app-leave-request-all-table [rows]="store.all()" [columnFilters]="headerFilters()" [filterValues]="headerFilterValues()"
-        (filterChanged)="onHeaderFilterChanged($event)" (rowClicked)="onRowClicked($event)" (cancelRequested)="onCancelRequested($event)" />
-    </div>
+    <app-leave-request-all-table [rows]="store.all()" [columnFilters]="headerFilters()" [filterValues]="headerFilterValues()"
+      (filterChanged)="onHeaderFilterChanged($event)" (rowClicked)="onRowClicked($event)" (cancelRequested)="onCancelRequested($event)" />
   }
 </section>
 

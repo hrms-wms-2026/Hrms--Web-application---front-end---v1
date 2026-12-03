@@ -102,6 +102,7 @@
 }
 .lad-warning { margin: 0 0 0.35rem; padding: 0.45rem 0.6rem; border-radius: 8px; background: var(--color-warning-subtle); color: var(--color-warning-text); font-size: 0.8rem; }
 .lad-warning--past { opacity: 0.8; }
+.lad-tag { display: inline-block; margin-right: 0.35rem; padding: 0.05rem 0.4rem; border-radius: 999px; border: 1px solid var(--color-warning); font-size: 0.7rem; font-weight: 700; letter-spacing: 0.02em; }
 .lad-new {
   display: inline-block;
   margin-right: 0.35rem;

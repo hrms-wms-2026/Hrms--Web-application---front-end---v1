@@ -6,17 +6,12 @@ import { PagedResultDto, ProjectListItemDto } from '../../../work/models/dto/pro
 import { PopoutHeaderActionsComponent } from '../../../../shared/ui/popout-header-actions/popout-header-actions.component';
 import { injectWidgetDataFeed } from '../../widgets/widget-data-feed';
 import { widgetInkOn, widgetShadeFor } from '../../../../shared/utils/widget-palette';
+import { EntityIconComponent } from '../../../../shared/ui/entity-icon/entity-icon.component';
 
 /** `/work/projects/mine` has no status filter, so one page this size is fetched and filtered here -
  * the count stops at this many projects. */
 const PROJECT_PAGE_SIZE = 100;
 const PREVIEW_COUNT = 4;
-
-/** Hours as "12.5h" - one decimal, never NaN. */
-function formatHours(value: number | undefined): string {
-  const safe = value !== undefined && Number.isFinite(value) ? value : 0;
-  return `${Math.round(safe * 10) / 10}h`;
-}
 
 /** Where to focus first: the most open task hours assigned to me, then the most allocated to me, then by name.
  * Projects where I have no tasks (e.g. the auto-created Office project) sink to the bottom. */
@@ -29,11 +24,12 @@ function byFocus(a: ProjectListItemDto, b: ProjectListItemDto): number {
 }
 
 /** Small card: the projects I'm working on, ordered by how many open task hours I have in each, so the one to
- * focus on is on top. Each row shows my own task hours there and how much of it I've finished. */
+ * focus on is on top. Each row shows the project's own logo, icon or initial, its name, and a bar with the share of
+ * my task hours there that I've finished. */
 @Component({
   selector: 'app-active-projects-card',
   standalone: true,
-  imports: [RouterLink, PopoutHeaderActionsComponent],
+  imports: [RouterLink, PopoutHeaderActionsComponent, EntityIconComponent],
   // A size container: the progress column widens when the card is Large.
   host: { class: '@container block' },
   templateUrl: './active-projects-card.component.html',
@@ -49,12 +45,10 @@ export class ActiveProjectsCardComponent implements OnInit {
   protected readonly refreshing = signal(false);
   private readonly projects = signal<ProjectListItemDto[]>([]);
 
+  /** Logos that failed to load (no access, file gone): those rows fall back to the icon or initial. */
+  private readonly brokenLogos = signal<ReadonlySet<string>>(new Set());
+
   protected readonly active = computed(() => this.projects().filter((p) => p.isActive && !p.isAchieved).sort(byFocus));
-  /** The top row gets a "Focus" chip, but only when it really has open work for me. */
-  protected readonly focusId = computed(() => {
-    const top = this.active()[0] as ProjectListItemDto | undefined;
-    return top && (top.myOpenHours ?? 0) > 0 ? top.id : null;
-  });
   protected readonly preview = computed(() => this.active().slice(0, PREVIEW_COUNT));
   protected readonly moreCount = computed(() => Math.max(0, this.active().length - PREVIEW_COUNT));
 
@@ -99,6 +93,17 @@ export class ActiveProjectsCardComponent implements OnInit {
       });
   }
 
+  /** Same URL as the Work page's project rows and cards, so a logo loaded there comes from the browser cache. */
+  protected logoUrl(project: ProjectListItemDto): string | null {
+    return project.logoFileId && !this.brokenLogos().has(project.id)
+      ? this.api.getLogoUrl(project.id, project.logoFileId)
+      : null;
+  }
+
+  protected markLogoBroken(projectId: string): void {
+    this.brokenLogos.update((ids) => new Set(ids).add(projectId));
+  }
+
   protected initial(project: ProjectListItemDto): string {
     return (project.name.trim()[0] ?? '?').toUpperCase();
   }
@@ -112,17 +117,11 @@ export class ActiveProjectsCardComponent implements OnInit {
     return widgetInkOn(this.color(project));
   }
 
-  /** "8h open · 3 tasks", or a plain note when nothing of mine is open here. */
-  protected tasksLabel(project: ProjectListItemDto): string {
-    const open = project.myOpenTaskCount ?? 0;
-    if ((project.myAllocatedHours ?? 0) <= 0 && open === 0) return 'No tasks assigned to you';
-    if (open === 0) return 'All your tasks done';
-    return `${formatHours(project.myOpenHours)} open · ${open} ${open === 1 ? 'task' : 'tasks'}`;
-  }
-
-  /** My allocated task hours in this project - the figure the list is ranked by. */
-  protected allocatedLabel(project: ProjectListItemDto): string {
-    return formatHours(project.myAllocatedHours);
+  /** Hover text for a row: what the percentage means. */
+  protected progressTitle(project: ProjectListItemDto): string {
+    const allocated = project.myAllocatedHours ?? 0;
+    if (!(allocated > 0)) return `${project.name}: no tasks assigned to you`;
+    return `${project.name}: ${this.progress(project)}% of your ${Math.round(allocated * 10) / 10}h of tasks done`;
   }
 
   /** Share of my allocated task hours already finished (allocated minus open). */

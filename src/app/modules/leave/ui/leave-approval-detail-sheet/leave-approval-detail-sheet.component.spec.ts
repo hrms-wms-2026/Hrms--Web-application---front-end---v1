@@ -135,4 +135,15 @@ describe('LeaveApprovalDetailSheetComponent', () => {
     fixture.detectChanges();
     expect((fixture.nativeElement.querySelector('[data-testid="approver-state"]') as HTMLElement).textContent).toContain('Waiting for Priya Nair');
   });
+
+  it('tags the company blackout warning (MTG-12)', () => {
+    fixture.componentRef.setInput('detail', {
+      ...detail,
+      currentWarnings: [{ code: 'company_blackout', message: 'These dates fall in a company blackout period: Year-end closing (2026-12-24 to 2026-12-31). Review before approving.' }]
+    });
+    fixture.detectChanges();
+    const tag = document.body.querySelector('[data-testid="warning-blackout"]');
+    expect(tag?.textContent).toContain('Blackout');
+    expect(document.body.textContent).toContain('Year-end closing');
+  });
 });

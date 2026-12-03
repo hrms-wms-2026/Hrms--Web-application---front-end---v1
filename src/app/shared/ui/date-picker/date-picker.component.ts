@@ -83,6 +83,9 @@ export class DatePickerComponent {
   showClear = input(true);
   /** The open calendar's accessible name. */
   panelLabel = input('Change due date');
+  /** Days to highlight in the calendar (YYYY-MM-DD -> why, shown as the day's tooltip), e.g. company blackout days.
+   *  Marking never disables a day. */
+  markedDates = input<Readonly<Record<string, string | undefined>>>({});
 
   valueChange = output<string>();
   blurred = output<void>();
