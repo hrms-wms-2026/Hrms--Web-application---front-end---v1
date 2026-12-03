@@ -17,13 +17,17 @@ export type WidgetState = 'loading' | 'ready' | 'empty' | 'error' | 'forbidden';
       [attr.aria-busy]="state() === 'loading'"
     >
       <header class="mb-2 flex items-center justify-between gap-3">
-        <h2
-          class="text-base font-semibold text-[var(--color-text-primary)]"
-          [class.whitespace-nowrap]="nowrapTitle()"
-          [class.truncate]="nowrapTitle()"
-          [class.min-w-0]="nowrapTitle()"
-          [attr.title]="nowrapTitle() ? title() : null"
-        >{{ title() }}</h2>
+        <!-- An optional [widget-icon] goes before the title (most cards have none). -->
+        <div class="flex min-w-0 items-center gap-2">
+          <ng-content select="[widget-icon]" />
+          <h2
+            class="text-base font-semibold text-[var(--color-text-primary)]"
+            [class.whitespace-nowrap]="nowrapTitle()"
+            [class.truncate]="nowrapTitle()"
+            [class.min-w-0]="nowrapTitle()"
+            [attr.title]="nowrapTitle() ? title() : null"
+          >{{ title() }}</h2>
+        </div>
         <ng-content select="[widget-actions]" />
       </header>
 

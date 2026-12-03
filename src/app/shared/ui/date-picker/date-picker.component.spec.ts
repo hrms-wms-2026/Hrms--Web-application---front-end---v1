@@ -228,4 +228,28 @@ describe('DatePickerComponent (chip variant)', () => {
 
     expect(fixture.componentInstance.val).toBe('2026-09-10');
   });
+
+  it('highlights marked days with their label as the tooltip, without disabling them', () => {
+    TestBed.resetTestingModule();
+    @Component({
+      standalone: true,
+      imports: [DatePickerComponent],
+      template: `<app-date-picker [value]="'2026-08-25'" [markedDates]="marks" />`
+    })
+    class MarkedHostComponent {
+      marks: Record<string, string | undefined> = { '2026-08-26': 'Blackout: Audit week' };
+    }
+    TestBed.configureTestingModule({ imports: [MarkedHostComponent] });
+    const marked = TestBed.createComponent(MarkedHostComponent);
+    marked.detectChanges();
+    (marked.nativeElement.querySelector('.dp-input-wrapper') as HTMLElement).click();
+    marked.detectChanges();
+
+    const cells: HTMLButtonElement[] = Array.from(document.body.querySelectorAll('.dp-day-btn--marked'));
+    expect(cells.length).toBe(1);
+    expect(cells[0].textContent?.trim()).toBe('26');
+    expect(cells[0].getAttribute('title')).toBe('Blackout: Audit week');
+    expect(cells[0].disabled).toBe(false);
+    marked.destroy();
+  });
 });

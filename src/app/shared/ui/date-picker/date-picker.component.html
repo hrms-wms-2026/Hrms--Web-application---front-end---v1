@@ -136,6 +136,9 @@
             [class.dp-day-btn--today]="day.isToday"
             [class.dp-day-btn--selected]="day.isSelected"
             [class.dp-day-btn--disabled]="day.isDisabled"
+            [class.dp-day-btn--marked]="!!markedDates()[day.formattedDate]"
+            [attr.title]="markedDates()[day.formattedDate] ?? null"
+            [attr.aria-label]="markedDates()[day.formattedDate] ? day.formattedDate + ', ' + markedDates()[day.formattedDate] : null"
             [disabled]="day.isDisabled"
             (click)="selectDay(day)"
           >
