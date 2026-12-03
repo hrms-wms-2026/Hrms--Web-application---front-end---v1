@@ -188,7 +188,7 @@ const shortFormat = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 's
     .hm-empty-card__text { margin: 0 0 0.6rem; max-width: 46rem; font-size: 0.875rem; line-height: 1.6; color: var(--color-text-secondary); }
 
     .hm-name { display: flex; align-items: center; gap: 0.75rem; min-width: 0; }
-    .hm-name__text { font-weight: 600; color: var(--color-text-primary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .hm-name__text { color: var(--color-text-primary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .hm-date-badge {
       display: inline-flex; flex-direction: column; align-items: center; justify-content: center; flex-shrink: 0;
       width: 2.4rem; height: 2.4rem; border-radius: 8px; border: 1px solid var(--color-border); background: var(--color-surface); line-height: 1;

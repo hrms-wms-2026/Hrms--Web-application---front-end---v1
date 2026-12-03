@@ -5,6 +5,7 @@ import { PermissionService } from '../../../../core/auth/state/permission.servic
 import { NotificationService } from '../../../../core/services/notification.service';
 import { BreadcrumbHeaderComponent } from '../../../../shared/ui/breadcrumb-header/breadcrumb-header.component';
 import { ButtonComponent } from '../../../../shared/ui/button/button.component';
+import { DataTableCellDirective, DataTableColumn, DataTableComponent } from '../../../../shared/ui/data-table/data-table.component';
 import { EmptyStateComponent } from '../../../../shared/ui/empty-state/empty-state.component';
 import { ErrorStateComponent } from '../../../../shared/ui/error-state/error-state.component';
 import { KpiTile, KpiTilesComponent } from '../../../../shared/ui/kpi-tiles/kpi-tiles.component';
@@ -35,7 +36,7 @@ async function loadAll<T>(page: (n: number) => Promise<{ readonly items: readonl
   selector: 'app-blackout-days-management',
   standalone: true,
   imports: [
-    BreadcrumbHeaderComponent, ButtonComponent, EmptyStateComponent, ErrorStateComponent, KpiTilesComponent,
+    BreadcrumbHeaderComponent, ButtonComponent, DataTableComponent, DataTableCellDirective, EmptyStateComponent, ErrorStateComponent, KpiTilesComponent,
     LoaderComponent, ModalComponent, SelectComponent, LeaveBlackoutFormModalComponent, TimeOffSettingsTabsComponent
   ],
   templateUrl: './blackout-days-management.component.html',
@@ -51,6 +52,16 @@ export class BlackoutDaysManagementComponent {
   private readonly departmentApi = inject(DepartmentApiService);
 
   readonly canManage = computed(() => this.permissions.hasPermission('leave:manage'));
+  /** Same shared table as All Requests; the actions column only for people who can manage. */
+  readonly columns = computed<readonly DataTableColumn[]>(() => [
+    { key: 'name', label: 'Name', wrap: true },
+    { key: 'dates', label: 'Dates', wrap: true },
+    { key: 'scope', label: 'Applies to' },
+    { key: 'status', label: 'Status' },
+    ...(this.canManage() ? [{ key: 'actions', label: 'Actions', hideLabel: true, interactive: true, shrink: true, align: 'end' as const }] : [])
+  ]);
+  readonly trackById = (b: LeaveBlackoutResponse): string => b.id;
+  readonly rowTestId = (): string => 'blackout-row';
 
   readonly statusOptions: SelectOption[] = [
     { value: 'active', label: 'Active' },
