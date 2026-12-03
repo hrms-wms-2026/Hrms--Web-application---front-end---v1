@@ -1,6 +1,6 @@
 import { Component, OnDestroy, OnInit, computed, inject, signal } from '@angular/core';
 import { SELECTABLE_EMPLOYMENT_TYPE_OPTIONS } from '../../models/employment-type-options';
-import { RouterLink } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 import { PermissionService } from '../../../../core/auth/state/permission.service';
 import { BreadcrumbHeaderComponent } from '../../../../shared/ui/breadcrumb-header/breadcrumb-header.component';
@@ -27,12 +27,63 @@ import {
   BulkIssueResolverComponent
 } from '../../ui/bulk-issue-resolver/bulk-issue-resolver.component';
 import { DataTableCellDirective, DataTableColumn, DataTableComponent } from '../../../../shared/ui/data-table/data-table.component';
+import { ConfirmModalComponent } from '../../../../shared/ui/confirm-modal/confirm-modal.component';
+import { StepperComponent, StepperStep } from '../../../../shared/ui/stepper/stepper.component';
+import { IconComponent, IconName } from '../../../../shared/ui/icon/icon.component';
 
 export type BulkOnboardingStep = 'upload' | 'map-columns' | 'validate' | 'review' | 'finalize';
 
+const BULK_STEPS: readonly { readonly id: BulkOnboardingStep; readonly label: string }[] = [
+  { id: 'upload', label: 'Upload roster' },
+  { id: 'map-columns', label: 'Map columns' },
+  { id: 'validate', label: 'Validate' },
+  { id: 'review', label: 'Review drafts' },
+  { id: 'finalize', label: 'Finalize' }
+];
+
+const stepIndexOf = (step: BulkOnboardingStep): number => BULK_STEPS.findIndex((s) => s.id === step);
+
+/** Field an issue is about → the icon shown beside it in the fix list. */
+const ISSUE_FIELD_ICONS: Record<string, IconName | undefined> = {
+  department: 'building',
+  position: 'layers',
+  workMode: 'monitor',
+  employmentType: 'clipboard-list',
+  checklistTemplate: 'list-checks',
+  workEmail: 'arrows-diff',
+  employeeNumber: 'arrows-diff',
+  startDate: 'calendar',
+  firstName: 'user-x',
+  lastName: 'user-x',
+  reportingManager: 'users'
+};
+
+export type IssueActionId =
+  | 'use_suggestion'
+  | 'create_department'
+  | 'create_position'
+  | 'increase_capacity'
+  | 'map_existing'
+  | 'edit_imported_value'
+  | 'set_default';
+
+export interface IssueActionButton {
+  readonly id: IssueActionId;
+  readonly label: string;
+}
+
+/** Row statuses a finalize run ends in; anything else in the batch was not part of it. */
+const FINALIZE_OUTCOME_STATUSES = new Set<BulkOnboardingRowStatus>([
+  'finalized',
+  'waiting_for_seat',
+  'waiting_for_position_approval',
+  'finalize_failed'
+]);
+
 const EMPLOYMENT_TYPE_OPTIONS: readonly SelectOption[] = SELECTABLE_EMPLOYMENT_TYPE_OPTIONS;
 
-const REQUIRED_MAPPING_FIELDS = new Set<BulkOnboardingSystemField>(['workEmail', 'startDate']);
+/** Every row is rejected by the backend row validator without these, so they must be mapped. */
+const REQUIRED_MAPPING_FIELDS = new Set<BulkOnboardingSystemField>(['firstName', 'lastName', 'workEmail', 'startDate']);
 
 const BULK_ROW_STATUS_LABELS: Record<BulkOnboardingRowStatus, string> = {
   pending_mapping: 'Pending mapping',
@@ -57,7 +108,10 @@ const BULK_ROW_STATUS_LABELS: Record<BulkOnboardingRowStatus, string> = {
     EmptyStateComponent,
     SelectComponent,
     RouterLink,
-    BulkIssueResolverComponent
+    BulkIssueResolverComponent,
+    ConfirmModalComponent,
+    StepperComponent,
+    IconComponent
   ],
   templateUrl: './bulk-onboarding.component.html',
   styleUrl: './bulk-onboarding.component.css'
@@ -68,6 +122,7 @@ export class BulkOnboardingComponent implements OnInit, OnDestroy {
   private readonly peopleApi = inject(PeopleApiService);
   private readonly bulkOnboardingApi = inject(BulkOnboardingApiService);
   private readonly permissionService = inject(PermissionService);
+  private readonly router = inject(Router);
 
   readonly fieldLabels = BULK_ONBOARDING_SYSTEM_FIELD_LABELS;
   readonly fieldIds = Object.keys(BULK_ONBOARDING_SYSTEM_FIELD_LABELS) as BulkOnboardingSystemField[];
@@ -76,8 +131,7 @@ export class BulkOnboardingComponent implements OnInit, OnDestroy {
 
   protected readonly issueColumns: readonly DataTableColumn[] = [
     { key: 'row', label: 'Row' },
-    { key: 'status', label: 'Status' },
-    { key: 'issue', label: 'Issue', wrap: true }
+    { key: 'issue', label: 'What to fix', wrap: true }
   ];
   protected readonly draftColumns: readonly DataTableColumn[] = [
     { key: 'row', label: 'Row' },
@@ -112,14 +166,74 @@ export class BulkOnboardingComponent implements OnInit, OnDestroy {
   readonly workModeSelectValue = computed(() => this.defaultWorkModeId() ?? '');
   readonly workModeOptions = signal<readonly SelectOption[]>([]);
   readonly unresolvedIssueCount = computed(() => this.store.validationResult()?.issues?.length ?? 0);
+  readonly showBlockedRows = signal(false);
+
+  /** One tile per roster row, in file order, for the readiness picture on the validate step. */
+  readonly rosterTiles = computed(() =>
+    [...(this.store.validationResult()?.rows ?? [])]
+      .sort((a, b) => a.rowNumber - b.rowNumber)
+      .map((row, index) => ({ rowNumber: row.rowNumber, ready: row.status === 'valid', index }))
+  );
+  readonly readyRowCount = computed(() => this.rosterTiles().filter((tile) => tile.ready).length);
+  readonly totalRowCount = computed(() => this.store.validationResult()?.totalRows ?? this.rosterTiles().length);
+  readonly blockedRowCount = computed(() => this.rosterTiles().length - this.readyRowCount());
   readonly canManageOrg = computed(() => this.permissionService.hasPermission('org:manage'));
+  readonly unmappedRequiredFields = computed(() => {
+    const mapping = this.store.mapping();
+    return this.fieldIds.filter((field) => REQUIRED_MAPPING_FIELDS.has(field) && !mapping[field]);
+  });
+  readonly unmappedRequiredLabels = computed(() =>
+    this.unmappedRequiredFields()
+      .map((field) => this.fieldLabels[field])
+      .join(', ')
+  );
 
   private readonly manualStep = signal<BulkOnboardingStep | null>(null);
+  /** Furthest step visited, so Validate stays reachable after going back to Map columns. */
+  private readonly furthestStepIndex = signal(0);
+
+  readonly startOverConfirmOpen = signal(false);
 
   currentStep = computed<BulkOnboardingStep>(() => {
     if (this.manualStep()) return this.manualStep()!;
     if (!this.store.batch()) return 'upload';
     return 'map-columns';
+  });
+
+  readonly activeStepIndex = computed(() => stepIndexOf(this.currentStep()));
+  /** Once drafts are requested the server has moved on, so mapping and validation can't be revisited. */
+  private readonly pastDraftCreation = computed(() => this.activeStepIndex() >= stepIndexOf('review'));
+
+  readonly stepperSteps = computed<readonly StepperStep[]>(() => {
+    const pastDrafts = this.pastDraftCreation();
+    const onFinalize = this.currentStep() === 'finalize';
+    return BULK_STEPS.map((step) => ({
+      ...step,
+      // Going back to Upload would discard the batch, so that is "Start over" with a confirmation instead.
+      locked:
+        step.id === 'upload' ||
+        (pastDrafts && (step.id === 'map-columns' || step.id === 'validate')) ||
+        (onFinalize && step.id === 'review')
+    }));
+  });
+
+  readonly stepperReachableIndex = computed(() =>
+    this.pastDraftCreation() ? this.activeStepIndex() : Math.max(this.furthestStepIndex(), this.activeStepIndex())
+  );
+
+  readonly outcomeRows = computed(() =>
+    (this.store.detail()?.rows ?? []).filter((row) => FINALIZE_OUTCOME_STATUSES.has(row.status))
+  );
+
+  readonly outcomeCounts = computed(() => {
+    const counts = { finalized: 0, waitingForSeat: 0, waitingForApproval: 0, failed: 0 };
+    for (const row of this.outcomeRows()) {
+      if (row.status === 'finalized') counts.finalized++;
+      else if (row.status === 'waiting_for_seat') counts.waitingForSeat++;
+      else if (row.status === 'waiting_for_position_approval') counts.waitingForApproval++;
+      else counts.failed++;
+    }
+    return counts;
   });
 
   async ngOnInit(): Promise<void> {
@@ -217,6 +331,40 @@ export class BulkOnboardingComponent implements OnInit, OnDestroy {
 
   goToStep(step: BulkOnboardingStep): void {
     this.manualStep.set(step);
+    this.furthestStepIndex.update((furthest) => Math.max(furthest, stepIndexOf(step)));
+  }
+
+  onStepSelected(stepId: string): void {
+    if (stepId === 'map-columns') {
+      this.goToStep('map-columns');
+    } else if (stepId === 'validate') {
+      // The mapping may have changed since the last run, so going forward re-validates.
+      void this.onValidate();
+    }
+  }
+
+  requestStartOver(): void {
+    this.startOverConfirmOpen.set(true);
+  }
+
+  cancelStartOver(): void {
+    this.startOverConfirmOpen.set(false);
+  }
+
+  /** Discards the batch in this page and returns to Upload. Roster defaults are kept. */
+  startOver(): void {
+    this.startOverConfirmOpen.set(false);
+    this.closeResolver();
+    this.store.reset();
+    this.manualStep.set(null);
+    this.furthestStepIndex.set(0);
+    this.selectedFileName.set(null);
+    this.fileError.set(null);
+    this.expandedIssueKey.set(null);
+  }
+
+  goToEmployees(): void {
+    void this.router.navigate(['/people/employees']);
   }
 
   onToggleRow(onboardingDraftId: string): void {
@@ -235,18 +383,17 @@ export class BulkOnboardingComponent implements OnInit, OnDestroy {
   }
 
   async onValidate(): Promise<void> {
+    if (this.unmappedRequiredFields().length > 0) return;
     await this.store.validate();
-    this.goToStep('validate');
+    if (this.store.validationResult()) this.goToStep('validate');
   }
 
   async onCreateDrafts(): Promise<void> {
-    await this.store.createDrafts();
-    this.goToStep('review');
+    if (await this.store.createDrafts()) this.goToStep('review');
   }
 
   async onFinalizeSelected(): Promise<void> {
-    await this.store.finalizeSelected();
-    this.goToStep('finalize');
+    if (await this.store.finalizeSelected()) this.goToStep('finalize');
   }
 
   mappingColumnOptions(): readonly SelectOption[] {
@@ -260,6 +407,96 @@ export class BulkOnboardingComponent implements OnInit, OnDestroy {
 
   canAction(issue: BulkOnboardingGroupedIssue, action: BulkOnboardingIssueAction): boolean {
     return issue.allowedActions.includes(action);
+  }
+
+  issueIcon(issue: BulkOnboardingGroupedIssue): IconName {
+    return ISSUE_FIELD_ICONS[issue.field] ?? 'alert-circle';
+  }
+
+  /** The issue as one plain sentence about the imported value, e.g. “"Sales" isn't a department yet”. */
+  issueHeadline(issue: BulkOnboardingGroupedIssue): string {
+    const v = issue.importedValue ? `“${issue.importedValue}”` : null;
+    switch (issue.issueType) {
+      case 'department_not_found':
+        return v ? `${v} isn't a department yet` : 'Department not found';
+      case 'position_not_found':
+        return v ? `${v} isn't a position yet` : 'Position not found';
+      case 'position_capacity_exceeded':
+        return v ? `Not enough seats in ${v}` : 'Not enough seats';
+      case 'work_mode_not_found':
+        return v ? `${v} isn't a work mode` : 'Work mode not found';
+      case 'employment_type_not_found':
+        return v ? `${v} isn't an employment type` : 'Employment type not found';
+      case 'checklist_template_not_found':
+        return v ? `There's no checklist called ${v}` : 'Checklist template not found';
+      case 'duplicate_work_email':
+        return v ? `${v} is used more than once` : 'Duplicate work email';
+      case 'duplicate_employee_number':
+        return v ? `Employee number ${v} is used more than once` : 'Duplicate employee number';
+      case 'invalid_start_date':
+        return v ? `${v} isn't a valid start date` : 'Start date is missing';
+      case 'reporting_manager_not_found':
+        return v ? `There's no employee called ${v}` : 'Reporting manager not found';
+      default:
+        return this.issueTypeLabel(issue.issueType);
+    }
+  }
+
+  /** Every fix this issue allows, the most likely one first: it is the one drawn as the main button. */
+  issueActions(issue: BulkOnboardingGroupedIssue): readonly IssueActionButton[] {
+    const can = (action: BulkOnboardingIssueAction) => this.canAction(issue, action);
+    const isCapacity = issue.issueType === 'position_capacity_exceeded';
+    const isManager = issue.issueType === 'reporting_manager_required' || issue.issueType === 'reporting_manager_not_found';
+    const suggestion = issue.suggestions[0];
+    const actions: IssueActionButton[] = [];
+
+    if (suggestion && can('map_existing') && !isCapacity) actions.push({ id: 'use_suggestion', label: `Use ${suggestion.label}` });
+    if (can('increase_capacity')) actions.push({ id: 'increase_capacity', label: 'Increase capacity' });
+    // With no close match the value is most likely new, so creating it comes before picking another.
+    if (!suggestion && can('create_department')) actions.push({ id: 'create_department', label: 'Create department' });
+    if (!suggestion && can('create_position')) actions.push({ id: 'create_position', label: 'Create position' });
+    if (can('map_existing')) actions.push({ id: 'map_existing', label: isCapacity ? 'Resolve capacity' : 'Choose existing' });
+    if (can('edit_imported_value')) {
+      const fieldLabel = this.fieldLabels[issue.field as BulkOnboardingSystemField] as string | undefined;
+      const editLabel = isManager
+        ? 'Choose manager'
+        : issue.importedValue || !fieldLabel
+          ? 'Correct spelling'
+          : `Add ${fieldLabel.toLowerCase()}`;
+      actions.push({ id: 'edit_imported_value', label: editLabel });
+    }
+    if (can('set_default')) {
+      actions.push({ id: 'set_default', label: issue.field === 'employmentType' ? 'Set employment type' : 'Set work mode' });
+    }
+    if (suggestion && can('create_department')) actions.push({ id: 'create_department', label: 'Create department' });
+    if (suggestion && can('create_position')) actions.push({ id: 'create_position', label: 'Create position' });
+    return actions;
+  }
+
+  runIssueAction(issue: BulkOnboardingGroupedIssue, action: IssueActionId): void {
+    switch (action) {
+      case 'use_suggestion':
+        void this.onUseSuggestedMatch(issue);
+        return;
+      case 'map_existing':
+        this.onChooseExisting(issue);
+        return;
+      case 'edit_imported_value':
+        this.onEditImportedValue(issue);
+        return;
+      case 'set_default':
+        this.onSetDefault(issue);
+        return;
+      case 'create_department':
+        this.onCreateDepartment(issue);
+        return;
+      case 'create_position':
+        this.onCreatePosition(issue);
+        return;
+      case 'increase_capacity':
+        this.onIncreaseCapacity(issue);
+        return;
+    }
   }
 
   issueCapacityLabel(issue: BulkOnboardingGroupedIssue): string | null {
