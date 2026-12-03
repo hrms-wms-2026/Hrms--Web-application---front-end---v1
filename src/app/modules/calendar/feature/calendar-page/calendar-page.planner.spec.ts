@@ -209,6 +209,7 @@ describe('CalendarPageComponent planner layer', () => {
   it('the period label opens a date picker, and picking a date moves the week there', async () => {
     setup();
     fixture.componentInstance.setView('week');
+    fixture.componentInstance.jumpTo('2026-11-02');
     await settle();
     const calendar = () => document.querySelector('[role="dialog"][aria-label="Go to date"]') as HTMLElement | null;
     expect(calendar()).toBeNull();
