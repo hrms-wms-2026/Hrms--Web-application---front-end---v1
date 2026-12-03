@@ -111,6 +111,38 @@ This is the fresh pre-optimization baseline for Tasks 2–6. It does **not** yet
 
 Visual evidence: `output/playwright/.playwright-cli/page-2026-12-02T05-27-55-379Z.png`.
 
+## 2026-12-03 Pass 1 acceptance run
+
+The final run used the same seeded plain employee (Roshan Perera), 1920×1080 viewport, feature API on `https://dapi.onexso.com:7229`, and production-optimized manifest-enabled frontend on `https://dapi.onexso.com:4212`. A temporary observer was injected into the built artifact only (not source control) to expose User Timing, resource timing and CLS. One warm-up was excluded and the three valid samples were spaced by 20 seconds. The initial attempt accidentally reached a stale main-clone API bound to IPv6 localhost and returned 404 for the new key-manifest route; that invalid attempt was excluded. The feature API was then made the sole IPv4/IPv6 listener and all recorded runs completed normally without 429 or dashboard errors.
+
+| Metric | Run 1 | Run 2 | Run 3 | Median |
+|---|---:|---:|---:|---:|
+| Navigation → coordinated release | 884.3 ms | 812.9 ms | 1,069.2 ms | **884.3 ms** |
+| Manifest request | 90.7 ms | 75.1 ms | 170.7 ms | **90.7 ms** |
+| Manifest end → data settled | 285.2 ms | 252.0 ms | 361.3 ms | **285.2 ms** |
+| Prepared → released | 348.5 ms | 332.4 ms | 401.8 ms | **348.5 ms** |
+| CLS | 0.000051 | 0.000051 | 0.000051 | **0.000051** |
+
+The fixed `526 ms` acceptance gate **failed**: the median is `358.3 ms` over target. Against the like-for-like pre-Pass-1 median of `578.3 ms`, this run is `306.0 ms` / `52.9%` slower. Against the older `1,366.8 ms` polling-era historical observation it appears `35.3%` faster, but that comparison is not like-for-like and is not an acceptance result.
+
+The longest actionable phase is now prepared → released (`348.5 ms` median), followed by manifest-end → data-settled (`285.2 ms`). CLS passes comfortably. Per the approved plan, Pass 2 was not implemented after this miss.
+
+### Final verification evidence
+
+| Check | Result |
+|---|---|
+| Task 6 startup/shell focused suite | 10 files, 122/122 passed |
+| Full dashboard frontend suite | 125 files, 1,289/1,289 passed |
+| Full frontend suite (temporary four-worker runner setting, then removed) | 673 files, 6,403/6,403 passed |
+| Calendar date-boundary regression found by full suite | RED 1/6,403; deterministic November setup GREEN 44/44, then full suite GREEN |
+| `npm run check:warnings` | Clean production build; 0 warnings, 0 errors |
+| `npm run lint` | Angular lint, HttpParams and hard-coded-colour gates clean |
+| Backend dashboard unit tests | 287/287 passed |
+| Backend dashboard integration tests | 12/12 passed |
+| Backend API Release build | 0 errors; 6 existing nullable warnings |
+
+NuGet also reported existing high-severity advisories for `SQLitePCLRaw.lib.e_sqlite3` 2.1.11 in unit tests and `SSH.NET` 2025.1.0 in integration tests. They are not introduced by this branch, but remain release hygiene items.
+
 ## Recommendation
 
-**Keep on the trial branch; merge gate pending.** The architecture, accessibility behavior, fail-open policy and regressions are strongly covered and the normal manager/employee result is correct. Before merge or PR, rerun the existing controlled Playwright harness with interception and PerformanceObserver enabled. Accept only if CLS remains below 0.05, navigation-start median last meaningful card is no more than 20% above 1,366.8 ms, the delayed card alone stays covered after 1,500 ms, and an initial request error releases the coordinated barrier.
+**Keep and push the trial branch for review evidence; do not merge yet.** Correctness, accessibility, security boundaries and CLS are strongly covered, but the fixed performance gate failed. A separate design decision is required before Pass 2; the first target should be the `348.5 ms` median coordinated-release phase, then the `285.2 ms` data phase.
