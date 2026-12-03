@@ -23,7 +23,6 @@ import {
   GridReorderEvent,
   GridResizeEvent,
 } from '../../ui/dashboard-grid/dashboard-grid.component';
-import { DashboardSkeletonComponent } from '../../ui/dashboard-skeleton/dashboard-skeleton.component';
 import { QuickActionsCardComponent } from '../quick-actions-card/quick-actions-card.component';
 import { AuthStore } from '../../../../core/auth/state/auth.store';
 import { NoEmployeeProfilePanelComponent } from '../no-employee-profile-panel/no-employee-profile-panel.component';
@@ -78,7 +77,6 @@ function clearLegacyDashboardStorage(): void {
     DashboardGridComponent,
     WidgetStoreDrawerComponent,
     ConfirmModalComponent,
-    DashboardSkeletonComponent,
     QuickActionsCardComponent,
     NoEmployeeProfilePanelComponent,
     WidgetLazySkeletonComponent,
@@ -132,7 +130,7 @@ function clearLegacyDashboardStorage(): void {
                   data-testid="dashboard-pinned-initial-reveal"
                   animate.leave="dash-initial-skeleton--leave"
                 >
-                  <app-widget-lazy-skeleton kind="summary" />
+                  <app-widget-lazy-skeleton kind="quick-actions" />
                 </div>
               }
             </div>
@@ -176,16 +174,12 @@ function clearLegacyDashboardStorage(): void {
           </button>
         </div>
       } @else {
-        @if (manifestLoadingEnabled) {
-          <!-- Before authorization resolves, announce one bounded load without guessing gated card geometry. -->
-          <div role="status" aria-live="polite" data-testid="dashboard-manifest-loading">
-            <span class="sr-only">Loading your dashboard</span>
-            <span class="mx-auto block h-1 w-24 overflow-hidden rounded-full bg-[var(--color-surface-secondary)]" aria-hidden="true"></span>
-          </div>
-        } @else {
-          <!-- Compatibility path while the manifest switch is off. -->
-          <app-dashboard-skeleton />
-        }
+        <!-- Before the authorized layout arrives, announce one bounded load and never guess card geometry: a
+             generic skeleton would show cards (and gated features) this viewer may not have. -->
+        <div role="status" aria-live="polite" data-testid="dashboard-manifest-loading">
+          <span class="sr-only">Loading your dashboard</span>
+          <span class="mx-auto block h-1 w-24 overflow-hidden rounded-full bg-[var(--color-surface-secondary)]" aria-hidden="true"></span>
+        </div>
       }
     </div>
 
@@ -254,11 +248,6 @@ function clearLegacyDashboardStorage(): void {
         .wwp-head
       ) {
       background: var(--color-dashboard-team-widget-bg);
-    }
-    /* The loading skeleton matches: My Team's gray cards, no outline, darker blocks. */
-    :host(.dashboard-shell--team) app-dashboard-skeleton {
-      --dsk-card-border: transparent;
-      --dsk-block: var(--color-dashboard-team-widget-inset);
     }
     /* Flat gray cards on the page: no outline or shadow (border kept transparent so sizes don't shift). */
     :host(.dashboard-shell--team) ::ng-deep app-widget-card > section,

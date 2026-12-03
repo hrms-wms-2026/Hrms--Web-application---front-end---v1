@@ -673,15 +673,17 @@ describe('DashboardShellComponent', () => {
     expect(q(ctx.el, 'slot-retry')).toBeNull();
   });
 
-  it('shows_the_skeleton_while_the_dashboard_is_loading', async () => {
-    const ctx = setup();
+  it('flag_off_still_shows_only_the_neutral_loader_and_never_guesses_card_geometry', async () => {
+    const ctx = setup({ manifestLoading: false });
     ctx.api.listMine.mockReturnValue(
       new (await import('rxjs')).Observable(() => undefined) as never,
     );
     ctx.fixture.detectChanges();
     await ctx.fixture.whenStable();
     ctx.fixture.detectChanges();
-    expect(ctx.el.querySelector('app-dashboard-skeleton')).not.toBeNull();
+    expect(q(ctx.el, 'dashboard-manifest-loading')?.textContent?.trim()).toBe('Loading your dashboard');
+    expect(ctx.el.querySelector('[data-testid="widget-lazy-skeleton"]')).toBeNull();
+    expect(ctx.el.querySelector('[data-instance-id]')).toBeNull();
     expect(ctx.el.querySelector('app-loader')).toBeNull();
     expect(ctx.el.querySelector('app-dashboard-grid')).toBeNull();
   });
@@ -692,7 +694,7 @@ describe('DashboardShellComponent', () => {
     const status = q(ctx.el, 'dashboard-manifest-loading');
     expect(status?.getAttribute('role')).toBe('status');
     expect(status?.textContent?.trim()).toBe('Loading your dashboard');
-    expect(ctx.el.querySelector('app-dashboard-skeleton')).toBeNull();
+    expect(ctx.el.querySelector('[data-testid="widget-lazy-skeleton"]')).toBeNull();
     expect(ctx.el.querySelector('app-dashboard-grid')).toBeNull();
     expect(ctx.el.querySelector('[data-instance-id]')).toBeNull();
   });
@@ -796,7 +798,7 @@ describe('DashboardShellComponent', () => {
     expect(q(ctx.el, 'dashboard-coordinated-loading')?.textContent?.trim()).toBe('Loading your dashboard');
     expect(q(ctx.el, 'dashboard-pinned-initial-reveal')).not.toBeNull();
     expect(q(ctx.el, 'dashboard-pinned-quick-actions')?.getAttribute('aria-hidden')).toBe('true');
-    expect(ctx.el.querySelector('[data-testid="dashboard-pinned-initial-reveal"] [data-skeleton="summary"]')).not.toBeNull();
+    expect(ctx.el.querySelector('[data-testid="dashboard-pinned-initial-reveal"] [data-skeleton="quick-actions"]')).not.toBeNull();
 
     const mounted = ctx.fixture.debugElement.query(By.css('[data-testid="dashboard-pinned-quick-actions"]'));
     mounted.componentInstance.initialSettled.emit();
@@ -809,6 +811,50 @@ describe('DashboardShellComponent', () => {
     expect(q(ctx.el, 'dashboard-pinned-quick-actions')?.getAttribute('aria-hidden')).toBeNull();
     expect(q(ctx.el, 'dashboard-coordinated-loading')?.textContent?.trim()).toBe('Dashboard ready');
     expect(begin).toHaveBeenCalledTimes(1);
+  });
+
+  it('draws_initial_skeletons_only_for_manifest_widgets_in_their_exact_rectangles_and_order', async () => {
+    // The manifest is already filtered by role, permission and the user's saved layout: whatever it leaves out
+    // (a manager-only card for an employee, a removed card) must never get a skeleton either.
+    const registry = WIDGET_REGISTRY as Record<string, (typeof WIDGET_REGISTRY)[string]>;
+    const load = () => Promise.resolve(QuickActionsStubComponent);
+    registry['skel-projects'] = { load, skeleton: 'active-projects', initialReadiness: 'component' };
+    registry['skel-actions'] = { load, skeleton: 'action-center', initialReadiness: 'component' };
+    try {
+      const rects = {
+        actions: { x: 0, y: 0, w: 7, h: 3 },
+        projects: { x: 0, y: 3, w: 6, h: 3 },
+      };
+      const ctx = setup({
+        manifestLoading: true,
+        bootstrap: boot({
+          widgets: [widget('actions', 'skel-actions', rects.actions), widget('projects', 'skel-projects', rects.projects)],
+        }),
+      });
+      await ready(ctx.fixture);
+
+      const cells = Array.from(ctx.el.querySelectorAll<HTMLElement>('[data-instance-id]'));
+      expect(cells.map((cell) => cell.dataset['instanceId'])).toEqual(['actions', 'projects']);
+      const placed = cells.map((cell) => ({
+        id: cell.dataset['instanceId'],
+        column: cell.style.gridColumn,
+        row: cell.style.gridRow,
+        skeleton: cell.querySelector('[data-testid="widget-initial-skeleton"] [data-skeleton]')?.getAttribute('data-skeleton'),
+        // The live card is mounted in the same cell behind the skeleton, so the reveal swaps content, not layout.
+        liveInSameCell: cell.querySelector('[data-testid="widget-live-content"]') !== null,
+      }));
+      expect(placed).toEqual([
+        { id: 'actions', column: '1 / span 7', row: '1 / span 3', skeleton: 'action-center', liveInSameCell: true },
+        { id: 'projects', column: '1 / span 6', row: '4 / span 3', skeleton: 'active-projects', liveInSameCell: true },
+      ]);
+      const skeletonKinds = Array.from(ctx.el.querySelectorAll('[data-testid="widget-lazy-skeleton"]')).map((el) =>
+        el.getAttribute('data-skeleton'),
+      );
+      expect(skeletonKinds.sort()).toEqual(['action-center', 'active-projects', 'quick-actions']);
+    } finally {
+      delete registry['skel-projects'];
+      delete registry['skel-actions'];
+    }
   });
 
   it('replaces_the_required_set_before_release_but_never_rearms_after_the_first_release', async () => {

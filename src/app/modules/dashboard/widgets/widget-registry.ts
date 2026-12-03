@@ -1,6 +1,21 @@
 import { Type } from '@angular/core';
 
-export type WidgetSkeleton = 'summary' | 'progress' | 'list' | 'timeline' | 'people';
+/**
+ * Card-body placeholder shapes. The generic five fit any card; the named ones mirror the inner structure of the
+ * primary My Work cards (and the pinned Quick Actions) so the first reveal swaps content, not layout.
+ */
+export type WidgetSkeleton =
+  | 'summary'
+  | 'progress'
+  | 'list'
+  | 'timeline'
+  | 'people'
+  | 'today-at-a-glance'
+  | 'weekly-progress'
+  | 'quick-actions'
+  | 'today-schedule'
+  | 'action-center'
+  | 'active-projects';
 
 export interface WidgetRegistryEntry {
   /**
@@ -47,7 +62,7 @@ export const OFF_GRID_WIDGET_KEYS: ReadonlySet<string> = new Set([
 /** widgetKey (as stored by the backend registry) to the card component that renders it. */
 export const WIDGET_REGISTRY: Record<string, WidgetRegistryEntry> = {
   'today-at-a-glance': {
-    skeleton: 'timeline',
+    skeleton: 'today-at-a-glance',
     initialReadiness: 'component',
     load: () =>
       import('../feature/today-at-a-glance-card/today-at-a-glance-card.component').then(
@@ -55,7 +70,7 @@ export const WIDGET_REGISTRY: Record<string, WidgetRegistryEntry> = {
       ),
   },
   'todays-schedule': {
-    skeleton: 'timeline',
+    skeleton: 'today-schedule',
     initialReadiness: 'component',
     load: () =>
       import('../feature/todays-schedule-card/todays-schedule-card.component').then(
@@ -63,7 +78,7 @@ export const WIDGET_REGISTRY: Record<string, WidgetRegistryEntry> = {
       ),
   },
   'today-total-time': {
-    skeleton: 'progress',
+    skeleton: 'weekly-progress',
     initialReadiness: 'frame',
     load: () =>
       import('../feature/weekly-progress-card/weekly-progress-card.component').then(
@@ -71,7 +86,7 @@ export const WIDGET_REGISTRY: Record<string, WidgetRegistryEntry> = {
       ),
   },
   'active-projects': {
-    skeleton: 'list',
+    skeleton: 'active-projects',
     initialReadiness: 'frame',
     load: () =>
       import('../feature/active-projects-card/active-projects-card.component').then(
@@ -95,7 +110,7 @@ export const WIDGET_REGISTRY: Record<string, WidgetRegistryEntry> = {
       ),
   },
   'quick-actions': {
-    skeleton: 'summary',
+    skeleton: 'quick-actions',
     initialReadiness: 'pinned',
     load: () =>
       import('../feature/quick-actions-card/quick-actions-card.component').then(
@@ -120,7 +135,7 @@ export const WIDGET_REGISTRY: Record<string, WidgetRegistryEntry> = {
     overflowVisible: true,
   },
   'action-center': {
-    skeleton: 'list',
+    skeleton: 'action-center',
     initialReadiness: 'component',
     load: () =>
       import('../feature/action-center-card/action-center-card.component').then(
@@ -192,7 +207,7 @@ export const WIDGET_REGISTRY: Record<string, WidgetRegistryEntry> = {
       ),
   },
   'team-quick-actions': {
-    skeleton: 'summary',
+    skeleton: 'quick-actions',
     initialReadiness: 'pinned',
     load: () =>
       import('../feature/quick-actions-card/quick-actions-card.component').then(

@@ -187,7 +187,19 @@ describe('WIDGET_REGISTRY', () => {
   });
 
   it('declares_a_body_only_loading_presentation_for_every_widget', () => {
-    const allowed = ['summary', 'progress', 'list', 'timeline', 'people'];
+    const allowed = [
+      'summary',
+      'progress',
+      'list',
+      'timeline',
+      'people',
+      'today-at-a-glance',
+      'weekly-progress',
+      'quick-actions',
+      'today-schedule',
+      'action-center',
+      'active-projects',
+    ];
     for (const [key, entry] of Object.entries(WIDGET_REGISTRY)) {
       expect(allowed, key).toContain(entry.skeleton);
       expect(entry).not.toHaveProperty('layout');
