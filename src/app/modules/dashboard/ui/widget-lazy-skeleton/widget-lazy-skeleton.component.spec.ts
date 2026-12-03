@@ -66,7 +66,7 @@ describe('WidgetLazySkeletonComponent', () => {
   it('matches active projects: one row per project with icon, name, progress bar and percent', () => {
     const el = render('active-projects');
     const row = el.querySelector('.wls__project');
-    expect(row?.children).toHaveLength(4);
+    expect(row?.children).toHaveLength(3);
     expect(row?.querySelector('.wls__project-track')).not.toBeNull();
   });
 });

@@ -65,67 +65,45 @@ const GENERIC_FRAME = 'rounded-xl p-4';
         }
 
         @case ('today-at-a-glance') {
-          <!-- Greeting (two big lines, subtitle, date) beside the illustration; then the status tiles and the
-               Today's Activity bar at the bottom. -->
+          <!-- Greeting beside the illustration; then the status tiles and the Today's Activity bar. -->
           <span class="wls__block wls__glance-art"></span>
           <div class="wls__glance-head">
             <span class="wls__block wls__greet"></span>
             <span class="wls__block wls__greet wls__greet--name"></span>
             <span class="wls__block wls__line wls__w-60"></span>
-            <span class="wls__block wls__line wls__w-40"></span>
           </div>
           <div class="wls__glance-foot">
             <div class="wls__glance-tiles" data-part="glance-tiles">
-              <div class="wls__glance-tile">
-                <span class="wls__circle wls__circle--lg"></span>
-                <div class="wls__stack"><span class="wls__block wls__line wls__w-60"></span><span class="wls__block wls__line wls__w-80"></span></div>
-                <div class="wls__glance-figure"><span class="wls__block wls__line"></span><span class="wls__block wls__figure"></span></div>
-              </div>
-              <div class="wls__glance-tile">
-                <span class="wls__circle wls__circle--lg"></span>
-                <div class="wls__stack"><span class="wls__block wls__line wls__w-80"></span><span class="wls__block wls__figure"></span><span class="wls__block wls__line wls__w-60"></span></div>
-              </div>
+              @for (tile of [0, 1]; track tile) {
+                <div class="wls__glance-tile">
+                  <span class="wls__circle wls__circle--lg"></span>
+                  <div class="wls__stack"><span class="wls__block wls__line wls__w-60"></span><span class="wls__block wls__figure"></span></div>
+                </div>
+              }
             </div>
             <div class="wls__activity" data-part="activity">
-              <div class="wls__head">
-                <span class="wls__block wls__line wls__w-30"></span>
-                <div class="wls__legend"><span class="wls__block"></span><span class="wls__block"></span><span class="wls__block"></span><span class="wls__block"></span></div>
-              </div>
+              <span class="wls__block wls__line wls__w-30"></span>
               <span class="wls__block wls__activity-bar"></span>
-              <div class="wls__ticks wls__ticks--labels">
-                @for (tick of [0, 1, 2, 3, 4, 5, 6, 7, 8]; track tick) {
-                  <span class="wls__block"></span>
-                }
-              </div>
             </div>
           </div>
         }
 
         @case ('weekly-progress') {
-          <!-- Card header (icon, title, week picker); Worked / Expected and % Completed; the progress bar; the
-               weekly worked hours chart; the change on last week. -->
+          <!-- Title and week picker; Worked / Expected and % Completed; the progress bar; the day chart; the change
+               on last week. -->
           <div class="wls__head wls__head--card">
-            <div class="wls__icon-title"><span class="wls__block wls__icon--sm"></span><span class="wls__block wls__line wls__w-50"></span></div>
+            <span class="wls__block wls__line wls__w-50"></span>
             <span class="wls__block wls__pill"></span>
           </div>
           <div class="wls__wp-summary">
             <div class="wls__stack"><span class="wls__block wls__big wls__w-60"></span><span class="wls__block wls__line wls__w-40"></span></div>
-            <div class="wls__stack wls__stack--end"><span class="wls__block wls__big wls__w-50"></span><span class="wls__block wls__line wls__w-40"></span></div>
+            <span class="wls__block wls__big wls__wp-percent"></span>
           </div>
           <span class="wls__block wls__track"></span>
           <div class="wls__wp-chart" data-part="hours-chart">
-            <div class="wls__head">
-              <span class="wls__block wls__line wls__w-40"></span>
-              <span class="wls__block wls__line wls__legend-key"></span>
-            </div>
             <div class="wls__bars">
               @for (day of [0, 1, 2, 3, 4]; track day) {
                 <div class="wls__bar"><span class="wls__bar-fill" [style.height.%]="barFill[day]"></span></div>
-              }
-            </div>
-            <div class="wls__bar-labels">
-              @for (day of [0, 1, 2, 3, 4]; track day) {
-                <span class="wls__block"></span>
               }
             </div>
           </div>
@@ -137,56 +115,50 @@ const GENERIC_FRAME = 'rounded-xl p-4';
           <span class="wls__block wls__qa-title"></span>
           <div class="wls__qa-list">
             @for (action of [0, 1, 2]; track action) {
-              <div class="wls__qa-btn"><span class="wls__qa-icon"></span><span class="wls__qa-label"></span></div>
+              <div class="wls__qa-btn"><span class="wls__qa-label"></span></div>
             }
           </div>
         }
 
         @case ('today-schedule') {
-          <!-- Icon, title and "Open planner"; the four-stat strip; then numbered event cards, top aligned. -->
+          <!-- Icon, title and "Open planner"; the four-stat strip; then event cards, top aligned. -->
           <div class="wls__head">
-            <div class="wls__icon-title"><span class="wls__block wls__icon"></span><div class="wls__stack"><span class="wls__block wls__line wls__w-60"></span><span class="wls__block wls__line wls__w-80"></span></div></div>
+            <div class="wls__icon-title"><span class="wls__block wls__icon"></span><span class="wls__block wls__line wls__w-50"></span></div>
             <span class="wls__block wls__pill"></span>
           </div>
           <div class="wls__stats">
             @for (stat of [0, 1, 2, 3]; track stat) {
-              <div class="wls__stat"><span class="wls__circle wls__circle--md"></span><div class="wls__stack"><span class="wls__block wls__line wls__w-50"></span><span class="wls__block wls__line wls__w-80"></span></div></div>
+              <div class="wls__stat"><span class="wls__circle wls__circle--md"></span><span class="wls__block wls__line wls__w-50"></span></div>
             }
           </div>
           <ol class="wls__events">
             @for (row of [0, 1, 2]; track row) {
               <li class="wls__event">
                 <span class="wls__circle"></span>
-                <div class="wls__event-card">
-                  <div class="wls__head"><span class="wls__block wls__line wls__w-30"></span><span class="wls__block wls__line wls__w-40"></span></div>
-                  <div class="wls__head"><span class="wls__block wls__line wls__w-30"></span><span class="wls__block wls__line wls__w-20"></span></div>
-                </div>
+                <div class="wls__event-card"><span class="wls__block wls__line wls__w-40"></span><span class="wls__block wls__line wls__w-30"></span></div>
               </li>
             }
           </ol>
         }
 
         @case ('action-center') {
-          <!-- Icon and title, filter chips, then inbox rows (person, two lines, age, approve / reject). -->
-          <div class="wls__icon-title"><span class="wls__block wls__icon--md"></span><div class="wls__stack"><span class="wls__block wls__line wls__w-30"></span><span class="wls__block wls__line wls__w-50"></span></div></div>
+          <!-- Icon and title, filter chips, then inbox rows. -->
+          <div class="wls__icon-title"><span class="wls__block wls__icon--md"></span><span class="wls__block wls__line wls__w-30"></span></div>
           <div class="wls__chips"><span class="wls__block"></span><span class="wls__block"></span><span class="wls__block"></span></div>
           <ul class="wls__inbox">
             @for (row of [0, 1, 2, 3]; track row) {
               <li class="wls__inbox-row">
                 <span class="wls__circle"></span>
-                <div class="wls__stack"><span class="wls__block wls__line wls__w-80"></span><span class="wls__block wls__line wls__w-40"></span></div>
-                <span class="wls__block wls__line wls__age"></span>
-                <span class="wls__block wls__square"></span>
-                <span class="wls__block wls__square"></span>
+                <div class="wls__stack"><span class="wls__block wls__line wls__w-60"></span><span class="wls__block wls__line wls__w-30"></span></div>
               </li>
             }
           </ul>
         }
 
         @case ('active-projects') {
-          <!-- Icon, title and count with "View All"; then one row per project: icon, name, progress bar, %. -->
+          <!-- Icon, title and "View All"; then one row per project: icon, name, progress bar. -->
           <div class="wls__head">
-            <div class="wls__icon-title"><span class="wls__block wls__icon"></span><span class="wls__block wls__line wls__w-50"></span><span class="wls__block wls__count"></span></div>
+            <div class="wls__icon-title"><span class="wls__block wls__icon"></span><span class="wls__block wls__line wls__w-50"></span></div>
             <span class="wls__block wls__pill"></span>
           </div>
           <div class="wls__projects">
@@ -195,7 +167,6 @@ const GENERIC_FRAME = 'rounded-xl p-4';
                 <span class="wls__block wls__icon--lg"></span>
                 <span class="wls__block wls__line wls__project-name"></span>
                 <span class="wls__block wls__project-track"></span>
-                <span class="wls__block wls__line wls__project-pct"></span>
               </div>
             }
           </div>
@@ -221,7 +192,7 @@ const GENERIC_FRAME = 'rounded-xl p-4';
     .wls { position: relative; display: flex; min-height: 0; flex-direction: column; gap: .75rem; overflow: hidden; }
     .wls__head { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
     .wls__block, .wls__tiles > span, .wls__ticks > span, .wls__avatar, .wls__dot, .wls__circle, .wls__bar,
-    .wls__qa-icon, .wls__qa-label {
+    .wls__qa-label {
       display: block; border-radius: .5rem; background: var(--color-surface-secondary); animation: wls-pulse 1.5s ease-in-out infinite;
     }
 
@@ -251,12 +222,9 @@ const GENERIC_FRAME = 'rounded-xl p-4';
     .wls__circle--lg { width: 3rem; height: 3rem; }
     .wls__pill { width: 6rem; height: 1.75rem; flex-shrink: 0; border-radius: 999px; }
     .wls__icon { width: 2.5rem; height: 2.5rem; flex-shrink: 0; border-radius: .75rem; }
-    .wls__icon--sm { width: 1rem; height: 1rem; flex-shrink: 0; border-radius: .25rem; }
     .wls__icon--md { width: 2rem; height: 2rem; flex-shrink: 0; border-radius: .5rem; }
     .wls__icon--lg { width: 2.5rem; height: 2.5rem; flex-shrink: 0; border-radius: .75rem; }
     .wls__icon-title { display: flex; min-width: 0; flex: 1; align-items: center; gap: .625rem; }
-    .wls__count { width: 1.75rem; height: 1.125rem; flex-shrink: 0; border-radius: 999px; }
-    .wls__square { width: 1.5rem; height: 1.5rem; flex-shrink: 0; border-radius: .5rem; }
 
     /* Today at a Glance */
     .wls__glance-art { position: absolute; top: 0; right: 0; width: 54%; height: 54%; border-radius: 0 1rem 0 2rem; opacity: .35; animation: none; }
@@ -266,24 +234,18 @@ const GENERIC_FRAME = 'rounded-xl p-4';
     .wls__glance-foot { position: relative; display: flex; flex-direction: column; gap: 1rem; }
     .wls__glance-tiles { display: grid; grid-template-columns: 1.65fr 1fr; gap: .75rem; }
     .wls__glance-tile { display: flex; min-width: 0; align-items: center; gap: .75rem; border-radius: 1rem; border: 1px solid var(--color-border); padding: .875rem; }
-    .wls__glance-figure { display: flex; width: 28%; flex-direction: column; gap: .4rem; border-left: 1px solid var(--color-border); padding-left: .75rem; }
-    .wls__figure { width: 70%; height: 1.25rem; }
-    .wls__activity { display: flex; flex-direction: column; gap: .5rem; border-radius: 1rem; border: 1px solid var(--color-border); padding: .75rem .875rem; }
-    .wls__legend { display: flex; gap: .5rem; }
-    .wls__legend > span { width: 2.5rem; height: .5rem; }
+    .wls__figure { width: 45%; height: 1.25rem; }
+    .wls__wp-percent { width: 22%; }
+    .wls__activity { display: flex; flex-direction: column; gap: .75rem; border-radius: 1rem; border: 1px solid var(--color-border); padding: .75rem .875rem; }
     .wls__activity-bar { width: 100%; height: 1.25rem; border-radius: 999px; }
-    .wls__ticks--labels > span { width: 1.75rem; height: .4rem; }
 
     /* Weekly progress */
     .wls__head--card { margin-bottom: -.25rem; }
     .wls__wp-summary { display: flex; align-items: flex-end; justify-content: space-between; gap: 1rem; }
     .wls__wp-chart { display: flex; min-height: 0; flex: 1; flex-direction: column; gap: .5rem; }
-    .wls__legend-key { width: 3.5rem; }
-    .wls__bars { display: grid; min-height: 0; flex: 1; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 15%; padding: 0 1.5rem; }
+    .wls__bars { display: grid; min-height: 0; flex: 1; margin-top: .25rem; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 15%; padding: 0 1.5rem; }
     .wls__bar { position: relative; height: 100%; border-radius: .25rem; opacity: .55; animation: none; }
     .wls__bar-fill { position: absolute; inset: auto 0 0 0; border-radius: .25rem; background: var(--color-surface-secondary); filter: brightness(.94); }
-    .wls__bar-labels { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 15%; padding: 0 1.5rem; }
-    .wls__bar-labels > span { width: 60%; height: .5rem; justify-self: center; }
     .wls__wp-delta { margin-top: auto; }
     /* A short card has no room for the chart (planWeeklyProgressSections drops it too). */
     @container (max-height: 260px) { .wls__wp-chart { display: none; } }
@@ -292,7 +254,6 @@ const GENERIC_FRAME = 'rounded-xl p-4';
     .wls__qa-title { width: 5rem; height: .625rem; }
     .wls__qa-list { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .5rem; }
     .wls__qa-btn { display: flex; min-width: 0; height: 2.75rem; align-items: center; justify-content: center; gap: .625rem; border-radius: .75rem; background: var(--color-surface-secondary); opacity: .7; }
-    .wls__qa-icon { width: 1.1rem; height: 1.1rem; border-radius: .3rem; filter: brightness(.92); }
     .wls__qa-label { width: 45%; height: .625rem; filter: brightness(.92); }
 
     /* Today's Schedule */
@@ -300,7 +261,7 @@ const GENERIC_FRAME = 'rounded-xl p-4';
     .wls__stat { display: flex; min-width: 0; align-items: center; gap: .5rem; }
     .wls__events { display: flex; flex-direction: column; gap: .5rem; margin: 0; padding: 0; list-style: none; }
     .wls__event { display: flex; align-items: flex-start; gap: .625rem; }
-    .wls__event-card { display: flex; min-width: 0; flex: 1; flex-direction: column; gap: .6rem; border-radius: 1rem; border: 1px solid var(--color-border); padding: .75rem; }
+    .wls__event-card { display: flex; min-width: 0; flex: 1; flex-direction: column; gap: .5rem; border-radius: 1rem; border: 1px solid var(--color-border); padding: .75rem; }
 
     /* Action Center */
     .wls__chips { display: flex; gap: .375rem; }
@@ -308,7 +269,6 @@ const GENERIC_FRAME = 'rounded-xl p-4';
     .wls__inbox { display: flex; flex-direction: column; margin: 0; padding: 0; list-style: none; }
     .wls__inbox-row { display: flex; align-items: center; gap: .75rem; padding: .7rem 0; border-bottom: 1px solid var(--color-border); }
     .wls__inbox-row:last-child { border-bottom: 0; }
-    .wls__age { width: 2.5rem; }
 
     /* Active Projects */
     .wls__projects { display: flex; flex-direction: column; gap: 1.1rem; margin-top: .25rem; }
@@ -319,7 +279,7 @@ const GENERIC_FRAME = 'rounded-xl p-4';
 
     @keyframes wls-pulse { 50% { opacity: .55; } }
     @media (prefers-reduced-motion: reduce) {
-      .wls__block, .wls__tiles > span, .wls__ticks > span, .wls__avatar, .wls__dot, .wls__circle, .wls__qa-icon, .wls__qa-label { animation: none; }
+      .wls__block, .wls__tiles > span, .wls__ticks > span, .wls__avatar, .wls__dot, .wls__circle, .wls__qa-label { animation: none; }
     }
   `
 })
