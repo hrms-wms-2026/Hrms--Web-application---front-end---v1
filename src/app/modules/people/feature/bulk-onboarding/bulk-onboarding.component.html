@@ -333,6 +333,33 @@
       @if (store.polling()) {
         <p class="bo-progress" aria-busy="true">Creating drafts…</p>
       } @else {
+        <p class="bo-review-summary" [class.bo-review-summary--failed]="failedDraftRows().length > 0" role="status">{{ draftSummary() }}</p>
+        @if (failedDraftRows().length > 0) {
+          <div class="bo-failed-drafts">
+            <h3 class="bo-failed-drafts__title">Rows that didn't become drafts</h3>
+            <app-data-table
+              [columns]="failedDraftColumns"
+              [rows]="failedDraftRows()"
+              [trackBy]="trackByRowNumber"
+              caption="Rows that didn't become drafts"
+            >
+              <ng-template appDataTableCell="row" let-row>Row {{ row.rowNumber }}</ng-template>
+              <ng-template appDataTableCell="reason" let-row>{{ row.errorMessage ?? 'No reason was recorded.' }}</ng-template>
+            </app-data-table>
+          </div>
+        }
+      }
+      @if (!store.polling() && draftRows().length === 0) {
+        <p class="bo-section__copy">
+          No drafts to finalize.
+          @if (failedDraftRows().length > 0) {
+            Fix the rows above in your file, then start over and upload it again.
+          }
+        </p>
+        <div class="bo-actions">
+          <app-button type="button" variant="secondary" (pressed)="requestStartOver()">Start over</app-button>
+        </div>
+      } @else if (!store.polling()) {
         <app-data-table
           [columns]="draftColumns"
           [rows]="draftRows()"
