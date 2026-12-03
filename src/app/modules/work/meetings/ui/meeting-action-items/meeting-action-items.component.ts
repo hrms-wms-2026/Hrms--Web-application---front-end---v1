@@ -32,7 +32,7 @@ import { meetingErrorMessage } from '../../utils/meeting-error-messages';
         </div>
       }
       @if (error()) {
-        <p class="text-[var(--color-danger)]">{{ error() }}</p>
+        <p class="text-[var(--color-danger-text)]">{{ error() }}</p>
       }
       <button type="button" data-testid="action-item-add"
         class="flex w-full items-center gap-3 rounded-xl border border-dashed border-[var(--color-border-strong)] px-4 py-3 text-left text-sm font-medium text-[var(--color-text-primary)] transition-colors hover:bg-[var(--color-surface-secondary)]"

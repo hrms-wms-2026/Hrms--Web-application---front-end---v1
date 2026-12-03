@@ -318,7 +318,7 @@ export function faceEvidenceFor(
     .inbox__members li { display: flex; align-items: center; gap: 8px; }
 
     .inbox__state { display: flex; align-items: center; gap: 8px; margin: 0; padding: 24px 8px; color: var(--color-text-secondary); font-size: 13px; }
-    .inbox__state--error { color: var(--color-danger); }
+    .inbox__state--error { color: var(--color-danger-text); }
     .inbox__state button { padding: 0; border: 0; background: none; color: var(--color-accent); font: inherit; font-weight: 650; text-decoration: underline; cursor: pointer; }
     .inbox__secondary { color: var(--color-text-secondary); font-size: 12px; }
     .inbox__pill { padding: 3px 10px; border-radius: 999px; background: var(--color-surface-secondary); color: var(--color-text-secondary); font-size: 12px; font-weight: 600; }

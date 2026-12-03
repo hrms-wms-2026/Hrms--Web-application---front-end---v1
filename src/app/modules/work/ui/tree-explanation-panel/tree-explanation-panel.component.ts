@@ -40,7 +40,7 @@ const MENU_ICONS = {
               <span data-testid="panel-status" class="mt-2 inline-flex rounded-full bg-[var(--color-surface-secondary)] px-2.5 py-0.5 text-xs font-semibold capitalize text-[var(--color-text-secondary)]">{{ status }}</span>
             }
             @if (kind() === 'objective' && node().isAchieved) {
-              <span data-testid="panel-achieved" class="mt-2 inline-flex rounded-full bg-[color-mix(in_srgb,var(--color-success)_15%,var(--color-surface))] px-2.5 py-0.5 text-xs font-semibold text-[var(--color-success)]">Achieved</span>
+              <span data-testid="panel-achieved" class="mt-2 inline-flex rounded-full bg-[color-mix(in_srgb,var(--color-success)_15%,var(--color-surface))] px-2.5 py-0.5 text-xs font-semibold text-[var(--color-success-text)]">Achieved</span>
             }
           </div>
           @if (menuItems().length > 0) {
@@ -56,7 +56,7 @@ const MENU_ICONS = {
         @if (alerts().length > 0) {
           <div data-testid="panel-alerts" role="status" [class.opacity-50]="alertsMuted()"
             class="flex flex-col gap-2 rounded-xl border border-[var(--color-danger)]/30 bg-[var(--color-danger)]/5 px-3 py-2.5">
-            <div class="flex items-center gap-2 text-[11px] font-bold uppercase tracking-wider text-[var(--color-danger)]">
+            <div class="flex items-center gap-2 text-[11px] font-bold uppercase tracking-wider text-[var(--color-danger-text)]">
               <span class="h-2 w-2 shrink-0 rounded-full bg-[var(--color-danger)]" aria-hidden="true"></span>
               {{ alerts().length === 1 ? 'Alert' : alerts().length + ' alerts' }}
             </div>

@@ -480,7 +480,7 @@ export interface SlashMenuCoords {
     .tfm-link-btn { border: 0; padding: 4px 10px; border-radius: 5px; font-size: 11.5px; font-weight: 600; cursor: pointer; transition: all 120ms ease; }
     .tfm-link-btn--cancel { background: transparent; color: var(--color-text-secondary); }
     .tfm-link-btn--cancel:hover { background: var(--color-surface-secondary); color: var(--color-text-primary); }
-    .tfm-link-btn--remove { background: transparent; color: var(--color-danger); margin-right: auto; padding-left: 2px; }
+    .tfm-link-btn--remove { background: transparent; color: var(--color-danger-text); margin-right: auto; padding-left: 2px; }
     .tfm-link-btn--remove:hover { background: var(--color-danger-subtle); }
     .tfm-link-btn--apply { background: var(--color-accent); color: var(--color-accent-contrast); }
     .tfm-link-btn--apply:hover { opacity: 0.9; }

@@ -311,7 +311,7 @@ const SKIPPED_REASONS: Record<string, string> = { inactive: 'no longer active', 
     .mf-label { font-size: 13px; font-weight: 600; color: var(--color-text-primary); }
     .mf-label--sm { font-size: 12px; }
     .mf-note { margin: 0; font-size: 12px; color: var(--color-text-secondary); }
-    .mf-error { margin: 0; font-size: 12px; color: var(--color-danger); }
+    .mf-error { margin: 0; font-size: 12px; color: var(--color-danger-text); }
 
     /* A section of the form. Plain (embedded in the work item dialog or the Planner popover) it adds nothing;
        in its own modal it is a card with an icon title, like the meeting drawer's. */

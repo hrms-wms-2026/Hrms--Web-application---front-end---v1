@@ -128,7 +128,7 @@ type TasksState = 'loading' | 'ready' | 'error';
               </dd>
 
               <dt class="flex items-center gap-2 whitespace-nowrap text-[var(--color-text-secondary)]"><span class="h-2.5 w-2.5 rounded-full bg-rose-500"></span>Overdue</dt>
-              <dd class="flex items-center justify-end gap-1 font-bold tabular-nums text-[var(--color-danger)]" data-testid="work-overdue">
+              <dd class="flex items-center justify-end gap-1 font-bold tabular-nums text-[var(--color-danger-text)]" data-testid="work-overdue">
                 <span>{{ d.overdue }}</span>
                 @if (overdueDelta()) {
                   <app-delta-badge [delta]="overdueDelta()" [against]="period.compareLabel()" />
@@ -163,7 +163,7 @@ type TasksState = 'loading' | 'ready' | 'error';
                   </div>
                 }
                 @case ('error') {
-                  <p class="py-4 text-center text-sm text-[var(--color-danger)]" data-testid="work-tasks-error">
+                  <p class="py-4 text-center text-sm text-[var(--color-danger-text)]" data-testid="work-tasks-error">
                     Could not load the tasks.
                     <button type="button" class="font-semibold underline cursor-pointer" (click)="retryTasks($event)">Retry</button>
                   </p>

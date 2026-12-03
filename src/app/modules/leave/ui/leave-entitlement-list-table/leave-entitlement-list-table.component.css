@@ -7,7 +7,7 @@ strong { font-weight: 650; }
   font-size: 0.68rem;
 }
 .elt-inline { display: inline; margin: 0 0 0 0.25rem; }
-.elt-negative { color: var(--color-danger); font-weight: 750; }
+.elt-negative { color: var(--color-danger-text); font-weight: 750; }
 .elt-badge {
   display: inline-block;
   margin-right: 0.28rem;

@@ -374,9 +374,9 @@ export interface TaskCardAssignableMember {
     .task-card__priority { display: inline-flex; align-items: center; gap: 4px; text-transform: capitalize; color: var(--color-text-primary); }
     .task-card__priority-icon { width: 12px; height: 12px; fill: currentColor; stroke: currentColor; stroke-width: 1.2; flex-shrink: 0; }
     .task-card__priority[data-priority="critical"] .task-card__priority-icon,
-    .task-card__priority-icon[data-priority="critical"] { color: var(--color-danger); fill: var(--color-danger); }
+    .task-card__priority-icon[data-priority="critical"] { color: var(--color-danger-text); fill: var(--color-danger); }
     .task-card__priority[data-priority="high"] .task-card__priority-icon,
-    .task-card__priority-icon[data-priority="high"] { color: var(--color-warning); fill: var(--color-warning); }
+    .task-card__priority-icon[data-priority="high"] { color: var(--color-warning-text); fill: var(--color-warning); }
     .task-card__priority[data-priority="medium"] .task-card__priority-icon,
     .task-card__priority-icon[data-priority="medium"] { color: var(--color-accent); fill: var(--color-accent); }
     .task-card__priority[data-priority="low"] .task-card__priority-icon,
@@ -504,7 +504,7 @@ export interface TaskCardAssignableMember {
       padding: 3px 6px;
       font: inherit;
       font-size: 11px;
-      color: var(--color-danger);
+      color: var(--color-danger-text);
       cursor: pointer;
       border-radius: 4px;
       margin-right: auto;

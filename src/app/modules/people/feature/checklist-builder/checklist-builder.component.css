@@ -484,7 +484,7 @@
 }
 
 .cb-pill__remove:hover {
-  color: var(--color-danger);
+  color: var(--color-danger-text);
   background: var(--color-danger-subtle);
 }
 
@@ -672,7 +672,7 @@
 
 .cb-icon-btn--danger:hover:not(:disabled) {
   background-color: var(--color-danger-subtle);
-  color: var(--color-danger);
+  color: var(--color-danger-text);
   border-color: var(--color-danger);
 }
 
