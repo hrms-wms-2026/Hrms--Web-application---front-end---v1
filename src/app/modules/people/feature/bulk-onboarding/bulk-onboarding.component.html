@@ -11,32 +11,16 @@
   <div class="bo-banner bo-banner--error" role="alert">{{ fileError() }}</div>
 }
 
-<nav class="bo-step-flow" aria-label="Bulk onboarding progress">
-  <div class="bo-step-flow__item" [class.bo-step-flow__item--active]="currentStep() === 'upload'" [class.bo-step-flow__item--completed]="currentStep() !== 'upload'">
-    <span class="bo-step-flow__number">1</span>
-    <span class="bo-step-flow__label">Upload Roster</span>
-  </div>
-  <div class="bo-step-flow__divider"></div>
-  <div class="bo-step-flow__item" [class.bo-step-flow__item--active]="currentStep() === 'map-columns'" [class.bo-step-flow__item--completed]="currentStep() === 'validate' || currentStep() === 'review' || currentStep() === 'finalize'">
-    <span class="bo-step-flow__number">2</span>
-    <span class="bo-step-flow__label">Map Columns</span>
-  </div>
-  <div class="bo-step-flow__divider"></div>
-  <div class="bo-step-flow__item" [class.bo-step-flow__item--active]="currentStep() === 'validate'" [class.bo-step-flow__item--completed]="currentStep() === 'review' || currentStep() === 'finalize'">
-    <span class="bo-step-flow__number">3</span>
-    <span class="bo-step-flow__label">Validate</span>
-  </div>
-  <div class="bo-step-flow__divider"></div>
-  <div class="bo-step-flow__item" [class.bo-step-flow__item--active]="currentStep() === 'review'" [class.bo-step-flow__item--completed]="currentStep() === 'finalize'">
-    <span class="bo-step-flow__number">4</span>
-    <span class="bo-step-flow__label">Review Drafts</span>
-  </div>
-  <div class="bo-step-flow__divider"></div>
-  <div class="bo-step-flow__item" [class.bo-step-flow__item--active]="currentStep() === 'finalize'">
-    <span class="bo-step-flow__number">5</span>
-    <span class="bo-step-flow__label">Finalize</span>
-  </div>
-</nav>
+<div class="bo-panel">
+<div class="bo-panel__steps">
+  <app-stepper
+    ariaLabel="Bulk onboarding progress"
+    [steps]="stepperSteps()"
+    [activeIndex]="activeStepIndex()"
+    [reachableIndex]="stepperReachableIndex()"
+    (stepSelected)="onStepSelected($event.id)"
+  />
+</div>
 
 @switch (currentStep()) {
   @case ('upload') {
@@ -70,6 +54,32 @@
         </div>
       </div>
 
+      <!-- Defaults are sent with the upload, so they must be chosen before the file. -->
+      <div class="bo-defaults-panel">
+        <div class="bo-defaults-panel__header">
+          <h3 class="bo-defaults-panel__title">Optional roster defaults</h3>
+          <p class="bo-defaults-panel__hint">Choose these before uploading. They apply to any row whose work mode or employment type is blank or not in the file.</p>
+        </div>
+        <div class="bo-defaults">
+          <app-select
+            label="Default work mode"
+            placeholder="Optional"
+            [options]="workModeOptions()"
+            [value]="workModeSelectValue()"
+            [disabled]="store.loading()"
+            (valueChange)="onWorkModeChange($event)"
+          />
+          <app-select
+            label="Default employment type"
+            placeholder="Optional"
+            [options]="employmentTypeOptions"
+            [value]="defaultEmploymentType() ?? ''"
+            [disabled]="store.loading()"
+            (valueChange)="onEmploymentTypeChange($event)"
+          />
+        </div>
+      </div>
+
       <label class="bo-dropzone" [class.bo-dropzone--busy]="store.loading()" [class.bo-dropzone--has-file]="!!selectedFileName()">
         <input
           type="file"
@@ -94,7 +104,7 @@
             @if (selectedFileName()) {
               File selected. Click to choose a different .csv or .xlsx file.
             } @else {
-              Or click to choose a .csv or .xlsx file. Maximum size follows the API limit.
+              Choose a .csv or .xlsx file with up to 200 employees.
             }
           </span>
           <div class="bo-dropzone__tags">
@@ -113,29 +123,6 @@
         <p class="bo-section__copy">
           Match each system field to a CSV header. Row 1 preview updates as you change a mapping so a wrong header is visible immediately.
         </p>
-      </div>
-
-      <div class="bo-defaults-panel">
-        <div class="bo-defaults-panel__header">
-          <h3 class="bo-defaults-panel__title">Optional Roster Defaults</h3>
-          <p class="bo-defaults-panel__hint">Default work mode and employment type apply when a row has no mapped column for that field.</p>
-        </div>
-        <div class="bo-defaults">
-          <app-select
-            label="Default work mode"
-            placeholder="Optional"
-            [options]="workModeOptions()"
-            [value]="workModeSelectValue()"
-            (valueChange)="onWorkModeChange($event)"
-          />
-          <app-select
-            label="Default employment type"
-            placeholder="Optional"
-            [options]="employmentTypeOptions"
-            [value]="defaultEmploymentType() ?? ''"
-            (valueChange)="onEmploymentTypeChange($event)"
-          />
-        </div>
       </div>
 
       <div class="bo-map-layout">
@@ -172,13 +159,19 @@
               <div><dt>Employee number</dt><dd>{{ preview.employeeNumber ?? 'not resolved' }}</dd></div>
             </dl>
           } @else {
-            <p class="bo-preview__empty">Change a mapping to load the first data row.</p>
+            <p class="bo-preview__empty">Loading the first data row…</p>
           }
         </aside>
       </div>
 
       <div class="bo-actions">
-        <app-button type="button" [disabled]="store.loading()" (pressed)="onValidate()">
+        <app-button type="button" variant="secondary" class="bo-actions__start" [disabled]="store.loading()" (pressed)="requestStartOver()">
+          Start over
+        </app-button>
+        @if (unmappedRequiredFields().length > 0) {
+          <p class="bo-actions__hint" role="status">Map the required fields to continue: {{ unmappedRequiredLabels() }}.</p>
+        }
+        <app-button type="button" [disabled]="store.loading() || unmappedRequiredFields().length > 0" (pressed)="onValidate()">
           Continue to validate
         </app-button>
       </div>
@@ -186,123 +179,131 @@
   }
   @case ('validate') {
     <section class="bo-section">
-      <div class="bo-section__intro">
-        <h2 class="bo-section__title">Preview and resolve issues</h2>
-        <p class="bo-section__copy">
-          Fix spelling mismatches, map to existing records, or create missing setup only after confirming.
-          Valid rows can continue while unresolved rows stay blocked.
-        </p>
-      </div>
-
-      <div class="bo-summary-cards" role="group" aria-label="Validation summary">
-        <div class="bo-summary-card">
-          <span class="bo-summary-card__value">{{ store.validationResult()?.validRows ?? 0 }}</span>
-          <span class="bo-summary-card__label">Valid rows</span>
+      <!-- The roster itself: one tile per row in file order, green once it can import. -->
+      <div class="bo-readiness" [class.bo-readiness--clear]="blockedRowCount() === 0">
+        <div class="bo-readiness__head">
+          <h2 class="bo-readiness__title">
+            @if (blockedRowCount() === 0) {
+              All {{ totalRowCount() }} employees are ready to import
+            } @else {
+              {{ readyRowCount() }} of {{ totalRowCount() }} employees ready to import
+            }
+          </h2>
+          <p class="bo-readiness__copy">
+            @if (blockedRowCount() === 0) {
+              Every row matched your company setup. Import them to create onboarding drafts you can review before anything is final.
+            } @else {
+              {{ blockedRowCount() }} can't import until the fixes below are done. Each fix applies to every row with the same value.
+              @if (readyRowCount() > 0) {
+                You can import the {{ readyRowCount() }} ready now and come back for the rest.
+              }
+            }
+          </p>
         </div>
-        <div class="bo-summary-card">
-          <span class="bo-summary-card__value">{{ unresolvedIssueCount() }}</span>
-          <span class="bo-summary-card__label">Need fixes</span>
+        <div class="bo-roster" role="img" [attr.aria-label]="readyRowCount() + ' of ' + totalRowCount() + ' rows ready'">
+          @for (tile of rosterTiles(); track tile.rowNumber) {
+            <span
+              class="bo-roster__tile"
+              [class.bo-roster__tile--ready]="tile.ready"
+              [style.--i]="tile.index"
+              [title]="'Row ' + tile.rowNumber + (tile.ready ? ': ready' : ': needs a fix')"
+            ></span>
+          }
         </div>
-        <div class="bo-summary-card">
-          <span class="bo-summary-card__value">{{ store.validationResult()?.invalidRows ?? 0 }}</span>
-          <span class="bo-summary-card__label">Blocked rows</span>
-        </div>
-        <div class="bo-summary-card bo-summary-card--ready">
-          <span class="bo-summary-card__value">{{ store.validationResult()?.validRows ?? 0 }}</span>
-          <span class="bo-summary-card__label">Ready to import</span>
+        <div class="bo-roster__legend" aria-hidden="true">
+          <span><span class="bo-roster__swatch bo-roster__swatch--ready"></span>{{ readyRowCount() }} ready</span>
+          @if (blockedRowCount() > 0) {
+            <span><span class="bo-roster__swatch"></span>{{ blockedRowCount() }} need a fix</span>
+          }
         </div>
       </div>
 
       @if ((store.validationResult()?.issues?.length ?? 0) > 0) {
-        <div class="bo-issue-groups">
-          @for (issue of store.validationResult()?.issues; track issue.issueKey) {
-            <article class="bo-issue-card">
-              <header class="bo-issue-card__header">
-                <h3 class="bo-issue-card__title">{{ issueTypeLabel(issue.issueType) }}</h3>
-                @if (issue.importedValue) {
-                  <p class="bo-issue-card__value">“{{ issue.importedValue }}”</p>
-                }
-                <p class="bo-issue-card__meta">Used in {{ issue.affectedRowCount }} row{{ issue.affectedRowCount === 1 ? '' : 's' }}</p>
-              </header>
+        <div class="bo-fixes">
+          <h3 class="bo-fixes__title">
+            {{ unresolvedIssueCount() }} {{ unresolvedIssueCount() === 1 ? 'value needs' : 'values need' }} a fix
+          </h3>
+          <ul class="bo-fix-list">
+            @for (issue of store.validationResult()?.issues; track issue.issueKey) {
+              <li class="bo-fix">
+                <span class="bo-fix__icon"><app-icon [name]="issueIcon(issue)" /></span>
+                <div class="bo-fix__body">
+                  <p class="bo-fix__title">{{ issueHeadline(issue) }}</p>
+                  <p class="bo-fix__meta">
+                    {{ issue.importedValue ? 'Used in' : 'Blank in' }} {{ issue.affectedRowCount }} row{{ issue.affectedRowCount === 1 ? '' : 's' }}.
+                    @if (issue.suggestions.length > 0) {
+                      Closest match: <strong>{{ issue.suggestions[0].label }}</strong>.
+                    }
+                    @if (issueCapacityLabel(issue); as capacityLabel) {
+                      {{ capacityLabel }}.
+                    }
+                  </p>
+                  <div class="bo-fix__actions">
+                    @for (action of issueActions(issue); track action.id; let first = $first) {
+                      <app-button
+                        type="button"
+                        size="sm"
+                        [variant]="first ? 'primary' : 'secondary'"
+                        [disabled]="store.loading()"
+                        (pressed)="runIssueAction(issue, action.id)"
+                      >
+                        {{ action.label }}
+                      </app-button>
+                    }
+                    <button
+                      type="button"
+                      class="bo-link-btn"
+                      [attr.aria-expanded]="expandedIssueKey() === issue.issueKey"
+                      (click)="toggleIssueRows(issue.issueKey)"
+                    >
+                      {{ expandedIssueKey() === issue.issueKey ? 'Hide rows' : 'View rows' }}
+                    </button>
+                  </div>
+                  @if (expandedIssueKey() === issue.issueKey) {
+                    <ul class="bo-fix__rows" aria-label="Affected rows">
+                      @for (rowNumber of issue.affectedRowNumbers; track rowNumber) {
+                        <li class="bo-fix__row-chip">Row {{ rowNumber }}</li>
+                      }
+                    </ul>
+                  }
+                </div>
+              </li>
+            }
+          </ul>
+        </div>
+      }
 
-              @if (issue.suggestions.length > 0) {
-                <p class="bo-issue-card__suggestion">
-                  We could not match “{{ issue.importedValue }}”.
-                  Suggested match: <strong>{{ issue.suggestions[0].label }}</strong>
-                </p>
-              }
-
-              <div class="bo-issue-card__actions">
-                @if (canAction(issue, 'map_existing') && issue.suggestions[0] && issue.issueType !== 'position_capacity_exceeded') {
-                  <app-button type="button" variant="secondary" [disabled]="store.loading()" (pressed)="onUseSuggestedMatch(issue)">
-                    Use {{ issue.suggestions[0].label }}
-                  </app-button>
-                }
-                @if (canAction(issue, 'map_existing')) {
-                  <app-button type="button" variant="secondary" [disabled]="store.loading()" (pressed)="onChooseExisting(issue)">
-                    {{ issue.issueType === 'position_capacity_exceeded' ? 'Resolve capacity' : 'Choose existing' }}
-                  </app-button>
-                }
-                @if (canAction(issue, 'edit_imported_value')) {
-                  <app-button type="button" variant="secondary" [disabled]="store.loading()" (pressed)="onEditImportedValue(issue)">
-                    {{
-                      issue.issueType === 'reporting_manager_required' || issue.issueType === 'reporting_manager_not_found'
-                        ? 'Choose manager'
-                        : 'Correct spelling'
-                    }}
-                  </app-button>
-                }
-                @if (canAction(issue, 'set_default')) {
-                  <app-button type="button" variant="secondary" [disabled]="store.loading()" (pressed)="onSetDefault(issue)">
-                    {{ issue.field === 'employmentType' ? 'Set employment type' : 'Set work mode' }}
-                  </app-button>
-                }
-                @if (canAction(issue, 'create_department')) {
-                  <app-button type="button" variant="secondary" [disabled]="store.loading()" (pressed)="onCreateDepartment(issue)">
-                    Create department
-                  </app-button>
-                }
-                @if (canAction(issue, 'create_position')) {
-                  <app-button type="button" variant="secondary" [disabled]="store.loading()" (pressed)="onCreatePosition(issue)">
-                    Create position
-                  </app-button>
-                }
-                @if (canAction(issue, 'increase_capacity')) {
-                  <app-button type="button" variant="secondary" [disabled]="store.loading()" (pressed)="onIncreaseCapacity(issue)">
-                    Increase capacity
-                  </app-button>
-                }
-                <button type="button" class="bo-link-btn" (click)="toggleIssueRows(issue.issueKey)">
-                  {{ expandedIssueKey() === issue.issueKey ? 'Hide rows' : 'View rows' }}
-                </button>
-              </div>
-
-              @if (issueCapacityLabel(issue); as capacityLabel) {
-                <p class="bo-issue-card__capacity">{{ capacityLabel }}</p>
-              }
-
-              @if (expandedIssueKey() === issue.issueKey) {
-                <p class="bo-issue-card__rows">Rows: {{ issue.affectedRowNumbers.join(', ') }}</p>
-              }
-            </article>
+      @if (invalidRows().length > 0) {
+        <div class="bo-blocked">
+          <button type="button" class="bo-link-btn" [attr.aria-expanded]="showBlockedRows()" (click)="showBlockedRows.set(!showBlockedRows())">
+            {{ showBlockedRows() ? 'Hide' : 'Show' }} the {{ invalidRows().length }} row{{ invalidRows().length === 1 ? '' : 's' }} that can't import yet
+          </button>
+          @if (showBlockedRows()) {
+            <app-data-table [columns]="issueColumns" [rows]="invalidRows()" [trackBy]="trackByRowNumber" caption="Rows that can't import yet">
+              <ng-template appDataTableCell="row" let-row>Row {{ row.rowNumber }}</ng-template>
+              <ng-template appDataTableCell="issue" let-row>{{ friendlyRowMessage(row) }}</ng-template>
+            </app-data-table>
           }
         </div>
       }
 
-      <h3 class="bo-subsection-title">Row details</h3>
-      <app-data-table [columns]="issueColumns" [rows]="invalidRows()" [trackBy]="trackByRowNumber" caption="Rows with remaining issues">
-        <ng-template appDataTableCell="row" let-row>Row {{ row.rowNumber }}</ng-template>
-        <ng-template appDataTableCell="status" let-row>Needs fix</ng-template>
-        <ng-template appDataTableCell="issue" let-row>{{ friendlyRowMessage(row) }}</ng-template>
-      </app-data-table>
-
       <div class="bo-actions">
+        <app-button type="button" variant="secondary" class="bo-actions__start" [disabled]="store.loading()" (pressed)="goToStep('map-columns')">
+          Back to mapping
+        </app-button>
+        <app-button type="button" variant="secondary" [disabled]="store.loading()" (pressed)="requestStartOver()">
+          Start over
+        </app-button>
         <app-button
           type="button"
-          [disabled]="store.loading() || store.polling() || !(store.validationResult()?.validRows)"
+          [disabled]="store.loading() || store.polling() || readyRowCount() === 0"
           (pressed)="onCreateDrafts()"
         >
-          Import {{ store.validationResult()?.validRows }} valid rows
+          @if (readyRowCount() === 0) {
+            Fix a row to import
+          } @else {
+            Import {{ readyRowCount() }} ready employee{{ readyRowCount() === 1 ? '' : 's' }}
+          }
         </app-button>
       </div>
     </section>
@@ -365,12 +366,45 @@
       @if (store.polling()) {
         <p class="bo-progress" aria-busy="true">Finalizing…</p>
       } @else {
-        <app-data-table [columns]="outcomeColumns" [rows]="store.detail()?.rows ?? []" [trackBy]="trackByRowNumber" caption="Finalize outcomes">
+        <div class="bo-summary-cards" role="group" aria-label="Finalize summary">
+          <div class="bo-summary-card bo-summary-card--ready">
+            <span class="bo-summary-card__value">{{ outcomeCounts().finalized }}</span>
+            <span class="bo-summary-card__label">Finalized</span>
+          </div>
+          <div class="bo-summary-card">
+            <span class="bo-summary-card__value">{{ outcomeCounts().waitingForSeat }}</span>
+            <span class="bo-summary-card__label">Waiting for a seat</span>
+          </div>
+          <div class="bo-summary-card">
+            <span class="bo-summary-card__value">{{ outcomeCounts().waitingForApproval }}</span>
+            <span class="bo-summary-card__label">Waiting for position approval</span>
+          </div>
+          <div class="bo-summary-card">
+            <span class="bo-summary-card__value">{{ outcomeCounts().failed }}</span>
+            <span class="bo-summary-card__label">Failed</span>
+          </div>
+        </div>
+        <app-data-table [columns]="outcomeColumns" [rows]="outcomeRows()" [trackBy]="trackByRowNumber" caption="Finalize outcomes">
           <ng-template appDataTableCell="row" let-row>Row {{ row.rowNumber }}</ng-template>
           <ng-template appDataTableCell="outcome" let-row><span class="bo-status-badge" [class.bo-status-badge--valid]="row.status === 'finalized'">{{ rowStatusLabel(row.status) }}</span></ng-template>
           <ng-template appDataTableCell="detail" let-row>{{ row.errorMessage ?? '—' }}</ng-template>
         </app-data-table>
+        <div class="bo-actions">
+          <app-button type="button" variant="secondary" (pressed)="startOver()">Import another file</app-button>
+          <app-button type="button" (pressed)="goToEmployees()">Go to employees</app-button>
+        </div>
       }
     </section>
   }
 }
+</div>
+
+<app-confirm-modal
+  [open]="startOverConfirmOpen()"
+  title="Start over?"
+  message="This discards the uploaded file, your column mapping and the fixes applied to rows. Departments and positions you already created are kept."
+  confirmLabel="Start over"
+  cancelLabel="Keep working"
+  (confirmed)="startOver()"
+  (cancelled)="cancelStartOver()"
+/>
