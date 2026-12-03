@@ -3,6 +3,7 @@ import {
   WEEKLY_PROGRESS_CARD_CHROME,
   classifyWeeklyProgressSize,
   planWeeklyProgressSections,
+  WEEKLY_PROGRESS_SECTION_PX,
   resolveWeeklyProgressView
 } from './weekly-work-progress-layout.util';
 
@@ -37,14 +38,16 @@ describe('weekly work progress layout', () => {
 
   it('standard adds the chart, then the comparison, as the card gets taller', () => {
     expect(classifyWeeklyProgressSize(cols(6), rows(3))).toBe('standard');
-    expect(plan(cols(6), rows(3))).toMatchObject({ chart: false, comparison: false });
-    expect(plan(cols(6), rows(5))).toMatchObject({ chart: true, comparison: false });
-    expect(plan(cols(6), rows(7))).toMatchObject({ chart: true, comparison: true });
+    expect(plan(cols(6), rows(4))).toMatchObject({ chart: true, comparison: false });
+    expect(plan(cols(6), rows(5))).toMatchObject({ chart: true, comparison: true });
   });
 
-  it('the default 4x3 slot holds the summary alone, and a 4x5 card adds the chart', () => {
-    expect(plan(cols(4), rows(3))).toEqual({ miniTiles: false, stackedTiles: 0, chart: false, comparison: false });
-    expect(plan(cols(4), rows(5))).toMatchObject({ chart: true, comparison: false });
+  it('the default 4x3 slot holds the summary, the day chart and the change line', () => {
+    expect(plan(cols(4), rows(3))).toEqual({ miniTiles: false, stackedTiles: 0, chart: true, comparison: false });
+  });
+
+  it('a standard card too short for the day chart keeps the summary and the change line', () => {
+    expect(planWeeklyProgressSections('standard', 400, 200)).toMatchObject({ chart: false, comparison: false });
   });
 
   it('never plans more than the body can hold', () => {
@@ -54,7 +57,9 @@ describe('weekly work progress layout', () => {
         const p = plan(cols(w), rows(h));
         const view = classifyWeeklyProgressSize(cols(w), rows(h));
         if (view !== 'standard') continue;
-        const used = 234 + (p.chart ? 12 + 186 : 0) + (p.comparison ? 12 + 116 : 0);
+        const s = WEEKLY_PROGRESS_SECTION_PX;
+        const used = s.summary + s.footer + 2 * s.gap + (p.chart ? (p.comparison ? s.chartRoomy : s.chart) : 0)
+          + (p.comparison ? s.gap + s.comparison : 0);
         expect(used, `${w}x${h}`).toBeLessThanOrEqual(bodyH);
       }
     }

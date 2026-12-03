@@ -37,6 +37,7 @@
             class="add-emp-stepper__item"
             [class.add-emp-stepper__item--active]="stepIndex() === i"
             [class.add-emp-stepper__item--completed]="stepIndex() > i"
+            [class.add-emp-stepper__item--reached]="stepIndex() < i && i <= furthestStepIndex()"
           >
             <button
               type="button"
@@ -990,7 +991,13 @@
           <!-- Summary card: identity + key facts -->
           <section class="add-emp-review-card">
             <header class="add-emp-review-profile">
-              <div class="add-emp-review-avatar">{{ employeeInitials() }}</div>
+              <div class="add-emp-review-avatar">
+                @if (avatarPreviewUrl(); as previewUrl) {
+                  <img [src]="previewUrl" alt="" (error)="onAvatarPreviewError()" />
+                } @else {
+                  {{ employeeInitials() }}
+                }
+              </div>
               <div class="add-emp-review-identity">
                 <h3 class="add-emp-review-name">{{ reviewFirstName() }} {{ reviewLastName() }}</h3>
                 <p class="add-emp-review-role">{{ selectedPositionLabel() }} · {{ selectedDepartmentLabel() }}</p>
@@ -1001,73 +1008,129 @@
               </div>
             </header>
 
-            <dl class="add-emp-review-grid">
-              <div class="add-emp-review-field">
-                <dt>First name</dt>
-                <dd>{{ reviewFirstName() }}</dd>
+            <section class="add-emp-review-section" aria-labelledby="add-emp-review-details-title" data-testid="add-emp-review-details">
+              <div class="add-emp-review-section__head">
+                <h4 class="add-emp-review-section__title" id="add-emp-review-details-title">Employee details</h4>
+                <button type="button" class="aw-link add-emp-review-edit" aria-label="Edit employee details" (click)="editFromReview('employee_details')">Edit</button>
               </div>
-              <div class="add-emp-review-field">
-                <dt>Last name</dt>
-                <dd>{{ reviewLastName() }}</dd>
-              </div>
-              <div class="add-emp-review-field">
-                <dt>Work email</dt>
-                <dd>{{ reviewWorkEmail() }}</dd>
-              </div>
-              <div class="add-emp-review-field">
-                <dt>Work mode</dt>
-                <dd>{{ selectedWorkModeLabel() }}</dd>
-              </div>
-              <div class="add-emp-review-field">
-                <dt>Department</dt>
-                <dd>{{ selectedDepartmentLabel() }}</dd>
-              </div>
-              <div class="add-emp-review-field">
-                <dt>Position</dt>
-                <dd>{{ selectedPositionLabel() }}</dd>
-              </div>
-              <div class="add-emp-review-field">
-                <dt>Reports to</dt>
-                <dd>
-                  {{ selectedReportingManagerName() }}
-                  @if (selectedReportingManagerPositionName() !== '—') {
-                    <span class="add-emp-review-muted"> ({{ selectedReportingManagerPositionName() }})</span>
-                  }
-                </dd>
-              </div>
-              <div class="add-emp-review-field">
-                <dt>Clock-in photo</dt>
-                <dd>
-                  {{ store.effectivePhotoRequired() ? 'Required' : 'Not required' }}
-                  @if (store.photoRequiredOverride() !== null) {
-                    <span class="add-emp-review-muted"> (this employee only)</span>
-                  }
-                </dd>
-              </div>
-              <div class="add-emp-review-field">
-                <dt>Location capture</dt>
-                <dd>
-                  {{ store.effectiveLocationCapture() ? 'On' : 'Off' }}
-                  @if (store.locationCaptureOverride() !== null) {
-                    <span class="add-emp-review-muted"> (this employee only)</span>
-                  }
-                </dd>
-              </div>
-              <div class="add-emp-review-field">
-                <dt>Employment type</dt>
-                <dd>{{ selectedEmploymentTypeLabel() }}</dd>
-              </div>
-              <div class="add-emp-review-field">
-                <dt>Start date</dt>
-                <dd>{{ reviewStartDate() }}</dd>
-              </div>
-              @if (reviewEmployeeNumber()) {
+              <dl class="add-emp-review-grid">
                 <div class="add-emp-review-field">
-                  <dt>Employee number</dt>
-                  <dd>{{ reviewEmployeeNumber() }}</dd>
+                  <dt>First name</dt>
+                  <dd>{{ reviewFirstName() }}</dd>
                 </div>
-              }
-            </dl>
+                <div class="add-emp-review-field">
+                  <dt>Last name</dt>
+                  <dd>{{ reviewLastName() }}</dd>
+                </div>
+                <div class="add-emp-review-field">
+                  <dt>Work email</dt>
+                  <dd>{{ reviewWorkEmail() }}</dd>
+                </div>
+                <div class="add-emp-review-field">
+                  <dt>Employment type</dt>
+                  <dd>{{ selectedEmploymentTypeLabel() }}</dd>
+                </div>
+                <div class="add-emp-review-field">
+                  <dt>Department</dt>
+                  <dd>{{ selectedDepartmentLabel() }}</dd>
+                </div>
+                <div class="add-emp-review-field">
+                  <dt>Position</dt>
+                  <dd>{{ selectedPositionLabel() }}</dd>
+                </div>
+                <div class="add-emp-review-field">
+                  <dt>Start date</dt>
+                  <dd>{{ reviewStartDate() }}</dd>
+                </div>
+                @if (reviewEmployeeNumber()) {
+                  <div class="add-emp-review-field">
+                    <dt>Employee number</dt>
+                    <dd>{{ reviewEmployeeNumber() }}</dd>
+                  </div>
+                }
+                <div class="add-emp-review-field">
+                  <dt>Profile photo</dt>
+                  <dd>{{ store.avatarFileId() ? 'Added' : 'Not added' }}</dd>
+                </div>
+              </dl>
+            </section>
+
+            <section class="add-emp-review-section" aria-labelledby="add-emp-review-reporting-title" data-testid="add-emp-review-reporting">
+              <div class="add-emp-review-section__head">
+                <h4 class="add-emp-review-section__title" id="add-emp-review-reporting-title">Reporting</h4>
+                <button type="button" class="aw-link add-emp-review-edit" aria-label="Edit reporting" (click)="editFromReview('reporting')">Edit</button>
+              </div>
+              <dl class="add-emp-review-grid">
+                <div class="add-emp-review-field">
+                  <dt>Reports to</dt>
+                  <dd>
+                    {{ selectedReportingManagerName() }}
+                    @if (selectedReportingManagerPositionName() !== '—') {
+                      <span class="add-emp-review-muted"> ({{ selectedReportingManagerPositionName() }})</span>
+                    }
+                    @if (isOutsideHierarchy()) {
+                      <span class="add-emp-review-muted"> (this employee only)</span>
+                    }
+                  </dd>
+                </div>
+              </dl>
+            </section>
+
+            <section class="add-emp-review-section" aria-labelledby="add-emp-review-work-title" data-testid="add-emp-review-work-setup">
+              <div class="add-emp-review-section__head">
+                <h4 class="add-emp-review-section__title" id="add-emp-review-work-title">Work setup</h4>
+                <button type="button" class="aw-link add-emp-review-edit" aria-label="Edit work setup" (click)="editFromReview('work_setup')">Edit</button>
+              </div>
+              <dl class="add-emp-review-grid">
+                <div class="add-emp-review-field">
+                  <dt>Work mode</dt>
+                  <dd>{{ selectedWorkModeLabel() }}</dd>
+                </div>
+                <div class="add-emp-review-field">
+                  <dt>Clock-in photo</dt>
+                  <dd>
+                    {{ store.effectivePhotoRequired() ? 'Required' : 'Not required' }}
+                    @if (store.photoRequiredOverride() !== null) {
+                      <span class="add-emp-review-muted"> (changed for this employee)</span>
+                    }
+                  </dd>
+                </div>
+                <div class="add-emp-review-field">
+                  <dt>Location capture</dt>
+                  <dd>
+                    {{ store.effectiveLocationCapture() ? 'On' : 'Off' }}
+                    @if (store.locationCaptureOverride() !== null) {
+                      <span class="add-emp-review-muted"> (changed for this employee)</span>
+                    }
+                  </dd>
+                </div>
+              </dl>
+            </section>
+
+            <section class="add-emp-review-section" aria-labelledby="add-emp-review-checklist-title" data-testid="add-emp-review-checklist">
+              <div class="add-emp-review-section__head">
+                <h4 class="add-emp-review-section__title" id="add-emp-review-checklist-title">Checklist</h4>
+                <button type="button" class="aw-link add-emp-review-edit" aria-label="Edit checklist" (click)="editFromReview('checklist_template')">Edit</button>
+              </div>
+              <dl class="add-emp-review-grid">
+                <div class="add-emp-review-field">
+                  <dt>Onboarding checklist</dt>
+                  <dd>{{ reviewChecklistName() ?? 'No checklist' }}</dd>
+                </div>
+                @if (reviewChecklistName()) {
+                  <div class="add-emp-review-field">
+                    <dt>Tasks</dt>
+                    <dd>
+                      @switch (reviewChecklistTaskCount()) {
+                        @case (null) { — }
+                        @case (1) { 1 task }
+                        @default { {{ reviewChecklistTaskCount() }} tasks }
+                      }
+                    </dd>
+                  </div>
+                }
+              </dl>
+            </section>
           </section>
 
           <!-- Status notice -->
@@ -1111,7 +1174,11 @@
           @if (stepIndex() > 0) {
             <app-button variant="secondary" type="button" (pressed)="goToPreviousStep()">Back</app-button>
           }
-          @if (stepIndex() < stepOrder.length - 1) {
+          @if (canReturnToReview()) {
+            <app-button variant="primary" type="button" data-testid="add-emp-back-to-review" (pressed)="backToReview()">
+              Back to review
+            </app-button>
+          } @else if (stepIndex() < stepOrder.length - 1) {
             <app-button variant="primary" type="button" (pressed)="goToNextStep()">
               <span class="inline-flex items-center gap-1.5">
                 Continue

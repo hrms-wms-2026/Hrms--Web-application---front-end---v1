@@ -50,6 +50,10 @@ export interface DashboardBar {
   readonly dim?: boolean;
   readonly tooltip: string;
   readonly state?: DashboardBarState;
+  /** A figure over the bar's top ("1h"); drawn inside the bar's top when the bar nearly fills its track. */
+  readonly valueLabel?: string;
+  /** The bucket to point out (today): its label bold in the main shade, its bar drawn as normal (unlike `current`). */
+  readonly highlight?: boolean;
   /** Why this bar needs attention ("At risk: …"). Draws a red border round its track and, while the bar is
    * hovered, a red line under the headline that says why. */
   readonly alert?: string;
@@ -98,6 +102,9 @@ function axisText(value: number, suffix: string): string {
   );
 }
 
+/** A bar taller than this share of its track carries its value label inside its top instead of over it. */
+const VALUE_INSIDE_FROM = 80;
+
 const stackTotal = (segments: readonly DashboardBarSegment[] | undefined): number =>
   (segments ?? []).reduce((sum, s) => sum + Math.max(0, s.value), 0);
 
@@ -140,6 +147,11 @@ export class DashboardBarChartComponent {
   readonly legend = input<readonly DashboardBarLegendItem[]>([]);
   /** The look: see {@link DashboardBarVariant}. */
   readonly variant = input<DashboardBarVariant>('earnings');
+  /** A fixed top for the axis (a day's full work hours) instead of a round step over the tallest bar; the ticks
+   * are then this, half of it and 0. Bars above it are clipped at the top. Null = the round axis. */
+  readonly axisMax = input<number | null>(null);
+  /** Dashed lines across the plot at the axis ticks (top, middle, bottom), behind the tracks. */
+  readonly gridlines = input(false);
 
   /** Orders layout with a week or less (7 buckets): wide boxy bars with a small corner curve, not slim ones. */
   protected readonly boxy = computed(() => this.variant() === 'orders' && this.bars().length <= 7);
@@ -160,8 +172,12 @@ export class DashboardBarChartComponent {
   );
 
   protected readonly axis = computed(() => {
-    const step = axisStep(Math.max(0, ...this.tallest()));
+    const fixed = this.axisMax();
     const suffix = this.axisSuffix();
+    if (fixed !== null && fixed > 0) {
+      return { max: fixed, ticks: [fixed, fixed / 2, 0].map((v) => axisText(v, suffix)) };
+    }
+    const step = axisStep(Math.max(0, ...this.tallest()));
     return { max: step * 2, ticks: [step * 2, step, 0].map((v) => axisText(v, suffix)) };
   });
 
@@ -183,6 +199,8 @@ export class DashboardBarChartComponent {
       return {
         bar,
         height: main.height,
+        /** The value label sits inside the bar's top once the bar leaves no room above it. */
+        valueInside: main.height > VALUE_INSIDE_FROM,
         segments: main.segments,
         pair: bar.pair ? stack(bar.pair, future) : null,
         marker:

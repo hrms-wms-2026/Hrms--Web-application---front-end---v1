@@ -27,16 +27,20 @@ export const WEEKLY_PROGRESS_CARD_CHROME = { width: 32, height: 68 } as const;
 /** Fixed heights the plan budgets with, measured in the browser on the rendered card (2026-10-29). */
 export const WEEKLY_PROGRESS_SECTION_PX = {
   gap: 12,
-  /** The standard view's top block: hours and percent, progress bar, tiles and the change line. */
-  summary: 234,
+  /** The standard view's top block: hours and percent, then the progress bar. */
+  summary: 72,
+  /** The change-vs-last-week line at the bottom of the standard view, with its rule. */
+  footer: 36,
   /** The change-vs-last-week line under the donut, with its gap. */
   delta: 22,
   /** The gap between stacked tiles. */
   tileGap: 8,
   /** One stacked tile in the xs view. */
   stackedTile: 52,
-  /** The Daily Work vs Schedule section: rule, title, legend and chart. */
-  chart: 186,
+  /** The smallest Weekly worked hours section (title row and day columns) worth drawing; it grows into spare height. */
+  chart: 110,
+  /** The Weekly worked hours section's height before the Weekly Comparison may take room below it. */
+  chartRoomy: 180,
   /** The Weekly Comparison section. */
   comparison: 116
 } as const;
@@ -78,7 +82,7 @@ export function resolveWeeklyProgressView(
 }
 
 /** What fits in the card body (host size minus WEEKLY_PROGRESS_CARD_CHROME) for a view. The standard view always
- * shows its summary; a taller card adds Daily Work vs Schedule, then Weekly Comparison. */
+ * shows its summary and the change line; a taller card adds Weekly worked hours, then Weekly Comparison. */
 export function planWeeklyProgressSections(
   view: WeeklyProgressView,
   bodyWidth: number,
@@ -97,7 +101,8 @@ export function planWeeklyProgressSections(
     return { ...none, stackedTiles: Math.max(0, Math.min(MAX_TILES, fit)) };
   }
 
-  const chart = bodyHeight >= s.summary + s.gap + s.chart;
-  const comparison = chart && bodyHeight >= s.summary + 2 * s.gap + s.chart + s.comparison;
+  const fixed = s.summary + s.footer + 2 * s.gap;
+  const chart = bodyHeight >= fixed + s.chart;
+  const comparison = chart && bodyHeight >= fixed + s.chartRoomy + s.gap + s.comparison;
   return { ...none, chart, comparison };
 }

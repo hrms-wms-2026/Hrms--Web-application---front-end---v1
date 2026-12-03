@@ -80,3 +80,5 @@
 @media (max-width: 480px) {
   .nlw-segments, .nlw-segments--sub, .nlw-summary { grid-template-columns: 1fr; }
 }
+
+.nlw-blackout-hint { margin: 0.35rem 0 0; font-size: 0.76rem; color: var(--color-warning-text); }

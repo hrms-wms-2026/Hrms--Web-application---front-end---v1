@@ -2,7 +2,7 @@
  * New leave request: one form (type chips, From/To, Full Day / Half Day / Custom Hours, reason, document) whose
  * hours, balance after, and policy warnings preview as soon as the dates are valid.
  */
-import { ChangeDetectionStrategy, Component, EventEmitter, Input, Output, effect, signal, untracked, OnChanges, OnInit } from '@angular/core';
+import { ChangeDetectionStrategy, Component, EventEmitter, Input, Output, computed, effect, inject, signal, untracked, OnChanges, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ModalComponent } from '../../../../shared/ui/modal/modal.component';
 import { DatePickerComponent } from '../../../../shared/ui/date-picker/date-picker.component';
@@ -17,6 +17,9 @@ import { LeaveTypeResponse } from '../../models/leave-type.model';
 import { toLeaveSubmitDateTimes } from '../../utils/leave-request-datetime';
 import { formatHours as hoursLabel } from '../../utils/leave-amount';
 import { LeaveTypeIconComponent } from '../leave-type-icon/leave-type-icon.component';
+import { dateRange, validationMessage } from '../../../../shared/utils/validators';
+import { LEAVE_REQUEST_LIMITS } from '../../utils/leave-limits';
+import { LeaveBlackoutStore, blackoutDays } from '../../state/leave-blackout.store';
 
 /** Full Day uses the work window, Half Day one half of it on a single date, Custom Hours the times picked. */
 export type LeaveDurationMode = 'full' | 'half' | 'custom';
@@ -99,6 +102,20 @@ export class NewLeaveRequestWizardComponent implements OnChanges, OnInit {
   @Output() closed = new EventEmitter<void>();
 
   readonly draft = signal<LeaveRequestDraft>(emptyDraft());
+  private readonly blackoutStore = inject(LeaveBlackoutStore);
+
+  /** MTG-12: company blackout days for the chosen leave type, marked on both date pickers (YYYY-MM-DD -> label).
+   *  They only warn; the preview adds the company_blackout warning and the request can still be submitted. */
+  readonly blackoutMarks = computed<Readonly<Record<string, string | undefined>>>(() => {
+    const leaveTypeId = this.draft().leaveTypeId;
+    const marks: Record<string, string | undefined> = {};
+    for (const b of this.blackoutStore.calendar()) {
+      if (b.leaveTypeIds.length > 0 && leaveTypeId && !b.leaveTypeIds.includes(leaveTypeId)) continue;
+      for (const day of blackoutDays(b.startDate, b.endDate)) marks[day] ??= `Blackout: ${b.name}`;
+    }
+    return marks;
+  });
+  readonly hasBlackoutMarks = computed(() => Object.keys(this.blackoutMarks()).length > 0);
   readonly duration = signal<LeaveDurationMode>('full');
   readonly half = signal<LeaveHalf>('first');
   readonly employeeId = signal<string | null>(null);
@@ -106,7 +123,7 @@ export class NewLeaveRequestWizardComponent implements OnChanges, OnInit {
   /** "24 h" for the over-balance warning. */
   readonly hoursLabel = hoursLabel;
 
-  readonly reasonMaxLength = 500;
+  readonly reasonMaxLength = LEAVE_REQUEST_LIMITS.reasonMax;
 
   /** Type + range + documents last sent for preview, so editing the reason doesn't re-run it. */
   private lastPreviewKey = '';
@@ -144,6 +161,8 @@ export class NewLeaveRequestWizardComponent implements OnChanges, OnInit {
   }
 
   ngOnInit(): void {
+    // The calendar endpoint is for the signed-in employee, so on-behalf requests rely on the preview warning only.
+    if (!this.onBehalf) void this.blackoutStore.loadCalendar();
     this.draft.update((d) => ({
       ...d,
       leaveTypeId: this.initialLeaveTypeId || d.leaveTypeId,
@@ -235,7 +254,8 @@ export class NewLeaveRequestWizardComponent implements OnChanges, OnInit {
     if (this.workWindowMissing()) return null;
     if (!d.startDate) return 'Choose the date your leave starts.';
     if (!d.endDate) return 'Choose the date your leave ends.';
-    if (d.endDate < d.startDate) return 'The end date must be on or after the start date.';
+    const rangeError = dateRange(d.startDate, d.endDate);
+    if (rangeError) return validationMessage(rangeError, 'Dates');
     const payload = this.toSubmitPayload();
     if (!payload) return 'Choose valid start and end times.';
     if (payload.endAt <= payload.startAt) return 'The end must be after the start.';

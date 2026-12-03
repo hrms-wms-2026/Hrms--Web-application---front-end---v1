@@ -1,12 +1,13 @@
 import { CSRF_ERROR_TYPE } from '../auth/auth-cookie-names';
 import { HttpContextToken, HttpErrorResponse, HttpHeaders, HttpInterceptorFn } from '@angular/common/http';
 import { inject } from '@angular/core';
-import { Router } from '@angular/router';
 import { catchError, retry, throwError, timer } from 'rxjs';
 import { clearSingleHostTenant, isSingleHostMode } from '../auth/utils/single-host-tenant';
 import { AuthStore } from '../auth/state/auth.store';
+import { LoginPageNavigator } from '../auth/data-access/login-page-navigator.service';
 import { ErrorHandlerService } from '../services/error-handler.service';
 import { FailedRequestLogService } from '../services/failed-request-log.service';
+import { rememberCorrelationId } from '../errors/api-error';
 import { TrayPresenceRequiredEvents } from '../tray-presence/state/tray-presence-required.events';
 
 const RETRY_DELAYS_MS = [250, 500, 1000];
@@ -81,7 +82,7 @@ export function correlationIdOf(error: HttpErrorResponse, requestHeaders?: HttpH
 }
 
 export const errorInterceptor: HttpInterceptorFn = (req, next) => {
-  const router = inject(Router);
+  const loginPage = inject(LoginPageNavigator);
   const authStore = inject(AuthStore);
   const errorHandler = inject(ErrorHandlerService);
   const trayPresenceEvents = inject(TrayPresenceRequiredEvents);
@@ -100,6 +101,8 @@ export const errorInterceptor: HttpInterceptorFn = (req, next) => {
       }
     }),
     catchError((error: HttpErrorResponse) => {
+      // The correlation interceptor runs first, so this is the id the backend logged the request under.
+      rememberCorrelationId(error, req.headers.get('X-Correlation-ID'));
       if (isActiveTrayRequired(error)) {
         trayPresenceEvents.publish();
         return throwError(() => error);
@@ -116,7 +119,8 @@ export const errorInterceptor: HttpInterceptorFn = (req, next) => {
 
       if (error.status === 401) {
         authStore.clearSession();
-        router.navigate(['/auth/login']);
+        // A full page load from an app page, so no store keeps this session's cached data.
+        loginPage.leaveExpiredSession();
         return throwError(() => error);
       }
 
@@ -124,7 +128,7 @@ export const errorInterceptor: HttpInterceptorFn = (req, next) => {
         // No stored slug means no tenant header on the login page, so this cannot re-trigger.
         clearSingleHostTenant();
         authStore.clearSession();
-        router.navigate(['/auth/login']);
+        loginPage.leaveExpiredSession();
         return throwError(() => error);
       }
 
