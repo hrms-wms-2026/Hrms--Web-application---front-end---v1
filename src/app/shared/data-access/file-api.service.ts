@@ -2,9 +2,16 @@ import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 import { environment } from '../../../environments/environment';
+import { getSingleHostTenant } from '../../core/auth/utils/single-host-tenant';
 
+/**
+ * URL for an `<img src>` or link. The browser loads it directly, so the tenant header interceptor
+ * never runs; in single-host mode the tenant goes in `?tenant=` instead (the API accepts it on file GETs).
+ */
 export function buildFileUrl(fileId: string): string {
-  return `${environment.apiUrl}/files/${fileId}`;
+  const url = `${environment.apiUrl}/files/${fileId}`;
+  const slug = getSingleHostTenant();
+  return slug ? `${url}?tenant=${encodeURIComponent(slug)}` : url;
 }
 
 export interface UploadedFile {
