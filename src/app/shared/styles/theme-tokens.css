@@ -36,7 +36,7 @@
   --color-widget-track: color-mix(in srgb, var(--color-accent) 6%, #e1e6ec); /* empty bar tracks, chart dividers */
   --color-widget-gray: #94a3b8; /* blue-gray, no theme tint: meetings in Team schedule */
   --color-widget-maroon: #8a1c2c; /* was red: absent, overload, won't fit, negative deltas */
-  --color-widget-maroon-soft: #f4e3e6; /* background of maroon chips */
+  --color-widget-maroon-soft: #f8eef0; /* background of maroon chips (soft wash) */
   --color-widget-mild: color-mix(in srgb, var(--color-accent) 11%, #ffffff); /* KPI / summary / note card bg */
   --color-widget-mild-line: color-mix(in srgb, var(--color-accent) 26%, #ffffff); /* KPI / summary / note card border */
   --color-widget-on-solid: #ffffff; /* text on a solid shade-1 or maroon chip */
@@ -46,14 +46,20 @@
   --color-text-inverse: #ffffff;
   --color-border: #e5e5e5;
   --color-danger: #dc2626;
-  /* Status tints (pills, badges, notes): soft on purpose — a faint wash of the status colour
-     (~8-10% on white) with slightly muted text, so status never shouts on a screen. */
-  --color-danger-subtle: #fceeee;
-  --color-danger-text: #a61d1d;
+  /* Status tints (pills, badges, notes, attention cards): soft on purpose — a faint translucent wash of the
+     status colour, so it blends into whatever card it sits on instead of showing as a warm patch, and text
+     dusted toward the neutral secondary text. Status text across the app uses *-text, never the raw colour. */
+  --color-danger-subtle: #dc262612; /* danger 7%, translucent */
+  --color-danger-text: #9c2c2e; /* #a61d1d 82% + secondary text */
   --color-success: #16a34a;
   --color-warning: #d97706;
-  --color-warning-subtle: #fbf1e6;
-  --color-warning-text: #a04b0c;
+  --color-warning-subtle: #d9770614; /* warning 8%, translucent */
+  --color-warning-text: #985220; /* #a04b0c 82% + secondary text */
+  /* Soft icon chips (a status icon in a small circle/tile): a light tint with the icon in the *-text colour,
+     never a solid fill with white. Translucent, so they still read on a *-subtle card. Dark mode follows. */
+  --color-danger-chip: color-mix(in srgb, var(--color-danger) 14%, transparent);
+  --color-warning-chip: color-mix(in srgb, var(--color-warning) 16%, transparent);
+  --color-success-chip: color-mix(in srgb, var(--color-success) 14%, transparent);
   --color-greeting-card-border: #e5edfa;
   --radius-content: 12px;
 
@@ -117,8 +123,8 @@
   --color-notice-critical-bg: #b91c1c;
   --color-notice-on-dark: #ffffff;
   --color-notice-on-warning: #1c1917;
-  --color-success-subtle: #e8f6ed;
-  --color-success-text: #167138;
+  --color-success-subtle: #16a34a14; /* success 8%, translucent */
+  --color-success-text: #267144; /* #167138 82% + secondary text */
 
   /*
    * Categorical colors: fixed hues for charts, legends and "blue/green/amber/red/violet"
@@ -129,7 +135,7 @@
   --color-cat-amber: #d97706;
   --color-cat-red: #dc2626;
   --color-cat-violet: #7c3aed;
-  --color-cat-violet-subtle: #ede9fe;
+  --color-cat-violet-subtle: #f5effe;
   --color-cat-slate: #94a3b8;
 
   /* Mobile bottom navigation: a floating dark pill in both modes. */
@@ -172,7 +178,7 @@ html.dark {
   --color-widget-track: color-mix(in srgb, var(--color-accent) 8%, #2e3540);
   --color-widget-gray: #7d8ca3;
   --color-widget-maroon: #ee95a2;
-  --color-widget-maroon-soft: #3a1a20;
+  --color-widget-maroon-soft: color-mix(in srgb, var(--color-widget-maroon) 14%, var(--color-surface));
   --color-widget-mild: color-mix(in srgb, var(--color-accent) 14%, #20262f);
   --color-widget-mild-line: color-mix(in srgb, var(--color-accent) 30%, #20262f);
   --color-widget-on-solid: #11171e; /* dark shade 1 and maroon are light, so solid chips take dark text */
@@ -184,12 +190,12 @@ html.dark {
   --color-danger: #ef4444;
   /* Status tints, dark: a faint wash of the status colour over the card with muted pastel text,
      matching the soft light-mode pills instead of deep saturated blocks. */
-  --color-danger-subtle: color-mix(in srgb, var(--color-danger) 14%, var(--color-surface));
-  --color-danger-text: color-mix(in srgb, #fca5a5 70%, var(--color-text-secondary));
+  --color-danger-subtle: #ef444421; /* danger 13%, translucent */
+  --color-danger-text: #e1a7ab; /* #fca5a5 70% + secondary text */
   --color-success: #22c55e;
   --color-warning: #f59e0b;
-  --color-warning-subtle: color-mix(in srgb, var(--color-warning) 14%, var(--color-surface));
-  --color-warning-text: color-mix(in srgb, #fcd34d 70%, var(--color-text-secondary));
+  --color-warning-subtle: #f59e0b21; /* warning 13%, translucent */
+  --color-warning-text: #e1c86e; /* #fcd34d 70% + secondary text */
   --color-greeting-card-border: rgba(255, 255, 255, 0.08);
   --color-glass-bg: rgba(22, 27, 34, 0.72);
   --color-glass-border: rgba(255, 255, 255, 0.12);
@@ -221,15 +227,15 @@ html.dark {
   --color-overlay: rgba(0, 0, 0, 0.65);
   --color-danger-hover: #dc2626;
   --color-info: #60a5fa;
-  --color-success-subtle: color-mix(in srgb, var(--color-success) 12%, var(--color-surface));
-  --color-success-text: color-mix(in srgb, #86efac 70%, var(--color-text-secondary));
+  --color-success-subtle: #22c55e1c; /* success 11%, translucent */
+  --color-success-text: #8fdbb0; /* #86efac 70% + secondary text */
 
   --color-cat-blue: #479eec;
   --color-cat-green: #4ade80;
   --color-cat-amber: #fbbf24;
   --color-cat-red: #f87171;
   --color-cat-violet: #a78bfa;
-  --color-cat-violet-subtle: #2e1065;
+  --color-cat-violet-subtle: color-mix(in srgb, var(--color-cat-violet) 14%, var(--color-surface));
   --color-cat-slate: #748092;
 
   --color-mobile-nav-bg: #2a313c;

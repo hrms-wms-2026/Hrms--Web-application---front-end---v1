@@ -215,9 +215,9 @@ import { KeyboardClickDirective } from '../../../../shared/directives/keyboard-c
     }
     .kpi-icon svg { width: 1.125rem; height: 1.125rem; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
     .kpi-icon--blue { background: var(--color-accent-subtle); color: var(--color-accent); }
-    .kpi-icon--green { background: var(--color-success-subtle); color: var(--color-success); }
+    .kpi-icon--green { background: var(--color-success-subtle); color: var(--color-success-text); }
     .kpi-icon--violet { background: var(--color-cat-violet-subtle); color: var(--color-cat-violet); }
-    .kpi-icon--orange { background: var(--color-warning-subtle); color: var(--color-warning); }
+    .kpi-icon--orange { background: var(--color-warning-subtle); color: var(--color-warning-text); }
     .kpi-icon--sky { background: var(--color-tint-sky-bg); color: #0284c7; }
   `],
   changeDetection: ChangeDetectionStrategy.OnPush

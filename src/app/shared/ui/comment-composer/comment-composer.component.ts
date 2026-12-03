@@ -161,7 +161,7 @@ export interface ComposerUploader {
     .cc-chat__send:hover:not(:disabled) { filter: brightness(.95); }
     .cc-chat__send:disabled { opacity: .4; cursor: not-allowed; }
     .cc-chat__icon-btn svg, .cc-chat__send svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
-    .cc-error { color: var(--color-danger); font-size: 12px; margin-top: 4px; }
+    .cc-error { color: var(--color-danger-text); font-size: 12px; margin-top: 4px; }
     .cc-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 8px; }
     .cc-cancel-btn { border: 1px solid var(--color-border); background: var(--color-surface); border-radius: 6px; padding: 4px 12px; font-size: 13px; font-weight: 500; cursor: pointer; color: var(--color-text-primary); }
     .cc-cancel-btn:hover { background: var(--color-surface-secondary); }

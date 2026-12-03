@@ -472,7 +472,7 @@ const REPLY_ICON = 'M5 7h5v5l-2 5H5.5l2-5H5zM14 7h5v5l-2 5h-2.5l2-5H14z';
     .conv__btn--primary { border-color: var(--color-accent); background: var(--color-accent); color: var(--color-accent-contrast, #fff); }
     .conv__btn:disabled { opacity: .5; cursor: default; }
     .conv__link { padding: 0; border: 0; background: none; color: var(--color-accent); font: inherit; font-size: 12px; font-weight: 600; cursor: pointer; }
-    .conv__link--danger { color: var(--color-danger); }
+    .conv__link--danger { color: var(--color-danger-text); }
     .conv__messages { display: flex; min-height: 0; flex: 1; flex-direction: column; gap: 14px; overflow-y: auto; padding: 16px; }
     /* Pushes a short conversation to the bottom, like a messenger: the latest message sits above the composer. */
     .conv__spacer { flex: 1 0 0; }
@@ -480,10 +480,10 @@ const REPLY_ICON = 'M5 7h5v5l-2 5H5.5l2-5H5zM14 7h5v5l-2 5h-2.5l2-5H14z';
     /* The day sits in a chip on the line. */
     .conv__day span { padding: 3px 12px; border: 1px solid var(--color-border); border-radius: 999px; background: var(--color-surface-secondary); }
     .conv__day::before, .conv__day::after, .conv__unread::before, .conv__unread::after { content: ''; flex: 1; height: 1px; background: var(--color-border); }
-    .conv__unread { color: var(--color-danger); }
+    .conv__unread { color: var(--color-danger-text); }
     .conv__unread::before, .conv__unread::after { background: color-mix(in srgb, var(--color-danger) 40%, transparent); }
     .conv__muted { margin: 0; color: var(--color-text-secondary); font-size: 12px; text-align: center; }
-    .conv__error { display: flex; align-items: center; gap: 8px; margin: 0; padding: 6px 10px; border-radius: 8px; background: color-mix(in srgb, var(--color-danger) 8%, transparent); color: var(--color-danger); font-size: 12px; }
+    .conv__error { display: flex; align-items: center; gap: 8px; margin: 0; padding: 6px 10px; border-radius: 8px; background: color-mix(in srgb, var(--color-danger) 8%, transparent); color: var(--color-danger-text); font-size: 12px; }
     .msg { position: relative; display: flex; max-width: 82%; align-items: flex-start; gap: 10px; }
     .msg--own { align-self: flex-end; flex-direction: row-reverse; }
     .msg--system { align-self: center; max-width: 100%; padding: 4px 12px; border-radius: 999px; background: var(--color-surface-secondary); color: var(--color-text-secondary); font-size: 12px; text-align: center; }
@@ -526,7 +526,7 @@ const REPLY_ICON = 'M5 7h5v5l-2 5H5.5l2-5H5zM14 7h5v5l-2 5h-2.5l2-5H14z';
     .msg__reaction-emoji { font-size: 14px; line-height: 1; }
     .msg--highlight .msg__bubble { box-shadow: 0 0 0 2px color-mix(in srgb, var(--color-accent) 55%, transparent); transition: box-shadow .2s; }
     .msg__bot { display: inline-flex; width: 32px; height: 32px; flex: 0 0 auto; align-items: center; justify-content: center; border-radius: 50%;
-      background: color-mix(in srgb, var(--color-danger) 12%, var(--color-surface)); color: var(--color-danger); }
+      background: color-mix(in srgb, var(--color-danger) 12%, var(--color-surface)); color: var(--color-danger-text); }
     .msg__bot svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
     .msg__bot--changes { background: color-mix(in srgb, var(--color-accent) 12%, var(--color-surface)); color: var(--color-accent); }
     .msg--evidence .msg__bubble { padding: 8px; background: color-mix(in srgb, var(--color-surface-secondary) 45%, var(--color-surface)); }

@@ -199,7 +199,7 @@
   height: 1.5rem;
 }
 .bo-dropzone__icon--success {
-  color: var(--color-success);
+  color: var(--color-success-text);
 }
 .bo-dropzone__title {
   font-weight: 700;
@@ -246,7 +246,7 @@
   padding: 0.1rem 0.4rem;
   border-radius: 4px;
   background: color-mix(in srgb, var(--color-danger) 12%, var(--color-surface));
-  color: var(--color-danger);
+  color: var(--color-danger-text);
   font-size: 0.65rem;
   font-weight: 700;
   text-transform: uppercase;
@@ -319,7 +319,7 @@
 }
 .bo-status-badge--valid {
   background: color-mix(in srgb, var(--color-success) 12%, var(--color-surface));
-  color: var(--color-success);
+  color: var(--color-success-text);
 }
 @media (max-width: 800px) {
   .bo-step-flow {

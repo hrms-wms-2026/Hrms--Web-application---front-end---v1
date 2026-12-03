@@ -81,7 +81,7 @@ type SortOrder = 'asc' | 'desc';
             <span
               class="inline-flex items-center text-[10px] font-semibold w-fit px-1.5 py-0.25 rounded-md"
               [class]="deadline.overdue
-                ? 'bg-[var(--color-danger-subtle)] text-[var(--color-danger)] border border-[var(--color-danger-subtle)]'
+                ? 'bg-[var(--color-danger-subtle)] text-[var(--color-danger-text)] border border-[var(--color-danger-subtle)]'
                 : 'text-[var(--color-text-secondary)]'"
             >
               {{ deadline.label }}

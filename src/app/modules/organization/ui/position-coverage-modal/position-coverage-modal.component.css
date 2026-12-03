@@ -131,7 +131,7 @@
 .pcm-status-archived { background: var(--color-border); color: var(--color-text-secondary); }
 .pcm-status-section p { margin: 0.5rem 0 0.9rem; color: var(--color-text-secondary); font-size: 0.76rem; line-height: 1.45; }
 .pcm-status-action { display: inline-flex; align-items: center; gap: 0.45rem; border: 1px solid var(--color-focus-ring); border-radius: 7px; background: var(--color-surface); padding: 0.55rem 0.8rem; color: var(--color-accent-hover); font: inherit; font-size: 0.78rem; font-weight: 700; cursor: pointer; }
-.pcm-status-action--danger { border-color: var(--color-danger-subtle); color: var(--color-danger); }
+.pcm-status-action--danger { border-color: var(--color-danger-subtle); color: var(--color-danger-text); }
 
 .pcm-overview {
   display: grid;
@@ -166,7 +166,7 @@
   color: var(--color-warning-text);
 }
 
-.pcm-attention > span { display: grid; place-items: center; width: 20px; height: 20px; border-radius: 999px; background: var(--color-warning); color: var(--color-text-on-solid); font-weight: 800; }
+.pcm-attention > span { display: grid; place-items: center; width: 20px; height: 20px; border-radius: 999px; background: var(--color-warning-chip); color: var(--color-warning-text); font-weight: 800; }
 .pcm-attention p { display: flex; flex-direction: column; gap: 0.15rem; margin: 0; font-size: 0.75rem; }
 .pcm-attention small { color: var(--color-warning-text); }
 
@@ -420,7 +420,7 @@
   cursor: pointer;
 }
 .pcm-icon-btn:hover { background: var(--color-accent-subtle); }
-.pcm-icon-btn--danger { border-color: var(--color-danger-subtle); color: var(--color-danger); }
+.pcm-icon-btn--danger { border-color: var(--color-danger-subtle); color: var(--color-danger-text); }
 .pcm-icon-btn--danger:hover { background: var(--color-danger-subtle); }
 .pcm-icon-btn:disabled { cursor: not-allowed; opacity: 0.5; }
 
@@ -461,7 +461,7 @@
 .pcm-delete-btn {
   background: transparent;
   border: none;
-  color: var(--color-danger);
+  color: var(--color-danger-text);
   cursor: pointer;
   padding: 0.375rem;
   border-radius: 4px;

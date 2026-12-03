@@ -472,20 +472,20 @@
 
 .modal-stepper-node--clock-in {
   background: var(--color-success-subtle);
-  color: var(--color-success);
+  color: var(--color-success-text);
   border-color: var(--color-success-subtle);
 }
 
 .modal-stepper-node--break-start,
 .modal-stepper-node--break-end {
   background: var(--color-warning-subtle);
-  color: var(--color-warning);
+  color: var(--color-warning-text);
   border-color: var(--color-warning-subtle);
 }
 
 .modal-stepper-node--clock-out {
   background: var(--color-danger-subtle);
-  color: var(--color-danger);
+  color: var(--color-danger-text);
   border-color: var(--color-danger-subtle);
 }
 
