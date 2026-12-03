@@ -149,7 +149,10 @@ export class NotificationBellComponent implements OnDestroy {
     const next = !this.isOpen();
     this.isOpen.set(next);
     if (next) {
-      this.startPolling();
+      // Opening the panel skips the startup deferral, but never the workspace (tray) gate.
+      if (tenantWorkspaceReady(this.authStore, this.permissionService, this.trayPresence)) {
+        this.startPolling();
+      }
       void this.openAndClear();
     }
   }

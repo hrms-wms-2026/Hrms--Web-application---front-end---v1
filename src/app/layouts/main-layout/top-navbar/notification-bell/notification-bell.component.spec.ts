@@ -223,6 +223,11 @@ describe('NotificationBellComponent', () => {
     await fixture.whenStable();
 
     expect(storeStub.refreshUnreadCount).not.toHaveBeenCalled();
+
+    // Opening the panel must not start polling past the gate either.
+    fixture.componentInstance.toggle();
+    await fixture.whenStable();
+    expect(storeStub.refreshUnreadCount).not.toHaveBeenCalled();
   });
 
   it('marks item read and navigates to Board for task_creation_request', async () => {

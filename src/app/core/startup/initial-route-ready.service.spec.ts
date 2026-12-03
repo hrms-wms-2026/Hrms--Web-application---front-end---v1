@@ -1,6 +1,9 @@
 import { TestBed } from '@angular/core/testing';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { InitialRouteReadyService } from './initial-route-ready.service';
+import {
+  INITIAL_ROUTE_READY_DEADLINE_MS,
+  InitialRouteReadyService,
+} from './initial-route-ready.service';
 
 describe('InitialRouteReadyService', () => {
   beforeEach(() => vi.useFakeTimers());
@@ -24,6 +27,20 @@ describe('InitialRouteReadyService', () => {
     service.markReady();
     expect(task).not.toHaveBeenCalled();
     idle();
+    expect(task).toHaveBeenCalledOnce();
+  });
+
+  it('releases queued work after the safety deadline when nothing marks the route ready', () => {
+    vi.stubGlobal('requestIdleCallback', undefined);
+    const service = TestBed.inject(InitialRouteReadyService);
+    const task = vi.fn();
+    service.runNonCritical(task);
+
+    vi.advanceTimersByTime(INITIAL_ROUTE_READY_DEADLINE_MS - 1);
+    expect(service.ready()).toBe(false);
+    vi.advanceTimersByTime(1);
+    expect(service.ready()).toBe(true);
+    vi.runAllTimers();
     expect(task).toHaveBeenCalledOnce();
   });
 

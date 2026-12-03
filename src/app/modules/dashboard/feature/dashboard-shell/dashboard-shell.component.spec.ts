@@ -29,6 +29,7 @@ import {
 } from '../../state/dashboard-initial-reveal-coordinator';
 import { DashboardPerformanceMarks } from '../../performance/dashboard-performance';
 import { WIDGET_REGISTRY } from '../../widgets/widget-registry';
+import { InitialRouteReadyService } from '../../../../core/startup/initial-route-ready.service';
 
 @Component({
   selector: 'app-no-employee-profile-panel',
@@ -874,6 +875,28 @@ describe('DashboardShellComponent', () => {
     await new Promise((resolve) => setTimeout(resolve, 550));
     ctx.fixture.detectChanges();
     expect(ctx.el.querySelector('app-dashboard-grid')).toBeNull();
+  });
+
+  it('releases startup work once the dashboard loads when manifest loading is off', async () => {
+    // Production builds ship with the manifest switch off; the coordinated reveal never runs there.
+    const ctx = setup({ manifestLoading: false });
+    const routeReady = TestBed.inject(InitialRouteReadyService);
+
+    await ready(ctx.fixture);
+
+    expect(ctx.el.querySelector('app-dashboard-grid')).not.toBeNull();
+    expect(routeReady.ready()).toBe(true);
+  });
+
+  it('releases startup work when the user leaves the dashboard before it is ready', async () => {
+    const ctx = setup({ manifestLoading: true, pendingList: true });
+    const routeReady = TestBed.inject(InitialRouteReadyService);
+    await ready(ctx.fixture);
+    expect(routeReady.ready()).toBe(false);
+
+    ctx.fixture.destroy();
+
+    expect(routeReady.ready()).toBe(true);
   });
 
   it('shows_error_state_and_reload_calls_load_again', async () => {

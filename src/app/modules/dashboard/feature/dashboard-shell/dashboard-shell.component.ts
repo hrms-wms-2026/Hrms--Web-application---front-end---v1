@@ -397,7 +397,9 @@ export class DashboardShellComponent implements OnInit {
     effect(() => {
       const phase = this.initialReveal.phase();
       const failedOpen = this.noEmployeeProfile() || this.store.error() !== null;
-      if (phase === 'complete' || phase === 'timedOut' || failedOpen) {
+      // With the manifest switch off (production builds today) there is no coordinated reveal to wait for.
+      const legacyLoaded = !this.manifestLoadingEnabled && this.store.bootstrap() !== null;
+      if (phase === 'complete' || phase === 'timedOut' || failedOpen || legacyLoaded) {
         untracked(() => this.initialRouteReady.markReady());
       }
     });
@@ -446,6 +448,8 @@ export class DashboardShellComponent implements OnInit {
     inject(DestroyRef).onDestroy(() => {
       this.store.dispose();
       this.pageToolbar.clear();
+      // Leaving before the first reveal must not keep the rest of the app's startup work held back.
+      this.initialRouteReady.markReady();
     });
   }
 

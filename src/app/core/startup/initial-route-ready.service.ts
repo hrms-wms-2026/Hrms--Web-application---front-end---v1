@@ -1,6 +1,11 @@
-import { Injectable, signal } from '@angular/core';
+import { DestroyRef, Injectable, inject, signal } from '@angular/core';
 
 const IDLE_TIMEOUT_MS = 1_000;
+/**
+ * Safety net: deferred startup work (profile, notifications, inbox counts, drafts, announcements) runs by this
+ * time even if no route ever marks itself ready, so a missed markReady() can only delay it, never block it.
+ */
+export const INITIAL_ROUTE_READY_DEADLINE_MS = 3_000;
 
 @Injectable({ providedIn: 'root' })
 export class InitialRouteReadyService {
@@ -8,6 +13,14 @@ export class InitialRouteReadyService {
   private readonly queued: (() => void)[] = [];
 
   readonly ready = this._ready.asReadonly();
+
+  constructor() {
+    const deadline = setTimeout(() => this.markReady(), INITIAL_ROUTE_READY_DEADLINE_MS);
+    inject(DestroyRef).onDestroy(() => {
+      clearTimeout(deadline);
+      this.queued.length = 0;
+    });
+  }
 
   markReady(): void {
     if (this._ready()) return;
