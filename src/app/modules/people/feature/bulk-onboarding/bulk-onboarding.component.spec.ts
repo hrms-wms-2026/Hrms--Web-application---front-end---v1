@@ -501,6 +501,52 @@ describe('BulkOnboardingComponent', () => {
       expect(fixture.componentInstance.currentStep()).toBe('upload');
     });
 
+    it('review lists rows whose draft failed, with the reason, beside the created drafts', () => {
+      (storeMock.detail as any).mockReturnValue({
+        status: 'drafts_created',
+        rows: [
+          { rowNumber: 1, status: 'draft_created', onboardingDraftId: 'd-1', errorMessage: null },
+          { rowNumber: 2, status: 'draft_failed', onboardingDraftId: null, errorMessage: 'The selected department does not exist.' },
+          { rowNumber: 3, status: 'invalid', onboardingDraftId: null, errorMessage: 'not imported' }
+        ]
+      });
+      fixture.componentInstance.goToStep('review');
+      fixture.detectChanges();
+
+      expect(fixture.componentInstance.failedDraftRows().map((r) => r.rowNumber)).toEqual([2]);
+      expect(fixture.componentInstance.draftSummary()).toBe('1 draft created, 1 row failed.');
+      const text: string = fixture.nativeElement.textContent;
+      expect(text).toContain("Rows that didn't become drafts");
+      expect(text).toContain('The selected department does not exist.');
+      expect(text).not.toContain('not imported');
+      expect(text).toContain('Finalize 0 selected');
+    });
+
+    it('review explains an empty result and offers start over when every draft failed', () => {
+      (storeMock.detail as any).mockReturnValue({
+        status: 'drafts_created',
+        rows: [
+          { rowNumber: 1, status: 'draft_failed', onboardingDraftId: null, errorMessage: 'Employee number format is invalid.' },
+          { rowNumber: 2, status: 'draft_failed', onboardingDraftId: null, errorMessage: null }
+        ]
+      });
+      fixture.componentInstance.goToStep('review');
+      fixture.detectChanges();
+
+      expect(fixture.componentInstance.draftSummary()).toBe('0 drafts created, 2 rows failed.');
+      const text: string = fixture.nativeElement.textContent;
+      expect(text).toContain('Employee number format is invalid.');
+      expect(text).toContain('No reason was recorded.');
+      expect(text).toContain('No drafts to finalize.');
+      expect(text).not.toContain('Finalize 0 selected');
+
+      const startOver = Array.from(fixture.nativeElement.querySelectorAll('button') as NodeListOf<HTMLButtonElement>).find(
+        (b) => b.textContent?.trim() === 'Start over'
+      );
+      startOver!.click();
+      expect(fixture.componentInstance.startOverConfirmOpen()).toBe(true);
+    });
+
     it('finalize shows only finalize outcomes with counts and finishing actions', () => {
       (storeMock.detail as any).mockReturnValue({
         rows: [

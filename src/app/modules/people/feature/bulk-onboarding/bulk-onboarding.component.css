@@ -271,6 +271,26 @@
 .bo-actions__start {
   margin-right: auto;
 }
+.bo-review-summary {
+  margin: 0;
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--color-text-primary);
+}
+.bo-review-summary--failed {
+  color: var(--color-danger);
+}
+.bo-failed-drafts {
+  display: flex;
+  flex-direction: column;
+  gap: 0.625rem;
+}
+.bo-failed-drafts__title {
+  margin: 0;
+  font-size: 0.9375rem;
+  font-weight: 600;
+  color: var(--color-text-primary);
+}
 .bo-actions__hint {
   margin: 0;
   color: var(--color-text-secondary);

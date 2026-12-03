@@ -144,7 +144,19 @@ export class BulkOnboardingComponent implements OnInit, OnDestroy {
     { key: 'detail', label: 'Detail', wrap: true }
   ];
   protected readonly invalidRows = computed(() => (this.store.validationResult()?.rows ?? []).filter((row) => row.status === 'invalid'));
+  protected readonly failedDraftColumns: readonly DataTableColumn[] = [
+    { key: 'row', label: 'Row' },
+    { key: 'reason', label: 'Why it failed', wrap: true }
+  ];
   protected readonly draftRows = computed(() => (this.store.detail()?.rows ?? []).filter((row) => !!row.onboardingDraftId));
+  /** Ready rows the draft job couldn't turn into a draft. They have no draft to select, so they get their own list. */
+  readonly failedDraftRows = computed(() => (this.store.detail()?.rows ?? []).filter((row) => row.status === 'draft_failed'));
+  readonly draftSummary = computed(() => {
+    const created = this.draftRows().length;
+    const failed = this.failedDraftRows().length;
+    const createdText = `${created} ${created === 1 ? 'draft' : 'drafts'} created`;
+    return failed > 0 ? `${createdText}, ${failed} ${failed === 1 ? 'row' : 'rows'} failed.` : `${createdText}.`;
+  });
   protected readonly selectedDraftIdSet = computed<ReadonlySet<string>>(() => new Set(this.store.selectedDraftIds()));
   protected readonly trackByRowNumber = (row: { rowNumber: number }): string => String(row.rowNumber);
   protected readonly trackByDraftId = (row: { onboardingDraftId?: string | null }): string => row.onboardingDraftId ?? '';
