@@ -413,7 +413,10 @@
             </div>
             <ng-container *ngTemplateOutlet="notesTpl" />
             @if (plan().tallWeekly) {
-              <ng-container *ngTemplateOutlet="weeklyTpl" />
+              <!-- With no project chart under it, the weekly chart takes the spare height instead of leaving a gap. -->
+              <div class="tp-weekly-slot" [class.tp-weekly-slot--fill]="!showLists()">
+                <ng-container *ngTemplateOutlet="weeklyTpl" />
+              </div>
             }
             <ng-container *ngTemplateOutlet="timeTpl" />
             @if (showLists()) {
@@ -434,7 +437,7 @@
             <ng-container *ngTemplateOutlet="notesTpl" />
             <ng-container *ngTemplateOutlet="tilesTpl; context: { $implicit: metricTiles(), columns: metricTiles().length }" />
             @if (weeklyState() !== 'hidden' || topMembers().length > 0) {
-              <div class="tp-panels tp-panels--fixed" [class.grid-cols-2]="weeklyState() !== 'hidden' && topMembers().length > 0">
+              <div class="tp-panels tp-panels--fixed" [class.tp-panels--fill]="!showLists()" [class.grid-cols-2]="weeklyState() !== 'hidden' && topMembers().length > 0">
                 <ng-container *ngTemplateOutlet="weeklyTpl" />
                 @if (topMembers().length > 0) {
                   <ng-container *ngTemplateOutlet="membersTpl" />
@@ -456,7 +459,7 @@
             </div>
             <ng-container *ngTemplateOutlet="notesTpl" />
             @if (weeklyState() !== 'hidden' || topMembers().length > 0) {
-              <div class="tp-panels tp-panels--fixed" [class.tp-panels--weekly-members]="weeklyState() !== 'hidden' && topMembers().length > 0">
+              <div class="tp-panels tp-panels--fixed" [class.tp-panels--fill]="!showLists()" [class.tp-panels--weekly-members]="weeklyState() !== 'hidden' && topMembers().length > 0">
                 <ng-container *ngTemplateOutlet="weeklyTpl" />
                 @if (topMembers().length > 0) {
                   <ng-container *ngTemplateOutlet="membersTpl" />
@@ -503,6 +506,7 @@
                 }
               </ul>
             }
+            <ng-container *ngTemplateOutlet="timeTpl" />
             @if (plan().viewDetails) {
               <ng-container *ngTemplateOutlet="viewDetailsTpl" />
             }

@@ -599,6 +599,37 @@
   height: auto;
 }
 
+/* With no lists under it, the weekly chart / top members row takes the rest of the body instead of leaving a gap:
+   196px is its least height, so the layout plan still holds. */
+.tp-panels--fill {
+  height: auto;
+  min-height: 196px;
+  flex: 1 1 196px;
+}
+
+/* Tall: the weekly chart's slot keeps its line and 196px, and grows when nothing is planned under it. */
+.tp-weekly-slot {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+}
+
+.tp-weekly-slot--fill {
+  min-height: 196px;
+  flex: 1 1 196px;
+}
+
+.tp-weekly-slot > .tp-weekly {
+  border-top: 1px solid var(--color-border);
+  padding-top: 0.75rem;
+}
+
+.tp-weekly-slot--fill > .tp-weekly {
+  height: auto;
+  min-height: 196px;
+  flex: 1 1 196px;
+}
+
 .tp-weekly-chart {
   min-height: 0;
   flex: 1 1 0;

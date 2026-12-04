@@ -174,6 +174,10 @@ export const TEAM_PROGRESS_TIME_PX = {
   workloadRow: 40
 } as const;
 
+/** The least body width the planned-vs-worked band and chart fit in (measured): narrower, their title and legend wrap
+ * past the fixed height, so the card leaves them out. */
+export const TEAM_PROGRESS_TIME_MIN_WIDTH_PX = 384;
+
 /** The list panels keep at least this many rows when a time section wants their space. */
 const MIN_LIST_ROWS_KEPT = 2;
 
@@ -255,21 +259,28 @@ export function planTeamProgressLayout(mode: TeamProgressMode, width: number, he
       }
       plan.viewDetails = plan.tileRows > 0 && rest >= VIEW_DETAILS_PX;
       return plan;
-    case 'small':
+    case 'small': {
       if (rowPx !== undefined) {
         if (rest >= GAP_PX + rowPx) {
           plan.tileRows = 1;
           rest -= GAP_PX + rowPx;
         }
-        plan.viewDetails = plan.tileRows === 1 && rest >= VIEW_DETAILS_PX;
-        return plan;
+      } else {
+        while (plan.tileRows < 2 && rest >= KPI_ROW_PX) {
+          plan.tileRows++;
+          rest -= KPI_ROW_PX;
+        }
       }
-      while (plan.tileRows < 2 && rest >= KPI_ROW_PX) {
-        plan.tileRows++;
-        rest -= KPI_ROW_PX;
+      const full = plan.tileRows === (rowPx === undefined ? 2 : 1);
+      // A taller card adds the planned-vs-worked band under the cards (before View details, which the header's expand
+      // button repeats) rather than leaving the space under them empty.
+      if (full && bodyWidth >= TEAM_PROGRESS_TIME_MIN_WIDTH_PX && rest >= GAP_PX + TEAM_PROGRESS_TIME_PX.band) {
+        plan.timeBand = true;
+        rest -= GAP_PX + TEAM_PROGRESS_TIME_PX.band;
       }
-      plan.viewDetails = plan.tileRows === 2 && rest >= VIEW_DETAILS_PX;
+      plan.viewDetails = full && rest >= VIEW_DETAILS_PX;
       return plan;
+    }
     case 'medium': {
       const tilePx = rowPx === undefined ? TILE_ROW_PX : GAP_PX + rowPx;
       if (rest >= tilePx) {
@@ -295,7 +306,7 @@ export function planTeamProgressLayout(mode: TeamProgressMode, width: number, he
           rest -= GAP_PX + TEAM_PROGRESS_TIME_PX.callout;
         }
       } else {
-        rest = reserveBandAndWorkload(plan, rest);
+        rest = reserveBandAndWorkload(plan, rest, bodyWidth);
       }
       plan.listRows = rowsFor(rest - GAP_PX);
       plan.weeklyFallbackRows = mode === 'wide' ? 0 : rowsFor(rest + TEAM_PROGRESS_WEEKLY_PANEL_PX) - plan.listRows;
@@ -306,7 +317,7 @@ export function planTeamProgressLayout(mode: TeamProgressMode, width: number, he
       if (plan.tallWeekly) rest -= GAP_PX + TEAM_PROGRESS_WEEKLY_PANEL_PX;
       plan.viewDetails = rest >= VIEW_DETAILS_PX;
       if (plan.viewDetails) rest -= VIEW_DETAILS_PX;
-      rest = reserveBandAndWorkload(plan, rest);
+      rest = reserveBandAndWorkload(plan, rest, bodyWidth);
       plan.listRows = rowsFor(rest - GAP_PX);
       plan.weeklyFallbackRows = plan.tallWeekly ? rowsFor(rest + TEAM_PROGRESS_WEEKLY_PANEL_PX) - plan.listRows : 0;
       return plan;
@@ -327,7 +338,8 @@ function reserveWorkload(plan: TeamProgressPlan, rest: number, rows: number): nu
   return rest - GAP_PX - px;
 }
 
-function reserveBandAndWorkload(plan: TeamProgressPlan, rest: number): number {
+function reserveBandAndWorkload(plan: TeamProgressPlan, rest: number, bodyWidth: number): number {
+  if (bodyWidth < TEAM_PROGRESS_TIME_MIN_WIDTH_PX) return reserveWorkload(plan, rest, 5);
   if (canReserve(rest, TEAM_PROGRESS_TIME_PX.chart)) {
     plan.timeChart = true;
     rest -= GAP_PX + TEAM_PROGRESS_TIME_PX.chart;
