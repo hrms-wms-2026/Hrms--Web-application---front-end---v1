@@ -54,7 +54,7 @@ const shortFormat = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 's
         <app-breadcrumb-header class="hm-header-breadcrumb" parentLabel="Settings" middleLabel="Time Off" currentLabel="Holidays" icon="settings" />
         <h1 class="to-sr-only">Holidays</h1>
         <div class="hm-controls">
-          <app-select [options]="yearOptions" [value]="year()" (valueChange)="onYearChange($event)" />
+          <app-select size="sm" ariaLabel="Year" [searchable]="false" [options]="yearOptions" [value]="year()" (valueChange)="onYearChange($event)" />
           <app-button data-testid="open-add-holiday" (click)="openAdd()">+ Add holiday</app-button>
         </div>
       </div>
@@ -161,7 +161,7 @@ const shortFormat = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 's
     .hm-page-header {
       position: sticky; top: -1.75rem; z-index: 100;
       margin: -1.75rem -2rem 1rem; padding: 0.5rem 2rem;
-      background: var(--color-surface); border-bottom: 1px solid var(--color-border);
+      background: var(--color-content-bg); border-bottom: 1px solid var(--color-border);
     }
     .hm-header-row { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; width: 100%; min-height: 36px; }
     .hm-header-breadcrumb { display: inline-flex; align-items: center; flex-shrink: 0; }
@@ -188,7 +188,7 @@ const shortFormat = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 's
     .hm-empty-card__text { margin: 0 0 0.6rem; max-width: 46rem; font-size: 0.875rem; line-height: 1.6; color: var(--color-text-secondary); }
 
     .hm-name { display: flex; align-items: center; gap: 0.75rem; min-width: 0; }
-    .hm-name__text { font-weight: 600; color: var(--color-text-primary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .hm-name__text { color: var(--color-text-primary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .hm-date-badge {
       display: inline-flex; flex-direction: column; align-items: center; justify-content: center; flex-shrink: 0;
       width: 2.4rem; height: 2.4rem; border-radius: 8px; border: 1px solid var(--color-border); background: var(--color-surface); line-height: 1;
