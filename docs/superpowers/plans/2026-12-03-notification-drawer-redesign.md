@@ -126,8 +126,24 @@
 - [ ] **Step 4: Run focused and notification regression tests, Angular lint, hardcoded-colour gate, and production build.**
 - [ ] **Step 5: Commit and push** with `git commit -m "fix: compact notification drawer empty states"`; update PR #231.
 
+### Task 7: Match the approved drawer reference
+
+**Files:**
+- Modify: `src/app/layouts/main-layout/top-navbar/notification-bell/notification-dropdown/notification-dropdown.component.ts`
+- Modify: `src/app/layouts/main-layout/top-navbar/notification-bell/notification-dropdown/notification-dropdown.component.spec.ts`
+
+**Interfaces:**
+- Consumes: existing categories, date groups, items, and outputs.
+- Produces: reference-faithful presentation only; no behavior or backend changes.
+
+- [ ] **Step 1: Add failing tests** for the `Project` label, reference subtitle, outlined View all action, 35.5 rem desktop width, and flat grouped-row separator style.
+- [ ] **Step 2: Run the focused dropdown spec**; expect the new reference-fidelity assertions to fail.
+- [ ] **Step 3: Update template copy/icons/classes and CSS** to the approved reference: wider drawer, soft date bars, flat grouped rows, hairline separators, restrained group shadow, unread accents, and outlined View all action.
+- [ ] **Step 4: Run focused and notification regression tests, Angular lint, hardcoded-colour gate, and production build.**
+- [ ] **Step 5: Commit and push** with `git commit -m "fix: align notification drawer with reference"`; update PR #231.
+
 ## Self-review
 
-- Spec coverage: all approved interactions, frontend-only constraint, responsive layout, preservation requirements, live-theme token correction, and compact states map to Tasks 1–6.
+- Spec coverage: all approved interactions, frontend-only constraint, responsive layout, preservation requirements, live-theme token correction, compact states, and reference fidelity map to Tasks 1–7.
 - Type consistency: Task 1 exports are the only new model consumed by Task 2; Task 2 outputs are wired in Task 3.
 - Proportion: four reviewable tasks; no unrelated refactor or backend work.

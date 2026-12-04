@@ -54,6 +54,7 @@ describe('NotificationDropdownComponent', () => {
     expect(drawer?.getAttribute('role')).toBeNull();
     expect(drawer?.getAttribute('aria-labelledby')).toBe('notification-drawer-title');
     expect(drawer?.querySelector('#notification-drawer-title')?.textContent.trim()).toBe('Notifications');
+    expect(drawer?.textContent).toContain('Stay updated with your work, projects and HR activities.');
     expect(drawer?.querySelector('[data-testid="notification-settings"]')).toBeTruthy();
     expect(drawer?.querySelector('[data-testid="notification-close"]')).toBeTruthy();
   });
@@ -63,7 +64,7 @@ describe('NotificationDropdownComponent', () => {
     const tabs = [...fixture.nativeElement.querySelectorAll('[role="tab"]')] as HTMLButtonElement[];
 
     expect(tabs.map(tab => tab.textContent?.replace(/\s+/g, ' ').trim())).toEqual([
-      'All 4', 'Work 1', 'HR 1', 'Approvals 1', 'System 1'
+      'All 4', 'Project 1', 'HR 1', 'Approvals 1', 'System 1'
     ]);
 
     tabs.find(tab => tab.textContent?.includes('HR'))!.click();
@@ -126,6 +127,20 @@ describe('NotificationDropdownComponent', () => {
     expect(styles).toContain('grid-template-columns: repeat(3, minmax(0, 1fr))');
     expect(styles).toContain('.notification-drawer__feed--empty');
     expect(styles).not.toContain('overflow-x: auto');
+  });
+
+  it('matches the approved wide grouped-row reference treatment', () => {
+    const fixture = setup();
+    const viewAll = fixture.nativeElement.querySelector('[data-testid="notification-view-all"]');
+    const definition = (NotificationDropdownComponent as unknown as {
+      ɵcmp: { styles: readonly string[] };
+    }).ɵcmp;
+    const styles = definition.styles.join('\n');
+
+    expect(viewAll?.classList).toContain('notification-drawer__view-all');
+    expect(styles).toContain('width: min(35.5rem');
+    expect(styles).toContain('box-shadow: var(--shadow-popover)');
+    expect(styles).toContain('border-radius: 0 0 .875rem .875rem');
   });
 
   it('emits header, footer, and row actions', () => {

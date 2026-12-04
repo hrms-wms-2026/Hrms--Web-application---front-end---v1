@@ -64,6 +64,10 @@ Considered approaches: mapping the drawer to existing Crownus accent tokens was 
 - An empty selected category collapses the feed to a compact inset message with its icon and helper copy; it does not preserve the normal feed's large scrolling height.
 - Settings, close, Mark all as read, and View all notifications remain available in the compact state.
 
+### Reference-fidelity correction (approved 2026-12-04)
+
+The supplied screenshot is the visual target, not loose inspiration. Use a wider desktop drawer (about 35.5 rem), reference header copy, `Project` as the visible label for the existing Work category, soft date-heading bars, and flat grouped notification rows separated by hairlines. Remove the repeated floating-card treatment. Keep one restrained group-level lift and stronger unread accent cues, including the previously approved subtle dark-theme elevation. Render View all notifications as the outlined pill shown in the reference. Preserve the existing notification data, category keys, navigation, read actions, mobile behavior, and backend contract.
+
 ## Backend assessment
 
 The existing endpoints already provide list, unread count, mark-one-read, and mark-all-read operations. The payload also contains `templateCode`, `relatedEntityType`, timestamps, read state, and navigation metadata, so this approved phase needs no backend or migration change. Category counts describe only the 20 loaded notifications. Accurate counts across all history or server-side filters would be a separate backend enhancement.
