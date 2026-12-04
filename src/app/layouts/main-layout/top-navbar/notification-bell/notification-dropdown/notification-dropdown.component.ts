@@ -1,226 +1,146 @@
 import { DatePipe } from '@angular/common';
-import { Component, input, output } from '@angular/core';
+import { Component, computed, input, output, signal } from '@angular/core';
 import { NotificationItem } from '../../../../../core/services/notification-api.service';
+import { NotificationCategory, categoryFor, countByCategory, groupNotifications } from '../notification-presentation';
 
-/** WM approval-request notifications can be decided right from the bell; every other
- * type (including the already-decided/commented approval notifications, which share
- * the same relatedEntityType) stays click-to-navigate only. */
-const ACTIONABLE_TEMPLATE_CODE = 'work_approval_requested';
-
-/** Project/module invitation notifications ("you've been invited") can be accepted or
- * declined right from the bell too - work_project_member_accepted (sent after someone
- * else already accepted) is deliberately excluded, there's nothing left to decide. */
-const INVITATION_TEMPLATE_CODES = new Set(['work_project_member_invited', 'work_objective_invitation_created']);
-
-export type NotificationDecisionState = 'approved' | 'rejected' | 'error';
-
-export function isInvitationNotification(item: NotificationItem): boolean {
-  return INVITATION_TEMPLATE_CODES.has(item.templateCode);
-}
+const CATEGORIES: readonly { readonly key: NotificationCategory; readonly label: string }[] = [
+  { key: 'all', label: 'All' },
+  { key: 'work', label: 'Work' },
+  { key: 'hr', label: 'HR' },
+  { key: 'approvals', label: 'Approvals' },
+  { key: 'system', label: 'System' }
+];
 
 @Component({
   selector: 'app-notification-dropdown',
   standalone: true,
   imports: [DatePipe],
   template: `
-    <div class="notification-dropdown" data-testid="notification-dropdown">
-      <div class="notification-dropdown__header">
-        <span>Notifications</span>
-        <button type="button" class="notification-dropdown__mark-all" (click)="markAllRead.emit()">
-          Mark all read
-        </button>
+    <section class="notification-drawer" role="dialog" aria-labelledby="notification-drawer-title" data-testid="notification-dropdown">
+      <header class="notification-drawer__header">
+        <span class="notification-drawer__header-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M10 21h4"/></svg>
+        </span>
+        <span class="notification-drawer__heading"><strong id="notification-drawer-title">Notifications</strong><span>Your work, people and system updates</span></span>
+        <span class="notification-drawer__header-actions">
+          <button type="button" class="notification-drawer__icon-button" aria-label="Notification settings" data-testid="notification-settings" (click)="settingsRequested.emit()">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg>
+          </button>
+          <button type="button" class="notification-drawer__icon-button" aria-label="Close notifications" data-testid="notification-close" (click)="closeRequested.emit()">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg>
+          </button>
+        </span>
+      </header>
+
+      <div class="notification-drawer__filters" role="tablist" aria-label="Notification categories">
+        @for (category of categories; track category.key) {
+          <button type="button" role="tab" class="notification-drawer__filter" [class.notification-drawer__filter--active]="selectedCategory() === category.key" [attr.aria-selected]="selectedCategory() === category.key" (click)="selectedCategory.set(category.key)">
+            {{ category.label }} <span>{{ counts()[category.key] }}</span>
+          </button>
+        }
       </div>
-      @if (items().length === 0) {
-        <p class="notification-dropdown__empty">You're all caught up.</p>
-      } @else {
-        <ul class="notification-dropdown__list">
-          @for (item of items(); track item.id) {
-            <li>
-              <div class="notification-dropdown__row">
-                <button
-                  type="button"
-                  class="notification-dropdown__item"
-                  [class.notification-dropdown__item--unread]="!item.isRead"
-                  (click)="itemClicked.emit(item)"
-                >
-                  <span class="notification-dropdown__title">{{ item.title }}</span>
-                  <span class="notification-dropdown__body">{{ item.body }}</span>
-                  <span class="notification-dropdown__time">{{ item.createdAt | date: 'MMM d, h:mm a' }}</span>
-                </button>
-                @if (isActionable(item)) {
-                  @if (decisionState(item.id); as decision) {
-                    <span
-                      class="notification-dropdown__decision"
-                      [class.notification-dropdown__decision--error]="decision === 'error'"
-                      data-testid="notification-decision"
-                    >
-                      {{ decisionLabel(item, decision) }}
+
+      <div class="notification-drawer__feed">
+        @if (groups().length === 0) {
+          <div class="notification-drawer__empty" data-testid="notification-empty">
+            <span class="notification-drawer__empty-icon" aria-hidden="true">✓</span><strong>{{ emptyTitle() }}</strong><span>New updates will appear here.</span>
+          </div>
+        } @else {
+          @for (group of groups(); track group.key) {
+            <section class="notification-drawer__group" [attr.aria-labelledby]="'notification-group-' + group.key">
+              <h3 [id]="'notification-group-' + group.key" data-testid="notification-date-group">{{ group.label }}</h3>
+              <div class="notification-drawer__group-items">
+                @for (item of group.items; track item.id) {
+                  <button type="button" class="notification-drawer__item" [class.notification-drawer__item--unread]="!item.isRead" [attr.data-category]="itemCategory(item)" data-testid="notification-item" (click)="itemClicked.emit(item)">
+                    <span class="notification-drawer__item-icon" aria-hidden="true">
+                      @switch (itemCategory(item)) {
+                        @case ('approvals') { <span>!</span> }
+                        @case ('hr') { <span>✓</span> }
+                        @case ('work') { <span>◇</span> }
+                        @default { <span>i</span> }
+                      }
                     </span>
-                  } @else {
-                    <div class="notification-dropdown__actions">
-                      <button
-                        type="button"
-                        class="notification-dropdown__action notification-dropdown__action--approve"
-                        data-testid="notification-approve"
-                        [disabled]="isPending(item.id)"
-                        (click)="approveClicked.emit(item)"
-                      >
-                        {{ isInvitation(item) ? 'Accept' : 'Approve' }}
-                      </button>
-                      <button
-                        type="button"
-                        class="notification-dropdown__action notification-dropdown__action--reject"
-                        data-testid="notification-reject"
-                        [disabled]="isPending(item.id)"
-                        (click)="rejectClicked.emit(item)"
-                      >
-                        {{ isInvitation(item) ? 'Decline' : 'Reject' }}
-                      </button>
-                    </div>
-                  }
+                    <span class="notification-drawer__copy"><strong>{{ item.title }}</strong><span>{{ item.body }}</span></span>
+                    <time [attr.datetime]="item.createdAt.toISOString()">{{ item.createdAt | date: 'h:mm a' }}</time>
+                    @if (!item.isRead) { <span class="notification-drawer__unread" data-testid="notification-unread"><span class="sr-only">Unread</span></span> }
+                  </button>
                 }
               </div>
-            </li>
+            </section>
           }
-        </ul>
-      }
-    </div>
+        }
+      </div>
+
+      <footer class="notification-drawer__footer">
+        <button type="button" data-testid="notification-mark-all" (click)="markAllRead.emit()"><span aria-hidden="true">✓✓</span> Mark all as read</button>
+        <button type="button" data-testid="notification-view-all" (click)="viewAllRequested.emit()">View all notifications <span aria-hidden="true">→</span></button>
+      </footer>
+    </section>
   `,
   styles: [`
-    .notification-dropdown {
-      width: 320px;
-      max-height: 420px;
-      overflow: auto;
-      background: var(--color-surface);
-      border: 1px solid var(--color-border);
-      border-radius: 12px;
-      box-shadow: 0 8px 24px color-mix(in srgb, var(--color-text-primary) 12%, transparent);
-    }
-    .notification-dropdown__header {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      padding: 10px 12px;
-      font-size: 13px;
-      font-weight: 600;
-      color: var(--color-text-primary);
-      border-bottom: 1px solid var(--color-border);
-    }
-    .notification-dropdown__mark-all {
-      border: none;
-      background: none;
-      color: var(--color-text-secondary);
-      cursor: pointer;
-      font-size: 12px;
-    }
-    .notification-dropdown__empty {
-      margin: 0;
-      padding: 16px;
-      font-size: 13px;
-      color: var(--color-text-secondary);
-    }
-    .notification-dropdown__list {
-      list-style: none;
-      margin: 0;
-      padding: 0;
-    }
-    .notification-dropdown__row {
-      display: flex;
-      flex-direction: column;
-      width: 100%;
-      border-bottom: 1px solid var(--color-border);
-    }
-    .notification-dropdown__item {
-      display: flex;
-      flex-direction: column;
-      gap: 2px;
-      width: 100%;
-      text-align: left;
-      padding: 10px 12px 4px;
-      border: none;
-      background: transparent;
-      cursor: pointer;
-      color: var(--color-text-primary);
-      font: inherit;
-    }
-    .notification-dropdown__item--unread {
-      background: var(--color-surface-secondary);
-    }
-    .notification-dropdown__title {
-      font-size: 13px;
-      font-weight: 600;
-    }
-    .notification-dropdown__body,
-    .notification-dropdown__time {
-      font-size: 12px;
-      color: var(--color-text-secondary);
-    }
-    .notification-dropdown__actions {
-      display: flex;
-      gap: 8px;
-      padding: 0 12px 10px;
-    }
-    .notification-dropdown__action {
-      flex: 1;
-      padding: 5px 0;
-      border-radius: 6px;
-      border: 1px solid var(--color-border);
-      background: var(--color-surface);
-      font-size: 12px;
-      font-weight: 600;
-      cursor: pointer;
-    }
-    .notification-dropdown__action--approve {
-      color: var(--color-success, #1a7f37);
-      border-color: var(--color-success, #1a7f37);
-    }
-    .notification-dropdown__action--reject {
-      color: var(--color-danger);
-      border-color: var(--color-danger);
-    }
-    .notification-dropdown__action:disabled {
-      opacity: 0.6;
-      cursor: not-allowed;
-    }
-    .notification-dropdown__decision {
-      padding: 0 12px 10px;
-      font-size: 12px;
-      font-weight: 600;
-      color: var(--color-text-secondary);
-    }
-    .notification-dropdown__decision--error {
-      color: var(--color-danger);
-    }
+    :host { display: block; }
+    .notification-drawer { display:flex; flex-direction:column; width:min(27.5rem,calc(100vw - 1.5rem)); max-height:min(45rem,calc(100vh - 5rem)); overflow:hidden; color:var(--color-text-primary); background:var(--color-surface); border:1px solid var(--color-border); border-radius:1.25rem; box-shadow:0 1.5rem 3.5rem color-mix(in srgb,var(--color-text-primary) 18%,transparent); }
+    .notification-drawer__header { display:grid; grid-template-columns:2.5rem minmax(0,1fr) auto; align-items:center; gap:.75rem; padding:1rem 1rem .875rem; }
+    .notification-drawer__header-icon,.notification-drawer__item-icon,.notification-drawer__empty-icon { display:inline-grid; place-items:center; flex:none; color:var(--color-primary); background:color-mix(in srgb,var(--color-primary) 13%,var(--color-surface)); }
+    .notification-drawer__header-icon { width:2.5rem; height:2.5rem; border-radius:.75rem; }
+    .notification-drawer__header-icon svg { width:1.125rem; height:1.125rem; }
+    .notification-drawer__heading { display:flex; min-width:0; flex-direction:column; gap:.125rem; }
+    .notification-drawer__heading strong { font-size:1.125rem; line-height:1.35; }
+    .notification-drawer__heading>span { overflow:hidden; color:var(--color-text-secondary); font-size:.75rem; text-overflow:ellipsis; white-space:nowrap; }
+    .notification-drawer__header-actions { display:flex; gap:.125rem; }
+    .notification-drawer__icon-button { display:inline-grid; place-items:center; width:2.25rem; height:2.25rem; padding:0; border:0; border-radius:.625rem; color:var(--color-text-secondary); background:transparent; cursor:pointer; }
+    .notification-drawer__icon-button:hover { color:var(--color-text-primary); background:var(--color-surface-secondary); }
+    .notification-drawer__icon-button svg { width:1rem; height:1rem; }
+    .notification-drawer__filters { display:flex; gap:.5rem; overflow-x:auto; padding:0 1rem .875rem; border-bottom:1px solid var(--color-border); scrollbar-width:none; }
+    .notification-drawer__filters::-webkit-scrollbar { display:none; }
+    .notification-drawer__filter { flex:none; min-height:2.25rem; padding:.375rem .75rem; border:1px solid var(--color-border); border-radius:999px; color:var(--color-text-secondary); background:var(--color-surface); font-size:.75rem; font-weight:600; cursor:pointer; }
+    .notification-drawer__filter span { margin-left:.25rem; font-variant-numeric:tabular-nums; }
+    .notification-drawer__filter--active { color:var(--color-surface); background:var(--color-primary); border-color:var(--color-primary); }
+    .notification-drawer__feed { flex:1; min-height:9rem; overflow-y:auto; padding:.875rem .75rem .5rem; }
+    .notification-drawer__group+.notification-drawer__group { margin-top:1rem; }
+    .notification-drawer__group h3 { margin:0 .375rem .5rem; color:var(--color-text-secondary); font-size:.75rem; font-weight:700; }
+    .notification-drawer__group-items { display:grid; gap:.625rem; }
+    .notification-drawer__item { position:relative; display:grid; grid-template-columns:2.25rem minmax(0,1fr) auto; gap:.625rem; width:100%; padding:.75rem; overflow:hidden; border:1px solid color-mix(in srgb,var(--color-border) 76%,transparent); border-radius:.875rem; color:var(--color-text-primary); background:var(--color-surface); box-shadow:0 .5rem 1.375rem color-mix(in srgb,var(--color-text-primary) 16%,transparent),inset 0 1px color-mix(in srgb,var(--color-surface) 78%,transparent); text-align:left; cursor:pointer; transition:transform 140ms ease,border-color 140ms ease,box-shadow 140ms ease; }
+    .notification-drawer__item:hover { transform:translateY(-1px); border-color:color-mix(in srgb,var(--color-primary) 30%,var(--color-border)); }
+    .notification-drawer__item--unread { border-color:color-mix(in srgb,var(--color-primary) 28%,var(--color-border)); background:linear-gradient(90deg,color-mix(in srgb,var(--color-primary) 10%,var(--color-surface)),var(--color-surface) 74%); box-shadow:0 .625rem 1.625rem color-mix(in srgb,var(--color-text-primary) 21%,transparent),0 0 0 1px color-mix(in srgb,var(--color-primary) 12%,transparent),inset 0 1px color-mix(in srgb,var(--color-surface) 82%,transparent); }
+    .notification-drawer__item-icon { width:2.25rem; height:2.25rem; border-radius:.6875rem; font-weight:700; }
+    .notification-drawer__item[data-category='hr'] .notification-drawer__item-icon { color:var(--color-success); background:color-mix(in srgb,var(--color-success) 12%,var(--color-surface)); }
+    .notification-drawer__item[data-category='approvals'] .notification-drawer__item-icon { color:var(--color-warning); background:color-mix(in srgb,var(--color-warning) 12%,var(--color-surface)); }
+    .notification-drawer__item[data-category='system'] .notification-drawer__item-icon { color:var(--color-text-secondary); background:var(--color-surface-secondary); }
+    .notification-drawer__copy { display:flex; min-width:0; flex-direction:column; gap:.1875rem; }
+    .notification-drawer__copy strong { font-size:.8125rem; line-height:1.35; }
+    .notification-drawer__copy>span { display:-webkit-box; overflow:hidden; color:var(--color-text-secondary); font-size:.75rem; line-height:1.4; -webkit-box-orient:vertical; -webkit-line-clamp:2; }
+    .notification-drawer__item time { padding-top:.125rem; color:var(--color-text-secondary); font-size:.6875rem; white-space:nowrap; }
+    .notification-drawer__unread { position:absolute; right:.75rem; bottom:.75rem; width:.4375rem; height:.4375rem; border-radius:50%; background:var(--color-primary); }
+    .notification-drawer__empty { display:flex; min-height:13rem; flex-direction:column; align-items:center; justify-content:center; gap:.375rem; padding:1.5rem; color:var(--color-text-secondary); text-align:center; }
+    .notification-drawer__empty-icon { width:2.5rem; height:2.5rem; margin-bottom:.375rem; border-radius:50%; }
+    .notification-drawer__empty strong { color:var(--color-text-primary); font-size:.875rem; }
+    .notification-drawer__empty>span:last-child { font-size:.75rem; }
+    .notification-drawer__footer { display:flex; align-items:center; justify-content:space-between; gap:.75rem; padding:.75rem 1rem; border-top:1px solid var(--color-border); background:var(--color-surface); }
+    .notification-drawer__footer button { padding:.375rem 0; border:0; color:var(--color-primary); background:transparent; font-size:.75rem; font-weight:700; cursor:pointer; }
+    .notification-drawer__footer button:last-child { text-align:right; }
+    button:focus-visible { outline:2px solid var(--color-primary); outline-offset:2px; }
+    .sr-only { position:absolute; width:1px; height:1px; padding:0; overflow:hidden; clip:rect(0,0,0,0); white-space:nowrap; border:0; }
+    @media (max-width:40rem) { .notification-drawer { width:calc(100vw - 1rem); max-height:calc(100vh - 4rem); border-radius:1rem; } .notification-drawer__header,.notification-drawer__filters,.notification-drawer__footer { padding-inline:.875rem; } .notification-drawer__feed { padding-inline:.625rem; } }
+    @media (prefers-reduced-motion:reduce) { .notification-drawer__item { transition:none; } .notification-drawer__item:hover { transform:none; } }
   `]
 })
 export class NotificationDropdownComponent {
   items = input.required<readonly NotificationItem[]>();
-  pendingIds = input<ReadonlySet<string>>(new Set());
-  decisions = input<ReadonlyMap<string, NotificationDecisionState>>(new Map());
   itemClicked = output<NotificationItem>();
-  approveClicked = output<NotificationItem>();
-  rejectClicked = output<NotificationItem>();
   markAllRead = output<void>();
+  closeRequested = output<void>();
+  settingsRequested = output<void>();
+  viewAllRequested = output<void>();
 
-  isActionable(item: NotificationItem): boolean {
-    return item.templateCode === ACTIONABLE_TEMPLATE_CODE || isInvitationNotification(item);
-  }
+  protected readonly categories = CATEGORIES;
+  protected readonly selectedCategory = signal<NotificationCategory>('all');
+  protected readonly counts = computed(() => countByCategory(this.items()));
+  protected readonly groups = computed(() => groupNotifications(this.items(), this.selectedCategory()));
+  protected readonly emptyTitle = computed(() => {
+    const selected = CATEGORIES.find(category => category.key === this.selectedCategory())!;
+    return this.selectedCategory() === 'all' ? "You're all caught up" : `No ${selected.label} notifications`;
+  });
 
-  isInvitation(item: NotificationItem): boolean {
-    return isInvitationNotification(item);
-  }
-
-  isPending(id: string): boolean {
-    return this.pendingIds().has(id);
-  }
-
-  decisionState(id: string): NotificationDecisionState | undefined {
-    return this.decisions().get(id);
-  }
-
-  decisionLabel(item: NotificationItem, decision: NotificationDecisionState): string {
-    if (decision === 'error') return 'Already handled';
-    if (isInvitationNotification(item)) return decision === 'approved' ? 'Accepted' : 'Declined';
-    return decision === 'approved' ? 'Approved' : 'Rejected';
-  }
+  protected itemCategory(item: NotificationItem): Exclude<NotificationCategory, 'all'> { return categoryFor(item); }
 }
