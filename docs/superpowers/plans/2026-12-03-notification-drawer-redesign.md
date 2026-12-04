@@ -94,8 +94,24 @@
 - [ ] **Step 4: Verify light and dark themes** and confirm row elevation remains subtle and legible, unread state is still conveyed by dot/background, and there is no horizontal overflow or clipped controls.
 - [ ] **Step 5: Commit any verification-only fixes** with a narrowly scoped message; otherwise record that no additional commit was needed.
 
+### Task 5: Restore the approved accent hierarchy in the live theme
+
+**Files:**
+- Modify: `src/app/layouts/main-layout/top-navbar/notification-bell/notification-dropdown/notification-dropdown.component.ts`
+- Modify: `src/app/layouts/main-layout/top-navbar/notification-bell/notification-dropdown/notification-dropdown.component.spec.ts`
+
+**Interfaces:**
+- Consumes: Crownus `--color-accent`, `--color-accent-solid`, and `--color-text-on-solid` theme tokens.
+- Produces: selected filters, unread indicators/elevation, icon accents, focus rings, and footer actions that remain visible across theme presets.
+
+- [ ] **Step 1: Add a failing style-contract test** named `uses defined Crownus accent tokens for interactive and unread states`; inspect the component styles and assert they contain `--color-accent` / `--color-accent-solid` and contain no `--color-primary` reference.
+- [ ] **Step 2: Run** `npm test -- --watch=false --include=src/app/layouts/main-layout/top-navbar/notification-bell/notification-dropdown/notification-dropdown.component.spec.ts`; expect the new test to fail because the live CSS still references undefined `--color-primary`.
+- [ ] **Step 3: Replace only the drawer's undefined token references**: solid selected-filter background uses `--color-accent-solid`; text, mixed tints, unread border/dot/shadow, hover, icon, footer, and focus use `--color-accent`.
+- [ ] **Step 4: Rerun the focused test**, notification/popover regression suite, Angular lint, hardcoded-colour gate, and production build; expect all scoped checks to pass and the known unrelated calendar baseline failure to remain outside this task.
+- [ ] **Step 5: Commit and push** with `git commit -m "fix: restore notification drawer accent states"`; update PR #231.
+
 ## Self-review
 
-- Spec coverage: all approved interactions, frontend-only constraint, responsive layout, and preservation requirements map to Tasks 1–4.
+- Spec coverage: all approved interactions, frontend-only constraint, responsive layout, preservation requirements, and the live-theme token correction map to Tasks 1–5.
 - Type consistency: Task 1 exports are the only new model consumed by Task 2; Task 2 outputs are wired in Task 3.
 - Proportion: four reviewable tasks; no unrelated refactor or backend work.

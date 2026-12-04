@@ -47,6 +47,17 @@ Replace the small notification dropdown with a clearer right-side drawer inspire
 - Desktop: 420–440 px width, maximum height based on available viewport, anchored below the bell/right edge.
 - Mobile: panel occupies the available screen width, with sticky header/filter/footer and scrollable grouped content.
 
+### Live-theme token correction (approved 2026-12-04)
+
+The live drawer rendered without the preview's accent hierarchy because its CSS referenced undefined `--color-primary` variables. The selected filter therefore lost its filled state, and unread borders, dots, shadows, icon accents, focus rings, and footer links lost their intended colour.
+
+- Use the existing Crownus theme contract: `--color-accent-solid` for solid selected-filter fills and `--color-accent` for text, borders, mixed tints, unread indicators, and focus rings.
+- Keep inactive filters as clearly bordered surface pills; the selected filter is a solid accent pill with `--color-text-on-solid` text.
+- Preserve the approved restrained elevation and all light/dark/accent presets; do not add a hardcoded blue or introduce a new theme token.
+- No layout, category, interaction, API, or backend behaviour changes are part of this correction.
+
+Considered approaches: mapping the drawer to existing Crownus accent tokens was selected because it follows every theme preset. Defining a new global `--color-primary` alias would broaden the change to unrelated legacy usages, while hardcoding blue would break tenant theme presets.
+
 ## Backend assessment
 
 The existing endpoints already provide list, unread count, mark-one-read, and mark-all-read operations. The payload also contains `templateCode`, `relatedEntityType`, timestamps, read state, and navigation metadata, so this approved phase needs no backend or migration change. Category counts describe only the 20 loaded notifications. Accurate counts across all history or server-side filters would be a separate backend enhancement.

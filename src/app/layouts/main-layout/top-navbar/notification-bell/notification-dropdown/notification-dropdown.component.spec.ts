@@ -90,6 +90,17 @@ describe('NotificationDropdownComponent', () => {
     expect(fixture.nativeElement.textContent).not.toMatch(/Approve|Reject|Accept|Decline/);
   });
 
+  it('uses defined Crownus accent tokens for interactive and unread states', () => {
+    const definition = (NotificationDropdownComponent as unknown as {
+      ɵcmp: { styles: readonly string[] };
+    }).ɵcmp;
+    const styles = definition.styles.join('\n');
+
+    expect(styles).toContain('var(--color-accent-solid)');
+    expect(styles).toContain('var(--color-accent)');
+    expect(styles).not.toContain('--color-primary');
+  });
+
   it('shows a category-specific empty state without hiding footer navigation', () => {
     const fixture = setup([items[2]]);
     const hrTab = [...fixture.nativeElement.querySelectorAll('[role="tab"]') as NodeListOf<HTMLButtonElement>]
