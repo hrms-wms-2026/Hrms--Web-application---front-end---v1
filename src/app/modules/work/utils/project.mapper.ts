@@ -1,11 +1,17 @@
-import { ProjectListItemDto, ProjectDetailDto } from '../models/dto/project.dto';
+import { ProjectListItemDto, ProjectDetailDto, ProjectMemberAvatarDto } from '../models/dto/project.dto';
 import { MyProjectMilestoneDto, ObjectiveSubtreeNodeDto } from '../models/dto/milestone.dto';
 import { ObjectiveTreeItemDto } from '../models/dto/objective-tree.dto';
 import { SprintDto } from '../models/dto/sprint.dto';
 import { WorkTaskDto } from '../models/dto/task.dto';
-import { Project, ProjectDetail } from '../models/project.model';
+import { Project, ProjectDetail, ProjectMemberAvatar } from '../models/project.model';
 import { Milestone, MilestoneTreeNode } from '../models/milestone.model';
 import { toWorkTask } from './task.mapper';
+
+/** The model keeps `userId` as its (historical) field name, but it holds the member's employee id:
+ *  every consumer (add-member picker, assignee rosters, task form) treats it as one. */
+function toProjectMemberAvatar(dto: ProjectMemberAvatarDto): ProjectMemberAvatar {
+  return { userId: dto.employeeId, displayName: dto.displayName, avatarFileId: dto.avatarFileId };
+}
 
 export function toProject(dto: ProjectListItemDto): Project {
   return {
@@ -13,7 +19,7 @@ export function toProject(dto: ProjectListItemDto): Project {
     leadId: dto.leadId, startDate: dto.startDate, targetDate: dto.targetDate, color: dto.color,
     isActive: dto.isActive, allocatedHours: dto.allocatedHours, completedHours: dto.completedHours,
     isLead: dto.isLead, isAchieved: dto.isAchieved, achievedAt: dto.achievedAt, updatedAt: dto.updatedAt,
-    logoFileId: dto.logoFileId, labels: dto.labels, members: dto.members, memberCount: dto.memberCount,
+    logoFileId: dto.logoFileId, labels: dto.labels, members: dto.members.map(toProjectMemberAvatar), memberCount: dto.memberCount,
     systemPurpose: dto.systemPurpose ?? null,
     icon: dto.icon ?? null
   };
@@ -26,7 +32,7 @@ export function toProjectDetail(dto: ProjectDetailDto): ProjectDetail {
     isActive: dto.isActive, allocatedHours: dto.allocatedHours, completedHours: dto.completedHours,
     isLead: dto.isLead, isAchieved: dto.isAchieved, achievedAt: dto.achievedAt, logoFileId: dto.logoFileId,
     actualHours: dto.actualHours, createdAt: dto.createdAt, updatedAt: dto.updatedAt,
-    labels: dto.labels, members: dto.members, memberCount: dto.memberCount,
+    labels: dto.labels, members: dto.members.map(toProjectMemberAvatar), memberCount: dto.memberCount,
     systemPurpose: dto.systemPurpose ?? null,
     icon: dto.icon ?? null
   };

@@ -4,7 +4,8 @@ import { ButtonComponent } from '../../../../shared/ui/button/button.component';
 import { DateRangePickerComponent } from '../../../../shared/ui/date-range-picker/date-range-picker.component';
 import { ProjectCategoryStore } from '../../state/project-category.store';
 import { EmployeeDirectoryStore } from '../../state/employee-directory.store';
-import { PersonPickerDialogComponent, PersonPickerOption } from '../../../../shared/ui/person-picker-dialog/person-picker-dialog.component';
+import { PersonPickerDialogComponent, PersonPickerOption, PersonSearch } from '../../../../shared/ui/person-picker-dialog/person-picker-dialog.component';
+import { ProjectApiService } from '../../data-access/project-api.service';
 import { validateProjectForm, ProjectFormFields } from '../../utils/project-form.validator';
 import { CreateProjectPayload } from '../../models/project.model';
 import { EntityIconComponent } from '../../../../shared/ui/entity-icon/entity-icon.component';
@@ -373,6 +374,7 @@ const STEP_ITEMS = [
       [open]="pickerOpen()"
       title="Add members"
       subtitle="People who will work on this project"
+      [search]="memberSearch"
       [disabledPeople]="stagedMembers()"
       (confirmed)="onMembersPicked($event)"
       (closed)="pickerOpen.set(false)"
@@ -701,6 +703,9 @@ export class ProjectFormModalComponent implements OnInit {
   readonly limits = TEXT_LIMITS;
   protected readonly categoryStore = inject(ProjectCategoryStore);
   protected readonly directory = inject(EmployeeDirectoryStore);
+  private readonly projectApi = inject(ProjectApiService);
+  /** Everyone who can join a project, not the caller's own (relationship-scoped, 50-person) directory page. */
+  protected readonly memberSearch: PersonSearch = (text) => this.projectApi.searchMemberCandidates(text);
 
   readonly steps = STEP_ITEMS;
 

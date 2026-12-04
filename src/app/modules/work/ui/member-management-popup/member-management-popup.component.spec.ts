@@ -4,6 +4,9 @@ import { MemberManagementPopupComponent } from './member-management-popup.compon
 import { of } from 'rxjs';
 import { FileApiService } from '../../../../shared/data-access/file-api.service';
 import { PeopleApiService } from '../../../people/data-access/people-api.service';
+import { By } from '@angular/platform-browser';
+import { ProjectApiService } from '../../data-access/project-api.service';
+import { PersonPickerDialogComponent } from '../../../../shared/ui/person-picker-dialog/person-picker-dialog.component';
 
 describe('MemberManagementPopupComponent', () => {
   let fixture: ComponentFixture<MemberManagementPopupComponent>;
@@ -13,11 +16,40 @@ describe('MemberManagementPopupComponent', () => {
       imports: [MemberManagementPopupComponent],
       providers: [
         { provide: FileApiService, useValue: { getFileUrl: (id: string) => `https://api.test/files/${id}` } },
-        { provide: PeopleApiService, useValue: { listEmployees: vi.fn(() => of({ items: [], totalCount: 0, page: 1, pageSize: 50 })) } }
+        { provide: PeopleApiService, useValue: { listEmployees: vi.fn(() => of({ items: [], totalCount: 0, page: 1, pageSize: 50 })) } },
+        { provide: ProjectApiService, useValue: projectApi }
       ]
     });
     fixture = TestBed.createComponent(MemberManagementPopupComponent);
     fixture.componentRef.setInput('open', true);
+  });
+
+  const projectApi = { searchMemberCandidates: vi.fn((_text: string) => of([{ id: 'e9', name: 'Anyone', avatarFileId: null }])) };
+  const pickerSearch = () =>
+    (fixture.debugElement.query(By.directive(PersonPickerDialogComponent)).componentInstance as PersonPickerDialogComponent).search();
+
+  it('adding to a project lists everyone who can join, not the caller\'s own directory page', () => {
+    fixture.componentRef.setInput('scope', 'project');
+    fixture.componentRef.setInput('canManage', true);
+    fixture.detectChanges();
+    (fixture.componentInstance as any).pickerOpen.set('member');
+    fixture.detectChanges();
+
+    let people: unknown;
+    pickerSearch()!('').subscribe((res) => (people = res));
+    expect(projectApi.searchMemberCandidates).toHaveBeenCalledWith('');
+    expect(people).toEqual([{ id: 'e9', name: 'Anyone', avatarFileId: null }]);
+  });
+
+  it('keeps the default people source for milestone members', () => {
+    fixture.componentRef.setInput('scope', 'objective');
+    fixture.componentRef.setInput('canManage', true);
+    fixture.detectChanges();
+    (fixture.componentInstance as any).pickerOpen.set('member');
+    fixture.detectChanges();
+
+    expect((fixture.componentInstance as any).pickerOpen()).toBe('member');
+    expect(pickerSearch()).toBeNull();
   });
 
   it('renders project members and routes the add picker selection', () => {

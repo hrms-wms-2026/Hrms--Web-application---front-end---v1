@@ -5,8 +5,16 @@ export interface LabelDto {
 }
 
 export interface ProjectMemberAvatarDto {
-  userId: string;
+  /** The API sends employee ids for project members (not user ids); see toProjectMemberAvatar. */
+  employeeId: string;
   displayName: string;
+  avatarFileId: string | null;
+}
+
+/** GET /work/projects/member-candidates: someone who can be added to a project. */
+export interface ProjectMemberCandidateDto {
+  employeeId: string;
+  name: string;
   avatarFileId: string | null;
 }
 

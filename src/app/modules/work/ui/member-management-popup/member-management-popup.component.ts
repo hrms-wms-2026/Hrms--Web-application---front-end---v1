@@ -2,9 +2,10 @@ import { Component, computed, effect, inject, input, output, signal } from '@ang
 import { ModalComponent } from '../../../../shared/ui/modal/modal.component';
 import { ButtonComponent } from '../../../../shared/ui/button/button.component';
 import { AvatarComponent } from '../../../../shared/ui/avatar/avatar.component';
-import { PersonPickerDialogComponent, PersonPickerOption } from '../../../../shared/ui/person-picker-dialog/person-picker-dialog.component';
+import { PersonPickerDialogComponent, PersonPickerOption, PersonSearch } from '../../../../shared/ui/person-picker-dialog/person-picker-dialog.component';
 import { ObjectiveMemberItemDto } from '../../models/dto/objective-invitation.dto';
 import { FileApiService } from '../../../../shared/data-access/file-api.service';
+import { ProjectApiService } from '../../data-access/project-api.service';
 
 export interface ProjectMemberPopupItem {
   id: string;
@@ -95,6 +96,7 @@ export interface ProjectMemberPopupItem {
       [title]="pickerOpen() === 'leader' ? 'Choose a new leader' : 'Add members'"
       [icon]="pickerOpen() === 'leader' ? 'user' : 'user-plus'"
       [multiple]="pickerOpen() === 'member'"
+      [search]="scope() === 'project' && pickerOpen() === 'member' ? projectMemberSearch : null"
       [disabledPeople]="pickerOpen() === 'member' ? currentMembers() : []"
       (confirmed)="onPeoplePicked($event)"
       (closed)="pickerOpen.set(null)"
@@ -103,6 +105,9 @@ export interface ProjectMemberPopupItem {
 })
 export class MemberManagementPopupComponent {
   protected readonly fileApi = inject(FileApiService);
+  private readonly projectApi = inject(ProjectApiService);
+  /** Adding to a project offers everyone who can join one, not the caller's own (relationship-scoped, 50-person) directory page. */
+  protected readonly projectMemberSearch: PersonSearch = (text) => this.projectApi.searchMemberCandidates(text);
 
   scope = input<'project' | 'objective'>('project');
   open = input(false);
