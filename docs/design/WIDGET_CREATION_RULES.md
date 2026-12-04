@@ -71,6 +71,19 @@ Never build a new chart component on another screen.
 - Each `SummaryCardModel` summarises **one popup section**: `section` = the popup's `data-section` id. Clicking it opens the popup scrolled to that section (`openSection` → `focusSection`).
 - Body kinds: `spark`, `bars`, `pair`, `meter`, `hbars`, `rank`, `people`, `chips`. Ranked-people cards show at most `SUMMARY_CARD_ROWS`. Deltas use `summaryDelta(value, unit, higherIsGood, 'vs last week')`.
 - Order the cards by importance. The 2-row strip shows four. A fifth card is for taller views only.
+- **No dead gap left by a fixed row.** When a body row (e.g. the ‹ range ›) can move into the card header and that
+  frees the height the next section needs (tiles at 3 rows, the summary row at 4), move it there. Move it only when
+  the header has room and a section is gained, otherwise the freed height just becomes empty space at the bottom
+  (Team attendance: `headRange`).
+- **A wide hero row** whose gap between the figure and the legend fits a row card (`SUMMARY_ROW_CARD_MIN_PX`) holds
+  one summary card there (`app-dashboard-summary-row` with one card; it costs no height). The row below never repeats
+  it (Team attendance: `heroCard`, from body ≥ 700px until the trend takes that spot).
+- **Short of the ranking**, a summary-cards view whose leftover height fits a second, shorter row (124px) adds one
+  with more detail cards built from data it already has (Team attendance: `extraRow`, late arrivals / absent days /
+  best and worst day from the trend).
+- **A donut centre shows a percentage** (e.g. today's rate), never a count. Counts belong in the legend rows.
+- **An xs card too short for a legend row per slice** uses `app-donut-key variant="wrap"` under the donut (budget its
+  wrapped height by width) rather than leaving the space under the donut empty.
 
 ## 6. The popup (detail dialog)
 

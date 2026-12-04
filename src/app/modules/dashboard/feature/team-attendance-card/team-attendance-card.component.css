@@ -227,6 +227,20 @@
   margin-left: auto;
 }
 
+/* One summary card between the rate and the legend (TEAM_ATTENDANCE_HERO_CARD_WIDTH_PX): it takes the gap, up to a
+ * row card's width, and the legend keeps its place on the right. */
+.ta-hero-card {
+  min-width: 0;
+  max-width: 20rem;
+  flex: 1 1 0;
+  margin-left: auto;
+}
+
+/* The second cards row: shorter than a summary row (TEAM_ATTENDANCE_SECTION_PX.extraRow). */
+.ta-extra-row {
+  height: 124px;
+}
+
 /* Today's status tiles: 52px rows, two by two or all four on one row. */
 .ta-tiles {
   display: grid;

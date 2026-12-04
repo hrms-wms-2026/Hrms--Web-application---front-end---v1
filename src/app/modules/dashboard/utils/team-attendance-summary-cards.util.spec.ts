@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { TeamAttendanceBucket, TeamAttendanceEmployeeRow, TeamAttendanceSummaryResponse } from '../models/team-attendance.model';
 import { SummaryCardBody, SummaryCardModel } from '../models/summary-card.model';
-import { teamAttendanceSummaryCards } from './team-attendance-summary-cards.util';
+import { teamAttendanceExtraCards, teamAttendanceSummaryCards } from './team-attendance-summary-cards.util';
 
 const counts = { present: 0, late: 0, absent: 0, onLeave: 0, pending: 0 };
 
@@ -126,5 +126,27 @@ describe('teamAttendanceSummaryCards', () => {
       ['Priya N', 'Design'],
       ['Kavin R', 'On leave']
     ]);
+  });
+
+  it('builds the period details row from the trend: late a working day, absent days, best and worst day', () => {
+    const day = (date: string, late: number, absent: number, rate: number | null) => ({ date, ...counts, present: 10, late, absent, rate });
+    const cards = teamAttendanceExtraCards(
+      summary({
+        trend: [day('2026-10-26', 2, 1, 90), day('2026-10-27', 1, 0, 97.5), { date: '2026-10-28', ...counts, rate: null }]
+      })
+    );
+    expect(cards.map((c) => c.id)).toEqual(['att-late', 'att-absent', 'att-days']);
+    expect(cards.every((c) => c.section === 'trend' && c.state === 'ready')).toBe(true);
+    expect(cards[0].body).toEqual({ kind: 'bars', figure: '1.5 a day', delta: null, values: [2, 1] });
+    expect(cards[1].body).toEqual({ kind: 'bars', figure: '1', delta: null, values: [1, 0] });
+    const days = cards[2].body as Extract<SummaryCardBody, { kind: 'hbars' }>;
+    expect(days.headline).toBe('Average 94%');
+    expect(days.rows.map((r) => [r.label, r.percent])).toEqual([['Best · 27 Oct', 97.5], ['Worst · 26 Oct', 90]]);
+  });
+
+  it('the period details row copes with a period nobody was expected in', () => {
+    const cards = teamAttendanceExtraCards(summary({ trend: [{ date: '2026-10-26', ...counts, rate: null }] }));
+    expect((cards[0].body as Extract<SummaryCardBody, { kind: 'bars' }>).figure).toBe('0 a day');
+    expect((cards[2].body as Extract<SummaryCardBody, { kind: 'hbars' }>).rows).toEqual([]);
   });
 });
