@@ -53,6 +53,8 @@
     <app-date-picker
       label="Date of birth"
       placeholder="YYYY-MM-DD"
+      mode="birthdate"
+      panelLabel="Choose date of birth"
       [value]="addForm.controls.dateOfBirth.value || ''"
       (valueChange)="addForm.controls.dateOfBirth.setValue($event)"
       (blurred)="addForm.controls.dateOfBirth.markAsTouched()"

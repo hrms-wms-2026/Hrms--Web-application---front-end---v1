@@ -42,8 +42,8 @@
           (remove)="onRemoveDependent($event)"
         />
       </section>
-      <div class="preferences-footer">
-        <app-button variant="secondary" (pressed)="cancelled.emit()">Cancel</app-button>
+      <div class="preferences-footer" [class.preferences-footer--hidden]="!emergencyHasDraft()" [attr.aria-hidden]="!emergencyHasDraft() || null">
+        <app-button variant="secondary" (pressed)="discardEmergencyDrafts()">Cancel</app-button>
         <app-button [disabled]="store.saving()" (pressed)="onSaveEmergency()">Save changes</app-button>
       </div>
     }
