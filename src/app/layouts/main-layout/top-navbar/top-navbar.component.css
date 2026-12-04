@@ -79,10 +79,34 @@
 }
 
 @media (max-width: 768px) {
+  /* No search here: the right-hand controls take the width they need and the company selector shrinks into
+     what is left (its name ends in an ellipsis), so the chips never overlap. */
   :host {
     min-height: 3rem;
+    grid-template-columns: minmax(0, 1fr) auto;
+    column-gap: 0.5rem;
+  }
+  .top-navbar__left {
+    min-width: 0;
+  }
+  .top-navbar__right {
+    gap: 0.375rem;
   }
   .top-navbar__center {
     display: none;
+  }
+  /* The help and notification menus are wider than the space to the left of their buttons on a phone, so they
+     would run off the screen. Here they open across the screen just under the top bar instead. */
+  :host ::ng-deep :is(app-help-menu, app-notification-bell) .app-popover__panel {
+    position: fixed;
+    top: 4rem;
+    left: 0.5rem;
+    right: 0.5rem;
+    max-height: calc(100dvh - 5rem);
+    overflow-y: auto;
+  }
+  :host ::ng-deep .top-navbar__right :is(.help-menu__panel, .notification-dropdown) {
+    width: auto;
+    max-width: none;
   }
 }
