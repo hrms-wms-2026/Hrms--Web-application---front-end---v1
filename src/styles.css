@@ -438,6 +438,22 @@ html.dark :is(.greeting-card-bg, .greeting-card-bg-morning, .greeting-card-bg-af
   border-top: 1px solid var(--color-border);
   background: var(--color-surface);
 }
+/* Hidden until the form has an edit: it keeps its place (so the popup does not resize) and slides in from the
+   dialog's bottom edge. visibility removes the buttons from tab order and the accessibility tree while hidden. */
+.preferences-footer {
+  transition: transform 0.2s ease, opacity 0.2s ease, visibility 0.2s;
+}
+.preferences-footer--hidden {
+  visibility: hidden;
+  opacity: 0;
+  transform: translateY(100%);
+  pointer-events: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .preferences-footer {
+    transition: none;
+  }
+}
 .preferences-footer app-button button {
   height: 2.5rem;
   min-width: 6rem;

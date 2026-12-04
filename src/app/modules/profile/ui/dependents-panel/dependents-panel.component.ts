@@ -1,4 +1,5 @@
-import { ChangeDetectionStrategy, Component, input, output, effect, signal, untracked } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, input, output, effect, signal, untracked } from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Dependent, UpsertDependentRequest } from '../../models/profile.model';
 import { InputComponent } from '../../../../shared/ui/input/input.component';
@@ -39,6 +40,13 @@ export class DependentsPanelComponent {
     relationship: ['child' as Dependent['relationship'], Validators.required],
     dateOfBirth: ['', [Validators.required, AppValidators.pastDate()]],
     phone: ['', AppValidators.maxLength(DEPENDENT_LIMITS.phoneMax)]
+  });
+
+  private readonly addFormValue = toSignal(this.addForm.valueChanges, { initialValue: this.addForm.getRawValue() });
+  /** Something is typed into the add form: the profile tab shows its Cancel / Save bar only then. */
+  readonly hasDraft = computed(() => {
+    const value = this.addFormValue() as Record<string, string | null | undefined>;
+    return ['name', 'dateOfBirth', 'phone'].some((key) => (value[key] ?? '').trim() !== '');
   });
 
   /** The profile tab passes this panel's own failed save (task 20). */

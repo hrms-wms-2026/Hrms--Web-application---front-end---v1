@@ -1,4 +1,5 @@
-import { ChangeDetectionStrategy, Component, OnChanges, SimpleChanges, computed, inject, input, output, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, OnChanges, SimpleChanges, computed, inject, input, output, signal } from '@angular/core';
+import { Subscription } from 'rxjs';
 import { FormBuilder, ReactiveFormsModule } from '@angular/forms';
 import { PersonalInformation, UpdatePersonalInformationRequest } from '../../models/profile.model';
 import { FileApiService } from '../../../../shared/data-access/file-api.service';
@@ -36,6 +37,11 @@ export class PersonalInfoFormComponent implements OnChanges {
 
   private readonly fileApi = inject(FileApiService);
 
+  /** True while a field differs from the saved profile: only then the Cancel / Save bar shows. */
+  readonly hasChanges = signal(false);
+  private savedSnapshot = '';
+  private changesSub?: Subscription;
+
   readonly photoAccept = PHOTO_ACCEPT;
   readonly photoDialogOpen = signal(false);
   readonly pickedPhoto = signal<File | null>(null);
@@ -60,9 +66,18 @@ export class PersonalInfoFormComponent implements OnChanges {
 
   form = this.buildForm(null);
 
+  constructor() {
+    this.trackChanges();
+    inject(DestroyRef).onDestroy(() => this.changesSub?.unsubscribe());
+  }
+
   ngOnChanges(changes: SimpleChanges): void {
     // Rebuild only for new data: rebuilding on any input change (saving, saveError) would wipe server errors.
-    if (changes['personalInformation']) this.form = this.buildForm(this.personalInformation());
+    // A fresh profile (first load or the reload after a save) starts unchanged, so the bar hides again.
+    if (changes['personalInformation']) {
+      this.form = this.buildForm(this.personalInformation());
+      this.trackChanges();
+    }
     if (changes['personalInformation'] || changes['serverError']) {
       const error = this.serverError();
       this.serverFormError.set(error ? applyServerFieldErrors(this.form, error, ['firstName', 'lastName', 'phone']) : null);
@@ -73,6 +88,21 @@ export class PersonalInfoFormComponent implements OnChanges {
     const info = this.personalInformation();
     const name = [info.firstName, info.lastName].filter(Boolean).join(' ').trim();
     return name || info.email;
+  }
+
+  /** Cancel on the bar: put every field back to the saved profile. */
+  discardChanges(): void {
+    this.form = this.buildForm(this.personalInformation());
+    this.trackChanges();
+  }
+
+  private trackChanges(): void {
+    this.changesSub?.unsubscribe();
+    this.savedSnapshot = JSON.stringify(this.form.getRawValue());
+    this.hasChanges.set(false);
+    this.changesSub = this.form.valueChanges.subscribe(() =>
+      this.hasChanges.set(JSON.stringify(this.form.getRawValue()) !== this.savedSnapshot)
+    );
   }
 
   private buildForm(info: PersonalInformation | null) {

@@ -100,8 +100,9 @@
     </section>
   </div>
 
-  <div class="preferences-footer">
-    <app-button variant="secondary" (pressed)="cancelled.emit()">Cancel</app-button>
+  <!-- Shown only once something was edited; it stays in the layout (hidden) so the popup does not change size. -->
+  <div class="preferences-footer" [class.preferences-footer--hidden]="!hasChanges()" [attr.aria-hidden]="!hasChanges() || null">
+    <app-button variant="secondary" (pressed)="discardChanges()">Cancel</app-button>
     <app-button type="submit" [loading]="saving()" [disabled]="saving()">
       {{ saving() ? 'Saving…' : 'Save changes' }}
     </app-button>
