@@ -109,9 +109,23 @@ describe('NotificationDropdownComponent', () => {
     hrTab.click();
     fixture.detectChanges();
 
+    expect(fixture.nativeElement.querySelector('.notification-drawer__feed')?.classList)
+      .toContain('notification-drawer__feed--empty');
     expect(fixture.nativeElement.querySelector('[data-testid="notification-empty"]')?.textContent).toContain('No HR notifications');
     expect(fixture.nativeElement.querySelector('[data-testid="notification-view-all"]')).toBeTruthy();
     expect(fixture.nativeElement.querySelector('[data-testid="notification-mark-all"]')).toBeTruthy();
+  });
+
+  it('keeps every filter visible and uses a compact empty-state layout', () => {
+    const definition = (NotificationDropdownComponent as unknown as {
+      ɵcmp: { styles: readonly string[] };
+    }).ɵcmp;
+    const styles = definition.styles.join('\n');
+
+    expect(styles).toContain('grid-template-columns: repeat(5, max-content)');
+    expect(styles).toContain('grid-template-columns: repeat(3, minmax(0, 1fr))');
+    expect(styles).toContain('.notification-drawer__feed--empty');
+    expect(styles).not.toContain('overflow-x: auto');
   });
 
   it('emits header, footer, and row actions', () => {

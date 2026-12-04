@@ -110,8 +110,24 @@
 - [ ] **Step 4: Rerun the focused test**, notification/popover regression suite, Angular lint, hardcoded-colour gate, and production build; expect all scoped checks to pass and the known unrelated calendar baseline failure to remain outside this task.
 - [ ] **Step 5: Commit and push** with `git commit -m "fix: restore notification drawer accent states"`; update PR #231.
 
+### Task 6: Keep filters visible and compact empty categories
+
+**Files:**
+- Modify: `src/app/layouts/main-layout/top-navbar/notification-bell/notification-dropdown/notification-dropdown.component.ts`
+- Modify: `src/app/layouts/main-layout/top-navbar/notification-bell/notification-dropdown/notification-dropdown.component.spec.ts`
+
+**Interfaces:**
+- Consumes: the existing five category tabs and computed `groups()` empty state.
+- Produces: a no-scroll five-tab desktop grid, 3+2 narrow grid, and compact empty feed without changing outputs or navigation.
+
+- [ ] **Step 1: Add failing tests** that require the empty feed modifier and a style contract with five-column/narrow 3+2 grids, compact empty layout, and no horizontal filter scrolling.
+- [ ] **Step 2: Run the focused dropdown spec**; expect failures against the scrolling filter strip and tall empty state.
+- [ ] **Step 3: Add the empty feed modifier**, responsive filter grid, and compact inset empty-state styling using existing theme tokens.
+- [ ] **Step 4: Run focused and notification regression tests, Angular lint, hardcoded-colour gate, and production build.**
+- [ ] **Step 5: Commit and push** with `git commit -m "fix: compact notification drawer empty states"`; update PR #231.
+
 ## Self-review
 
-- Spec coverage: all approved interactions, frontend-only constraint, responsive layout, preservation requirements, and the live-theme token correction map to Tasks 1–5.
+- Spec coverage: all approved interactions, frontend-only constraint, responsive layout, preservation requirements, live-theme token correction, and compact states map to Tasks 1–6.
 - Type consistency: Task 1 exports are the only new model consumed by Task 2; Task 2 outputs are wired in Task 3.
 - Proportion: four reviewable tasks; no unrelated refactor or backend work.

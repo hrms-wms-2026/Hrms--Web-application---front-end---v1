@@ -58,6 +58,12 @@ The live drawer rendered without the preview's accent hierarchy because its CSS 
 
 Considered approaches: mapping the drawer to existing Crownus accent tokens was selected because it follows every theme preset. Defining a new global `--color-primary` alias would broaden the change to unrelated legacy usages, while hardcoding blue would break tenant theme presets.
 
+### Compact filters and empty categories (approved 2026-12-04)
+
+- All five category filters remain visible: a single evenly spaced desktop row, changing to a 3+2 grid at narrow widths. Do not hide a category behind horizontal scrolling.
+- An empty selected category collapses the feed to a compact inset message with its icon and helper copy; it does not preserve the normal feed's large scrolling height.
+- Settings, close, Mark all as read, and View all notifications remain available in the compact state.
+
 ## Backend assessment
 
 The existing endpoints already provide list, unread count, mark-one-read, and mark-all-read operations. The payload also contains `templateCode`, `relatedEntityType`, timestamps, read state, and navigation metadata, so this approved phase needs no backend or migration change. Category counts describe only the 20 loaded notifications. Accurate counts across all history or server-side filters would be a separate backend enhancement.

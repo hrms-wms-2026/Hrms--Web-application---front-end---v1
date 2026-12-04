@@ -40,7 +40,7 @@ const CATEGORIES: readonly { readonly key: NotificationCategory; readonly label:
         }
       </div>
 
-      <div class="notification-drawer__feed">
+      <div class="notification-drawer__feed" [class.notification-drawer__feed--empty]="groups().length === 0">
         @if (groups().length === 0) {
           <div class="notification-drawer__empty" data-testid="notification-empty">
             <span class="notification-drawer__empty-icon" aria-hidden="true">✓</span><strong>{{ emptyTitle() }}</strong><span>New updates will appear here.</span>
@@ -91,12 +91,12 @@ const CATEGORIES: readonly { readonly key: NotificationCategory; readonly label:
     .notification-drawer__icon-button { display:inline-grid; place-items:center; width:2.25rem; height:2.25rem; padding:0; border:0; border-radius:.625rem; color:var(--color-text-secondary); background:transparent; cursor:pointer; }
     .notification-drawer__icon-button:hover { color:var(--color-text-primary); background:var(--color-surface-secondary); }
     .notification-drawer__icon-button svg { width:1rem; height:1rem; }
-    .notification-drawer__filters { display:flex; gap:.5rem; overflow-x:auto; padding:0 1rem .875rem; border-bottom:1px solid var(--color-border); scrollbar-width:none; }
-    .notification-drawer__filters::-webkit-scrollbar { display:none; }
-    .notification-drawer__filter { flex:none; min-height:2.25rem; padding:.375rem .75rem; border:1px solid var(--color-border); border-radius:999px; color:var(--color-text-secondary); background:var(--color-surface); font-size:.75rem; font-weight:600; cursor:pointer; }
+    .notification-drawer__filters { display:grid; grid-template-columns:repeat(5,max-content); justify-content:space-between; gap:.375rem; padding:0 1rem .875rem; border-bottom:1px solid var(--color-border); }
+    .notification-drawer__filter { min-height:2.25rem; padding:.375rem .625rem; border:1px solid var(--color-border); border-radius:999px; color:var(--color-text-secondary); background:var(--color-surface); font-size:.75rem; font-weight:600; white-space:nowrap; cursor:pointer; }
     .notification-drawer__filter span { margin-left:.25rem; font-variant-numeric:tabular-nums; }
     .notification-drawer__filter--active { color:var(--color-text-on-solid); background:var(--color-accent-solid); border-color:var(--color-accent-solid); }
     .notification-drawer__feed { flex:1; min-height:9rem; overflow-y:auto; padding:.875rem .75rem .5rem; }
+    .notification-drawer__feed--empty { flex:none; min-height:0; overflow:visible; padding:.75rem; }
     .notification-drawer__group+.notification-drawer__group { margin-top:1rem; }
     .notification-drawer__group h3 { margin:0 .375rem .5rem; color:var(--color-text-secondary); font-size:.75rem; font-weight:700; }
     .notification-drawer__group-items { display:grid; gap:.625rem; }
@@ -112,8 +112,8 @@ const CATEGORIES: readonly { readonly key: NotificationCategory; readonly label:
     .notification-drawer__copy>span { display:-webkit-box; overflow:hidden; color:var(--color-text-secondary); font-size:.75rem; line-height:1.4; -webkit-box-orient:vertical; -webkit-line-clamp:2; }
     .notification-drawer__item time { padding-top:.125rem; color:var(--color-text-secondary); font-size:.6875rem; white-space:nowrap; }
     .notification-drawer__unread { position:absolute; right:.75rem; bottom:.75rem; width:.4375rem; height:.4375rem; border-radius:50%; background:var(--color-accent); }
-    .notification-drawer__empty { display:flex; min-height:13rem; flex-direction:column; align-items:center; justify-content:center; gap:.375rem; padding:1.5rem; color:var(--color-text-secondary); text-align:center; }
-    .notification-drawer__empty-icon { width:2.5rem; height:2.5rem; margin-bottom:.375rem; border-radius:50%; }
+    .notification-drawer__empty { display:grid; grid-template-columns:2.5rem minmax(0,1fr); align-items:center; column-gap:.75rem; row-gap:.125rem; min-height:0; padding:.875rem; border:1px solid var(--color-border); border-radius:.875rem; color:var(--color-text-secondary); background:var(--color-surface-secondary); text-align:left; }
+    .notification-drawer__empty-icon { grid-row:1/3; width:2.5rem; height:2.5rem; border-radius:50%; }
     .notification-drawer__empty strong { color:var(--color-text-primary); font-size:.875rem; }
     .notification-drawer__empty>span:last-child { font-size:.75rem; }
     .notification-drawer__footer { display:flex; align-items:center; justify-content:space-between; gap:.75rem; padding:.75rem 1rem; border-top:1px solid var(--color-border); background:var(--color-surface); }
@@ -122,6 +122,7 @@ const CATEGORIES: readonly { readonly key: NotificationCategory; readonly label:
     button:focus-visible { outline:2px solid var(--color-accent); outline-offset:2px; }
     .sr-only { position:absolute; width:1px; height:1px; padding:0; overflow:hidden; clip:rect(0,0,0,0); white-space:nowrap; border:0; }
     @media (max-width:40rem) { .notification-drawer { width:calc(100vw - 1rem); max-height:calc(100vh - 4rem); border-radius:1rem; } .notification-drawer__header,.notification-drawer__filters,.notification-drawer__footer { padding-inline:.875rem; } .notification-drawer__feed { padding-inline:.625rem; } }
+    @media (max-width:30rem) { .notification-drawer__filters { grid-template-columns:repeat(3,minmax(0,1fr)); } .notification-drawer__filter { width:100%; padding-inline:.5rem; } }
     @media (prefers-reduced-motion:reduce) { .notification-drawer__item { transition:none; } .notification-drawer__item:hover { transform:none; } }
   `]
 })
