@@ -315,7 +315,8 @@ describe('DatePickerComponent (chip variant)', () => {
       expect(years[years.length - 1].textContent?.trim()).toBe('1900');
       years.find((b) => b.textContent?.trim() === '1995')!.click();
       birth.detectChanges();
-      expect(popover.textContent).toContain('Year 1995');
+      expect(popover.textContent).toContain('Select a month');
+      expect(popover.querySelector('.dp-month-grid')).toBeTruthy();
 
       const months: HTMLButtonElement[] = Array.from(popover.querySelectorAll('.dp-month-btn'));
       months[5].click();

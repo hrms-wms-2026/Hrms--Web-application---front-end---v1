@@ -212,9 +212,9 @@ export class DatePickerComponent {
       case 'year':
         return 'Select a year';
       case 'month':
-        return `Year ${this.viewYear()}`;
+        return 'Select a month';
       default:
-        return this.currentMonthLabel();
+        return 'Select a day';
     }
   });
 
