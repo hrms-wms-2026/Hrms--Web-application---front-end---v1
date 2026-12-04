@@ -31,11 +31,12 @@ describe('team attendance layout', () => {
   });
 
   it('mini adds nothing under the donut', () => {
-    expect(planTeamAttendanceLayout('mini', 760, rows(2))).toEqual({ heroTrend: false, legend: false, figure: false, tiles: false, tileColumns: 4, trend: false, rankingRows: 0 });
+    expect(planTeamAttendanceLayout('mini', 760, rows(2))).toEqual({ heroTrend: false, headRange: false, heroCard: false, legend: false, legendWrap: false, figure: false, tiles: false, tileColumns: 4, trend: false, rankingRows: 0, extraRow: false });
   });
 
   it('standard: a taller card adds the tiles, then the trend, then the ranking (never the other way round)', () => {
-    const w = 640;
+    // Too narrow for the range in the header, so the ladder starts under the range row.
+    const w = 560;
     expect(planTeamAttendanceLayout('standard', w, rows(3))).toMatchObject({ tiles: false, trend: false, rankingRows: 0 });
     expect(planTeamAttendanceLayout('standard', w, rows(4))).toMatchObject({ tiles: true, tileColumns: 4, trend: false, rankingRows: 0 });
     expect(planTeamAttendanceLayout('standard', w, rows(5))).toMatchObject({ tiles: true, trend: true, rankingRows: 0 });
@@ -57,9 +58,11 @@ describe('team attendance layout', () => {
     expect(planTeamAttendanceLayout('standard', 400, rows(4))).toMatchObject({ tiles: true, tileColumns: 2 });
   });
 
-  it('xs: the donut alone at 3 rows, its legend from 4, the rate from 5, the trend from 6, the ranking after that', () => {
-    expect(planTeamAttendanceLayout('xs', 315, rows(3))).toMatchObject({ legend: false, figure: false, tiles: false, trend: false, rankingRows: 0 });
-    expect(planTeamAttendanceLayout('xs', 315, rows(4))).toMatchObject({ legend: true, figure: false, tiles: false, trend: false });
+  it('xs: the wrapped legend at 3 rows, a row per status from 4, the rate from 5, the trend from 6, the ranking after that', () => {
+    expect(planTeamAttendanceLayout('xs', 315, rows(3))).toMatchObject({ legend: true, legendWrap: true, figure: false, tiles: false, trend: false, rankingRows: 0 });
+    // Too narrow for two statuses a line: the wrapped legend needs four lines, which 3 rows cannot fit.
+    expect(planTeamAttendanceLayout('xs', 206, rows(3))).toMatchObject({ legend: false, legendWrap: false });
+    expect(planTeamAttendanceLayout('xs', 315, rows(4))).toMatchObject({ legend: true, legendWrap: false, figure: false, tiles: false, trend: false });
     expect(planTeamAttendanceLayout('xs', 315, rows(5))).toMatchObject({ legend: true, figure: true, tiles: false, trend: false });
     expect(planTeamAttendanceLayout('xs', 315, rows(6))).toMatchObject({ legend: true, tiles: false, trend: true, rankingRows: 0 });
     expect(planTeamAttendanceLayout('xs', 315, rows(8)).rankingRows).toBeGreaterThanOrEqual(3);
@@ -70,7 +73,7 @@ describe('team attendance layout', () => {
     const withCards = planTeamAttendanceLayout('standard', 760, 528, 140);
     expect(withCards.tiles).toBe(true);
     expect(withCards.trend).toBe(false);
-    expect(planTeamAttendanceLayout('standard', 760, 420, 140).tiles).toBe(false);
+    expect(planTeamAttendanceLayout('standard', 560, 420, 140).tiles).toBe(false);
   });
 
   it('a wide card moves the range into the header, so 4 rows fit the summary-cards row under the hero', () => {
@@ -78,7 +81,38 @@ describe('team attendance layout', () => {
     expect(planTeamAttendanceLayout('standard', 912, rows(4), 140)).toMatchObject({ heroTrend: true, tiles: true });
     // ...and 3 rows now fit the status tiles under the donut.
     expect(planTeamAttendanceLayout('standard', 912, rows(3))).toMatchObject({ heroTrend: true, tiles: true });
-    // A narrower card keeps the range above the donut and has no room for the row at 4 rows.
-    expect(planTeamAttendanceLayout('standard', 760, rows(4), 140).tiles).toBe(false);
+    // A card too narrow for the range in its header keeps it above the donut and has no room for the row at 4 rows.
+    expect(planTeamAttendanceLayout('standard', 560, rows(4), 140)).toMatchObject({ headRange: false, tiles: false });
+  });
+
+  it('a mid-width card moves the range into the header only when that lets the next section fit', () => {
+    // 642 wide (6 columns at 1440px): 3 rows fit the tiles, 4 rows the summary-cards row, once the range is up.
+    expect(planTeamAttendanceLayout('standard', 642, rows(3))).toMatchObject({ heroTrend: false, headRange: true, tiles: true });
+    expect(planTeamAttendanceLayout('standard', 642, rows(4), 140)).toMatchObject({ heroTrend: false, headRange: true, tiles: true });
+    // 6 rows fit the same sections either way, so the range stays above the donut.
+    expect(planTeamAttendanceLayout('standard', 642, rows(6), 140)).toMatchObject({ headRange: false, tiles: true, trend: true, rankingRows: 0 });
+    // Below the header's width the range never moves.
+    expect(planTeamAttendanceLayout('standard', 600, rows(3)).headRange).toBe(false);
+  });
+
+  it('a card wide enough but not wide puts a summary card in the hero row', () => {
+    expect(planTeamAttendanceLayout('standard', 760, rows(3)).heroCard).toBe(true);
+    expect(planTeamAttendanceLayout('standard', 760, rows(8)).heroCard).toBe(true);
+    expect(planTeamAttendanceLayout('standard', 700, rows(4)).heroCard).toBe(false);
+    // A wide card has the trend there instead.
+    expect(planTeamAttendanceLayout('standard', 1200, rows(4)).heroCard).toBe(false);
+    expect(planTeamAttendanceLayout('xs', 320, rows(8)).heroCard).toBe(false);
+  });
+
+  it('short of the ranking, a summary-cards view adds a second, shorter cards row', () => {
+    // 1296 x 528: hero 168 + row 152 leaves 140, under the ranking's 156 but room for a 124px row.
+    expect(planTeamAttendanceLayout('standard', 1296, rows(5), 140)).toMatchObject({ heroTrend: true, tiles: true, rankingRows: 0, extraRow: true });
+    // The tiles view never takes it, and a taller card shows the ranking instead.
+    expect(planTeamAttendanceLayout('standard', 1296, rows(5)).extraRow).toBe(false);
+    expect(planTeamAttendanceLayout('standard', 1296, rows(6), 140)).toMatchObject({ extraRow: false });
+    expect(planTeamAttendanceLayout('standard', 1296, rows(6), 140).rankingRows).toBeGreaterThanOrEqual(3);
+    // 642 x 528: moving the range into the header is what makes room for it.
+    expect(planTeamAttendanceLayout('standard', 642, rows(5), 140)).toMatchObject({ headRange: true, trend: false, extraRow: true });
+    expect(planTeamAttendanceLayout('standard', 560, rows(5), 140).extraRow).toBe(false);
   });
 });

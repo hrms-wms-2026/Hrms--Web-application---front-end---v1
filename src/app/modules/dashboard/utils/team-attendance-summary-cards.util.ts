@@ -102,3 +102,69 @@ export function teamAttendanceSummaryCards(data: TeamAttendanceSummaryResponse, 
     }
   ];
 }
+
+/** "2 Dec" for a yyyy-MM-dd date. */
+function dayLabel(date: string): string {
+  const [y, m, d] = date.split('-').map(Number);
+  return new Date(Date.UTC(y, m - 1, d)).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' });
+}
+
+/** One decimal, without a trailing ".0". */
+const oneDecimal = (n: number): string => String(Number(n.toFixed(1)));
+
+/**
+ * The period's details as a second, shorter row of cards, for a tall card that has room for them but not for the
+ * ranking. All from the summary response's trend (each a view of the popup's Daily attendance section): late
+ * arrivals a working day, absent days, and the best and worst day. The bars cover the days anyone was expected.
+ */
+export function teamAttendanceExtraCards(data: TeamAttendanceSummaryResponse): SummaryCardModel[] {
+  const worked = data.trend.filter((p) => p.present + p.late + p.absent > 0);
+  const lateTotal = worked.reduce((sum, p) => sum + p.late, 0);
+  const absentTotal = worked.reduce((sum, p) => sum + p.absent, 0);
+  const rated = data.trend.filter((p): p is typeof p & { rate: number } => p.rate !== null);
+  const best = rated.reduce<(typeof rated)[number] | null>((b, p) => (b === null || p.rate > b.rate ? p : b), null);
+  const worst = rated.reduce<(typeof rated)[number] | null>((w, p) => (w === null || p.rate < w.rate ? p : w), null);
+  const dayRow = (label: string, p: (typeof rated)[number]) => ({
+    label: `${label} · ${dayLabel(p.date)}`,
+    percent: p.rate,
+    tone: p.rate < DEPARTMENT_WARN_RATE ? CHIP.late : TONE.rate
+  });
+  return [
+    {
+      id: 'att-late',
+      title: 'Late arrivals',
+      icon: 'clock',
+      tone: TONE.attention,
+      section: 'trend',
+      state: 'ready',
+      body: {
+        kind: 'bars',
+        figure: `${worked.length > 0 ? oneDecimal(lateTotal / worked.length) : '0'} a day`,
+        delta: null,
+        values: worked.map((p) => p.late)
+      }
+    },
+    {
+      id: 'att-absent',
+      title: 'Absent days',
+      icon: 'user-x',
+      tone: TONE.departments,
+      section: 'trend',
+      state: 'ready',
+      body: { kind: 'bars', figure: String(absentTotal), delta: null, values: worked.map((p) => p.absent) }
+    },
+    {
+      id: 'att-days',
+      title: 'Best and worst day',
+      icon: 'calendar',
+      tone: TONE.rate,
+      section: 'trend',
+      state: 'ready',
+      body: {
+        kind: 'hbars',
+        headline: `Average ${pct(data.periodRate)}`,
+        rows: best && worst && best !== worst ? [dayRow('Best', best), dayRow('Worst', worst)] : best ? [dayRow('Best', best)] : []
+      }
+    }
+  ];
+}

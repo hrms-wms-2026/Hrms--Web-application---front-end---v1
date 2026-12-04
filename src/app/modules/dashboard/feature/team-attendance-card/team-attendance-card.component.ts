@@ -18,7 +18,7 @@ import { DonutKeyComponent } from '../../../../shared/ui/charts/dashboard-donut/
 import { DashboardSummaryStripComponent } from '../../ui/dashboard-summary-strip/dashboard-summary-strip.component';
 import { DashboardSummaryRowComponent } from '../../ui/dashboard-summary-row/dashboard-summary-row.component';
 import { summaryRowCount, withSummaryRow } from '../../utils/summary-row.util';
-import { SUMMARY_CARD_ROWS, teamAttendanceSummaryCards } from '../../utils/team-attendance-summary-cards.util';
+import { SUMMARY_CARD_ROWS, teamAttendanceExtraCards, teamAttendanceSummaryCards } from '../../utils/team-attendance-summary-cards.util';
 import { SummaryCardModel } from '../../models/summary-card.model';
 import {
   EMPTY_TEAM_ATTENDANCE_PLAN,
@@ -59,10 +59,30 @@ function shownAttendanceCards(plan: TeamAttendancePlan): ReadonlySet<string> {
   return shown;
 }
 
+/** The hero row's summary card (plan.heroCard): the first card, in the widget's order, of a section the view is not
+ * already showing (usually the attendance rate). */
+function heroAttendanceCard(plan: TeamAttendancePlan, cards: readonly SummaryCardModel[]): SummaryCardModel | null {
+  if (!plan.heroCard) return null;
+  const shown = shownAttendanceCards(plan);
+  return cards.find((c) => !shown.has(c.id)) ?? null;
+}
+
+/** Everything a view shows: its own sections plus the hero card, so the cards row never repeats one. */
+function shownWithHeroCard(plan: TeamAttendancePlan, cards: readonly SummaryCardModel[]): ReadonlySet<string> {
+  const hero = heroAttendanceCard(plan, cards);
+  const shown = new Set(shownAttendanceCards(plan));
+  if (hero) shown.add(hero.id);
+  return shown;
+}
+
 function samePlan(a: TeamAttendancePlan, b: TeamAttendancePlan): boolean {
   return (
     a.heroTrend === b.heroTrend &&
+    a.headRange === b.headRange &&
+    a.heroCard === b.heroCard &&
     a.legend === b.legend &&
+    a.legendWrap === b.legendWrap &&
+    a.extraRow === b.extraRow &&
     a.figure === b.figure &&
     a.tiles === b.tiles &&
     a.tileColumns === b.tileColumns &&
@@ -116,10 +136,11 @@ export class TeamAttendanceCardComponent implements OnInit {
     const size = this.size();
     const view = this.view();
     if (!size) return { plan: EMPTY_TEAM_ATTENDANCE_PLAN, cards: [] as SummaryCardModel[] };
+    const cards = this.summaryCards();
     return withSummaryRow(
       (rowPx) => planTeamAttendanceLayout(view, size.width, size.height, rowPx),
-      this.summaryCards(),
-      shownAttendanceCards,
+      cards,
+      (plan) => shownWithHeroCard(plan, cards),
       // Three of its four cards can be off-screen at once (the rate card is the trend), so a wide row takes three.
       summaryRowCount(size.width - TEAM_ATTENDANCE_CARD_CHROME.width, 3)
     );
@@ -127,9 +148,25 @@ export class TeamAttendanceCardComponent implements OnInit {
   readonly plan = computed<TeamAttendancePlan>(() => this.layout().plan, { equal: samePlan });
   /** Taller views: the summary cards in the tiles' place (empty: the tiles). */
   protected readonly rowCards = computed(() => this.layout().cards);
-  /** Whether the row shows the attention card. A plain boolean, so the ranking effect below re-runs only when that
-   * changes, not on every new card list (a failed load would otherwise retry forever). */
-  private readonly attentionInRow = computed(() => this.rowCards().some((c) => c.id === 'att-attention'));
+  /** standard, not wide: the summary card in the hero row between the rate and the legend (null: none). */
+  protected readonly heroCard = computed(() => heroAttendanceCard(this.plan(), this.summaryCards()));
+  /** Short of the ranking, a second row of the period's details (late arrivals, absent days, best and worst day). */
+  protected readonly extraCards = computed<SummaryCardModel[]>(() => {
+    const data = this.store.data();
+    const size = this.size();
+    if (!data || !size || !this.plan().extraRow) return [];
+    return teamAttendanceExtraCards(data).slice(0, summaryRowCount(size.width - TEAM_ATTENDANCE_CARD_CHROME.width, 3));
+  });
+  /** The hero card as a one-card row (the row gives it the shared 140px card height). */
+  protected readonly heroCards = computed(() => {
+    const card = this.heroCard();
+    return card ? [card] : [];
+  });
+  /** Whether the hero or the row shows the attention card. A plain boolean, so the ranking effect below re-runs only
+   * when that changes, not on every new card list (a failed load would otherwise retry forever). */
+  private readonly attentionInRow = computed(
+    () => this.heroCard()?.id === 'att-attention' || this.rowCards().some((c) => c.id === 'att-attention')
+  );
   /** standard: whether today's status legend fits beside the donut and the rate. */
   readonly heroLegend = signal(false);
   readonly detailOpen = signal(false);
@@ -179,11 +216,6 @@ export class TeamAttendanceCardComponent implements OnInit {
   protected readonly delta = computed(() => {
     const data = this.store.data();
     return data ? teamAttendanceDelta(data.deltaPp, data.mode) : null;
-  });
-
-  protected readonly attendedToday = computed(() => {
-    const c = this.store.data()?.todayCounts;
-    return c ? c.present + c.late : 0;
   });
 
   protected readonly legend = computed<LegendRow[]>(() => {
