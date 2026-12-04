@@ -287,9 +287,9 @@ describe('TeamAttendanceCardComponent', () => {
 
   it('the ranking shows as many top employees as fit, best rate first, with the top three marked', () => {
     setup();
-    // The summary cards row sits above it (cards first), so 744px leaves room for three ranked people.
+    // The summary cards row sits above it (cards first), so 744px leaves room for two ranked people.
     let rows = [...resize(560, 744).querySelectorAll('[data-testid=ta-rank-row]')];
-    expect(rows.length).toBe(3);
+    expect(rows.length).toBe(2);
     expect(rows[0].textContent).toContain('Ann');
     expect(rows[0].textContent).toContain('100%');
     expect(rows[0].querySelector('.ta-rank--top')).toBeTruthy();
@@ -447,18 +447,30 @@ describe('TeamAttendanceCardComponent', () => {
     expect(q(resize(315, 420), 'ta-xs-legend')?.querySelector('.dk--wrap')).toBeNull();
   });
 
-  it('a wide 5-row card fills the space under the summary cards with a second row of the period details', () => {
+  it('a wide 5-row card fills the band under the summary cards with the top of the ranking', () => {
     setup();
     const title = (root: Element | null) =>
       [...(root?.querySelectorAll('[data-testid="summary-title"]') ?? [])].map((t) => t.textContent?.trim());
 
+    // 1296 x 528 (full width, 5 rows): two ranked people fit under the cards row. The ranking stands in for the
+    // popup's ranking section, so the row leaves out its Needs attention card.
     const el = resize(1296, 528);
-    expect(title(q(el, 'ta-summary-row'))).toEqual(['By department', 'Needs attention', 'On leave today']);
-    expect(title(q(el, 'ta-extra-row'))).toEqual(['Late arrivals', 'Absent days', 'Best and worst day']);
+    expect(title(q(el, 'ta-summary-row'))).toEqual(['By department', 'On leave today']);
+    expect(q(el, 'ta-extra-row')).toBeNull();
+    expect([...el.querySelectorAll('[data-testid=ta-rank-row]')].length).toBe(2);
+    expect(getEmployees).toHaveBeenLastCalledWith(expect.objectContaining({ sort: 'rate' }));
 
-    // A card tall enough for the ranking shows it instead.
-    const taller = resize(1296, 636);
-    expect(q(taller, 'ta-extra-row')).toBeNull();
-    expect(q(taller, 'ta-ranking')).toBeTruthy();
+    // A taller card lists more of them.
+    expect(resize(1296, 636).querySelectorAll('[data-testid=ta-rank-row]').length).toBeGreaterThan(2);
+  });
+
+  it('a mid-width 5-row card, too short for the trend, fills the band with a second row of the period details', () => {
+    setup();
+    const title = (root: Element | null) =>
+      [...(root?.querySelectorAll('[data-testid="summary-title"]') ?? [])].map((t) => t.textContent?.trim());
+
+    const el = resize(642, 528);
+    expect(q(el, 'ta-ranking')).toBeNull();
+    expect(title(q(el, 'ta-extra-row'))).toEqual(['Late arrivals', 'Absent days']);
   });
 });
