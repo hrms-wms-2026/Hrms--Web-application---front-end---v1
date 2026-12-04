@@ -59,7 +59,7 @@ The charts live in `src/app/shared/ui/charts/` (`dashboard-donut` + `donut-key`,
 (Time Off, Attendance, …) that shows a pie/donut or bar chart uses these, in the monochrome palette below.
 Never build a new chart component on another screen.
 
-- **Donut:** always `app-dashboard-donut` + `app-donut-key` (variants `list | compact | wrap | chips`), bound to one `[(active)]` signal. Hovering a slice or key row lights it, and the centre shows value + `label · %`. The key shows the % right beside the label ("Completed 12%"). **Never hand-draw a donut SVG.**
+- **Donut:** always `app-dashboard-donut` + `app-donut-key` (variants `list | compact | wrap | chips | stacked`), bound to one `[(active)]` signal. Hovering a slice or key row lights it, and the centre shows value + `label · %`. The key shows the % right beside the label ("Completed 12%"). **Never hand-draw a donut SVG.**
 - **One donut size:** `dashboardDonutPx(view)` → 168px (`DASHBOARD_DONUT_PX`), 140px only in 2x2 mini views. A donut never resizes otherwise. If it doesn't fit, leave it out.
 - **Bar charts:** always `app-dashboard-bar-chart` behind a thin adapter component in `ui/` (see `work-task-day-chart`). It supports `pair` stacks, a target `marker`, a count `badge`, `dim`, a legend and `axisSuffix`. Pass `heading` so the hover headline replaces the title. No overlay polylines.
 - Percentages go through `formatPercent`, so a tiny value reads 0.5%, not 0%. All numbers use `font-variant-numeric: tabular-nums`.
@@ -67,6 +67,8 @@ Never build a new chart component on another screen.
 ## 5. The 2-row (mini) view and summary cards
 
 - At 2 rows use `app-dashboard-summary-strip`: donut only at 2x2, donut + key at ~2x4, then **summary cards** as it widens. Never a stacked bar.
+  A card too narrow for one-line key rows (host about 298 to 385px) still gets the key, `stacked` (each row's name over
+  its share and value), when the strip is tall enough for every row (`summaryStripStackedKeyPx`).
 - Taller views put `app-dashboard-summary-row` (via `withSummaryRow` + `summaryRowCount`) in the KPI tiles' place, showing only cards for sections the view is **not** already showing (`shown…Cards(view, plan)`). Without room, or with fewer than two such cards, keep the KPI tiles.
 - Each `SummaryCardModel` summarises **one popup section**: `section` = the popup's `data-section` id. Clicking it opens the popup scrolled to that section (`openSection` → `focusSection`).
 - Body kinds: `spark`, `bars`, `pair`, `meter`, `hbars`, `rank`, `people`, `chips`. Ranked-people cards show at most `SUMMARY_CARD_ROWS`. Deltas use `summaryDelta(value, unit, higherIsGood, 'vs last week')`.

@@ -330,9 +330,10 @@ describe('TeamProgressCardComponent', () => {
 
     const LEGEND = ['completed', 'in-progress', 'not-started', 'untasked'];
     const cases: [string, number, number, string, string[], string[]][] = [
+      // Too short for a legend row per status: the wrapped key under the donut, in the total's place.
       ['3x3', 315, 312, 'xs',
-        ['team-progress-donut', 'team-progress-completion'],
-        ['team-progress-legend', 'team-progress-metrics', 'team-progress-project-chart', 'team-progress-view-details', 'team-progress-period']],
+        ['team-progress-donut', 'team-progress-completion', 'team-progress-xs-key'],
+        ['team-progress-legend', 'team-progress-total', 'team-progress-metrics', 'team-progress-project-chart', 'team-progress-view-details', 'team-progress-period']],
       ['3x4', 315, 420, 'xs', ['team-progress-donut', 'team-progress-legend'], ['team-progress-metrics', 'team-progress-period']],
       ['3x5', 315, 528, 'xs',
         ['team-progress-donut', 'team-progress-legend', 'team-progress-metrics', 'team-progress-completion'],
@@ -396,23 +397,47 @@ describe('TeamProgressCardComponent', () => {
       });
     }
 
-    it('keeps the donut centre text at one fixed size in every view', async () => {
+    it('the donut centre shows the completion percentage in every view, never hours', async () => {
       const fixture = await setup(sample());
-      for (const [w, h] of [[315, 312], [424, 312], [860, 420], [424, 636], [860, 636], [1296, 852]]) {
+      for (const [w, h] of [[206, 204], [315, 312], [315, 420], [424, 312], [860, 420], [424, 636], [860, 636], [1296, 852]]) {
         resize(fixture, w, h);
-        const center = fixture.nativeElement.querySelector('[data-testid="team-progress-total"] span') as HTMLElement;
-        expect(center.style.fontSize).toBe('15px');
+        const center = fixture.nativeElement.querySelector('app-dashboard-donut .tp-donut-center') as HTMLElement;
+        expect(center.textContent?.trim(), `${w}x${h}`).toMatch(/^30%\s*completed$/);
       }
     });
 
-    it('wide colour key: every colour with its share beside the label', async () => {
+    it('xs and small put the total beside or under the donut, since the centre shows the completion', async () => {
+      const fixture = await setup(sample());
+      for (const [w, h] of [[315, 528], [424, 312], [424, 636]]) {
+        resize(fixture, w, h);
+        expect(text(fixture, 'team-progress-total'), `${w}x${h}`).toMatch(/^300 h( Allocated)?$/);
+      }
+    });
+
+    it('xs too short for a legend row per status wraps the shared key under the donut, synced with it', async () => {
+      const fixture = await setup(sample());
+      resize(fixture, 315, 312);
+      const rows = [...fixture.nativeElement.querySelectorAll('[data-testid="team-progress-xs-key"] li')] as HTMLElement[];
+      expect(rows.length).toBe(LEGEND.length);
+      expect(rows[0].textContent?.replace(/\s+/g, ' ').trim()).toMatch(/^Completed\s*\S+%$/);
+      rows[1].dispatchEvent(new Event('mouseenter'));
+      fixture.detectChanges();
+      expect(text(fixture, 'donut-hover')).toContain('In progress');
+
+      // Narrower, two statuses don't fit a line: the total keeps the space under the donut.
+      resize(fixture, 206, 312);
+      expect(has(fixture, 'team-progress-xs-key')).toBe(false);
+      expect(has(fixture, 'team-progress-total')).toBe(true);
+    });
+
+    it('wide colour key: every colour with its share beside the label and its hours', async () => {
       const fixture = await setup(sample());
       resize(fixture, 1160, 420);
       const pcts = [...fixture.nativeElement.querySelectorAll('[data-testid="team-progress-key-row-percent"]')] as HTMLElement[];
       expect(pcts.length).toBe(LEGEND.length);
       for (const pct of pcts) expect(pct.textContent?.trim()).toMatch(/%$/);
       const completed = fixture.nativeElement.querySelector('[data-testid="team-progress-key"] li') as HTMLElement;
-      expect(completed.textContent?.replace(/\s+/g, ' ').trim()).toMatch(/^Completed\s*\S+%$/);
+      expect(completed.textContent?.replace(/\s+/g, ' ').trim()).toMatch(/^Completed\s*\S+%\s*[\d,.]+ h$/);
     });
 
     it('hovering a donut slice or a legend row puts that status in the donut centre', async () => {
@@ -421,14 +446,14 @@ describe('TeamProgressCardComponent', () => {
       const segment = fixture.nativeElement.querySelector('[data-testid="donut-segment"]') as SVGPathElement;
       segment.dispatchEvent(new Event('mouseenter'));
       fixture.detectChanges();
-      expect(has(fixture, 'team-progress-total')).toBe(false);
+      expect(has(fixture, 'team-progress-completion')).toBe(false);
       expect(text(fixture, 'donut-hover')).toMatch(/^[\d,.]+ h\s*Completed · \S+%$/);
       expect(segment.classList).toContain('dd-arc--on');
 
       fixture.nativeElement.querySelector('[data-testid="team-progress-donut"]').dispatchEvent(new Event('mouseleave'));
       fixture.detectChanges();
       expect(has(fixture, 'donut-hover')).toBe(false);
-      expect(has(fixture, 'team-progress-total')).toBe(true);
+      expect(text(fixture, 'team-progress-completion')).toBe('30%');
 
       const keyRows = fixture.nativeElement.querySelectorAll('[data-testid="team-progress-key"] li');
       keyRows[1].dispatchEvent(new Event('mouseenter'));
@@ -543,6 +568,31 @@ describe('TeamProgressCardComponent', () => {
       expect(fixture.nativeElement.querySelector('app-donut-key')).not.toBeNull();
       expect(fixture.nativeElement.querySelectorAll('app-dashboard-summary-card').length).toBe(4);
       expect(fixture.nativeElement.textContent).toContain('Overdue tasks');
+    });
+
+    it('a 2-row card too narrow for one-line key rows stacks each status name over its share and hours', async () => {
+      const fixture = await setup(sample());
+      resize(fixture, 315, 204);
+      stripResize(fixture, 315);
+      const key = fixture.nativeElement.querySelector('app-donut-key ul') as HTMLElement;
+      expect(key.classList).toContain('dk--stacked');
+      const rows = [...key.querySelectorAll('li')] as HTMLElement[];
+      expect(rows.map((r) => r.querySelector('.dk-label')?.textContent?.trim())).toEqual(['Completed', 'In progress', 'Not started', 'Not yet tasked']);
+      for (const row of rows) {
+        expect(row.querySelector('.dk-pct')?.textContent?.trim()).toMatch(/%$/);
+        expect(row.querySelector('.dk-value')?.textContent?.trim()).toMatch(/ h$/);
+      }
+      expect(text(fixture, 'team-progress-completion')).toBe('30%');
+
+      // Wide enough for one-line rows: the usual list key.
+      resize(fixture, 424, 204);
+      stripResize(fixture, 424);
+      expect((fixture.nativeElement.querySelector('app-donut-key ul') as HTMLElement).classList).toContain('dk--list');
+
+      // Too narrow for any key beside the donut: the donut alone.
+      resize(fixture, 206, 204);
+      stripResize(fixture, 206);
+      expect(fixture.nativeElement.querySelector('app-donut-key')).toBeNull();
     });
 
     it('2-row summary cards load weekly completion with the first card and the members behind with the fourth', async () => {
