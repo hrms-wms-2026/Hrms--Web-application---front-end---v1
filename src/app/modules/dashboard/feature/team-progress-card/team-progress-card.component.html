@@ -412,14 +412,18 @@
               <ng-container *ngTemplateOutlet="statusListTpl; context: { $implicit: 'list' }" />
             </div>
             <ng-container *ngTemplateOutlet="notesTpl" />
-            <ng-container *ngTemplateOutlet="weeklyTpl" />
+            @if (plan().tallWeekly) {
+              <ng-container *ngTemplateOutlet="weeklyTpl" />
+            }
             <ng-container *ngTemplateOutlet="timeTpl" />
             @if (showLists()) {
               <div class="tp-panels tp-panels--grow">
                 <ng-container *ngTemplateOutlet="projectChartTpl" />
               </div>
             }
-            <ng-container *ngTemplateOutlet="viewDetailsTpl" />
+            @if (plan().viewDetails) {
+              <ng-container *ngTemplateOutlet="viewDetailsTpl" />
+            }
           }
 
           @case ('large') {

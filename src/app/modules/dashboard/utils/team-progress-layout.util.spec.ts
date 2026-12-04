@@ -1,7 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import {
   TEAM_PROGRESS_BREAKPOINTS,
+  TEAM_PROGRESS_CARD_CHROME,
   TEAM_PROGRESS_HYSTERESIS,
+  TEAM_PROGRESS_LIST_BAND_MIN_PX,
+  TEAM_PROGRESS_NOTES_PX,
+  TEAM_PROGRESS_TIME_PX,
+  TEAM_PROGRESS_WEEKLY_PANEL_PX,
   TeamProgressMode,
   classifyTeamProgressSize,
   planTeamProgressLayout,
@@ -185,7 +190,7 @@ describe('team-progress-layout.util', () => {
 
     it('shows nothing optional for a zero size', () => {
       expect(planTeamProgressLayout('tall', 0, 0)).toEqual({
-        miniLegend: 'none', miniFigure: false, legend: false, legendWrap: false, tileRows: 0, viewDetails: false, listRows: 0, weeklyFallbackRows: 0,
+        miniLegend: 'none', miniFigure: false, legend: false, legendWrap: false, tallWeekly: false, tileRows: 0, viewDetails: false, listRows: 0, weeklyFallbackRows: 0,
         timeBand: false, timeChart: false, timeCallout: false, workloadRows: 0
       });
     });
@@ -212,8 +217,8 @@ describe('team-progress-layout.util', () => {
       expect(plan(4, 5)).toMatchObject({ tileRows: 2, viewDetails: true });
     });
 
-    it('medium: a tile row, then View details, then list rows as the card grows', () => {
-      expect(plan(6, 4)).toMatchObject({ tileRows: 1, listRows: 0, viewDetails: true });
+    it('medium: a tile row, then the planned-vs-worked band, then list rows as the card grows', () => {
+      expect(plan(6, 4)).toMatchObject({ tileRows: 1, listRows: 0, timeBand: true, viewDetails: false });
       expect(plan(6, 5).listRows).toBeGreaterThanOrEqual(2);
       expect(plan(6, 5).viewDetails).toBe(false);
     });
@@ -221,17 +226,17 @@ describe('team-progress-layout.util', () => {
     it('wide: lists only when there is room under the donut band', () => {
       expect(plan(6, 3).listRows).toBe(0);
       expect(plan(8, 3).listRows).toBe(0);
-      expect(plan(8, 4).listRows).toBe(2);
+      expect(plan(8, 4).listRows).toBe(3);
       expect(plan(8, 5).listRows).toBeGreaterThanOrEqual(plan(8, 4).listRows);
       expect(plan(8, 4).weeklyFallbackRows).toBe(0);
     });
 
     it('tall, large and maximum: more list rows with height, and more again without the weekly chart', () => {
-      expect(plan(4, 6)).toMatchObject({ viewDetails: true, listRows: 0 });
+      expect(plan(4, 6)).toMatchObject({ tallWeekly: true, viewDetails: true, listRows: 0 });
       expect(plan(4, 6).weeklyFallbackRows).toBeGreaterThanOrEqual(3);
-      expect(plan(6, 6).listRows).toBeGreaterThan(plan(4, 6).listRows);
       expect(plan(4, 8).listRows).toBeGreaterThan(plan(4, 6).listRows);
-      expect(plan(8, 6).listRows).toBeGreaterThanOrEqual(1);
+      // 6 rows: the band under the weekly chart is shorter than the project chart needs, so no lists.
+      expect(plan(8, 6).listRows).toBe(0);
       expect(plan(8, 8).listRows).toBeGreaterThan(plan(8, 6).listRows);
       // The planned-vs-worked bucket chart takes about two rows of a 12x8 card (2026-11-02 design match).
       expect(plan(12, 8)).toMatchObject({ timeChart: true, timeBand: false });
@@ -265,8 +270,10 @@ describe('team progress layout: planned-vs-worked sections (coverage audit)', ()
   });
 
   it('large and maximum add the band, then the chart in its place, then the top-5 workload as they grow', () => {
-    expect(planTeamProgressLayout('large', 900, rows(6))).toMatchObject({ timeBand: false, timeChart: false, workloadRows: 0 });
+    // 6 rows: too short for the project chart, so the band takes the space; 7 rows: the chart, which the band would push out.
+    expect(planTeamProgressLayout('large', 900, rows(6))).toMatchObject({ timeBand: true, timeChart: false, workloadRows: 0, listRows: 0 });
     expect(planTeamProgressLayout('large', 900, rows(7))).toMatchObject({ timeBand: false, timeChart: false });
+    expect(planTeamProgressLayout('large', 900, rows(7)).listRows).toBeGreaterThan(0);
     expect(planTeamProgressLayout('large', 900, rows(8))).toMatchObject({ timeBand: true, timeChart: false });
     expect(planTeamProgressLayout('large', 900, rows(9))).toMatchObject({ timeBand: false, timeChart: true, workloadRows: 0 });
     expect(planTeamProgressLayout('maximum', 1300, rows(11))).toMatchObject({ timeChart: true, workloadRows: 5 });
@@ -290,6 +297,50 @@ describe('team progress layout: planned-vs-worked sections (coverage audit)', ()
     }
   });
 
+  it('budgets the card chrome as measured: 66px of padding and title over the body', () => {
+    expect(TEAM_PROGRESS_CARD_CHROME.height).toBe(66);
+  });
+
+  it('never plans the project chart band shorter than the chart needs (it would be cut off at the bottom)', () => {
+    // Each view's fixed height and every optional section it planned, as the card lays them out (measured px, 12px gaps).
+    const base: Record<'medium' | 'wide' | 'tall' | 'large' | 'maximum', number> = { medium: 176, wide: 168, tall: 190, large: 448, maximum: 380 };
+    for (const mode of Object.keys(base) as (keyof typeof base)[]) {
+      for (const width of [700, 900, 1300]) {
+        for (let height = 380; height <= 900; height += 5) {
+          for (const notesPx of [0, TEAM_PROGRESS_NOTES_PX]) {
+            for (const rowPx of mode === 'medium' ? [undefined, 140] : [undefined]) {
+              const p = planTeamProgressLayout(mode, width, height, rowPx, notesPx);
+              if (p.listRows === 0) continue;
+              let used = TEAM_PROGRESS_CARD_CHROME.height + base[mode] + notesPx;
+              if (mode === 'medium' && p.tileRows > 0) used += 12 + (rowPx ?? 60);
+              if (mode === 'tall') used += (p.tallWeekly ? 12 + TEAM_PROGRESS_WEEKLY_PANEL_PX : 0) + (p.viewDetails ? 48 : 0);
+              if (p.timeBand) used += 12 + TEAM_PROGRESS_TIME_PX.band;
+              if (p.timeChart) used += 12 + TEAM_PROGRESS_TIME_PX.chart;
+              if (p.timeCallout) used += 12 + TEAM_PROGRESS_TIME_PX.callout;
+              if (p.workloadRows > 0) used += 12 + 44 + p.workloadRows * TEAM_PROGRESS_TIME_PX.workloadRow;
+              expect(height - used - 12, `${mode} ${width}x${height} notes ${notesPx} row ${rowPx}`).toBeGreaterThanOrEqual(TEAM_PROGRESS_LIST_BAND_MIN_PX);
+            }
+          }
+        }
+      }
+    }
+  });
+
+  it('the medium card the user resized to 715 x 560-599 shows the project chart only once it fits', () => {
+    // 715 x 560: the band would be 128px, shorter than the chart: the planned-vs-worked band instead.
+    expect(planTeamProgressLayout('medium', 715, 560, 140)).toMatchObject({ listRows: 0, timeBand: true });
+    expect(planTeamProgressLayout('medium', 715, 595, 140).listRows).toBeGreaterThanOrEqual(2);
+    // The over-tasked note takes 28px more: the chart waits for a taller card.
+    expect(planTeamProgressLayout('medium', 715, 575, 140, TEAM_PROGRESS_NOTES_PX).listRows).toBe(0);
+    expect(planTeamProgressLayout('medium', 715, 599, 140, TEAM_PROGRESS_NOTES_PX).listRows).toBeGreaterThanOrEqual(2);
+  });
+
+  it('a narrow tall card just over the tall height leaves out what does not fit instead of cutting it off', () => {
+    expect(planTeamProgressLayout('tall', 315, 595)).toMatchObject({ tallWeekly: true, viewDetails: false });
+    expect(planTeamProgressLayout('tall', 315, 595, undefined, TEAM_PROGRESS_NOTES_PX)).toMatchObject({ tallWeekly: false, viewDetails: true });
+    expect(planTeamProgressLayout('tall', 424, 636)).toMatchObject({ tallWeekly: true, viewDetails: true });
+  });
+
   it('mini, xs and small never show time sections', () => {
     for (const mode of ['mini', 'xs', 'small'] as const) {
       expect(planTeamProgressLayout(mode, 400, rows(8))).toMatchObject({ timeBand: false, timeChart: false, timeCallout: false, workloadRows: 0 });
@@ -303,7 +354,7 @@ describe('team progress layout: planned-vs-worked sections (coverage audit)', ()
     expect(planTeamProgressLayout('small', 424, 400, 140).tileRows).toBe(0);
     // medium 642 x 420: the cards row fits where the extra tiles were.
     expect(planTeamProgressLayout('medium', 642, 420, 140).tileRows).toBe(1);
-    expect(planTeamProgressLayout('medium', 642, 400, 140).tileRows).toBe(0);
+    expect(planTeamProgressLayout('medium', 642, 380, 140).tileRows).toBe(0);
     // Other views keep their own tiles: the cards row never replaces them.
     expect(planTeamProgressLayout('xs', 315, 528, 140).tileRows).toBe(0);
   });
