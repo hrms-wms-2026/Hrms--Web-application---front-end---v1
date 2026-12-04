@@ -16,7 +16,8 @@ import { Component, ElementRef, HostListener, inject, input, output } from '@ang
       <div
         class="app-popover__panel"
         [class.app-popover__panel--align-left]="align() === 'left'"
-        role="menu"
+        [class.app-popover__panel--flush]="flush()"
+        [attr.role]="panelRole()"
         [attr.aria-label]="ariaLabel() || null"
       >
         <ng-content select="[popover-panel]" />
@@ -29,6 +30,8 @@ export class PopoverComponent {
   open = input(false);
   ariaLabel = input<string>('');
   align = input<'left' | 'right'>('right');
+  panelRole = input<'menu' | 'dialog'>('menu');
+  flush = input(false);
   closed = output<void>();
 
   private readonly elementRef = inject(ElementRef<HTMLElement>);

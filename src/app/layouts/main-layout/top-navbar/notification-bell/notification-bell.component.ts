@@ -19,7 +19,7 @@ import { NotificationDropdownComponent } from './notification-dropdown/notificat
   standalone: true,
   imports: [PopoverComponent, NotificationDropdownComponent],
   template: `
-    <app-popover [open]="isOpen()" ariaLabel="Notifications" (closed)="close()">
+    <app-popover [open]="isOpen()" [flush]="true" ariaLabel="Notifications" panelRole="dialog" (closed)="close()">
       <button
         type="button"
         popover-trigger

@@ -16,7 +16,7 @@ const CATEGORIES: readonly { readonly key: NotificationCategory; readonly label:
   standalone: true,
   imports: [DatePipe],
   template: `
-    <section class="notification-drawer" role="dialog" aria-labelledby="notification-drawer-title" data-testid="notification-dropdown">
+    <section class="notification-drawer" aria-labelledby="notification-drawer-title" data-testid="notification-dropdown">
       <header class="notification-drawer__header">
         <span class="notification-drawer__header-icon" aria-hidden="true">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M10 21h4"/></svg>
@@ -95,7 +95,7 @@ const CATEGORIES: readonly { readonly key: NotificationCategory; readonly label:
     .notification-drawer__filters::-webkit-scrollbar { display:none; }
     .notification-drawer__filter { flex:none; min-height:2.25rem; padding:.375rem .75rem; border:1px solid var(--color-border); border-radius:999px; color:var(--color-text-secondary); background:var(--color-surface); font-size:.75rem; font-weight:600; cursor:pointer; }
     .notification-drawer__filter span { margin-left:.25rem; font-variant-numeric:tabular-nums; }
-    .notification-drawer__filter--active { color:var(--color-surface); background:var(--color-primary); border-color:var(--color-primary); }
+    .notification-drawer__filter--active { color:var(--color-text-on-solid); background:var(--color-primary); border-color:var(--color-primary); }
     .notification-drawer__feed { flex:1; min-height:9rem; overflow-y:auto; padding:.875rem .75rem .5rem; }
     .notification-drawer__group+.notification-drawer__group { margin-top:1rem; }
     .notification-drawer__group h3 { margin:0 .375rem .5rem; color:var(--color-text-secondary); font-size:.75rem; font-weight:700; }

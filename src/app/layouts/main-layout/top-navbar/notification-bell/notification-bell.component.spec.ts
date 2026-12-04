@@ -82,6 +82,10 @@ describe('NotificationBellComponent', () => {
     expect(store.loadMine).toHaveBeenCalledOnce();
     expect(store.markAllRead).not.toHaveBeenCalled();
     expect(fixture.nativeElement.querySelector('[data-testid="notification-dropdown"]')).toBeTruthy();
+    const panel = fixture.nativeElement.querySelector('.app-popover__panel');
+    expect(panel.getAttribute('role')).toBe('dialog');
+    expect(getComputedStyle(panel).padding).toBe('0px');
+    expect(panel.querySelectorAll('[role="dialog"]')).toHaveLength(0);
   });
 
   it('marks all notifications read only from the explicit footer action', async () => {

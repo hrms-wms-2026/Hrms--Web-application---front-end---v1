@@ -49,8 +49,9 @@ describe('NotificationDropdownComponent', () => {
 
   it('renders a labelled notification drawer with settings and close actions', () => {
     const fixture = setup();
-    const drawer = fixture.nativeElement.querySelector('[role="dialog"]');
+    const drawer = fixture.nativeElement.querySelector('[data-testid="notification-dropdown"]');
 
+    expect(drawer?.getAttribute('role')).toBeNull();
     expect(drawer?.getAttribute('aria-labelledby')).toBe('notification-drawer-title');
     expect(drawer?.querySelector('#notification-drawer-title')?.textContent.trim()).toBe('Notifications');
     expect(drawer?.querySelector('[data-testid="notification-settings"]')).toBeTruthy();
