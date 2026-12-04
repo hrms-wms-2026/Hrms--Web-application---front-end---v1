@@ -52,10 +52,10 @@ describe('DashboardSummaryCardComponent', () => {
     expect(q(el, 'summary-card')?.getAttribute('aria-label')).toBe('Attendance rate: 96%. Open details');
   });
 
-  it('is the mild theme card, whatever its tone, with the figure in the darkest shade', () => {
+  it('is the summary card colour (a step lighter than the widget), whatever its tone, with the figure in the darkest shade', () => {
     const { el } = setup(card(spark, { tone: WIDGET.shade3 }));
     const root = q(el, 'summary-card') as HTMLElement;
-    expect(root.style.background).toBe('var(--color-widget-mild)');
+    expect(root.style.background).toBe('var(--color-widget-summary)');
     expect(root.style.getPropertyValue('--sc-border')).toBe('transparent');
     expect((el.querySelector('.sc-icon') as HTMLElement).style.color).toBe('var(--color-widget-shade-1)');
   });

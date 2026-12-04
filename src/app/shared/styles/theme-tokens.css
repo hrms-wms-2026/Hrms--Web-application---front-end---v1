@@ -35,6 +35,8 @@
   --color-widget-maroon-soft: #f4e3e6; /* background of maroon chips */
   --color-widget-mild: color-mix(in srgb, var(--color-accent) 11%, #ffffff); /* KPI / summary / note card bg */
   --color-widget-mild-line: color-mix(in srgb, var(--color-accent) 26%, #ffffff); /* KPI / summary / note card border */
+  /* Summary cards and KPI tiles inside a widget: a step lighter than the widget card so they stand out from it. */
+  --color-widget-summary: color-mix(in srgb, var(--color-accent) 4%, #ffffff);
   --color-widget-on-solid: #ffffff; /* text on a solid shade-1 or maroon chip */
   --color-widget-on-light: #18202b; /* text on a light shade fill (shade-2b and lighter) */
   --color-text-primary: #09090b;
@@ -166,6 +168,7 @@ html.dark {
   --color-widget-maroon-soft: #3a1a20;
   --color-widget-mild: color-mix(in srgb, var(--color-accent) 14%, #181e27);
   --color-widget-mild-line: color-mix(in srgb, var(--color-accent) 30%, #181e27);
+  --color-widget-summary: color-mix(in srgb, var(--color-accent) 12%, #222a35); /* a step above the #181e27 card */
   --color-widget-on-solid: #11171e; /* dark shade 1 and maroon are light, so solid chips take dark text */
   --color-widget-on-light: #11171e;
   --color-text-primary: #f1f4f8;
