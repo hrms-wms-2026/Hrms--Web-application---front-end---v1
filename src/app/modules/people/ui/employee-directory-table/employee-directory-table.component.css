@@ -73,7 +73,8 @@
   padding: 0.35rem 0.55rem;
   border-radius: 0.35rem;
   border: 1px solid color-mix(in srgb, var(--color-danger) 25%, transparent);
-  background: var(--color-danger-subtle);
+  /* Tint layered on the card colour: the status tints are translucent and a tooltip must stay opaque. */
+  background: linear-gradient(var(--color-danger-subtle), var(--color-danger-subtle)), var(--color-surface);
   color: var(--color-danger-text);
   font-size: 0.6875rem;
   font-weight: 600;
@@ -87,7 +88,7 @@
 }
 .emp-avatar-wrapper--caution .emp-attendance-warning-tooltip {
   border-color: color-mix(in srgb, var(--color-warning) 35%, transparent);
-  background: var(--color-warning-subtle);
+  background: linear-gradient(var(--color-warning-subtle), var(--color-warning-subtle)), var(--color-surface);
   color: var(--color-warning-text);
   box-shadow: 0 4px 12px color-mix(in srgb, var(--color-warning) 25%, transparent);
 }

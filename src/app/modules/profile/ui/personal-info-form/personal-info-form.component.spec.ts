@@ -32,6 +32,42 @@ describe('PersonalInfoFormComponent', () => {
     expect(fixture.componentInstance.form.value.displayTimezone).toBe('Asia/Colombo');
   });
 
+  it('shows the Cancel / Save bar only after an edit, hides it on Cancel and after a saved profile arrives', async () => {
+    await TestBed.configureTestingModule({
+      imports: [PersonalInfoFormComponent, ReactiveFormsModule],
+      providers: [fileApiMockProvider]
+    }).compileComponents();
+    const fixture = TestBed.createComponent(PersonalInfoFormComponent);
+    fixture.componentRef.setInput('personalInformation', samplePersonalInfo);
+    fixture.detectChanges();
+    const footer = () => fixture.nativeElement.querySelector('.preferences-footer') as HTMLElement;
+    expect(footer().classList).toContain('preferences-footer--hidden');
+
+    fixture.componentInstance.form.controls.firstName.setValue('Janet');
+    fixture.detectChanges();
+    expect(footer().classList).not.toContain('preferences-footer--hidden');
+
+    // Typing the old value back counts as no change.
+    fixture.componentInstance.form.controls.firstName.setValue('Jane');
+    fixture.detectChanges();
+    expect(footer().classList).toContain('preferences-footer--hidden');
+
+    fixture.componentInstance.form.controls.lastName.setValue('Smith');
+    fixture.detectChanges();
+    fixture.componentInstance.discardChanges();
+    fixture.detectChanges();
+    expect(fixture.componentInstance.form.value.lastName).toBe('Doe');
+    expect(footer().classList).toContain('preferences-footer--hidden');
+
+    // After a save the page reloads the profile: the new values are the baseline and the bar hides.
+    fixture.componentInstance.form.controls.lastName.setValue('Smith');
+    fixture.detectChanges();
+    fixture.componentRef.setInput('personalInformation', { ...samplePersonalInfo, lastName: 'Smith', version: '2' });
+    fixture.detectChanges();
+    expect(fixture.componentInstance.form.value.lastName).toBe('Smith');
+    expect(footer().classList).toContain('preferences-footer--hidden');
+  });
+
   it('emits save with the form value and current version when submitted', async () => {
     await TestBed.configureTestingModule({
       imports: [PersonalInfoFormComponent, ReactiveFormsModule],

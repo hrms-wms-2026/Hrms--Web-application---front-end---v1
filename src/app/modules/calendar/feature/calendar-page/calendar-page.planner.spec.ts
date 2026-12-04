@@ -207,30 +207,37 @@ describe('CalendarPageComponent planner layer', () => {
   });
 
   it('the period label opens a date picker, and picking a date moves the week there', async () => {
-    setup();
-    fixture.componentInstance.setView('week');
-    await settle();
-    const calendar = () => document.querySelector('[role="dialog"][aria-label="Go to date"]') as HTMLElement | null;
-    expect(calendar()).toBeNull();
+    // The picker opens on today's month, so pin the clock to the fixture's week (today: 2026-11-02).
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date('2026-11-02T09:00:00Z'));
+    try {
+      setup();
+      fixture.componentInstance.setView('week');
+      await settle();
+      const calendar = () => document.querySelector('[role="dialog"][aria-label="Go to date"]') as HTMLElement | null;
+      expect(calendar()).toBeNull();
 
-    q('planner-period-button')!.click();
-    fixture.detectChanges();
-    // Only the calendar opens: no date box.
-    expect(calendar()).not.toBeNull();
-    expect(q('planner-period-button')!.getAttribute('aria-expanded')).toBe('true');
-    expect(fixture.nativeElement.querySelector('app-date-picker input')).toBeNull();
-    // Nor the Today / Tomorrow / Next wk row: the toolbar has its own Today.
-    expect(calendar()!.querySelector('.dp-quick-row')).toBeNull();
+      q('planner-period-button')!.click();
+      fixture.detectChanges();
+      // Only the calendar opens: no date box.
+      expect(calendar()).not.toBeNull();
+      expect(q('planner-period-button')!.getAttribute('aria-expanded')).toBe('true');
+      expect(fixture.nativeElement.querySelector('app-date-picker input')).toBeNull();
+      // Nor the Today / Tomorrow / Next wk row: the toolbar has its own Today.
+      expect(calendar()!.querySelector('.dp-quick-row')).toBeNull();
 
-    const day12 = Array.from(calendar()!.querySelectorAll<HTMLButtonElement>('.dp-day-btn:not(.dp-day-btn--outside)'))
-      .find((b) => b.textContent!.trim() === '12')!;
-    day12.click();
-    fixture.detectChanges();
+      const day12 = Array.from(calendar()!.querySelectorAll<HTMLButtonElement>('.dp-day-btn:not(.dp-day-btn--outside)'))
+        .find((b) => b.textContent!.trim() === '12')!;
+      day12.click();
+      fixture.detectChanges();
 
-    expect(fixture.componentInstance.viewLabel()).toBe('November 2026');
-    expect(fixture.componentInstance.dayDate()).toBe('2026-11-12');
-    expect(calendar()).toBeNull();
-    expect(q('planner-period-button')!.getAttribute('aria-expanded')).toBe('false');
+      expect(fixture.componentInstance.viewLabel()).toBe('November 2026');
+      expect(fixture.componentInstance.dayDate()).toBe('2026-11-12');
+      expect(calendar()).toBeNull();
+      expect(q('planner-period-button')!.getAttribute('aria-expanded')).toBe('false');
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it('the week label names its month, both months when it crosses one, and both years across New Year', () => {

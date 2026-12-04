@@ -419,7 +419,7 @@ import { StopClickPropagationDirective } from '../../../../shared/directives/sto
       text-align: left;
     }
     .tc-more-item:hover { background: var(--color-surface-secondary); }
-    .tc-more-item--danger { color: var(--color-danger); }
+    .tc-more-item--danger { color: var(--color-danger-text); }
     .tc-more-item--danger:hover { background: var(--color-danger-subtle, #ffe4e6); }
     .tc-deleted { margin: 2px 0; color: var(--color-text-secondary); font-style: italic; font-size: 13px; }
 

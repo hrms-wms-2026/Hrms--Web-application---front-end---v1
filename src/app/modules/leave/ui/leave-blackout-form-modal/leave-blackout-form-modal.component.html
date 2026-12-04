@@ -3,7 +3,6 @@
   [title]="isEdit() ? 'Edit blackout' : 'New blackout'"
   subtitle="Employees are warned on these days but can still request leave. Their approver decides."
   icon="calendar"
-  customMaxWidth="max-w-xl"
   (closed)="cancelled.emit()"
 >
   @if (impact(); as found) {
@@ -14,8 +13,15 @@
           @for (row of found.requests.slice(0, 8); track row.requestId) {
             <li>
               <span class="lbf-impact__who">{{ row.employeeName }}</span>
-              <span class="lbf-impact__meta">{{ row.leaveTypeName }} · {{ row.startAt.slice(0, 10) }} – {{ row.endAt.slice(0, 10) }}</span>
-              <span class="lbf-impact__status" [class.lbf-impact__status--approved]="row.status === 'approved'">{{ row.status }}</span>
+              <span class="lbf-impact__meta"
+                >{{ row.leaveTypeName }} · {{ row.startAt.slice(0, 10) }} –
+                {{ row.endAt.slice(0, 10) }}</span
+              >
+              <span
+                class="lbf-impact__status"
+                [class.lbf-impact__status--approved]="row.status === 'approved'"
+                >{{ row.status }}</span
+              >
             </li>
           }
         </ul>
@@ -23,73 +29,63 @@
           <p class="lbf-muted">and {{ found.requests.length - 8 }} more</p>
         }
       }
-      <div class="lbf-actions">
-        <app-button variant="secondary" (pressed)="impactDismissed.emit()">Back</app-button>
-        <app-button data-testid="blackout-confirm-save" [loading]="busy()" (pressed)="onConfirm()">Save blackout</app-button>
-      </div>
+    </div>
+    <div class="to-modal-actions">
+      <app-button variant="secondary" (pressed)="impactDismissed.emit()">Back</app-button>
+      <app-button data-testid="blackout-confirm-save" [loading]="busy()" (pressed)="onConfirm()"
+        >Save blackout</app-button
+      >
     </div>
   } @else {
-    <div class="lbf-body">
-      <label class="lbf-field" for="lbf-name">
-        <span class="ui-field-label">Name<span class="ui-field-required" aria-hidden="true">*</span></span>
-        <input id="lbf-name" class="ui-input" type="text" data-testid="blackout-name" [maxLength]="nameMax"
-          placeholder="e.g. Year-end closing" [value]="name()" (input)="name.set($any($event.target).value)" />
-        @if (nameError()) { <span class="lbf-error">{{ nameError() }}</span> }
-      </label>
-
-      <div class="lbf-row">
-        <app-date-picker label="First day" [required]="true" [value]="startDate()" (valueChange)="onStartDateChange($event)" />
-        <app-date-picker label="Last day" [required]="true" [minDate]="startDate()" [value]="endDate()" (valueChange)="endDate.set($event)" />
+    <div class="lbf-form">
+      <app-input
+        label="Name"
+        [required]="true"
+        placeholder="e.g. Year-end closing"
+        data-testid="blackout-name"
+        [maxlength]="limits.nameMax"
+        [value]="form.controls.name.value"
+        (valueChange)="form.controls.name.setValue($event)"
+        (blurred)="form.controls.name.markAsTouched()"
+        [error]="fieldError(form.controls.name, 'Name')"
+      />
+      <div class="lbf-form__dates">
+        <app-date-picker
+          label="First day"
+          [required]="true"
+          [value]="form.controls.startDate.value"
+          [error]="fieldError(form.controls.startDate, 'First day')"
+          (valueChange)="onStartDateChange($event)"
+        />
+        <app-date-picker
+          label="Last day"
+          [required]="true"
+          [minDate]="form.controls.startDate.value"
+          [value]="form.controls.endDate.value"
+          [error]="endDateError()"
+          (valueChange)="onEndDateChange($event)"
+        />
       </div>
-      @if (dateError()) { <span class="lbf-error" data-testid="blackout-date-error">{{ dateError() }}</span> }
-
-      <label class="lbf-field" for="lbf-reason">
-        <span class="ui-field-label">Reason (optional)</span>
-        <textarea id="lbf-reason" class="ui-input lbf-textarea" rows="2" [value]="reason()"
-          (input)="reason.set($any($event.target).value)"></textarea>
-        <span class="lbf-hint" [class.lbf-error]="reasonError()">{{ reasonError() || reason().length + ' / ' + reasonMax }}</span>
-      </label>
-
-      <fieldset class="lbf-scope">
-        <legend class="ui-field-label">Applies to</legend>
-        <p class="lbf-muted">Leave a group empty to include everyone in it.</p>
-
-        @if (companies().length > 1) {
-          <div class="lbf-group" role="group" aria-label="Companies">
-            <span class="lbf-group__title">Companies {{ legalEntityIds().length ? '(' + legalEntityIds().length + ')' : '(all)' }}</span>
-            @for (option of companies(); track option.id) {
-              <label class="lbf-check"><input type="checkbox" [checked]="isChecked(legalEntityIds(), option.id)" (change)="toggle('legalEntityIds', option.id)" /> {{ option.label }}</label>
-            }
-          </div>
-        }
-
-        @if (departments().length > 0) {
-          <div class="lbf-group" role="group" aria-label="Departments">
-            <span class="lbf-group__title">Departments {{ departmentIds().length ? '(' + departmentIds().length + ')' : '(all)' }}</span>
-            <div class="lbf-group__scroll">
-              @for (option of departments(); track option.id) {
-                <label class="lbf-check"><input type="checkbox" [checked]="isChecked(departmentIds(), option.id)" (change)="toggle('departmentIds', option.id)" /> {{ option.label }}</label>
-              }
-            </div>
-          </div>
-        }
-
-        @if (leaveTypes().length > 0) {
-          <div class="lbf-group" role="group" aria-label="Leave types">
-            <span class="lbf-group__title">Leave types {{ leaveTypeIds().length ? '(' + leaveTypeIds().length + ')' : '(all)' }}</span>
-            @for (option of leaveTypes(); track option.id) {
-              <label class="lbf-check"><input type="checkbox" [checked]="isChecked(leaveTypeIds(), option.id)" (change)="toggle('leaveTypeIds', option.id)" /> {{ option.label }}</label>
-            }
-          </div>
-        }
-      </fieldset>
-
-      @if (serverError()) { <p class="lbf-error" role="alert">{{ serverError() }}</p> }
-
-      <div class="lbf-actions">
-        <app-button variant="secondary" (pressed)="cancelled.emit()">Cancel</app-button>
-        <app-button data-testid="blackout-save" [loading]="busy()" (pressed)="onSave()">{{ isEdit() ? 'Save changes' : 'Create blackout' }}</app-button>
-      </div>
+      <app-input
+        label="Reason (optional)"
+        [multiline]="true"
+        [rows]="2"
+        [maxlength]="limits.reasonMax"
+        placeholder="e.g. Finance closes the books"
+        [value]="form.controls.reason.value"
+        (valueChange)="form.controls.reason.setValue($event)"
+        (blurred)="form.controls.reason.markAsTouched()"
+        [error]="fieldError(form.controls.reason, 'Reason')"
+      />
+      @if (serverFormError()) {
+        <p class="lbf-error" role="alert">{{ serverFormError() }}</p>
+      }
+    </div>
+    <div class="to-modal-actions">
+      <app-button variant="secondary" (pressed)="cancelled.emit()">Cancel</app-button>
+      <app-button data-testid="blackout-save" [loading]="busy()" (pressed)="onSave()">{{
+        isEdit() ? 'Save changes' : 'Create blackout'
+      }}</app-button>
     </div>
   }
 </app-modal>

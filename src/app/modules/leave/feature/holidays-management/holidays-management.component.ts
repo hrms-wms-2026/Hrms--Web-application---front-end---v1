@@ -198,12 +198,12 @@ const shortFormat = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 's
 
     .hm-chip { display: inline-block; padding: 0.15rem 0.55rem; border-radius: 999px; font-size: 0.72rem; font-weight: 650; }
     .hm-chip--upcoming { background: var(--color-accent-subtle); color: var(--color-accent); }
-    .hm-chip--today { background: color-mix(in srgb, var(--color-success) 16%, var(--color-surface)); color: var(--color-success); }
+    .hm-chip--today { background: color-mix(in srgb, var(--color-success) 16%, var(--color-surface)); color: var(--color-success-text); }
     .hm-chip--past { background: var(--color-surface-secondary); color: var(--color-text-secondary); }
 
     .hm-remove {
       border: 1px solid var(--color-border); border-radius: 6px; background: var(--color-surface);
-      padding: 0.28rem 0.55rem; color: var(--color-danger); font: inherit; font-size: 0.72rem; font-weight: 650; cursor: pointer;
+      padding: 0.28rem 0.55rem; color: var(--color-danger-text); font: inherit; font-size: 0.72rem; font-weight: 650; cursor: pointer;
     }
     .hm-remove:hover { border-color: var(--color-danger); background: var(--color-danger-subtle); }
 
@@ -211,7 +211,7 @@ const shortFormat = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 's
     .hm-form__dates { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.75rem; }
     .hm-form__dates app-date-picker { display: block; min-width: 0; }
     .hm-form__hint { margin: -0.4rem 0 0; color: var(--color-text-secondary); font-size: 0.78rem; }
-    .hm-error { margin: 0; color: var(--color-danger); font-size: 0.8rem; }
+    .hm-error { margin: 0; color: var(--color-danger-text); font-size: 0.8rem; }
 
     @media (max-width: 768px) {
       .hm-page-header { top: -1rem; margin: -1rem -1rem 0.75rem; padding-left: 1rem; padding-right: 1rem; }

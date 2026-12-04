@@ -393,7 +393,7 @@
 
 .pf-status-pill--active {
   background: color-mix(in srgb, var(--color-success) 12%, transparent);
-  color: var(--color-success);
+  color: var(--color-success-text);
 }
 
 .pf-status-dot {

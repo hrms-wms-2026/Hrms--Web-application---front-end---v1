@@ -337,7 +337,7 @@
               (click)="copyMeetingLink()"
             >
               @if (linkCopyState() === 'copied') {
-                <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="text-[var(--color-success)]" aria-hidden="true">
+                <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="text-[var(--color-success-text)]" aria-hidden="true">
                   <path d="M20 6 9 17l-5-5" />
                 </svg>
               } @else {
@@ -349,7 +349,7 @@
             </button>
             <button
               type="button"
-              class="ml-1 inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-[var(--color-text-secondary)] hover:bg-[var(--color-surface-secondary)] hover:text-[var(--color-danger)] disabled:opacity-50"
+              class="ml-1 inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-[var(--color-text-secondary)] hover:bg-[var(--color-surface-secondary)] hover:text-[var(--color-danger-text)] disabled:opacity-50"
               [disabled]="meetingActionSaving"
               aria-label="Remove meeting"
               title="Remove meeting"
@@ -378,7 +378,7 @@
             </div>
             <button
               type="button"
-              class="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-[var(--color-text-secondary)] hover:bg-[var(--color-surface-secondary)] hover:text-[var(--color-danger)]"
+              class="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-[var(--color-text-secondary)] hover:bg-[var(--color-surface-secondary)] hover:text-[var(--color-danger-text)]"
               aria-label="Remove meeting link"
               title="Remove meeting link"
               data-testid="calendar-form-clear-meeting-link"
@@ -386,7 +386,7 @@
             >&times;</button>
           </div>
           @if (form.controls.meetingLink.invalid && form.controls.meetingLink.dirty) {
-            <p class="text-xs text-[var(--color-danger)]" data-testid="calendar-form-meeting-link-error">
+            <p class="text-xs text-[var(--color-danger-text)]" data-testid="calendar-form-meeting-link-error">
               Enter a full link starting with http:// or https://
             </p>
           }
