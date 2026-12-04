@@ -22,6 +22,7 @@ import {
 } from '../../utils/team-progress-format.util';
 import {
   TEAM_PROGRESS_CARD_CHROME,
+  TEAM_PROGRESS_NOTES_PX,
   TeamProgressMode,
   TeamProgressPlan,
   planTeamProgressLayout,
@@ -155,7 +156,7 @@ const WEEKLY_CARD_POSITION = 1;
 const BEHIND_CARD_POSITION = 4;
 
 const EMPTY_PLAN: TeamProgressPlan = {
-  miniLegend: 'none', miniFigure: false, legend: false, legendWrap: false, tileRows: 0, viewDetails: false, listRows: 0, weeklyFallbackRows: 0,
+  miniLegend: 'none', miniFigure: false, legend: false, legendWrap: false, tallWeekly: false, tileRows: 0, viewDetails: false, listRows: 0, weeklyFallbackRows: 0,
   timeBand: false, timeChart: false, timeCallout: false, workloadRows: 0
 };
 
@@ -217,9 +218,10 @@ export class TeamProgressCardComponent implements OnInit {
     const mode = this.mode();
     if (!size) return { plan: EMPTY_PLAN, cards: [] as SummaryCardModel[] };
     const overdue = (this.store.data()?.overdueTotal ?? 0) > 0;
+    const notesPx = this.showNotes() ? TEAM_PROGRESS_NOTES_PX : 0;
     return withSummaryRow(
       (rowPx) => {
-        const plan = planTeamProgressLayout(mode, size.width, size.height, rowPx);
+        const plan = planTeamProgressLayout(mode, size.width, size.height, rowPx, notesPx);
         return { ...plan, tiles: (mode === 'small' || mode === 'medium') && plan.tileRows > 0 };
       },
       this.summaryCards(),
@@ -645,13 +647,11 @@ export class TeamProgressCardComponent implements OnInit {
   );
 
 
-  /** List rows in the current view: the plan's rows, plus the weekly panel's space when it is hidden,
-   * minus one for the over-tasked / unestimated note. */
+  /** List rows in the current view: the plan's rows, plus the weekly panel's space when it is hidden. The plan already
+   * leaves room for the over-tasked / unestimated note, and plans no rows where the project chart would be cut off. */
   private readonly effectiveBudget = computed(() => {
     const plan = this.plan();
-    let budget = plan.listRows + (this.weeklyState() === 'hidden' ? plan.weeklyFallbackRows : 0);
-    if (budget > 1 && this.showNotes()) budget--;
-    return budget;
+    return plan.listRows + (this.weeklyState() === 'hidden' ? plan.weeklyFallbackRows : 0);
   });
 
   /** Whether the current view has room for list panels. */
@@ -821,11 +821,13 @@ function samePlan(a: TeamProgressPlan, b: TeamProgressPlan): boolean {
     a.miniFigure === b.miniFigure &&
     a.legend === b.legend &&
     a.legendWrap === b.legendWrap &&
+    a.tallWeekly === b.tallWeekly &&
     a.tileRows === b.tileRows &&
     a.viewDetails === b.viewDetails &&
     a.listRows === b.listRows &&
     a.weeklyFallbackRows === b.weeklyFallbackRows &&
     a.timeBand === b.timeBand &&
+    a.timeChart === b.timeChart &&
     a.timeCallout === b.timeCallout &&
     a.workloadRows === b.workloadRows
   );

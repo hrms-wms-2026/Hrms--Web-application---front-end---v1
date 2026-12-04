@@ -346,7 +346,11 @@ describe('TeamProgressCardComponent', () => {
       ['6x4', 642, 420, 'medium',
         ['team-progress-total', 'team-progress-status-bar', 'team-progress-tiles', 'team-progress-summary-row'],
         ['team-progress-donut', 'team-progress-project-chart']],
+      // Too short for the project chart (it would be cut off): the planned-vs-worked band takes its place.
       ['6x5', 642, 528, 'medium',
+        ['team-progress-status-bar', 'team-progress-tiles', 'team-progress-time'],
+        ['team-progress-donut', 'team-progress-project-chart', 'team-progress-overdue']],
+      ['6x5 grown', 642, 575, 'medium',
         ['team-progress-status-bar', 'team-progress-tiles', 'team-progress-project-chart', 'team-progress-overdue'],
         ['team-progress-donut', 'team-progress-view-details']],
       ['8x4', 860, 420, 'wide',
@@ -358,7 +362,11 @@ describe('TeamProgressCardComponent', () => {
         ['team-progress-metrics']],
       ['mobile', 343, 636, 'tall', ['team-progress-donut', 'team-progress-legend', 'team-progress-weekly'], ['team-progress-metrics']],
       ['4x8', 424, 852, 'tall', ['team-progress-weekly', 'team-progress-project-chart', 'team-progress-view-details'], ['team-progress-metrics']],
+      // 6 rows: the band under the weekly chart is too short for the project chart, so it is left out (never cut off).
       ['8x6', 860, 636, 'large',
+        ['team-progress-donut', 'team-progress-legend', 'team-progress-metrics', 'team-progress-weekly'],
+        ['team-progress-view-details', 'team-progress-project-chart', 'team-progress-overdue']],
+      ['8x6 taller', 860, 690, 'large',
         ['team-progress-donut', 'team-progress-legend', 'team-progress-metrics', 'team-progress-weekly', 'team-progress-project-chart', 'team-progress-overdue'],
         ['team-progress-view-details']],
       ['12x8', 1296, 852, 'maximum',
@@ -528,21 +536,21 @@ describe('TeamProgressCardComponent', () => {
       data.overdueTasks[0].estimatedHours = 4;
       data.overdueHours = 12;
       const fixture = await setup(data);
-      resize(fixture, 900, 636);
+      resize(fixture, 900, 690);
       expect(text(fixture, 'team-progress-overdue-hours')).toBe('12 h');
       expect(text(fixture, 'team-progress-overdue-task-hours')).toBe('4 h');
     });
 
     it('an overdue task without an estimate shows "—", never 0 h', async () => {
       const fixture = await setup(sample());
-      resize(fixture, 900, 636);
+      resize(fixture, 900, 690);
       expect(text(fixture, 'team-progress-overdue-task-hours')).toBe('—');
     });
 
     it('keeps the large layout working when the top team members fail to load', async () => {
       getEmployees = vi.fn(() => throwError(() => new Error('fail')));
       const fixture = await setup(sample());
-      resize(fixture, 900, 636);
+      resize(fixture, 900, 690);
       expect(has(fixture, 'team-progress-top-members')).toBe(false);
       expect(has(fixture, 'team-progress-overdue')).toBe(true);
     });
@@ -634,7 +642,7 @@ describe('TeamProgressCardComponent', () => {
       expect(getWeeklyCompletion).toHaveBeenCalledOnce();
 
       // medium with the project and overdue lists on the card: their cards are left out.
-      resize(fixture, 642, 528);
+      resize(fixture, 642, 575);
       expect(layoutMode(fixture)).toBe('medium');
       expect(has(fixture, 'team-progress-project-chart')).toBe(true);
       expect(titles()).toEqual(['Weekly completion', 'Falling behind']);
@@ -781,13 +789,13 @@ describe('TeamProgressCardComponent', () => {
 
     it('names the assignees on each overdue task', async () => {
       const fixture = await setup(sample());
-      resize(fixture, 900, 636);
+      resize(fixture, 900, 690);
       expect(text(fixture, 'team-progress-overdue')).toContain('Kajaa Tharan');
     });
 
     it('navigates to the task board with a highlight on overdue task click', async () => {
       const fixture = await setup(sample());
-      resize(fixture, 900, 636);
+      resize(fixture, 900, 690);
       (fixture.nativeElement.querySelector('[data-testid="team-progress-overdue"] button') as HTMLButtonElement).click();
       expect(navigate).toHaveBeenCalledWith(['/work', 'p1', 'milestones', 'o1', 'board'], {
         queryParams: { highlightTaskId: 't1' }
@@ -797,8 +805,8 @@ describe('TeamProgressCardComponent', () => {
     describe('weekly completion', () => {
       it('is fetched only in the wide, tall, large and maximum views, once per data load', async () => {
         const fixture = await setup(sample());
-        // 642 x 400 is medium without room for summary cards (they would bring the weekly card).
-        for (const [w, h] of [[315, 312], [424, 312], [642, 400]]) resize(fixture, w, h);
+        // 642 x 380 is medium without room for summary cards (they would bring the weekly card).
+        for (const [w, h] of [[315, 312], [424, 312], [642, 380]]) resize(fixture, w, h);
         expect(getWeeklyCompletion).not.toHaveBeenCalled();
 
         resize(fixture, 424, 636);

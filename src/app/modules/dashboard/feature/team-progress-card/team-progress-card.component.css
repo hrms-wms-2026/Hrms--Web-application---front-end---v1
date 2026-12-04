@@ -584,8 +584,10 @@
 }
 
 /* The project chart fills its panel under the heading. */
+/* The least height the project chart stays readable at (a 98px plot): TEAM_PROGRESS_LIST_BAND_MIN_PX budgets it, and
+   the layout leaves the band out rather than let it be cut off. */
 .tp-panel--chart {
-  min-height: 9.5rem;
+  min-height: 150px;
 }
 
 .tp-project-chart {
