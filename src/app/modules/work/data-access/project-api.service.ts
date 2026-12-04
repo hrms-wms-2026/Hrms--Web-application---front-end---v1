@@ -1,11 +1,12 @@
 import { HttpClient, HttpParams, HttpResponse } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
-import { Observable, switchMap } from 'rxjs';
+import { Observable, map, switchMap } from 'rxjs';
 import { environment } from '../../../../environments/environment';
 import { FileApiService } from '../../../shared/data-access/file-api.service';
+import { PersonPickerOption } from '../../../shared/ui/person-picker-dialog/person-picker-dialog.component';
 import {
   CreateProjectRequestDto, CreateProjectResponseDto, EditProjectRequestDto,
-  PagedResultDto, ProjectDetailDto, ProjectListItemDto
+  PagedResultDto, ProjectDetailDto, ProjectListItemDto, ProjectMemberCandidateDto
 } from '../models/dto/project.dto';
 import { MyProjectMilestoneDto, ObjectiveDetailDto, ObjectiveSubtreeResponseDto, EditObjectiveRequestDto, CreateObjectiveRequestDto, AddObjectiveMemberOutcomeDto, ObjectiveAssetDto } from '../models/dto/milestone.dto';
 import { ObjectiveTreeItemDto } from '../models/dto/objective-tree.dto';
@@ -83,6 +84,14 @@ export class ProjectApiService {
 
   unachieve(id: string): Observable<void> {
     return this.http.post<void>(`${this.base}/${id}/unachieve`, {});
+  }
+
+  /** Everyone who can be added to a project (all active employees), by name; '' = everyone. Unlike
+   *  GET /employees this is not limited to the people the caller manages, and not paged at 50. */
+  searchMemberCandidates(search: string): Observable<readonly PersonPickerOption[]> {
+    const params = search ? new HttpParams().set('search', search) : undefined;
+    return this.http.get<readonly ProjectMemberCandidateDto[]>(`${this.base}/member-candidates`, { params }).pipe(
+      map((people) => people.map((p) => ({ id: p.employeeId, name: p.name, avatarFileId: p.avatarFileId }))));
   }
 
   addMember(projectId: string, employeeId: string): Observable<HttpResponse<AddObjectiveMemberOutcomeDto>> {
