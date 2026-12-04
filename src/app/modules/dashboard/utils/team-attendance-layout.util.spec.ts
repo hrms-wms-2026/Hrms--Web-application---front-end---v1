@@ -40,9 +40,10 @@ describe('team attendance layout', () => {
     expect(planTeamAttendanceLayout('standard', w, rows(3))).toMatchObject({ tiles: false, trend: false, rankingRows: 0 });
     expect(planTeamAttendanceLayout('standard', w, rows(4))).toMatchObject({ tiles: true, tileColumns: 4, trend: false, rankingRows: 0 });
     expect(planTeamAttendanceLayout('standard', w, rows(5))).toMatchObject({ tiles: true, trend: true, rankingRows: 0 });
-    expect(planTeamAttendanceLayout('standard', w, rows(6))).toMatchObject({ tiles: true, trend: true, rankingRows: 0 });
-    expect(planTeamAttendanceLayout('standard', w, rows(7))).toMatchObject({ tiles: true, trend: true, rankingRows: 5 });
-    expect(planTeamAttendanceLayout('standard', w, rows(8)).rankingRows).toBeGreaterThan(3);
+    // Room for two ranked people under the trend: the top of the ranking, not empty space.
+    expect(planTeamAttendanceLayout('standard', w, rows(6))).toMatchObject({ tiles: true, trend: true, rankingRows: 2 });
+    expect(planTeamAttendanceLayout('standard', w, rows(7))).toMatchObject({ tiles: true, trend: true, rankingRows: 4 });
+    expect(planTeamAttendanceLayout('standard', w, rows(8)).rankingRows).toBeGreaterThan(4);
     expect(planTeamAttendanceLayout('standard', w, 5000).rankingRows).toBe(10);
   });
 
@@ -65,7 +66,10 @@ describe('team attendance layout', () => {
     expect(planTeamAttendanceLayout('xs', 315, rows(4))).toMatchObject({ legend: true, legendWrap: false, figure: false, tiles: false, trend: false });
     expect(planTeamAttendanceLayout('xs', 315, rows(5))).toMatchObject({ legend: true, figure: true, tiles: false, trend: false });
     expect(planTeamAttendanceLayout('xs', 315, rows(6))).toMatchObject({ legend: true, tiles: false, trend: true, rankingRows: 0 });
-    expect(planTeamAttendanceLayout('xs', 315, rows(8)).rankingRows).toBeGreaterThanOrEqual(3);
+    // 7 rows: the 138px under the trend holds two ranked people.
+    expect(planTeamAttendanceLayout('xs', 315, rows(7))).toMatchObject({ trend: true, rankingRows: 2 });
+    expect(planTeamAttendanceLayout('xs', 206, rows(7)).rankingRows).toBe(2);
+    expect(planTeamAttendanceLayout('xs', 315, rows(8)).rankingRows).toBeGreaterThanOrEqual(4);
   });
 
   it('budgets a taller summary-cards row in the tiles place when asked', () => {
@@ -104,15 +108,23 @@ describe('team attendance layout', () => {
     expect(planTeamAttendanceLayout('xs', 320, rows(8)).heroCard).toBe(false);
   });
 
-  it('short of the ranking, a summary-cards view adds a second, shorter cards row', () => {
-    // 1296 x 528: hero 168 + row 152 leaves 140, under the ranking's 156 but room for a 124px row.
-    expect(planTeamAttendanceLayout('standard', 1296, rows(5), 140)).toMatchObject({ heroTrend: true, tiles: true, rankingRows: 0, extraRow: true });
-    // The tiles view never takes it, and a taller card shows the ranking instead.
-    expect(planTeamAttendanceLayout('standard', 1296, rows(5)).extraRow).toBe(false);
-    expect(planTeamAttendanceLayout('standard', 1296, rows(6), 140)).toMatchObject({ extraRow: false });
-    expect(planTeamAttendanceLayout('standard', 1296, rows(6), 140).rankingRows).toBeGreaterThanOrEqual(3);
-    // 642 x 528: moving the range into the header is what makes room for it.
-    expect(planTeamAttendanceLayout('standard', 642, rows(5), 140)).toMatchObject({ headRange: true, trend: false, extraRow: true });
+  it('a wide 5-row card fills the band under its summary cards with two ranked people', () => {
+    // 1296 x 528: hero 168 + row 152 leaves 140: two ranked rows (12 + 36 + 2 x 40 = 128), ahead of the 124px extra row.
+    expect(planTeamAttendanceLayout('standard', 1296, rows(5), 140)).toMatchObject({ heroTrend: true, tiles: true, rankingRows: 2, extraRow: false });
+    expect(planTeamAttendanceLayout('standard', 860, rows(5), 140)).toMatchObject({ heroTrend: true, rankingRows: 2, extraRow: false });
+    // Taller, more rows; the tiles view has room for more under its shorter tiles.
+    expect(planTeamAttendanceLayout('standard', 1296, rows(6), 140).rankingRows).toBe(5);
+    expect(planTeamAttendanceLayout('standard', 1296, rows(5)).rankingRows).toBe(4);
+    // 4 rows: nothing fits under the cards row.
+    expect(planTeamAttendanceLayout('standard', 1296, rows(4), 140)).toMatchObject({ rankingRows: 0, extraRow: false });
+  });
+
+  it('short of the trend, a narrower summary-cards view adds a second, shorter cards row', () => {
+    // 642 x 528: moving the range into the header is what makes room for it; the ranking needs the trend first.
+    expect(planTeamAttendanceLayout('standard', 642, rows(5), 140)).toMatchObject({ headRange: true, trend: false, rankingRows: 0, extraRow: true });
+    expect(planTeamAttendanceLayout('standard', 751, rows(5), 140)).toMatchObject({ trend: false, rankingRows: 0, extraRow: true });
+    // The tiles view never takes it.
+    expect(planTeamAttendanceLayout('standard', 642, rows(5)).extraRow).toBe(false);
     expect(planTeamAttendanceLayout('standard', 560, rows(5), 140).extraRow).toBe(false);
   });
 });

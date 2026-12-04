@@ -65,8 +65,9 @@ export const TEAM_ATTENDANCE_SECTION_PX = {
   tileRow: 52,
   /** The trend panel: title and chart. */
   trend: 150,
-  /** The ranking panel's heading. */
-  rankingHead: 24,
+  /** The ranking panel above its rows: top line and padding (11), heading (17) and the gap to the list (8), measured.
+   * Budgeting less clipped the last row. */
+  rankingHead: 36,
   /** One ranked employee. */
   rankingRow: 40
 } as const;
@@ -85,8 +86,9 @@ const HEAD_RANGE_WIDTH_PX = 580;
 /** Body width from which one summary card fits in the hero row between the rate and the legend: donut 168 + rate 120
  * + legend 168 + card 180 + three 20px gaps. */
 export const TEAM_ATTENDANCE_HERO_CARD_WIDTH_PX = 700;
-/** The fewest ranked employees worth a panel. */
-const MIN_RANKING_ROWS = 3;
+/** The fewest ranked employees worth a panel. Two, so a band too short for three (a wide 5-row card under its
+ * summary cards, a narrow card under its trend) still shows the top of the ranking instead of empty space. */
+const MIN_RANKING_ROWS = 2;
 /** The most ranked employees the card shows (the popup has the full list). */
 export const TEAM_ATTENDANCE_MAX_RANKING_ROWS = 10;
 
@@ -111,7 +113,8 @@ export interface TeamAttendancePlan {
   tileColumns: 2 | 4;
   trend: boolean;
   rankingRows: number;
-  /** A second row of summary cards (the period's details) where the ranking does not fit but the row does. */
+  /** A second row of summary cards (the period's details) where the next section (the trend, or two ranked rows)
+   * does not fit but the row does. */
   extraRow: boolean;
 }
 
@@ -209,6 +212,9 @@ function planSections(
     rest -= s.gap + s.trend;
   }
 
+  // The ranking comes before the extra row: two ranked rows (128px) fit wherever the row (136px) would, so a wide
+  // 5-row card shows the top of the ranking under its summary cards. The extra row stays for the band under a
+  // narrower card's summary cards that is too short for the trend (which the ranking needs first).
   const rows = Math.floor((rest - s.gap - s.rankingHead) / s.rankingRow);
   if (rows >= MIN_RANKING_ROWS) plan.rankingRows = Math.min(rows, TEAM_ATTENDANCE_MAX_RANKING_ROWS);
   else plan.extraRow = extraRowFits();
