@@ -61,7 +61,7 @@ describe('KpiTilesComponent', () => {
       { label: 'Absent', value: 2, icon: 'alert-triangle', tone: 'danger' }
     ]);
     const [done, absent] = Array.from(el.querySelectorAll('.kpi-tile')) as HTMLElement[];
-    expect(done.style.background).toBe('var(--color-widget-mild)');
+    expect(done.style.background).toBe('var(--color-widget-summary)');
     expect(done.style.borderColor).toBe('transparent');
     expect(done.style.boxShadow).toBe('var(--shadow-widget-tile)');
     expect((done.querySelector('.kpi-tile__icon') as HTMLElement).style.color).toBe('var(--color-widget-shade-1)');
