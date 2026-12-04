@@ -1,4 +1,4 @@
-import { dateRange, email, maxLength, pattern, phone, positiveNumber, requiredText, richTextLength } from './validation-rules';
+import { dateRange, email, isRealIsoDate, pastDate, maxLength, pattern, phone, positiveNumber, requiredText, richTextLength } from './validation-rules';
 
 describe('validation rules', () => {
   it('requiredText fails on null, empty and whitespace, like the backend ValidName', () => {
@@ -59,5 +59,21 @@ describe('validation rules', () => {
   it('text rules treat a non-string value as empty instead of throwing', () => {
     expect(requiredText(42 as unknown as string)).toEqual({ required: true });
     expect(maxLength(12345 as unknown as string, 3)).toBeNull();
+  });
+
+  it('pastDate passes blank and real past days, and names what is wrong otherwise', () => {
+    expect(pastDate('', '2026-12-04')).toBeNull();
+    expect(pastDate('1995-06-15', '2026-12-04')).toBeNull();
+    expect(pastDate('2026-12-04', '2026-12-04')).toBeNull();
+    expect(pastDate('1995-06', '2026-12-04')).toEqual({ dateFormat: true });
+    expect(pastDate('1995-02-30', '2026-12-04')).toEqual({ dateFormat: true });
+    expect(pastDate('2026-12-05', '2026-12-04')).toEqual({ futureDate: true });
+    expect(pastDate('1899-12-31', '2026-12-04')).toEqual({ dateTooEarly: { earliest: '1900-01-01' } });
+  });
+
+  it('isRealIsoDate rejects days a month does not have', () => {
+    expect(isRealIsoDate('2024-02-29')).toBe(true);
+    expect(isRealIsoDate('2026-02-29')).toBe(false);
+    expect(isRealIsoDate('2026-13-01')).toBe(false);
   });
 });

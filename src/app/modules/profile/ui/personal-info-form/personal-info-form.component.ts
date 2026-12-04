@@ -80,7 +80,7 @@ export class PersonalInfoFormComponent implements OnChanges {
       firstName: [info?.firstName ?? '', AppValidators.name(PERSONAL_INFO_LIMITS.firstNameMax)],
       lastName: [info?.lastName ?? '', AppValidators.name(PERSONAL_INFO_LIMITS.lastNameMax)],
       phone: [info?.phone ?? '', [AppValidators.phone(), AppValidators.maxLength(PERSONAL_INFO_LIMITS.phoneMax)]],
-      dateOfBirth: [info?.dateOfBirth ?? ''],
+      dateOfBirth: [info?.dateOfBirth ?? '', AppValidators.pastDate()],
       gender: [info?.gender ?? ''],
       displayTimezone: [this.effectiveDisplayTimezone(info)]
     });

@@ -469,6 +469,10 @@ html.dark :is(.greeting-card-bg, .greeting-card-bg-morning, .greeting-card-bg-af
 }
 [role="dialog"][aria-modal] .preferences-content:has(.preferences-footer) {
   padding-bottom: 0.5rem;
+  /* The body's .scroll-fade mask clips everything painted outside its box, including the pinned action bar
+     (which anchors to the dialog below the body), so Cancel / Save were invisible. No fade when a footer is pinned. */
+  -webkit-mask-image: none;
+  mask-image: none;
 }
 
 /* Popup header icon tile (white rounded square with an accent-coloured glyph). CSS-only so any

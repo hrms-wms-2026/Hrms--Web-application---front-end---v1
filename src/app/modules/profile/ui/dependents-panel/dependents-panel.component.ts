@@ -37,7 +37,7 @@ export class DependentsPanelComponent {
   readonly addForm = this.fb.group({
     name: ['', AppValidators.name(DEPENDENT_LIMITS.nameMax)],
     relationship: ['child' as Dependent['relationship'], Validators.required],
-    dateOfBirth: ['', Validators.required],
+    dateOfBirth: ['', [Validators.required, AppValidators.pastDate()]],
     phone: ['', AppValidators.maxLength(DEPENDENT_LIMITS.phoneMax)]
   });
 

@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, ElementRef, computed, effect, inject, input, output, signal, untracked } from '@angular/core';
+import { ChangeDetectionStrategy, Component, ElementRef, computed, effect, inject, input, output, signal, untracked, viewChild } from '@angular/core';
 import { ConnectionPositionPair, OverlayModule } from '@angular/cdk/overlay';
 import { nextUniqueId } from '../../utils/unique-id';
 import { getTaskDueDateInfo } from '../../utils/date-format.util';
@@ -42,6 +42,34 @@ function formatYYYYMMDD(year: number, monthZeroBased: number, date: number): str
   return `${year}-${m}-${d}`;
 }
 
+const MONTH_SHORT_NAMES = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+
+/** Earliest year the birthdate picker offers. */
+const BIRTHDATE_MIN = '1900-01-01';
+
+export type DatePickerStep = 'year' | 'month' | 'day';
+
+export interface CalendarYear {
+  year: number;
+  isSelected: boolean;
+  isCurrent: boolean;
+}
+
+export interface CalendarMonth {
+  month: number;
+  label: string;
+  isSelected: boolean;
+  isDisabled: boolean;
+}
+
+/** Typed text as `yyyy-MM-dd`: keeps the digits (at most 8) and puts the dashes in for the user. */
+export function formatTypedDate(text: string): string {
+  const digits = text.replace(/\D/g, '').slice(0, 8);
+  if (digits.length <= 4) return digits;
+  if (digits.length <= 6) return `${digits.slice(0, 4)}-${digits.slice(4)}`;
+  return `${digits.slice(0, 4)}-${digits.slice(4, 6)}-${digits.slice(6)}`;
+}
+
 function parseYYYYMMDD(str: string): { year: number; month: number; date: number } | null {
   if (!str || !/^\d{4}-\d{2}-\d{2}$/.test(str.trim())) return null;
   const [y, m, d] = str.trim().split('-').map(Number);
@@ -78,6 +106,14 @@ export class DatePickerComponent {
   ariaLabel = input<string>('');
   name = input<string>('');
   minDate = input<string>('');
+  /** Latest day that can be picked (YYYY-MM-DD). In 'birthdate' mode it defaults to today. */
+  maxDate = input<string>('');
+  /**
+   * 'birthdate': for a date far in the past. The calendar steps year -> month -> day, the text box takes a typed
+   * date (YYYY-MM-DD, dashes added while typing), days after today cannot be picked and the Today/Tomorrow presets
+   * are hidden. The host validates what is typed (AppValidators.pastDate) and passes the message to [error].
+   */
+  mode = input<'standard' | 'birthdate'>('standard');
   emptyLabel = input<string>('');
   showQuickPresets = input(true);
   showClear = input(true);
@@ -102,6 +138,17 @@ export class DatePickerComponent {
 
   readonly isOpen = signal(false);
 
+  readonly isBirthdate = computed(() => this.mode() === 'birthdate');
+  /** The text box takes typing (birthdate mode, or readonlyInput=false); the calendar icon then opens the calendar. */
+  readonly typeable = computed(() => this.isBirthdate() || !this.readonlyInput());
+  readonly showPresets = computed(() => this.showQuickPresets() && !this.isBirthdate());
+  readonly effectiveMin = computed(() => this.minDate() || (this.isBirthdate() ? BIRTHDATE_MIN : ''));
+  readonly effectiveMax = computed(() => this.maxDate() || (this.isBirthdate() ? this.todayFormatted : ''));
+
+  /** Which grid the open calendar shows. Standard mode always stays on 'day'. */
+  readonly step = signal<DatePickerStep>('day');
+  private readonly yearList = viewChild<ElementRef<HTMLElement>>('yearList');
+
   private readonly today = new Date();
   readonly todayFormatted = formatYYYYMMDD(this.today.getFullYear(), this.today.getMonth(), this.today.getDate());
 
@@ -116,10 +163,66 @@ export class DatePickerComponent {
 
   readonly parsedSelected = computed(() => parseYYYYMMDD(this.value()));
 
+  /** Newest first, so recent years are at the top of the list. */
+  readonly calendarYears = computed<CalendarYear[]>(() => {
+    const min = Number((this.effectiveMin() || BIRTHDATE_MIN).slice(0, 4));
+    const max = this.effectiveMax() ? Number(this.effectiveMax().slice(0, 4)) : this.today.getFullYear() + 50;
+    const selectedYear = this.parsedSelected()?.year;
+    const years: CalendarYear[] = [];
+    for (let y = max; y >= min; y--) {
+      years.push({ year: y, isSelected: y === selectedYear, isCurrent: y === this.viewYear() });
+    }
+    return years;
+  });
+
+  readonly calendarMonths = computed<CalendarMonth[]>(() => {
+    const year = this.viewYear();
+    const selected = this.parsedSelected();
+    const min = this.effectiveMin();
+    const max = this.effectiveMax();
+    return MONTH_SHORT_NAMES.map((label, month) => {
+      const first = formatYYYYMMDD(year, month, 1);
+      const last = formatYYYYMMDD(year, month, new Date(year, month + 1, 0).getDate());
+      return {
+        month,
+        label,
+        isSelected: !!selected && selected.year === year && selected.month === month,
+        isDisabled: (!!max && first > max) || (!!min && last < min)
+      };
+    });
+  });
+
+  readonly canGoPrev = computed(() => {
+    // Standard pickers keep paging into past months even with a minDate (their days just show disabled).
+    const min = this.isBirthdate() ? this.effectiveMin() : '';
+    return !min || formatYYYYMMDD(this.viewYear(), this.viewMonth(), 1) > min;
+  });
+
+  readonly canGoNext = computed(() => {
+    const max = this.effectiveMax();
+    if (!max) return true;
+    const y = this.viewYear();
+    const m = this.viewMonth();
+    const lastDay = new Date(y, m + 1, 0).getDate();
+    return formatYYYYMMDD(y, m, lastDay) < max;
+  });
+
+  readonly stepTitle = computed(() => {
+    switch (this.step()) {
+      case 'year':
+        return 'Select a year';
+      case 'month':
+        return `Year ${this.viewYear()}`;
+      default:
+        return this.currentMonthLabel();
+    }
+  });
+
   readonly calendarDays = computed<CalendarDay[]>(() => {
     const year = this.viewYear();
     const month = this.viewMonth();
-    const min = this.minDate();
+    const min = this.effectiveMin();
+    const max = this.effectiveMax();
     const selectedStr = this.parsedSelected()
       ? formatYYYYMMDD(this.parsedSelected()!.year, this.parsedSelected()!.month, this.parsedSelected()!.date)
       : '';
@@ -144,7 +247,7 @@ export class DatePickerComponent {
         isCurrentMonth: false,
         isToday: formatted === this.todayFormatted,
         isSelected: formatted === selectedStr,
-        isDisabled: !!min && formatted < min,
+        isDisabled: (!!min && formatted < min) || (!!max && formatted > max),
         formattedDate: formatted
       });
     }
@@ -159,7 +262,7 @@ export class DatePickerComponent {
         isCurrentMonth: true,
         isToday: formatted === this.todayFormatted,
         isSelected: formatted === selectedStr,
-        isDisabled: !!min && formatted < min,
+        isDisabled: (!!min && formatted < min) || (!!max && formatted > max),
         formattedDate: formatted
       });
     }
@@ -177,7 +280,7 @@ export class DatePickerComponent {
         isCurrentMonth: false,
         isToday: formatted === this.todayFormatted,
         isSelected: formatted === selectedStr,
-        isDisabled: !!min && formatted < min,
+        isDisabled: (!!min && formatted < min) || (!!max && formatted > max),
         formattedDate: formatted
       });
     }
@@ -204,7 +307,15 @@ export class DatePickerComponent {
 
   /** Keyboard way in to the calendar: Enter, Space or Down on the read-only input. */
   onInputKeydown(event: KeyboardEvent): void {
-    if (!this.readonlyInput() || this.isOpen()) return;
+    if (this.isOpen()) return;
+    if (this.typeable()) {
+      // Typing stays in the box; Alt+Down (the usual combobox key) or Down opens the calendar.
+      if (event.key === 'ArrowDown') {
+        event.preventDefault();
+        this.togglePopover();
+      }
+      return;
+    }
     if (event.key === 'Enter' || event.key === ' ' || event.key === 'ArrowDown') {
       event.preventDefault();
       this.togglePopover();
@@ -219,6 +330,11 @@ export class DatePickerComponent {
     const nextState = !this.isOpen();
     if (nextState) {
       this.syncViewToSelectedOrToday();
+      if (this.isBirthdate()) {
+        this.setStep(this.parsedSelected() ? 'day' : 'year');
+      } else {
+        this.step.set('day');
+      }
 
       // Check available space below vs above to decide whether to open upward
       if (typeof window !== 'undefined') {
@@ -239,6 +355,8 @@ export class DatePickerComponent {
 
 
   onWheel(event: WheelEvent): void {
+    // The year list scrolls natively; the wheel only flips months on the day grid.
+    if (this.step() !== 'day') return;
     event.preventDefault();
     event.stopPropagation();
 
@@ -267,7 +385,52 @@ export class DatePickerComponent {
     }
   }
 
+  /** Birthdate mode: switch the open calendar between the year list, the month grid and the day grid. */
+  setStep(step: DatePickerStep): void {
+    this.step.set(step);
+    if (step === 'year') {
+      // After the list renders, bring the selected (or viewed) year into view instead of starting at the top.
+      setTimeout(() => {
+        const list = this.yearList()?.nativeElement;
+        const target = list?.querySelector<HTMLElement>('.dp-year-btn--selected, .dp-year-btn--current');
+        if (list && target) {
+          list.scrollTop = target.offsetTop - list.clientHeight / 2 + target.offsetHeight / 2;
+        }
+      });
+    }
+  }
+
+  selectYear(year: number): void {
+    this.viewYear.set(year);
+    this.setStep('month');
+  }
+
+  selectMonth(month: CalendarMonth): void {
+    if (month.isDisabled) return;
+    this.viewMonth.set(month.month);
+    this.setStep('day');
+  }
+
+  prevYear(): void {
+    this.viewYear.update((y) => y - 1);
+  }
+
+  nextYear(): void {
+    this.viewYear.update((y) => y + 1);
+  }
+
+  readonly canGoPrevYear = computed(() => {
+    const min = this.effectiveMin();
+    return !min || this.viewYear() - 1 >= Number(min.slice(0, 4));
+  });
+
+  readonly canGoNextYear = computed(() => {
+    const max = this.effectiveMax();
+    return !max || this.viewYear() + 1 <= Number(max.slice(0, 4));
+  });
+
   prevMonth(): void {
+    if (!this.canGoPrev()) return;
     if (this.viewMonth() === 0) {
       this.viewMonth.set(11);
       this.viewYear.update((y) => y - 1);
@@ -277,6 +440,7 @@ export class DatePickerComponent {
   }
 
   nextMonth(): void {
+    if (!this.canGoNext()) return;
     if (this.viewMonth() === 11) {
       this.viewMonth.set(0);
       this.viewYear.update((y) => y + 1);
@@ -313,13 +477,21 @@ export class DatePickerComponent {
   }
 
   onInputText(event: Event): void {
-    const val = (event.target as HTMLInputElement).value;
+    const inputEl = event.target as HTMLInputElement;
+    const val = formatTypedDate(inputEl.value);
+    if (inputEl.value !== val) inputEl.value = val;
+    // Every keystroke reaches the host so its validator can block saving half-typed text.
     this.valueChange.emit(val);
     const parsed = parseYYYYMMDD(val);
     if (parsed) {
       this.viewYear.set(parsed.year);
       this.viewMonth.set(parsed.month);
     }
+  }
+
+  /** Typed text was left: let the host mark the field touched so a bad date shows its message. */
+  onInputBlur(): void {
+    if (this.typeable() && !this.isOpen()) this.blurred.emit();
   }
 
   private syncViewToSelectedOrToday(): void {
