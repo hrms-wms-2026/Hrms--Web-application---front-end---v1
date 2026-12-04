@@ -1,36 +1,61 @@
-import { ChangeDetectionStrategy, Component, computed, input, OnInit, output, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  effect,
+  inject,
+  input,
+  OnInit,
+  output,
+  signal,
+} from '@angular/core';
+import { FormBuilder, ReactiveFormsModule } from '@angular/forms';
+import { ApiError } from '../../../../core/errors/api-error';
 import { ButtonComponent } from '../../../../shared/ui/button/button.component';
 import { DatePickerComponent } from '../../../../shared/ui/date-picker/date-picker.component';
+import { InputComponent } from '../../../../shared/ui/input/input.component';
 import { ModalComponent } from '../../../../shared/ui/modal/modal.component';
-import { LeaveBlackoutImpactResponse, LeaveBlackoutResponse, SaveLeaveBlackoutRequest } from '../../models/leave-blackout.model';
-
-export interface BlackoutScopeOption {
-  readonly id: string;
-  readonly label: string;
-}
-
-export const BLACKOUT_NAME_MAX = 100;
-export const BLACKOUT_REASON_MAX = 200;
+import {
+  AppValidators,
+  applyServerFieldErrors,
+  fieldError,
+  validationMessage,
+} from '../../../../shared/utils/validators';
+import {
+  LeaveBlackoutImpactResponse,
+  LeaveBlackoutResponse,
+  SaveLeaveBlackoutRequest,
+} from '../../models/leave-blackout.model';
+import { LEAVE_BLACKOUT_LIMITS } from '../../utils/leave-limits';
 
 /**
  * Create / edit a company blackout (MTG-12). Saving first asks the page for the impact (DEC-131); when requests
  * overlap, the page passes it back in `impact` and this modal shows it before the final save.
+ *
+ * Every blackout applies to everyone for now: the form has no company, department or leave type pickers. An
+ * edited blackout keeps whatever scope it already had, so editing never widens or narrows it silently.
  */
 @Component({
   selector: 'app-leave-blackout-form-modal',
   standalone: true,
-  imports: [ButtonComponent, DatePickerComponent, ModalComponent],
+  imports: [
+    ButtonComponent,
+    DatePickerComponent,
+    InputComponent,
+    ModalComponent,
+    ReactiveFormsModule,
+  ],
   templateUrl: './leave-blackout-form-modal.component.html',
-  styleUrl: './leave-blackout-form-modal.component.css',
-  changeDetection: ChangeDetectionStrategy.OnPush
+  styleUrls: ['../time-off-chrome.css', './leave-blackout-form-modal.component.css'],
+  changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class LeaveBlackoutFormModalComponent implements OnInit {
+  private readonly fb = inject(FormBuilder);
+
   readonly blackout = input<LeaveBlackoutResponse | null>(null);
-  readonly companies = input<readonly BlackoutScopeOption[]>([]);
-  readonly departments = input<readonly BlackoutScopeOption[]>([]);
-  readonly leaveTypes = input<readonly BlackoutScopeOption[]>([]);
   readonly busy = input(false);
-  readonly serverError = input<string | null>(null);
+  /** The store's ApiError for the last failed save: field messages go next to their fields (task 20). */
+  readonly serverError = input<ApiError | null>(null);
   /** Set by the page once overlapping requests were found; shown before the final save. */
   readonly impact = input<LeaveBlackoutImpactResponse | null>(null);
 
@@ -42,75 +67,85 @@ export class LeaveBlackoutFormModalComponent implements OnInit {
   readonly impactDismissed = output<void>();
   readonly cancelled = output<void>();
 
-  readonly nameMax = BLACKOUT_NAME_MAX;
-  readonly reasonMax = BLACKOUT_REASON_MAX;
+  readonly limits = LEAVE_BLACKOUT_LIMITS;
+  protected readonly fieldError = fieldError;
 
-  readonly name = signal('');
-  readonly startDate = signal('');
-  readonly endDate = signal('');
-  readonly reason = signal('');
-  readonly legalEntityIds = signal<readonly string[]>([]);
-  readonly departmentIds = signal<readonly string[]>([]);
-  readonly leaveTypeIds = signal<readonly string[]>([]);
-  readonly submitted = signal(false);
+  readonly form = this.fb.nonNullable.group(
+    {
+      name: ['', AppValidators.name(LEAVE_BLACKOUT_LIMITS.nameMax)],
+      startDate: ['', AppValidators.requiredText()],
+      endDate: ['', AppValidators.requiredText()],
+      reason: ['', AppValidators.maxLength(LEAVE_BLACKOUT_LIMITS.reasonMax)],
+    },
+    {
+      validators: AppValidators.dateRange(
+        'startDate',
+        'endDate',
+        LEAVE_BLACKOUT_LIMITS.maxSpanDays,
+      ),
+    },
+  );
+
+  /** A message from a refused save that matches no field, shown above the footer. */
+  protected readonly serverFormError = signal<string | null>(null);
 
   readonly isEdit = computed(() => this.blackout() !== null);
-
-  readonly nameError = computed(() => {
-    if (!this.submitted()) return '';
-    if (!this.name().trim()) return 'Name is required.';
-    return this.name().trim().length > BLACKOUT_NAME_MAX ? `Name cannot exceed ${BLACKOUT_NAME_MAX} characters.` : '';
-  });
-
-  readonly dateError = computed(() => {
-    if (!this.submitted()) return '';
-    if (!this.startDate() || !this.endDate()) return 'Choose the first and last day.';
-    return this.endDate() < this.startDate() ? 'The last day must be on or after the first day.' : '';
-  });
-
-  readonly reasonError = computed(() =>
-    this.reason().length > BLACKOUT_REASON_MAX ? `Reason cannot exceed ${BLACKOUT_REASON_MAX} characters.` : ''
-  );
 
   readonly impactMessage = computed(() => {
     const impact = this.impact();
     if (!impact) return '';
-    const approved = `${impact.approvedCount} approved`;
-    const pending = `${impact.pendingCount} pending`;
-    const verb = impact.approvedCount + impact.pendingCount === 1 ? 'overlaps' : 'overlap';
-    return `${approved} and ${pending} request${impact.approvedCount + impact.pendingCount === 1 ? '' : 's'} ${verb}. ` +
-      'Approved leave stays approved; approvers will see a warning on pending ones.';
+    const total = impact.approvedCount + impact.pendingCount;
+    return (
+      `${impact.approvedCount} approved and ${impact.pendingCount} pending request${total === 1 ? '' : 's'} ` +
+      `${total === 1 ? 'overlaps' : 'overlap'}. Approved leave stays approved; approvers will see a warning on pending ones.`
+    );
   });
+
+  constructor() {
+    effect(() => {
+      const error = this.serverError();
+      this.serverFormError.set(
+        error
+          ? applyServerFieldErrors(this.form, error, ['name', 'startDate', 'endDate', 'reason'])
+          : null,
+      );
+    });
+  }
 
   ngOnInit(): void {
     const b = this.blackout();
     if (!b) return;
-    this.name.set(b.name);
-    this.startDate.set(b.startDate);
-    this.endDate.set(b.endDate);
-    this.reason.set(b.reason ?? '');
-    this.legalEntityIds.set(b.legalEntityIds);
-    this.departmentIds.set(b.departmentIds);
-    this.leaveTypeIds.set(b.leaveTypeIds);
+    this.form.setValue({
+      name: b.name,
+      startDate: b.startDate,
+      endDate: b.endDate,
+      reason: b.reason ?? '',
+    });
+  }
+
+  /** The last day's message: missing first, then the range rules on the group. */
+  endDateError(): string {
+    const end = this.form.controls.endDate;
+    if (!end.touched) return '';
+    return fieldError(end, 'Last day') || validationMessage(this.form.errors, 'Last day');
   }
 
   onStartDateChange(value: string): void {
-    this.startDate.set(value);
+    this.form.controls.startDate.setValue(value);
+    this.form.controls.startDate.markAsTouched();
     // A one-day blackout is the common case: fill the last day until the user picks one.
-    if (value && (!this.endDate() || this.endDate() < value)) this.endDate.set(value);
+    const end = this.form.controls.endDate;
+    if (value && (!end.value || end.value < value)) end.setValue(value);
   }
 
-  isChecked(list: readonly string[], id: string): boolean {
-    return list.includes(id);
-  }
-
-  toggle(target: 'legalEntityIds' | 'departmentIds' | 'leaveTypeIds', id: string): void {
-    this[target].update((ids) => (ids.includes(id) ? ids.filter((x) => x !== id) : [...ids, id]));
+  onEndDateChange(value: string): void {
+    this.form.controls.endDate.setValue(value);
+    this.form.controls.endDate.markAsTouched();
   }
 
   onSave(): void {
-    this.submitted.set(true);
-    if (this.nameError() || this.dateError() || this.reasonError()) return;
+    this.form.markAllAsTouched();
+    if (this.form.invalid) return;
     this.saveRequested.emit(this.value());
   }
 
@@ -119,14 +154,16 @@ export class LeaveBlackoutFormModalComponent implements OnInit {
   }
 
   private value(): SaveLeaveBlackoutRequest {
+    const { name, startDate, endDate, reason } = this.form.getRawValue();
+    const b = this.blackout();
     return {
-      name: this.name().trim(),
-      startDate: this.startDate(),
-      endDate: this.endDate(),
-      reason: this.reason().trim() || null,
-      legalEntityIds: this.legalEntityIds(),
-      departmentIds: this.departmentIds(),
-      leaveTypeIds: this.leaveTypeIds()
+      name: name.trim(),
+      startDate,
+      endDate,
+      reason: reason.trim() || null,
+      legalEntityIds: b?.legalEntityIds ?? [],
+      departmentIds: b?.departmentIds ?? [],
+      leaveTypeIds: b?.leaveTypeIds ?? [],
     };
   }
 }

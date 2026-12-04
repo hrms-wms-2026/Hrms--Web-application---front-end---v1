@@ -1,22 +1,83 @@
-.lbf-body, .lbf-impact { display: flex; flex-direction: column; gap: 0.85rem; }
-.lbf-field { display: flex; flex-direction: column; gap: 0.3rem; }
-.lbf-row { display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem; }
-@media (max-width: 520px) { .lbf-row { grid-template-columns: 1fr; } }
-.lbf-textarea { resize: vertical; min-height: 3.2rem; }
-.lbf-hint { font-size: 0.75rem; color: var(--color-text-secondary); align-self: flex-end; }
-.lbf-error { margin: 0; font-size: 0.78rem; color: var(--color-danger-text); }
-.lbf-muted { margin: 0; font-size: 0.78rem; color: var(--color-text-secondary); }
-.lbf-scope { margin: 0; padding: 0; border: 0; display: flex; flex-direction: column; gap: 0.6rem; }
-.lbf-group { display: flex; flex-direction: column; gap: 0.3rem; padding: 0.6rem 0.75rem; border: 1px solid var(--color-border); border-radius: 10px; }
-.lbf-group__title { font-size: 0.78rem; font-weight: 650; color: var(--color-text-primary); }
-.lbf-group__scroll { display: flex; flex-direction: column; gap: 0.3rem; max-height: 9rem; overflow-y: auto; }
-.lbf-check { display: flex; align-items: center; gap: 0.45rem; font-size: 0.82rem; color: var(--color-text-primary); }
-.lbf-actions { display: flex; justify-content: flex-end; gap: 0.5rem; }
-.lbf-impact__message { margin: 0; padding: 0.7rem 0.85rem; border-radius: 10px; background: var(--color-warning-subtle); color: var(--color-warning-text); font-size: 0.85rem; line-height: 1.45; }
-.lbf-impact__list { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; }
-.lbf-impact__list li { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; padding: 0.45rem 0; border-top: 1px solid var(--color-border); font-size: 0.8rem; }
-.lbf-impact__list li:first-child { border-top: 0; }
-.lbf-impact__who { font-weight: 600; color: var(--color-text-primary); }
-.lbf-impact__meta { flex: 1; min-width: 0; color: var(--color-text-secondary); }
-.lbf-impact__status { padding: 0.05rem 0.5rem; border-radius: 999px; background: var(--color-warning-subtle); color: var(--color-warning-text); text-transform: capitalize; }
-.lbf-impact__status--approved { background: var(--color-success-subtle); color: var(--color-success-text); }
+/* Same form layout as the Holidays "Add a holiday" modal (holidays-management .hm-form). */
+.lbf-form {
+  display: flex;
+  flex-direction: column;
+  gap: 0.9rem;
+}
+.lbf-form__dates {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.75rem;
+}
+.lbf-form__dates app-date-picker {
+  display: block;
+  min-width: 0;
+}
+@media (max-width: 640px) {
+  .lbf-form__dates {
+    grid-template-columns: 1fr;
+  }
+}
+.lbf-error {
+  margin: 0;
+  font-size: 0.78rem;
+  color: var(--color-danger-text);
+}
+.lbf-muted {
+  margin: 0;
+  font-size: 0.78rem;
+  color: var(--color-text-secondary);
+}
+.lbf-impact {
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+}
+.lbf-impact__message {
+  margin: 0;
+  padding: 0.7rem 0.85rem;
+  border-radius: 10px;
+  background: var(--color-warning-subtle);
+  color: var(--color-warning-text);
+  font-size: 0.85rem;
+  line-height: 1.45;
+}
+.lbf-impact__list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+}
+.lbf-impact__list li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.45rem 0;
+  border-top: 1px solid var(--color-border);
+  font-size: 0.8rem;
+}
+.lbf-impact__list li:first-child {
+  border-top: 0;
+}
+.lbf-impact__who {
+  font-weight: 600;
+  color: var(--color-text-primary);
+}
+.lbf-impact__meta {
+  flex: 1;
+  min-width: 0;
+  color: var(--color-text-secondary);
+}
+.lbf-impact__status {
+  padding: 0.05rem 0.5rem;
+  border-radius: 999px;
+  background: var(--color-warning-subtle);
+  color: var(--color-warning-text);
+  text-transform: capitalize;
+}
+.lbf-impact__status--approved {
+  background: var(--color-success-subtle);
+  color: var(--color-success-text);
+}

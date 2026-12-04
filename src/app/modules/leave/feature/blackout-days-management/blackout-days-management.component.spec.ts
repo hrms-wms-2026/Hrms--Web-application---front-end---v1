@@ -14,37 +14,45 @@ describe('BlackoutDaysManagementComponent', () => {
   const api = environment.apiUrl;
   const listUrl = `${api}/leave/blackouts?status=active&upcoming=false`;
   const blackout: LeaveBlackoutResponse = {
-    id: 'b1', name: 'Year-end closing', startDate: '2099-12-24', endDate: '2099-12-31', reason: 'Books close',
-    legalEntityIds: [], departmentIds: ['d1'], leaveTypeIds: [], isActive: true, createdAt: '2026-11-30T00:00:00Z', updatedAt: null
+    id: 'b1',
+    name: 'Year-end closing',
+    startDate: '2099-12-24',
+    endDate: '2099-12-31',
+    reason: 'Books close',
+    legalEntityIds: [],
+    departmentIds: ['d1'],
+    leaveTypeIds: [],
+    isActive: true,
+    createdAt: '2026-11-30T00:00:00Z',
+    updatedAt: null,
   };
   const payload: SaveLeaveBlackoutRequest = {
-    name: 'Audit week', startDate: '2099-03-02', endDate: '2099-03-06', reason: null, legalEntityIds: [], departmentIds: [], leaveTypeIds: []
+    name: 'Audit week',
+    startDate: '2099-03-02',
+    endDate: '2099-03-06',
+    reason: null,
+    legalEntityIds: [],
+    departmentIds: [],
+    leaveTypeIds: [],
   };
 
   async function setup(permissions: string[], rows: LeaveBlackoutResponse[]): Promise<void> {
     await TestBed.configureTestingModule({
       imports: [BlackoutDaysManagementComponent],
-      providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter([])]
+      providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter([])],
     }).compileComponents();
     httpMock = TestBed.inject(HttpTestingController);
     patchState(TestBed.inject(AuthStore) as Parameters<typeof patchState>[0], { permissions });
     fixture = TestBed.createComponent(BlackoutDaysManagementComponent);
     fixture.detectChanges();
     httpMock.expectOne(listUrl).flush(rows);
-    if (permissions.includes('leave:manage')) {
-      httpMock.expectOne((r) => r.url === `${api}/leave/types`).flush([]);
-      httpMock.expectOne((r) => r.url === `${api}/org/legal-entities`).flush([{ id: 'le1', name: 'Acme', companyCode: null, logoFileId: null, isActive: true, isPrimary: true }]);
-      await fixture.whenStable();
-      httpMock.expectOne((r) => r.url === `${api}/org/legal-entities/le1/departments`)
-        .flush({ items: [{ id: 'd1', legalEntityId: 'le1', name: 'Finance' }], page: 1, pageSize: 100, totalCount: 1, totalPages: 1 });
-    }
     await fixture.whenStable();
     fixture.detectChanges();
   }
 
   afterEach(() => httpMock.verify());
 
-  it('lists blackouts with dates, scope and status, plus KPI tiles', async () => {
+  it('lists blackouts with dates and status, plus KPI tiles', async () => {
     await setup(['leave:manage'], [blackout]);
     const text = fixture.nativeElement.textContent as string;
 
@@ -52,9 +60,11 @@ describe('BlackoutDaysManagementComponent', () => {
     expect(text).toContain('Year-end closing');
     expect(text).toContain('2099-12-24 – 2099-12-31');
     expect(text).toContain('8 days');
-    expect(text).toContain('Finance');
+    expect(text).not.toContain('Applies to');
     expect(text).toContain('Active');
-    expect(fixture.nativeElement.querySelector('[data-testid="blackout-upcoming-count"]')?.textContent).toContain('1');
+    expect(
+      fixture.nativeElement.querySelector('[data-testid="blackout-upcoming-count"]')?.textContent,
+    ).toContain('1');
   });
 
   it('shows the empty state with a create action', async () => {
@@ -66,10 +76,12 @@ describe('BlackoutDaysManagementComponent', () => {
   it('shows the error state when the list fails', async () => {
     await TestBed.configureTestingModule({
       imports: [BlackoutDaysManagementComponent],
-      providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter([])]
+      providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter([])],
     }).compileComponents();
     httpMock = TestBed.inject(HttpTestingController);
-    patchState(TestBed.inject(AuthStore) as Parameters<typeof patchState>[0], { permissions: ['leave:read'] });
+    patchState(TestBed.inject(AuthStore) as Parameters<typeof patchState>[0], {
+      permissions: ['leave:read'],
+    });
     fixture = TestBed.createComponent(BlackoutDaysManagementComponent);
     fixture.detectChanges();
     httpMock.expectOne(listUrl).flush('x', { status: 500, statusText: 'Server Error' });
@@ -91,9 +103,13 @@ describe('BlackoutDaysManagementComponent', () => {
     page.openCreate();
 
     const saving = page.onSaveRequested(payload);
-    httpMock.expectOne((r) => r.url === `${api}/leave/blackouts/impact`).flush({ approvedCount: 0, pendingCount: 0, requests: [] });
+    httpMock
+      .expectOne((r) => r.url === `${api}/leave/blackouts/impact`)
+      .flush({ approvedCount: 0, pendingCount: 0, requests: [] });
     await new Promise((resolve) => setTimeout(resolve));
-    httpMock.expectOne(`${api}/leave/blackouts`).flush({ ...blackout, id: 'b2', name: 'Audit week' });
+    httpMock
+      .expectOne(`${api}/leave/blackouts`)
+      .flush({ ...blackout, id: 'b2', name: 'Audit week' });
     await new Promise((resolve) => setTimeout(resolve));
     httpMock.expectOne(listUrl).flush([]);
     await saving;
@@ -108,7 +124,9 @@ describe('BlackoutDaysManagementComponent', () => {
 
     await (async () => {
       const checking = page.onSaveRequested(payload);
-      httpMock.expectOne((r) => r.url === `${api}/leave/blackouts/impact`).flush({ approvedCount: 2, pendingCount: 1, requests: [] });
+      httpMock
+        .expectOne((r) => r.url === `${api}/leave/blackouts/impact`)
+        .flush({ approvedCount: 2, pendingCount: 1, requests: [] });
       await checking;
     })();
     fixture.detectChanges();
