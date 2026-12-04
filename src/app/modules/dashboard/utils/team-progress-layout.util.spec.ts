@@ -5,6 +5,7 @@ import {
   TEAM_PROGRESS_HYSTERESIS,
   TEAM_PROGRESS_LIST_BAND_MIN_PX,
   TEAM_PROGRESS_NOTES_PX,
+  TEAM_PROGRESS_TIME_MIN_WIDTH_PX,
   TEAM_PROGRESS_TIME_PX,
   TEAM_PROGRESS_WEEKLY_PANEL_PX,
   TeamProgressMode,
@@ -341,10 +342,30 @@ describe('team progress layout: planned-vs-worked sections (coverage audit)', ()
     expect(planTeamProgressLayout('tall', 424, 636)).toMatchObject({ tallWeekly: true, viewDetails: true });
   });
 
-  it('mini, xs and small never show time sections', () => {
+  it('mini and xs never show time sections; small only the band, under its cards, when wide enough for it', () => {
     for (const mode of ['mini', 'xs', 'small'] as const) {
       expect(planTeamProgressLayout(mode, 400, rows(8))).toMatchObject({ timeBand: false, timeChart: false, timeCallout: false, workloadRows: 0 });
     }
+    expect(planTeamProgressLayout('small', 424, rows(8), 140)).toMatchObject({ tileRows: 1, timeBand: true, timeChart: false, workloadRows: 0 });
+  });
+
+  it('a 4-column small card 5-6 rows tall adds the planned-vs-worked band under its summary cards instead of a gap', () => {
+    // 424 x 528: the band takes the place of View details (the header's expand button opens the same popup).
+    expect(planTeamProgressLayout('small', 424, 528, 140)).toMatchObject({ tileRows: 1, timeBand: true, viewDetails: false });
+    // 424 x 595: both fit.
+    expect(planTeamProgressLayout('small', 424, 595, 140)).toMatchObject({ tileRows: 1, timeBand: true, viewDetails: true });
+    // 424 x 470: no room for the band; View details as before.
+    expect(planTeamProgressLayout('small', 424, 470, 140)).toMatchObject({ tileRows: 1, timeBand: false, viewDetails: true });
+  });
+
+  it('leaves the planned-vs-worked band and chart out of cards too narrow for them (their text would run past the box)', () => {
+    const narrow = TEAM_PROGRESS_TIME_MIN_WIDTH_PX - 1 + TEAM_PROGRESS_CARD_CHROME.width;
+    for (const height of [636, 744, 852, 1000]) {
+      expect(planTeamProgressLayout('tall', 206, height)).toMatchObject({ timeBand: false, timeChart: false });
+      expect(planTeamProgressLayout('tall', narrow, height)).toMatchObject({ timeBand: false, timeChart: false });
+      expect(planTeamProgressLayout('small', narrow, height, 140).timeBand).toBe(false);
+    }
+    expect(planTeamProgressLayout('tall', 424, 800).timeBand || planTeamProgressLayout('tall', 424, 800).timeChart).toBe(true);
   });
 
   it('budgets one taller summary-cards row in place of the small and medium views tiles when asked', () => {

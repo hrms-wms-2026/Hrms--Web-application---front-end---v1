@@ -341,7 +341,10 @@ describe('TeamProgressCardComponent', () => {
       ['4x3', 424, 312, 'small',
         ['team-progress-donut', 'team-progress-legend', 'team-progress-completion'],
         ['team-progress-metrics', 'team-progress-project-chart', 'team-progress-view-details', 'team-progress-weekly']],
-      ['4x5', 424, 528, 'small', ['team-progress-donut', 'team-progress-legend', 'team-progress-view-details'], ['team-progress-project-chart']],
+      // A 5-row small card fills the space under its summary cards with the planned-vs-worked band.
+      ['4x5', 424, 528, 'small', ['team-progress-donut', 'team-progress-legend', 'team-progress-summary-row', 'team-progress-time'],
+        ['team-progress-project-chart', 'team-progress-view-details']],
+      ['4x5 grown', 424, 595, 'small', ['team-progress-summary-row', 'team-progress-time', 'team-progress-view-details'], ['team-progress-project-chart']],
       ['6x3', 642, 312, 'wide', ['team-progress-donut', 'team-progress-key', 'team-progress-weekly'], ['team-progress-legend', 'team-progress-metrics']],
       ['6x4', 642, 420, 'medium',
         ['team-progress-total', 'team-progress-status-bar', 'team-progress-tiles', 'team-progress-summary-row'],
@@ -373,6 +376,24 @@ describe('TeamProgressCardComponent', () => {
         ['team-progress-donut', 'team-progress-legend', 'team-progress-metrics', 'team-progress-weekly', 'team-progress-project-chart', 'team-progress-overdue'],
         ['team-progress-status-bar']]
     ];
+
+    it('the weekly chart takes the spare height when no list band is planned under it, never when one is', async () => {
+      const fixture = await setup(sample());
+      const fills = (): boolean => fixture.nativeElement.querySelector('.tp-panels--fill, .tp-weekly-slot--fill') !== null;
+      // Large 8x6: no room for the project chart, so the weekly / top-members row grows into it.
+      resize(fixture, 860, 636);
+      expect(fills()).toBe(true);
+      // Large with the project chart: the row keeps its fixed height.
+      resize(fixture, 860, 690);
+      expect(has(fixture, 'team-progress-project-chart')).toBe(true);
+      expect(fills()).toBe(false);
+      // Tall 4x6: the weekly chart grows down to View details.
+      resize(fixture, 424, 636);
+      expect(fills()).toBe(true);
+      resize(fixture, 424, 852);
+      expect(has(fixture, 'team-progress-project-chart')).toBe(true);
+      expect(fills()).toBe(false);
+    });
 
     it('small view: KPI cards fill the space under the donut, in progress and overdue first', async () => {
       const fixture = await setup(sample());
