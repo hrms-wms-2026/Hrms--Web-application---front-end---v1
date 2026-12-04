@@ -23,8 +23,9 @@
   </div>
 
   @if (store.data(); as data) {
-    <!-- The shared dashboard donut: hovering a slice (or a legend row) puts that status in the centre. -->
-    <ng-template #donutTpl let-completionCenter="completionCenter">
+    <!-- The shared dashboard donut: hovering a slice (or a legend row) puts that status in the centre. The centre
+         always shows the completion percentage, never hours: the total goes beside or under the donut. -->
+    <ng-template #donutTpl>
       <app-dashboard-donut
         class="tp-donut"
         data-testid="team-progress-donut"
@@ -33,17 +34,10 @@
         [ariaLabel]="donutLabel()"
         [(active)]="hoveredStatus"
       >
-        @if (completionCenter) {
-          <p class="tp-donut-center">
-            <span class="text-lg font-bold text-[var(--color-widget-shade-1)] tabular-nums" data-testid="team-progress-completion">{{ completionText() }}</span>
-            <span class="tp-donut-caption">completed</span>
-          </p>
-        } @else {
-          <p class="tp-donut-center" data-testid="team-progress-total">
-            <span class="font-bold text-[var(--color-text-primary)] tabular-nums" [style.font-size.px]="totalFontPx()">{{ totalText() + ' ' }}</span>
-            <span class="tp-donut-caption">{{ periodCaption() }}</span>
-          </p>
-        }
+        <p class="tp-donut-center">
+          <span class="text-lg font-bold text-[var(--color-widget-shade-1)] tabular-nums" data-testid="team-progress-completion">{{ completionText() }}</span>
+          <span class="tp-donut-caption">completed</span>
+        </p>
       </app-dashboard-donut>
     </ng-template>
 
@@ -291,18 +285,29 @@
           }
 
           @case ('xs') {
-            <!-- Narrow cards: the donut, its legend right under it (like every widget), then the completion
-            figure; taller cards add tiles and View details. -->
+            <!-- Narrow cards: the donut (completion % in its centre), its legend right under it (like every widget),
+            then the total; taller cards add tiles and View details. -->
             <div class="tp-xs">
               <ng-container *ngTemplateOutlet="donutTpl" />
             </div>
-            @if (plan().legend) {
+            @if (plan().legendWrap) {
+              <!-- Too short for a row per status: the shared key wraps them side by side, name and share (the hours are
+                   in each row's title and the donut's hover centre). -->
+              <app-donut-key
+                data-testid="team-progress-xs-key"
+                variant="wrap"
+                ariaLabel="Donut colours"
+                rowTestId="team-progress-key-row"
+                [slices]="donutSlices()"
+                [(active)]="hoveredStatus"
+              />
+            } @else if (plan().legend) {
               <ng-container *ngTemplateOutlet="statusListTpl; context: { $implicit: 'list' }" />
             }
             @if (plan().miniFigure) {
               <p class="tp-completion">
-                <span class="tp-completion-big text-[var(--color-widget-shade-1)] tabular-nums" data-testid="team-progress-completion">{{ completionText() }}</span>
-                <span class="tp-completion-caption">Completed</span>
+                <span class="tp-completion-big text-[var(--color-text-primary)] tabular-nums" data-testid="team-progress-total">{{ totalText() }}</span>
+                <span class="tp-completion-caption">{{ periodCaption() }}</span>
               </p>
             }
             @if (visibleExtraTiles().length > 0) {
@@ -380,6 +385,7 @@
                   data-testid="team-progress-key"
                   ariaLabel="Donut colours"
                   rowTestId="team-progress-key-row"
+                  [showValue]="true"
                   [slices]="donutSlices()"
                   [(active)]="hoveredStatus"
                 />
@@ -399,8 +405,8 @@
             <div class="tp-tall-hero" [class.tp-tall-hero--row]="widthStep() >= 600">
               <div class="tp-tall-side">
                 <ng-container *ngTemplateOutlet="donutTpl" />
-                <p class="text-xs text-[var(--color-text-secondary)]">
-                  <span class="font-bold text-[var(--color-widget-shade-1)] tabular-nums" data-testid="team-progress-completion">{{ completionText() }}</span> completed
+                <p class="text-xs text-[var(--color-text-secondary)]" data-testid="team-progress-total">
+                  <span class="font-bold text-[var(--color-text-primary)] tabular-nums">{{ totalText() }}</span> {{ periodCaption() }}
                 </p>
               </div>
               <ng-container *ngTemplateOutlet="statusListTpl; context: { $implicit: 'list' }" />
@@ -466,12 +472,12 @@
           }
 
           @default {
-            <!-- small: donut (with the completion line) beside the legend; taller cards add tiles. -->
+            <!-- small: donut (with the total line) beside the legend; taller cards add tiles. -->
             <div class="tp-small">
               <div class="tp-small-side">
                 <ng-container *ngTemplateOutlet="donutTpl" />
-                <p class="text-xs text-[var(--color-text-secondary)]">
-                  <span class="font-bold text-[var(--color-widget-shade-1)] tabular-nums" data-testid="team-progress-completion">{{ completionText() }}</span> completed
+                <p class="text-xs text-[var(--color-text-secondary)]" data-testid="team-progress-total">
+                  <span class="font-bold text-[var(--color-text-primary)] tabular-nums">{{ totalText() }}</span> {{ periodCaption() }}
                 </p>
               </div>
               <ng-container *ngTemplateOutlet="statusListTpl; context: { $implicit: 'compact' }" />

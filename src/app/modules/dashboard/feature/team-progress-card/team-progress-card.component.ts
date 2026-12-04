@@ -155,7 +155,7 @@ const WEEKLY_CARD_POSITION = 1;
 const BEHIND_CARD_POSITION = 4;
 
 const EMPTY_PLAN: TeamProgressPlan = {
-  miniLegend: 'none', miniFigure: false, legend: false, tileRows: 0, viewDetails: false, listRows: 0, weeklyFallbackRows: 0,
+  miniLegend: 'none', miniFigure: false, legend: false, legendWrap: false, tileRows: 0, viewDetails: false, listRows: 0, weeklyFallbackRows: 0,
   timeBand: false, timeChart: false, timeCallout: false, workloadRows: 0
 };
 
@@ -513,14 +513,8 @@ export class TeamProgressCardComponent implements OnInit {
     return `${formatHourValue(total)} h`;
   });
 
-  /** Centre number size in px: fixed, one step smaller only for a long total, so it fits the ring. */
   /** Full size, or the mini size in the 2x2 view. */
   protected readonly donutPx = computed(() => dashboardDonutPx(this.mode()));
-
-  protected readonly totalFontPx = computed(() => {
-    const length = this.totalText().length;
-    return length <= 8 ? 15 : length <= 10 ? 14 : 12;
-  });
 
   protected readonly donutLabel = computed(() => {
     if (!this.store.data()) return '';
@@ -826,6 +820,7 @@ function samePlan(a: TeamProgressPlan, b: TeamProgressPlan): boolean {
     a.miniLegend === b.miniLegend &&
     a.miniFigure === b.miniFigure &&
     a.legend === b.legend &&
+    a.legendWrap === b.legendWrap &&
     a.tileRows === b.tileRows &&
     a.viewDetails === b.viewDetails &&
     a.listRows === b.listRows &&

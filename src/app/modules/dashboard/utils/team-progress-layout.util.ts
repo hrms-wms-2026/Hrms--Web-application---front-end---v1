@@ -111,8 +111,12 @@ const MINI_FIGURE_WIDTH_PX = DASHBOARD_MINI_DONUT_PX + 12 + 80;
 const VIEW_DETAILS_PX = 36 + GAP_PX;
 /** xs: the four-status legend under the donut (four shared legend rows). */
 const XS_LEGEND_PX = GAP_PX + 4 * DASHBOARD_DONUT_LEGEND_ROW_PX;
-/** xs: the completion figure and its caption under the legend. */
+/** xs: the total and its caption under the legend. */
 const XS_FIGURE_PX = GAP_PX + 50;
+/** xs too short for a legend row per status: the shared key wrapped two statuses a line (two 18px lines and a 4px gap,
+ * measured), from the body width where two of its rows fit side by side. */
+const XS_WRAP_LEGEND_PX = GAP_PX + 40;
+export const TEAM_PROGRESS_XS_WRAP_WIDTH_PX = 270;
 
 /** The optional sections a view shows at a size. Everything here has a fixed height, so a larger
  * card adds sections and list rows instead of growing what is already there. */
@@ -124,6 +128,8 @@ export interface TeamProgressPlan {
   miniFigure: boolean;
   /** xs only: the four-status legend right under the donut (the same place every widget puts its legend). */
   legend: boolean;
+  /** xs only, with `legend`: the card is too short for a row per status, so the key wraps them side by side. */
+  legendWrap: boolean;
   /** xs / small / medium: rows of extra metric tiles. */
   tileRows: number;
   /** The full-width "View details" button at the bottom. */
@@ -199,7 +205,7 @@ function rowsFor(space: number): number {
 export function planTeamProgressLayout(mode: TeamProgressMode, width: number, height: number, rowPx?: number): TeamProgressPlan {
   if (rowPx !== undefined && mode !== 'small' && mode !== 'medium') return { ...planTeamProgressLayout(mode, width, height), tileRows: 0 };
   const plan: TeamProgressPlan = {
-    miniLegend: 'none', miniFigure: false, legend: false, tileRows: 0, viewDetails: false, listRows: 0, weeklyFallbackRows: 0,
+    miniLegend: 'none', miniFigure: false, legend: false, legendWrap: false, tileRows: 0, viewDetails: false, listRows: 0, weeklyFallbackRows: 0,
     timeBand: false, timeChart: false, timeCallout: false, workloadRows: 0
   };
   if (!(width > 0) || !(height > 0)) return plan;
@@ -216,6 +222,11 @@ export function planTeamProgressLayout(mode: TeamProgressMode, width: number, he
       if (rest >= XS_LEGEND_PX) {
         plan.legend = true;
         rest -= XS_LEGEND_PX;
+      } else if (bodyWidth >= TEAM_PROGRESS_XS_WRAP_WIDTH_PX && rest >= XS_WRAP_LEGEND_PX) {
+        // Too short for a row per status: the wrapped key, rather than leaving the space under the donut to the total alone.
+        plan.legend = true;
+        plan.legendWrap = true;
+        rest -= XS_WRAP_LEGEND_PX;
       }
       // Under the legend when it fits; a card too short for the legend still shows the figure under the donut.
       if (rest >= XS_FIGURE_PX) {

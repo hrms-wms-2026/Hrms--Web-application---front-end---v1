@@ -185,7 +185,7 @@ describe('team-progress-layout.util', () => {
 
     it('shows nothing optional for a zero size', () => {
       expect(planTeamProgressLayout('tall', 0, 0)).toEqual({
-        miniLegend: 'none', miniFigure: false, legend: false, tileRows: 0, viewDetails: false, listRows: 0, weeklyFallbackRows: 0,
+        miniLegend: 'none', miniFigure: false, legend: false, legendWrap: false, tileRows: 0, viewDetails: false, listRows: 0, weeklyFallbackRows: 0,
         timeBand: false, timeChart: false, timeCallout: false, workloadRows: 0
       });
     });
@@ -199,9 +199,10 @@ describe('team-progress-layout.util', () => {
       expect(planTeamProgressLayout('xs', cols(3), rows(3)).miniLegend).toBe('none');
     });
 
-    it('xs: only the donut and completion at 3x3; taller cards add the legend, then tiles', () => {
-      expect(plan(3, 3)).toMatchObject({ legend: false, tileRows: 0, viewDetails: false, listRows: 0 });
-      expect(plan(3, 4)).toMatchObject({ legend: true, tileRows: 0, viewDetails: false });
+    it('xs: the wrapped key at 3x3 (the total at 2x3); taller cards add the legend, then tiles', () => {
+      expect(plan(3, 3)).toMatchObject({ legend: true, legendWrap: true, miniFigure: false, tileRows: 0, viewDetails: false, listRows: 0 });
+      expect(plan(2, 3)).toMatchObject({ legend: false, legendWrap: false, miniFigure: true, tileRows: 0 });
+      expect(plan(3, 4)).toMatchObject({ legend: true, legendWrap: false, tileRows: 0, viewDetails: false });
       expect(plan(3, 5)).toMatchObject({ legend: true, tileRows: 1, viewDetails: false });
     });
 
