@@ -1,5 +1,6 @@
+import { HttpErrorResponse } from '@angular/common/http';
 import { TestBed } from '@angular/core/testing';
-import { of } from 'rxjs';
+import { NEVER, of, throwError } from 'rxjs';
 import { InboxApiService } from '../../data-access/inbox-api.service';
 import { InboxCategory, InboxItemDto, InboxPersonCaseDto } from '../../models/inbox.dto';
 import { InboxPersonCasesStore } from '../../state/inbox-person-cases.store';
@@ -38,6 +39,43 @@ describe('PersonCasesViewComponent', () => {
     const q = (id: string) => el.querySelector(`[data-testid="${id}"]`) as HTMLButtonElement;
     return { fixture, el, store, api, q };
   }
+
+  it('a person the caller cannot see (403) shows a quiet line instead of a month picker stuck at year 0', async () => {
+    const api = {
+      personCases: vi.fn(() => throwError(() => new HttpErrorResponse({ status: 403 }))),
+      personCaseMonths: vi.fn(() => throwError(() => new HttpErrorResponse({ status: 403 })))
+    };
+    TestBed.configureTestingModule({
+      imports: [PersonCasesViewComponent],
+      providers: [InboxPersonCasesStore, { provide: InboxApiService, useValue: api }]
+    });
+    await TestBed.inject(InboxPersonCasesStore).load('e1', 'Bala', 'me');
+    const fixture = TestBed.createComponent(PersonCasesViewComponent);
+    fixture.detectChanges();
+    const el = fixture.nativeElement as HTMLElement;
+
+    expect(el.querySelector('[data-testid="pcv-unavailable"]')).not.toBeNull();
+    expect(el.querySelector('[data-testid="pcv-month"]')).toBeNull();
+    expect(el.querySelector('[data-testid="pcv-empty"]')).toBeNull();
+  });
+
+  it('the month grid shows the shown year while its dots are still loading', async () => {
+    const api = { personCases: vi.fn(() => of([])), personCaseMonths: vi.fn(() => NEVER) };
+    TestBed.configureTestingModule({
+      imports: [PersonCasesViewComponent],
+      providers: [InboxPersonCasesStore, { provide: InboxApiService, useValue: api }]
+    });
+    void TestBed.inject(InboxPersonCasesStore).load('e1', 'Bala', 'me');
+    await vi.advanceTimersByTimeAsync(0);
+    const fixture = TestBed.createComponent(PersonCasesViewComponent);
+    fixture.detectChanges();
+    const el = fixture.nativeElement as HTMLElement;
+
+    (el.querySelector('[data-testid="pcv-month"]') as HTMLButtonElement).click();
+    fixture.detectChanges();
+
+    expect(el.querySelector('.pcg__year')!.textContent!.trim()).toBe('2026');
+  });
 
   it('heads the view with the person and this month - every type, no Back', async () => {
     const { q } = await render();

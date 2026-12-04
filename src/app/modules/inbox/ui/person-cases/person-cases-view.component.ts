@@ -23,6 +23,9 @@ import { PersonCaseRowComponent } from './person-case-row.component';
         </div>
       </header>
 
+      @if (store.hidden()) {
+        <p class="pcv__quiet" data-testid="pcv-unavailable">No requests or alerts to show for this person.</p>
+      } @else {
       <div class="pcv__switcher">
         <button type="button" class="pcv__arrow" data-testid="pcv-prev" aria-label="Previous month"
                 [disabled]="key() - 1 < bounds().min" (click)="step(-1)">‹</button>
@@ -32,8 +35,8 @@ import { PersonCaseRowComponent } from './person-case-row.component';
           <div popover-panel>
             @if (gridOpen()) {
               <app-person-case-month-grid
-                [year]="store.dotsYear()"
-                [selectedMonth]="store.dotsYear() === store.year() ? store.month() : null"
+                [year]="gridYear()"
+                [selectedMonth]="gridYear() === store.year() ? store.month() : null"
                 [dots]="store.dots()"
                 [hireDate]="store.hireDate()"
                 [today]="today"
@@ -57,6 +60,7 @@ import { PersonCaseRowComponent } from './person-case-row.component';
           }
         }
       </div>
+      }
     </section>
   `,
   styles: [`
@@ -90,6 +94,8 @@ export class PersonCasesViewComponent {
   /** year * 12 + month, the same key the bounds use. */
   protected readonly key = computed(() => this.store.year() * 12 + this.store.month());
   protected readonly monthDate = computed(() => new Date(this.store.year(), this.store.month() - 1, 1));
+  /** The grid's year: the year its dots belong to, or the shown year until the first dots arrive. */
+  protected readonly gridYear = computed(() => this.store.dotsYear() || this.store.year());
 
   protected step(delta: number): void {
     const date = new Date(this.store.year(), this.store.month() - 1 + delta, 1);
