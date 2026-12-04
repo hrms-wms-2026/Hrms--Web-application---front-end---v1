@@ -289,6 +289,27 @@ describe('DatePickerComponent (chip variant)', () => {
       expect(formatTypedDate('199')).toBe('199');
     });
 
+    it('drops typed digits that cannot make a real date', () => {
+      // Month above 12 and days past the month's end are refused (the screenshot case 1980-56-78).
+      expect(formatTypedDate('19805678')).toBe('1980-05-06');
+      expect(formatTypedDate('198013')).toBe('1980-1');
+      expect(formatTypedDate('1980123')).toBe('1980-12-3');
+      expect(formatTypedDate('19801232')).toBe('1980-12-3');
+      expect(formatTypedDate('19800231')).toBe('1980-02-03');
+      expect(formatTypedDate('19800229')).toBe('1980-02-29');
+      expect(formatTypedDate('19810229')).toBe('1981-02-2');
+      expect(formatTypedDate('19800431')).toBe('1980-04-3');
+      expect(formatTypedDate('198000')).toBe('1980-0');
+      // A month or day digit too big to be a tens digit is padded.
+      expect(formatTypedDate('198057')).toBe('1980-05-07');
+      expect(formatTypedDate('1980024')).toBe('1980-02-04');
+      // The year must fit the allowed range.
+      expect(formatTypedDate('3000', 1900, 2026)).toBe('');
+      expect(formatTypedDate('18', 1900, 2026)).toBe('1');
+      expect(formatTypedDate('2027', 1900, 2026)).toBe('202');
+      expect(formatTypedDate('2026', 1900, 2026)).toBe('2026');
+    });
+
     it('lets the user type a date and does not open the calendar on a click in the text', () => {
       const inputEl = birth.nativeElement.querySelector('input') as HTMLInputElement;
       expect(inputEl.readOnly).toBe(false);
@@ -301,6 +322,11 @@ describe('DatePickerComponent (chip variant)', () => {
       birth.detectChanges();
       expect(birth.componentInstance.val).toBe('1995-06-15');
       expect(inputEl.value).toBe('1995-06-15');
+
+      inputEl.value = '2099';
+      inputEl.dispatchEvent(new Event('input'));
+      birth.detectChanges();
+      expect(inputEl.value).toBe('20');
     });
 
     it('steps year -> month -> day from the calendar button and hides the Today presets', () => {

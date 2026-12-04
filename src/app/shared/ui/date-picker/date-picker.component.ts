@@ -62,12 +62,48 @@ export interface CalendarMonth {
   isDisabled: boolean;
 }
 
-/** Typed text as `yyyy-MM-dd`: keeps the digits (at most 8) and puts the dashes in for the user. */
-export function formatTypedDate(text: string): string {
-  const digits = text.replace(/\D/g, '').slice(0, 8);
-  if (digits.length <= 4) return digits;
-  if (digits.length <= 6) return `${digits.slice(0, 4)}-${digits.slice(4)}`;
-  return `${digits.slice(0, 4)}-${digits.slice(4, 6)}-${digits.slice(6)}`;
+/**
+ * Typed text as `yyyy-MM-dd`: keeps the digits that can still make a real date and puts the dashes in.
+ * A digit that cannot fit is dropped: the year must fall within `minYear`..`maxYear`, the month within 01-12 and the
+ * day within that month's length (leap years included). A month digit above 1 (or day digit above what the month
+ * allows as a tens digit) is taken as a single digit and padded, so typing 5 gives 05.
+ */
+export function formatTypedDate(text: string, minYear = 1000, maxYear = 9999): string {
+  let year = '';
+  let month = '';
+  let day = '';
+  for (const ch of text.replace(/\D/g, '')) {
+    const digit = Number(ch);
+    if (year.length < 4) {
+      if (yearPrefixFits(year + ch, minYear, maxYear)) year += ch;
+    } else if (month.length < 2) {
+      if (month === '') {
+        month = digit > 1 ? `0${ch}` : ch;
+      } else {
+        const m = Number(month + ch);
+        if (m >= 1 && m <= 12) month += ch;
+      }
+    } else if (day.length < 2) {
+      const daysInMonth = new Date(Number(year), Number(month), 0).getDate();
+      if (day === '') {
+        day = digit > Math.floor(daysInMonth / 10) ? `0${ch}` : ch;
+      } else {
+        const d = Number(day + ch);
+        if (d >= 1 && d <= daysInMonth) day += ch;
+      }
+    }
+  }
+  if (month === '') return year;
+  if (day === '') return `${year}-${month}`;
+  return `${year}-${month}-${day}`;
+}
+
+/** Some year in `min`..`max` starts with these digits. */
+function yearPrefixFits(prefix: string, min: number, max: number): boolean {
+  const scale = 10 ** (4 - prefix.length);
+  const lo = Number(prefix) * scale;
+  const hi = lo + scale - 1;
+  return hi >= min && lo <= max;
 }
 
 function parseYYYYMMDD(str: string): { year: number; month: number; date: number } | null {
@@ -478,7 +514,9 @@ export class DatePickerComponent {
 
   onInputText(event: Event): void {
     const inputEl = event.target as HTMLInputElement;
-    const val = formatTypedDate(inputEl.value);
+    const minYear = this.effectiveMin() ? Number(this.effectiveMin().slice(0, 4)) : undefined;
+    const maxYear = this.effectiveMax() ? Number(this.effectiveMax().slice(0, 4)) : undefined;
+    const val = formatTypedDate(inputEl.value, minYear, maxYear);
     if (inputEl.value !== val) inputEl.value = val;
     // Every keystroke reaches the host so its validator can block saving half-typed text.
     this.valueChange.emit(val);
