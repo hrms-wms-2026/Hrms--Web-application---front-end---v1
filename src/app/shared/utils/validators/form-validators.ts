@@ -27,4 +27,11 @@ export const AppValidators = {
     (startKey: string, endKey: string, maxDays?: number): ValidatorFn =>
     (group: AbstractControl) =>
       rules.dateRange(group.get(startKey)?.value as Text | undefined, group.get(endKey)?.value as Text | undefined, maxDays),
+  /** A real `yyyy-MM-dd` day, not in the future and not before 1900 (date of birth). Blank passes. */
+  pastDate: (): ValidatorFn => (c: AbstractControl) => rules.pastDate(c.value as Text, localIsoToday()),
 } as const;
+
+function localIsoToday(): string {
+  const now = new Date();
+  return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+}

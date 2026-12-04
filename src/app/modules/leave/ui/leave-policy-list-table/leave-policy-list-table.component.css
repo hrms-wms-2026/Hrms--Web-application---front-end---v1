@@ -1,5 +1,5 @@
 /* Table shell comes from shared app-data-table; only cell content is styled here. */
-strong { display: block; font-size: 0.82rem; }
+strong { display: block; font-weight: inherit; }
 .lpl-meta {
   display: block;
   margin-top: 0.2rem;

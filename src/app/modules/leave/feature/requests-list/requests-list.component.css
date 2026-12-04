@@ -14,7 +14,7 @@
   margin-left: -2rem;
   margin-right: -2rem;
   padding: 0.5rem 2rem;
-  background: var(--color-surface);
+  background: var(--color-content-bg);
   border-bottom: 1px solid var(--color-border);
   margin-bottom: 1rem;
 }
