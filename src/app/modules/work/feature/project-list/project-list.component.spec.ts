@@ -6,6 +6,7 @@ import { ProjectListStore } from '../../state/project-list.store';
 import { ProjectCategoryStore } from '../../state/project-category.store';
 import { EmployeeDirectoryStore } from '../../state/employee-directory.store';
 import { PeopleApiService } from '../../../people/data-access/people-api.service';
+import { ProjectApiService } from '../../data-access/project-api.service';
 import { of } from 'rxjs';
 import { Project } from '../../models/project.model';
 
@@ -24,6 +25,8 @@ describe('ProjectListComponent', () => {
   beforeEach(async () => {
     storeStub = {
       filteredProjects: () => [project],
+      selectedCategoryIds: () => [],
+      achievedFilter: () => 'all',
       loading: () => false,
       error: () => null,
       loadProjects: vi.fn().mockResolvedValue(undefined),
@@ -160,6 +163,9 @@ describe('ProjectListComponent', () => {
   });
 
   it('opens the members popup for a lead and invites the picked employee', async () => {
+    // The add picker lists everyone who can join a project (GET /work/projects/member-candidates).
+    vi.spyOn(TestBed.inject(ProjectApiService), 'searchMemberCandidates')
+      .mockReturnValue(of([{ id: 'e2', name: 'Grace Hopper', avatarFileId: null }]));
     fixture.componentInstance.setViewMode('list');
     fixture.detectChanges();
     expect(fixture.nativeElement.querySelector('[data-testid="member-button"]')).not.toBeNull();

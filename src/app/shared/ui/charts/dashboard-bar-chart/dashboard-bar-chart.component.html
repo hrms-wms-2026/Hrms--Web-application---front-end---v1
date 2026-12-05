@@ -48,6 +48,11 @@
     data-testid="bar-chart"
     (mouseleave)="leaveChart()"
   >
+    @if (gridlines()) {
+      <span class="bc-grid" aria-hidden="true" data-testid="bar-chart-grid">
+        <span></span><span></span><span></span>
+      </span>
+    }
     @for (col of columns(); track col.bar.key; let i = $index) {
       <div
         class="bc-col"
@@ -116,6 +121,15 @@
               data-testid="bar-chart-marker"
             ></span>
           }
+          @if (col.bar.valueLabel; as value) {
+            <span
+              class="bc-value"
+              [class.bc-value--inside]="col.valueInside"
+              [style.bottom.%]="col.height"
+              data-testid="bar-chart-value-label"
+              >{{ value }}</span
+            >
+          }
           @if (col.bar.badge; as badge) {
             <span class="bc-badge" [title]="badge.title" data-testid="bar-chart-badge">{{
               badge.text
@@ -124,7 +138,7 @@
         </div>
         <span
           class="bc-label"
-          [class.bc-label--current]="col.bar.state === 'current'"
+          [class.bc-label--current]="col.bar.state === 'current' || col.bar.highlight"
           data-testid="bar-chart-label"
           >{{ col.bar.label }}</span
         >

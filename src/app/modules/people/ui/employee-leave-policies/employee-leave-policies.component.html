@@ -14,7 +14,7 @@
   @if (loading() && !rows().length) {
     <p class="text-sm text-[var(--color-text-secondary)]">Loading…</p>
   } @else if (loadError()) {
-    <p class="text-sm text-[var(--color-danger)]">{{ loadError() }}</p>
+    <p class="text-sm text-[var(--color-danger-text)]">{{ loadError() }}</p>
   } @else if (!rows().length) {
     <p class="text-sm text-[var(--color-text-secondary)]">No leave types yet.</p>
   } @else {

@@ -31,7 +31,9 @@ function payload(patch: Partial<WeeklyWorkProgressResponse> = {}, thisWeek: Part
   return {
     weekStart: DATES[0], weekEnd: DATES[6], today: DATES[3], timezone: 'Asia/Colombo', plannerEnabled: true,
     thisWeek: week(thisWeek), lastWeek: week({ progressPercent: 56, workedMinutes: 1320 }),
-    tasks: { completedHours: 24, inProgressHours: 10, notStartedHours: 6, unestimatedCount: 0 }, ...patch
+    tasks: { completedHours: 24, inProgressHours: 10, notStartedHours: 6, unestimatedCount: 0 },
+    schedule: { configured: true, dailyMinutes: 480, breakMinutes: 60, firstDayOfWeek: 1, workingDays: [1, 2, 3, 4, 5] },
+    ...patch
   };
 }
 
@@ -44,8 +46,9 @@ describe('WeeklyProgressCardComponent', () => {
   });
 
   afterEach(() => {
-    vi.unstubAllGlobals();
+    // Real timers first: fake timers saved the stubbed requestAnimationFrame and would put it back after the unstub.
     vi.useRealTimers();
+    vi.unstubAllGlobals();
     TestBed.resetTestingModule();
   });
 
@@ -106,7 +109,7 @@ describe('WeeklyProgressCardComponent', () => {
     FakeResizeObserver.instances[0].trigger(cols(6), rows(5));
     await f.whenStable();
 
-    expect(q(f, 'daily-work-chart')).not.toBeNull();
+    expect(q(f, 'weekly-hours-chart')).not.toBeNull();
   });
 
   it('2x2 shows the fixed-size donut with the percent and status only', () => {
@@ -141,18 +144,47 @@ describe('WeeklyProgressCardComponent', () => {
     expect(q(f, 'wp-donut')?.style.width).toBe('168px');
   });
 
-  it('the default 4x3 slot shows hours, percent, bar, three tiles and the change, with nothing below', () => {
+  it('the default 4x3 slot shows hours, completed percent, bar, the day chart and the change', () => {
     const f = render(fakeWidgetData('success', payload()), cols(4), rows(3));
 
     expect(q(f, 'wp-hours')?.textContent?.replace(/\s+/g, ' ').trim()).toBe('27h / 40h');
     expect(q(f, 'wp-percent')?.textContent).toContain('68%');
+    expect(text(f)).toContain('Completed');
     expect((q(f, 'wp-progress-bar')?.firstElementChild as HTMLElement).style.width).toBe('68%');
-    expect(qa(f, 'wp-tile').map((t) => t.textContent?.replace(/\s+/g, ' ').trim())).toEqual([
-      'Scheduled32h (80%)', 'Worked27h (68%)', 'Remaining13h (33%)'
-    ]);
+    expect(q(f, 'wp-hours-section')?.textContent).toContain('Weekly worked hours');
     expect(q(f, 'wp-delta')?.textContent).toContain('vs last week (56%)');
     expect(q(f, 'wp-donut')).toBeNull();
-    expect(q(f, 'daily-work-chart')).toBeNull();
+    expect(q(f, 'wp-comparison')).toBeNull();
+  });
+
+  it('draws the day columns and the hour axis from the legal entity schedule', () => {
+    const f = render(fakeWidgetData('success', payload()), cols(4), rows(4));
+
+    const labels = qa(f, 'bar-chart-label').map((l) => l.textContent?.trim());
+    expect(labels).toEqual(['Mon', 'Tue', 'Wed', 'Thu', 'Fri']);
+    const ticks = Array.from(q(f, 'bar-chart-axis')!.children).map((t) => t.textContent?.trim());
+    expect(ticks).toEqual(['8h', '4h', '0h']);
+    // Today (the response's date, Thursday) is pointed out; worked days carry their hours over the bar.
+    expect(qa(f, 'bar-chart-label')[3].classList).toContain('bc-label--current');
+    expect(qa(f, 'bar-chart-value-label').map((l) => l.textContent?.trim())).toEqual(['9h', '9h', '9h']);
+  });
+
+  it('follows another schedule: Sunday-first working days and a 9h day', () => {
+    const data = payload({
+      schedule: { configured: true, dailyMinutes: 540, breakMinutes: 0, firstDayOfWeek: 7, workingDays: [7, 1, 2, 3, 4] }
+    });
+    const f = render(fakeWidgetData('success', data), cols(4), rows(4));
+
+    expect(qa(f, 'bar-chart-label').map((l) => l.textContent?.trim())).toEqual(['Sun', 'Mon', 'Tue', 'Wed', 'Thu']);
+    expect(Array.from(q(f, 'bar-chart-axis')!.children).map((t) => t.textContent?.trim())).toEqual(['9h', '4.5h', '0h']);
+  });
+
+  it('leaves the day chart out when the schedule has no daily hours', () => {
+    const data = payload({ schedule: { configured: false, dailyMinutes: 0, breakMinutes: 0, firstDayOfWeek: 1, workingDays: [1, 2, 3, 4, 5] } });
+    const f = render(fakeWidgetData('success', data), cols(4), rows(4));
+
+    expect(q(f, 'wp-hours-section')).toBeNull();
+    expect(q(f, 'wp-hours')).not.toBeNull();
   });
 
   it('keeps the progress bar inside its track past 100%', () => {
@@ -162,12 +194,12 @@ describe('WeeklyProgressCardComponent', () => {
     expect(q(f, 'wp-percent')?.textContent).toContain('130%');
   });
 
-  it('a large card adds the daily chart, then the weekly comparison', () => {
-    const f = render(fakeWidgetData('success', payload()), cols(6), rows(5));
-    expect(q(f, 'daily-work-chart')).not.toBeNull();
+  it('a taller card adds the weekly comparison under the day chart', () => {
+    const f = render(fakeWidgetData('success', payload()), cols(6), rows(4));
+    expect(q(f, 'weekly-hours-chart')).not.toBeNull();
     expect(q(f, 'wp-comparison')).toBeNull();
 
-    const tall = render(fakeWidgetData('success', payload()), cols(6), rows(7));
+    const tall = render(fakeWidgetData('success', payload()), cols(6), rows(5));
     expect(q(tall, 'wp-comparison')?.textContent).toContain('vs last week (22h)');
   });
 
@@ -176,7 +208,7 @@ describe('WeeklyProgressCardComponent', () => {
     const f = render(fakeWidgetData('success', data), cols(7), rows(2));
 
     expect(q(f, 'wp-week-bars')?.textContent).toContain('0h / 40h');
-    expect(q(f, 'wp-delta')?.textContent).toContain('→ 0%');
+    expect(q(f, 'wp-delta')?.textContent?.replace(/\s+/g, '')).toContain('→0%');
     expect(q(f, 'wp-delta')?.textContent).not.toContain('↗');
   });
 
@@ -184,7 +216,7 @@ describe('WeeklyProgressCardComponent', () => {
     const f = render(fakeWidgetData('success', payload({ plannerEnabled: false })), cols(6), rows(5));
 
     expect(text(f)).not.toContain('Scheduled');
-    expect(text(f)).toContain('Remaining');
+    expect(text(f)).toContain('Worked Hours');
   });
 
   it('says so when the legal entity has no working hours', () => {

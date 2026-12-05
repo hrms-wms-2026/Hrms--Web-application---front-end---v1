@@ -205,4 +205,47 @@ describe('DashboardBarChartComponent', () => {
     const f = setup([bar('1', 5)], { label: 'All', value: '5 h' });
     expect(q(f, '[data-testid=bar-chart-alert]')).toBeNull();
   });
+
+  it('a fixed axis max sets the ticks to it, half of it and 0, and clips taller bars', () => {
+    const fixture = TestBed.createComponent(DashboardBarChartComponent);
+    fixture.componentRef.setInput('bars', [bar('Mon', 2), bar('Tue', 12)]);
+    fixture.componentRef.setInput('ariaLabel', 'Hours by day');
+    fixture.componentRef.setInput('axisSuffix', 'h');
+    fixture.componentRef.setInput('axisMax', 7.5);
+    fixture.detectChanges();
+
+    const ticks = [...q(fixture, '[data-testid="bar-chart-axis"]')!.children].map((t) => t.textContent?.trim());
+    expect(ticks).toEqual(['7.5h', '3.75h', '0h']);
+    const stacks = all(fixture, '[data-testid="bar-chart-stack"]');
+    expect(stacks[0].style.height).toBe(`${(2 / 7.5) * 100}%`);
+    expect(stacks[1].style.height).toBe('100%');
+  });
+
+  it('gridlines, value labels and a highlighted label are opt-in', () => {
+    const plain = setup([bar('Mon', 2)]);
+    expect(q(plain, '[data-testid="bar-chart-grid"]')).toBeNull();
+    expect(q(plain, '[data-testid="bar-chart-value-label"]')).toBeNull();
+    expect(q(plain, '.bc-label--current')).toBeNull();
+
+    const fixture = TestBed.createComponent(DashboardBarChartComponent);
+    fixture.componentRef.setInput('bars', [
+      { ...bar('Mon', 1), valueLabel: '1h', highlight: true },
+      { ...bar('Tue', 9), valueLabel: '9h' },
+    ]);
+    fixture.componentRef.setInput('ariaLabel', 'Hours by day');
+    fixture.componentRef.setInput('axisMax', 9);
+    fixture.componentRef.setInput('gridlines', true);
+    fixture.detectChanges();
+
+    expect(all(fixture, '[data-testid="bar-chart-grid"] > span')).toHaveLength(3);
+    const labels = all(fixture, '[data-testid="bar-chart-value-label"]');
+    expect(labels.map((l) => l.textContent?.trim())).toEqual(['1h', '9h']);
+    expect(labels[0].classList).not.toContain('bc-value--inside');
+    expect(labels[1].classList).toContain('bc-value--inside');
+    const dayLabels = all(fixture, '[data-testid="bar-chart-label"]');
+    expect(dayLabels[0].classList).toContain('bc-label--current');
+    expect(dayLabels[1].classList).not.toContain('bc-label--current');
+    // A highlighted bar is drawn as normal, not lighter like a running one.
+    expect(q(fixture, '.bc-stack--current')).toBeNull();
+  });
 });

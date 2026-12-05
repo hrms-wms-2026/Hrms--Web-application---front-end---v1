@@ -133,7 +133,7 @@ const openSprintMenuId = signal<string | null>(null);
     .sprint-tab__expand-icon { width: 15px; height: 15px; flex: 0 0 auto; color: var(--color-accent); transition: transform 180ms ease; }
     .sprint-tab__status-badge { flex: 0 0 auto; font-size: 11px; font-weight: 600; text-transform: capitalize; padding: 3px 9px; border-radius: 999px; background: var(--color-surface-secondary); color: var(--color-text-secondary); }
     .sprint-tab__status-badge[data-status="active"] { background: color-mix(in srgb, var(--color-accent) 14%, var(--color-surface)); color: var(--color-accent); }
-    .sprint-tab__status-badge[data-status="complete"], .sprint-tab__status-badge[data-status="achieved"] { background: color-mix(in srgb, var(--color-success) 14%, var(--color-surface)); color: var(--color-success); }
+    .sprint-tab__status-badge[data-status="complete"], .sprint-tab__status-badge[data-status="achieved"] { background: color-mix(in srgb, var(--color-success) 14%, var(--color-surface)); color: var(--color-success-text); }
     .sprint-tab__dates, .sprint-tab__counts { flex: 0 0 auto; font-size: 11px; color: var(--color-text-secondary); }
     .sprint-tab__overdue { flex: 0 0 auto; font-size: 11px; font-weight: 600; color: var(--color-danger-text, #b91c1c); }
     .sprint-tab__remaining { flex: 0 0 auto; font-size: 11px; color: var(--color-text-secondary); }
@@ -155,7 +155,7 @@ const openSprintMenuId = signal<string | null>(null);
     .sprint-tab__actions.is-open .sprint-tab__capsule > .sprint-tab__icon-btn { opacity: 1; transition: opacity 120ms ease-out 80ms; }
     .sprint-tab__icon-btn { width: 30px; height: 30px; border: none; background: transparent; color: var(--color-text-secondary); }
     .sprint-tab__icon-btn:hover { background: var(--color-surface-secondary); color: var(--color-accent); }
-    .sprint-tab__close-sprint:hover { color: var(--color-success); }
+    .sprint-tab__close-sprint:hover { color: var(--color-success-text); }
     [data-tooltip]::after { content: attr(data-tooltip); position: absolute; bottom: calc(100% + 8px); left: 50%; z-index: 10; padding: 4px 8px; border-radius: 6px; background: #1f2937; color: var(--color-text-on-solid); font-size: 11px; font-weight: 500; line-height: 1.3; white-space: nowrap; pointer-events: none; opacity: 0; transform: translate(-50%, 3px); transition: opacity 120ms ease, transform 120ms ease; }
     [data-tooltip]:hover::after, [data-tooltip]:focus-visible::after { opacity: 1; transform: translate(-50%, 0); }
     .sprint-tab__circle:focus-visible, .sprint-tab__icon-btn:focus-visible { outline: 2px solid var(--color-focus-ring); outline-offset: 2px; }

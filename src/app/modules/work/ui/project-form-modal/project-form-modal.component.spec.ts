@@ -5,6 +5,9 @@ import { ProjectFormModalComponent } from './project-form-modal.component';
 import { ProjectCategoryStore } from '../../state/project-category.store';
 import { EmployeeDirectoryStore } from '../../state/employee-directory.store';
 import { PeopleApiService } from '../../../people/data-access/people-api.service';
+import { By } from '@angular/platform-browser';
+import { ProjectApiService } from '../../data-access/project-api.service';
+import { PersonPickerDialogComponent } from '../../../../shared/ui/person-picker-dialog/person-picker-dialog.component';
 
 describe('ProjectFormModalComponent', () => {
   let fixture: ComponentFixture<ProjectFormModalComponent>;
@@ -15,11 +18,26 @@ describe('ProjectFormModalComponent', () => {
       providers: [
         { provide: ProjectCategoryStore, useValue: { categories: () => [{ id: 'cat1', name: 'Backend' }], loadCategories: () => Promise.resolve() } },
         { provide: EmployeeDirectoryStore, useValue: { get: () => undefined, ensureLoaded: vi.fn().mockResolvedValue(undefined) } },
-        { provide: PeopleApiService, useValue: { listEmployees: () => of({ items: [], totalCount: 0, page: 1, pageSize: 20 }) } }
+        { provide: PeopleApiService, useValue: { listEmployees: () => of({ items: [], totalCount: 0, page: 1, pageSize: 20 }) } },
+        { provide: ProjectApiService, useValue: projectApi }
       ]
     });
     fixture = TestBed.createComponent(ProjectFormModalComponent);
     fixture.componentRef.setInput('open', true);
+  });
+
+  const projectApi = { searchMemberCandidates: vi.fn((_text: string) => of([{ id: 'e1', name: 'Arun Kumar', avatarFileId: null }])) };
+
+  it('step 3 "Add member" lists everyone who can join a project, not the caller\'s own directory page', () => {
+    fixture.detectChanges();
+    const picker = fixture.debugElement.query(By.directive(PersonPickerDialogComponent)).componentInstance as PersonPickerDialogComponent;
+    const search = picker.search();
+    expect(search).not.toBeNull();
+
+    let people: unknown;
+    search!('').subscribe((res) => (people = res));
+    expect(projectApi.searchMemberCandidates).toHaveBeenCalledWith('');
+    expect(people).toEqual([{ id: 'e1', name: 'Arun Kumar', avatarFileId: null }]);
   });
 
   function setField(testId: string, value: string): void {

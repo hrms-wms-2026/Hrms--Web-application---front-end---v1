@@ -42,9 +42,12 @@
     <div class="nlw-field">
       <span class="ui-field-label">Date range<span class="ui-field-required" aria-hidden="true">*</span></span>
       <div class="nlw-row">
-        <app-date-picker placeholder="From" ariaLabel="From date" [value]="draft().startDate" (valueChange)="onStartDateChange($event)" />
-        <app-date-picker placeholder="To" ariaLabel="To date" [disabled]="duration() === 'half'" [value]="draft().endDate" (valueChange)="draft.update(d => ({...d, endDate: $event}))" />
+        <app-date-picker placeholder="From" ariaLabel="From date" [markedDates]="blackoutMarks()" [value]="draft().startDate" (valueChange)="onStartDateChange($event)" />
+        <app-date-picker placeholder="To" ariaLabel="To date" [markedDates]="blackoutMarks()" [disabled]="duration() === 'half'" [value]="draft().endDate" (valueChange)="draft.update(d => ({...d, endDate: $event}))" />
       </div>
+      @if (hasBlackoutMarks()) {
+        <p class="nlw-blackout-hint" data-testid="blackout-hint">Company blackout days are highlighted. You can still request them; your approver decides.</p>
+      }
     </div>
 
     <div class="nlw-field">

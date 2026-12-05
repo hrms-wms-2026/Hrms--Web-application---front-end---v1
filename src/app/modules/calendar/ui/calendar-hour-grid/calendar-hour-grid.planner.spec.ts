@@ -274,7 +274,7 @@ describe('CalendarHourGridComponent planner layer', () => {
     expect(loads[0].querySelector('[data-testid="planner-load-label"]')!.className).not.toContain('color-danger');
     expect(loads[1].textContent).toContain('7h 30m / 7h · Over');
     expect(loads[1].getAttribute('data-over')).toBe('true');
-    expect(loads[1].querySelector('[data-testid="planner-load-label"]')!.className).toContain('text-[var(--color-danger)]');
+    expect(loads[1].querySelector('[data-testid="planner-load-label"]')!.className).toContain('text-[var(--color-danger-text)]');
   });
 
   it('splits the load bar by kind and lists up to three kinds with their time, then "+N"', () => {
@@ -312,6 +312,7 @@ describe('CalendarHourGridComponent planner layer', () => {
     function renderAt(nowIso: string): void {
       vi.useFakeTimers({ toFake: ['Date'] });
       vi.setSystemTime(new Date(nowIso));
+      fixture.destroy();
       fixture = TestBed.createComponent(CalendarHourGridComponent);
       fixture.componentRef.setInput('days', [PAST, TODAY]);
       fixture.componentRef.setInput('timezone', 'UTC');

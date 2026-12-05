@@ -361,6 +361,12 @@
   color: var(--color-accent);
 }
 
+.dp-day-btn--marked:not(.dp-day-btn--selected) {
+  background: var(--color-warning-subtle);
+  color: var(--color-warning-text);
+  box-shadow: inset 0 0 0 1px var(--color-warning);
+}
+
 .dp-today-dot {
   position: absolute;
   bottom: 2px;
@@ -443,4 +449,225 @@
 /* Custom trigger: sizes to the projected element. */
 .dp-custom-trigger {
   display: inline-flex;
+}
+
+/* ---- Typeable text box (birthdate mode): click in the text to type, the calendar icon opens the calendar. ---- */
+.dp-input-wrapper--typeable,
+.dp-input-wrapper--typeable .dp-input {
+  cursor: text;
+  user-select: text;
+}
+
+.dp-addon-btn {
+  align-self: stretch;
+  margin: 0;
+  border: none;
+  border-right: 1px solid color-mix(in srgb, var(--color-text-secondary) 18%, transparent);
+  background: transparent;
+  cursor: pointer;
+  font: inherit;
+  transition: color 0.15s ease, background-color 0.15s ease;
+}
+
+.dp-addon-btn:hover:not(:disabled) {
+  color: var(--color-accent);
+}
+
+.dp-addon-btn:focus-visible {
+  outline: none;
+  box-shadow: inset 0 0 0 2px var(--color-focus-ring);
+}
+
+.dp-addon-btn:disabled {
+  cursor: not-allowed;
+}
+
+/* ---- Stepped calendar (birthdate mode): year -> month -> day. ---- */
+.dp-popover--stepped {
+  width: 300px;
+}
+
+.dp-step-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  margin-bottom: 0.625rem;
+}
+
+.dp-step-title {
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--color-text-primary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.dp-step-pills {
+  display: inline-flex;
+  flex-shrink: 0;
+  padding: 2px;
+  gap: 2px;
+  border-radius: 8px;
+  background: var(--color-surface-secondary);
+  border: 1px solid var(--color-border);
+}
+
+.dp-step-pill {
+  padding: 3px 8px;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  font-family: inherit;
+  font-size: 0.6875rem;
+  font-weight: 600;
+  color: var(--color-text-secondary);
+  cursor: pointer;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.dp-step-pill:hover {
+  color: var(--color-text-primary);
+}
+
+.dp-step-pill--active {
+  background: var(--color-accent);
+  color: var(--color-accent-contrast);
+}
+
+.dp-step-pill--active:hover {
+  color: var(--color-accent-contrast);
+}
+
+.dp-step-pill:focus-visible,
+.dp-year-btn:focus-visible,
+.dp-month-btn:focus-visible,
+.dp-title-btn:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 2px var(--color-focus-ring);
+}
+
+/* Each step slides in from below, like the React original's motion. */
+.dp-popover--stepped .dp-step {
+  animation: dpStepIn 0.18s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@keyframes dpStepIn {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dp-popover--stepped .dp-step {
+    animation: none;
+  }
+}
+
+.dp-title-btn {
+  border: none;
+  background: transparent;
+  padding: 2px 8px;
+  border-radius: 6px;
+  font-family: inherit;
+  cursor: pointer;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.dp-title-btn:hover {
+  background: var(--color-surface-secondary);
+  color: var(--color-accent);
+}
+
+.dp-nav-btn:disabled {
+  opacity: 0.3;
+  cursor: not-allowed;
+}
+
+.dp-year-list {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+  max-height: 14.5rem;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 2px 4px 2px 2px;
+  scrollbar-width: thin;
+}
+
+.dp-year-btn,
+.dp-month-btn {
+  border: 1px solid var(--color-border);
+  border-radius: 8px;
+  background: var(--color-surface);
+  font-family: inherit;
+  color: var(--color-text-primary);
+  cursor: pointer;
+  transition: background-color 0.12s ease, border-color 0.12s ease, color 0.12s ease;
+}
+
+.dp-year-btn {
+  height: 36px;
+  font-size: 0.8125rem;
+  font-weight: 500;
+}
+
+.dp-year-btn:hover:not(.dp-year-btn--selected),
+.dp-month-btn:hover:not(:disabled):not(.dp-month-btn--selected) {
+  border-color: var(--color-accent);
+  color: var(--color-accent);
+}
+
+.dp-year-btn--current:not(.dp-year-btn--selected) {
+  border-color: color-mix(in srgb, var(--color-accent) 45%, var(--color-border));
+  font-weight: 700;
+}
+
+.dp-year-btn--selected,
+.dp-month-btn--selected {
+  background: var(--color-accent);
+  border-color: var(--color-accent);
+  color: var(--color-accent-contrast);
+  font-weight: 600;
+}
+
+.dp-month-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+}
+
+.dp-month-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  height: 46px;
+  gap: 1px;
+}
+
+.dp-month-btn__name {
+  font-size: 0.8125rem;
+  font-weight: 600;
+}
+
+.dp-month-btn__year {
+  font-size: 0.6875rem;
+  color: var(--color-text-secondary);
+}
+
+.dp-month-btn--selected .dp-month-btn__year {
+  color: inherit;
+  opacity: 0.8;
+}
+
+.dp-month-btn:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
 }

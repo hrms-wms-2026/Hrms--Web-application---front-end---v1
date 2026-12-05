@@ -76,6 +76,7 @@
           @for (warning of detail.currentWarnings; track warning.code) {
             <p class="lad-warning">
               @if (isNewWarning(warning.code)) { <span class="lad-new" data-testid="warning-new">NEW</span> }
+              @if (warning.code === blackoutWarning) { <span class="lad-tag" data-testid="warning-blackout">Blackout</span> }
               {{ warning.message }}
             </p>
           }

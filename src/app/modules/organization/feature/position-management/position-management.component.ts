@@ -301,6 +301,9 @@ export class PositionManagementComponent {
     }
   ]);
 
+  /** The Department column's header menu offers the same Department filter as the filter bar. */
+  readonly headerFilters = computed(() => ({ department: { kind: 'single' as const, options: this.filterFields()[0].options } }));
+
   readonly filterValues = computed<Record<string, string[]>>(() => {
     const deptId = this.positionStore.departmentFilterId();
     return { department: deptId ? [deptId] : [] };
@@ -649,6 +652,8 @@ export class PositionManagementComponent {
 
   @HostListener('document:keydown.escape')
   onEscape(): void {
+    // The archive modal handles its own Escape; one key press must not also clear page state.
+    if (this.archivingPosition()) return;
     if (this.reportingMovePreview() && !this.reportingMoveSaving()) {
       this.closeReportingMoveReview();
     } else if (this.choosingReportingManager()) {

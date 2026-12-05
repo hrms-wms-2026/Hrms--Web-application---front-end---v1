@@ -1998,7 +1998,7 @@ const TASK_CATEGORY_MEETING = 'meeting';
     .tfm-subtask-status-btn { display: inline-flex; align-items: center; justify-content: center; width: 20px; height: 20px; border: none; background: transparent; padding: 0; border-radius: 4px; cursor: pointer; flex-shrink: 0; transition: transform 120ms ease; }
     .tfm-subtask-status-btn:hover { transform: scale(1.1); }
     .tfm-subtask-dashed-circle { width: 15px; height: 15px; color: var(--color-text-secondary); opacity: 0.65; stroke: currentColor; }
-    .tfm-subtask-check-circle { width: 15px; height: 15px; color: var(--color-success); fill: currentColor; }
+    .tfm-subtask-check-circle { width: 15px; height: 15px; color: var(--color-success-text); fill: currentColor; }
     .tfm-subtask-title { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; font-weight: 450; color: var(--color-text-primary); }
     .tfm-subtask-title--completed { text-decoration: line-through; color: var(--color-text-secondary); opacity: 0.7; }
     .tfm-subtask-cell-assignee { display: flex; align-items: center; min-width: 0; }
@@ -2010,14 +2010,14 @@ const TASK_CATEGORY_MEETING = 'meeting';
     .tfm-subtask-assignee-btn { padding: 2px; }
     .tfm-subtask-priority-btn { padding: 2px 4px; }
     .tfm-subtask-priority-tag { display: inline-flex; align-items: center; gap: 5px; font-size: 12px; font-weight: 500; }
-    .tfm-subtask-priority-tag[data-priority="critical"] { color: var(--color-danger); }
-    .tfm-subtask-priority-tag[data-priority="high"] { color: var(--color-warning); }
+    .tfm-subtask-priority-tag[data-priority="critical"] { color: var(--color-danger-text); }
+    .tfm-subtask-priority-tag[data-priority="high"] { color: var(--color-warning-text); }
     .tfm-subtask-priority-tag[data-priority="medium"] { color: var(--color-accent); }
     .tfm-subtask-priority-tag[data-priority="low"] { color: var(--color-text-muted); }
     .tfm-subtask-priority-tag--none { color: var(--color-text-secondary); opacity: 0.5; }
     .tfm-subtask-flag-icon { width: 12px; height: 12px; flex-shrink: 0; }
-    .tfm-subtask-flag-icon[data-priority="critical"] { color: var(--color-danger); }
-    .tfm-subtask-flag-icon[data-priority="high"] { color: var(--color-warning); }
+    .tfm-subtask-flag-icon[data-priority="critical"] { color: var(--color-danger-text); }
+    .tfm-subtask-flag-icon[data-priority="high"] { color: var(--color-warning-text); }
     .tfm-subtask-flag-icon[data-priority="medium"] { color: var(--color-accent); }
     .tfm-subtask-flag-icon[data-priority="low"] { color: var(--color-text-muted); }
     .tfm-subtask-status-pill-btn { display: inline-flex; align-items: center; gap: 5px; height: 22px; padding: 2px 6px; border: 1px solid color-mix(in srgb, var(--color-border) 70%, transparent); border-radius: 4px; background: var(--color-surface); cursor: pointer; transition: all 120ms ease; max-width: 110px; }
@@ -2028,7 +2028,7 @@ const TASK_CATEGORY_MEETING = 'meeting';
     .tfm-subtask-cell-actions { display: flex; align-items: center; justify-content: flex-end; }
     .tfm-subtask-remove-draft-btn { display: inline-flex; align-items: center; justify-content: center; width: 20px; height: 20px; border: none; background: transparent; color: var(--color-text-secondary); opacity: 0; cursor: pointer; border-radius: 4px; transition: opacity 120ms ease, color 120ms ease, background-color 120ms ease; }
     .tfm-subtask-row:hover .tfm-subtask-remove-draft-btn { opacity: 0.7; }
-    .tfm-subtask-remove-draft-btn:hover { opacity: 1 !important; color: var(--color-danger); background: var(--color-surface-secondary); }
+    .tfm-subtask-remove-draft-btn:hover { opacity: 1 !important; color: var(--color-danger-text); background: var(--color-surface-secondary); }
     .tfm-subtask-remove-draft-btn svg { width: 14px; height: 14px; }
     .tfm-subtask-chevron { display: inline-flex; align-items: center; justify-content: center; width: 14px; height: 14px; color: var(--color-text-secondary); opacity: 0; transition: opacity 120ms ease, transform 120ms ease; }
     .tfm-subtask-chevron svg { width: 14px; height: 14px; }
@@ -2140,7 +2140,7 @@ const TASK_CATEGORY_MEETING = 'meeting';
     .tfm-inline-unit { font-size: 12px; font-weight: 600; color: var(--color-text-secondary); }
 
     /* Success / Feedback Toast & Errors */
-    .tfm-success-toast { display: flex; align-items: center; gap: 8px; padding: 10px 14px; border-radius: 8px; background: color-mix(in srgb, var(--color-success) 12%, var(--color-surface)); border: 1px solid color-mix(in srgb, var(--color-success) 30%, transparent); color: var(--color-success); font-size: 13px; font-weight: 500; animation: tfm-popover-in 140ms ease-out; }
+    .tfm-success-toast { display: flex; align-items: center; gap: 8px; padding: 10px 14px; border-radius: 8px; background: color-mix(in srgb, var(--color-success) 12%, var(--color-surface)); border: 1px solid color-mix(in srgb, var(--color-success) 30%, transparent); color: var(--color-success-text); font-size: 13px; font-weight: 500; animation: tfm-popover-in 140ms ease-out; }
     .tfm-success-toast svg { width: 16px; height: 16px; stroke: currentColor; fill: none; stroke-width: 2.2; flex-shrink: 0; }
     .tfm-toast-dismiss { margin-left: auto; border: 0; background: transparent; color: currentColor; cursor: pointer; font-size: 16px; }
     .tfm-banner-error { margin: 0; padding: 10px 14px; border-radius: 8px; background: color-mix(in srgb, var(--color-danger-subtle) 60%, var(--color-surface)); border: 1px solid var(--color-danger-subtle); color: var(--color-danger-text); font-size: 13px; }

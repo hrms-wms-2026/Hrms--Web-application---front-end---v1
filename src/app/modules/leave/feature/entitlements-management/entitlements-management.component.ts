@@ -1,5 +1,5 @@
 /** Quiet Operations Desk: HR's home for entitlement bookkeeping and the organization-wide balance ledger. */
-import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, ElementRef, computed, inject, signal, viewChild } from '@angular/core';
 import { BreadcrumbHeaderComponent } from '../../../../shared/ui/breadcrumb-header/breadcrumb-header.component';
 import { LoaderComponent } from '../../../../shared/ui/loader/loader.component';
 import { KpiTile, KpiTilesComponent } from '../../../../shared/ui/kpi-tiles/kpi-tiles.component';
@@ -10,7 +10,6 @@ import { NotificationService } from '../../../../core/services/notification.serv
 import { ButtonComponent } from '../../../../shared/ui/button/button.component';
 import { EmptyStateComponent } from '../../../../shared/ui/empty-state/empty-state.component';
 import { ErrorStateComponent } from '../../../../shared/ui/error-state/error-state.component';
-import { InputComponent } from '../../../../shared/ui/input/input.component';
 import { SelectComponent, SelectOption } from '../../../../shared/ui/select/select.component';
 import { LegalEntityApiService } from '../../../organization/data-access/legal-entity-api.service';
 import { LegalEntityListItem } from '../../../organization/models/legal-entity.model';
@@ -19,25 +18,19 @@ import { LeaveEntitlementStore } from '../../state/leave-entitlement.store';
 import { LeaveBalanceStore } from '../../state/leave-balance.store';
 import { LeaveTypeStore } from '../../state/leave-type.store';
 import { LeaveRequestStore } from '../../state/leave-request.store';
-import { LeaveBalanceAuditStore } from '../../state/leave-balance-audit.store';
 import { AdjustEntitlementRequest, CreateManualEntitlementRequest, GenerateEntitlementsRequest, LeaveEntitlementResponse, RecalculateEntitlementRequest } from '../../models/leave-entitlement.model';
 import { LeaveUploadedDocument, SubmitLeaveRequestOnBehalfRequest, SubmitLeaveRequestRequest } from '../../models/leave-request.model';
 import { LeaveEntitlementListTableComponent } from '../../ui/leave-entitlement-list-table/leave-entitlement-list-table.component';
 import { LeaveEntitlementGenerateModalComponent } from '../../ui/leave-entitlement-generate-modal/leave-entitlement-generate-modal.component';
 import { LeaveEntitlementManualFormModalComponent } from '../../ui/leave-entitlement-manual-form-modal/leave-entitlement-manual-form-modal.component';
 import { LeaveEntitlementAdjustModalComponent } from '../../ui/leave-entitlement-adjust-modal/leave-entitlement-adjust-modal.component';
-import { LeaveBalanceListTableComponent } from '../../ui/leave-balance-list-table/leave-balance-list-table.component';
-import { LeaveBalanceAuditTableComponent } from '../../ui/leave-balance-audit-table/leave-balance-audit-table.component';
 import { NewLeaveRequestWizardComponent } from '../../ui/new-leave-request-wizard/new-leave-request-wizard.component';
-import { balancesToCsv, downloadCsv } from '../../utils/leave-balance-csv';
-
-type Tab = 'entitlements' | 'all-balances' | 'audit';
 
 import { TimeOffSettingsTabsComponent } from '../../ui/time-off-settings-tabs/time-off-settings-tabs.component';
 @Component({
   selector: 'app-entitlements-management',
   standalone: true,
-  imports: [CommonModule, TimeOffSettingsTabsComponent, BreadcrumbHeaderComponent, LoaderComponent, KpiTilesComponent, ButtonComponent, EmptyStateComponent, ErrorStateComponent, InputComponent, SelectComponent, LeaveEntitlementListTableComponent, LeaveEntitlementGenerateModalComponent, LeaveEntitlementManualFormModalComponent, LeaveEntitlementAdjustModalComponent, LeaveBalanceListTableComponent, LeaveBalanceAuditTableComponent, NewLeaveRequestWizardComponent],
+  imports: [CommonModule, TimeOffSettingsTabsComponent, BreadcrumbHeaderComponent, LoaderComponent, KpiTilesComponent, ButtonComponent, EmptyStateComponent, ErrorStateComponent, SelectComponent, LeaveEntitlementListTableComponent, LeaveEntitlementGenerateModalComponent, LeaveEntitlementManualFormModalComponent, LeaveEntitlementAdjustModalComponent, NewLeaveRequestWizardComponent],
   templateUrl: './entitlements-management.component.html',
   styleUrls: ['../../ui/time-off-chrome.css', './entitlements-management.component.css'],
   changeDetection: ChangeDetectionStrategy.OnPush
@@ -51,16 +44,15 @@ export class EntitlementsManagementComponent {
   readonly balanceStore = inject(LeaveBalanceStore);
   readonly leaveTypeStore = inject(LeaveTypeStore);
   readonly requestStore = inject(LeaveRequestStore);
-  readonly auditStore = inject(LeaveBalanceAuditStore);
   readonly canManage = computed(() => this.permissionService.hasPermission('leave:manage'));
-  readonly canReadAllBalances = computed(() => this.permissionService.hasAnyPermission(['leave:read', 'leave:manage']));
-  readonly activeTab = signal<Tab>('entitlements');
   readonly legalEntities = signal<readonly LegalEntityListItem[]>([]);
   readonly generateModalOpen = signal(false);
   readonly manualModalOpen = signal(false);
   readonly adjustTarget = signal<LeaveEntitlementResponse | null>(null);
   readonly adjustNeedsConfirmation = signal(false);
   readonly requestWizardOpen = signal(false);
+  private readonly searchInput = viewChild<ElementRef<HTMLInputElement>>('entSearchInput');
+  readonly searchExpanded = signal(!!this.entitlementStore.filters().search);
   readonly uploadedDocuments = signal<LeaveUploadedDocument[]>([]);
   readonly yearOptions: SelectOption[] = yearOptions();
   readonly selectedYear = computed(() => String(this.entitlementStore.year()));
@@ -74,8 +66,6 @@ export class EntitlementsManagementComponent {
       { label: 'Over-utilized', value: s.overUtilized, icon: 'alert-triangle', tone: s.overUtilized > 0 ? 'danger' : 'neutral' }
     ];
   });
-  private allBalancesLoaded = false;
-  private auditLoaded = false;
 
   constructor() {
     void this.entitlementStore.load();
@@ -93,39 +83,23 @@ export class EntitlementsManagementComponent {
 
   onYearChange(year: string): void {
     this.entitlementStore.setYear(Number(year));
-    if (this.activeTab() === 'all-balances') void this.balanceStore.loadAll(Number(year));
   }
 
   onSearchChange(search: string): void {
     this.entitlementStore.setFilters({ ...this.entitlementStore.filters(), search: search || undefined });
   }
 
+  toggleSearch(): void {
+    this.searchExpanded.update((open) => !open);
+    if (this.searchExpanded()) {
+      setTimeout(() => this.searchInput()?.nativeElement.focus());
+    } else if (this.entitlementStore.filters().search) {
+      this.onSearchChange('');
+    }
+  }
+
   formatHours(value: number): string {
     return value.toFixed(2);
-  }
-
-  selectTab(tab: Tab): void {
-    this.activeTab.set(tab);
-    if (tab === 'all-balances' && !this.allBalancesLoaded) {
-      this.allBalancesLoaded = true;
-      void this.balanceStore.loadAll(this.entitlementStore.year());
-    }
-    if (tab === 'audit' && !this.auditLoaded) {
-      this.auditLoaded = true;
-      void this.auditStore.load();
-    }
-  }
-
-  onExportAllBalances(): void {
-    const rows = this.balanceStore.all();
-    if (rows.length === 0) return;
-    downloadCsv(balancesToCsv(rows), `leave-balances-all-${this.entitlementStore.year()}.csv`);
-  }
-
-  async onExportAudit(): Promise<void> {
-    const blob = await this.auditStore.exportCsv();
-    if (!blob) { this.notificationService.error(this.auditStore.exportError() ?? 'Failed to export the audit trail.'); return; }
-    this.downloadBlob(blob, 'leave-balance-audit.csv');
   }
 
   async onExportGeneratePreview(payload: GenerateEntitlementsRequest): Promise<void> {

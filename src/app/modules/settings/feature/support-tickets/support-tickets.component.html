@@ -36,7 +36,7 @@
           (input)="description.set($any($event.target).value)"
         ></textarea>
         @if (descriptionError(); as message) {
-          <p id="support-description-error" class="text-xs text-[var(--color-danger)]">{{ message }}</p>
+          <p id="support-description-error" class="text-xs text-[var(--color-danger-text)]">{{ message }}</p>
         }
       </div>
 

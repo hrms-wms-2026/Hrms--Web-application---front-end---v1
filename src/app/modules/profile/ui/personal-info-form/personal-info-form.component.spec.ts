@@ -3,6 +3,8 @@ import { ReactiveFormsModule } from '@angular/forms';
 import { PersonalInfoFormComponent } from './personal-info-form.component';
 import { PersonalInformation } from '../../models/profile.model';
 import { FileApiService } from '../../../../shared/data-access/file-api.service';
+import { HttpErrorResponse } from '@angular/common/http';
+import { toApiError } from '../../../../core/errors/api-error';
 
 const samplePersonalInfo: PersonalInformation = {
   firstName: 'Jane', lastName: 'Doe', email: 'jane@example.com', phone: '555-1111',
@@ -28,6 +30,42 @@ describe('PersonalInfoFormComponent', () => {
 
     expect(fixture.componentInstance.form.value.firstName).toBe('Jane');
     expect(fixture.componentInstance.form.value.displayTimezone).toBe('Asia/Colombo');
+  });
+
+  it('shows the Cancel / Save bar only after an edit, hides it on Cancel and after a saved profile arrives', async () => {
+    await TestBed.configureTestingModule({
+      imports: [PersonalInfoFormComponent, ReactiveFormsModule],
+      providers: [fileApiMockProvider]
+    }).compileComponents();
+    const fixture = TestBed.createComponent(PersonalInfoFormComponent);
+    fixture.componentRef.setInput('personalInformation', samplePersonalInfo);
+    fixture.detectChanges();
+    const footer = () => fixture.nativeElement.querySelector('.preferences-footer') as HTMLElement;
+    expect(footer().classList).toContain('preferences-footer--hidden');
+
+    fixture.componentInstance.form.controls.firstName.setValue('Janet');
+    fixture.detectChanges();
+    expect(footer().classList).not.toContain('preferences-footer--hidden');
+
+    // Typing the old value back counts as no change.
+    fixture.componentInstance.form.controls.firstName.setValue('Jane');
+    fixture.detectChanges();
+    expect(footer().classList).toContain('preferences-footer--hidden');
+
+    fixture.componentInstance.form.controls.lastName.setValue('Smith');
+    fixture.detectChanges();
+    fixture.componentInstance.discardChanges();
+    fixture.detectChanges();
+    expect(fixture.componentInstance.form.value.lastName).toBe('Doe');
+    expect(footer().classList).toContain('preferences-footer--hidden');
+
+    // After a save the page reloads the profile: the new values are the baseline and the bar hides.
+    fixture.componentInstance.form.controls.lastName.setValue('Smith');
+    fixture.detectChanges();
+    fixture.componentRef.setInput('personalInformation', { ...samplePersonalInfo, lastName: 'Smith', version: '2' });
+    fixture.detectChanges();
+    expect(fixture.componentInstance.form.value.lastName).toBe('Smith');
+    expect(footer().classList).toContain('preferences-footer--hidden');
   });
 
   it('emits save with the form value and current version when submitted', async () => {
@@ -162,5 +200,30 @@ describe('PersonalInfoFormComponent', () => {
 
     expect(emitted).toEqual([file]);
     expect(fixture.componentInstance.photoDialogOpen()).toBe(false);
+  });
+
+  describe('server errors (task 20 follow-up)', () => {
+    const refused = (errors: Record<string, string[]>) => toApiError(new HttpErrorResponse({ status: 400, error: { errors } }));
+
+    it('shows a refused field message and keeps it when another input changes', () => {
+      const fixture = TestBed.createComponent(PersonalInfoFormComponent);
+      fixture.componentRef.setInput('personalInformation', samplePersonalInfo);
+      fixture.detectChanges();
+      fixture.componentRef.setInput('serverError', refused({ FirstName: ['First name must be 100 characters or fewer.'] }));
+      fixture.detectChanges();
+      expect((fixture.nativeElement as HTMLElement).textContent).toContain('First name must be 100 characters or fewer.');
+
+      fixture.componentRef.setInput('saving', false);
+      fixture.detectChanges();
+      expect(fixture.componentInstance.form.controls.firstName.errors?.['server']).toEqual({ message: 'First name must be 100 characters or fewer.' });
+    });
+
+    it('shows a message with no field on this form inside the form', () => {
+      const fixture = TestBed.createComponent(PersonalInfoFormComponent);
+      fixture.componentRef.setInput('personalInformation', samplePersonalInfo);
+      fixture.componentRef.setInput('serverError', refused({ Version: ['A concurrency version token is required.'] }));
+      fixture.detectChanges();
+      expect((fixture.nativeElement as HTMLElement).textContent).toContain('A concurrency version token is required.');
+    });
   });
 });

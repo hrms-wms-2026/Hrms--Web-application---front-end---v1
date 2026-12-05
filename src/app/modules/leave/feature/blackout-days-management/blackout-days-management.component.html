@@ -1,0 +1,131 @@
+<section class="to-page">
+  <header class="to-header">
+    <app-breadcrumb-header
+      class="to-breadcrumb"
+      parentLabel="Settings"
+      middleLabel="Time Off"
+      currentLabel="Blackout days"
+      icon="settings"
+    />
+    <h1 class="to-sr-only">Blackout days</h1>
+    <div class="to-header-actions">
+      @if (canManage()) {
+        <app-select
+          size="sm"
+          ariaLabel="Status"
+          [searchable]="false"
+          [options]="statusOptions"
+          [value]="store.status()"
+          (valueChange)="onStatusChange($event)"
+        />
+        <app-button data-testid="new-blackout" (pressed)="openCreate()">+ New blackout</app-button>
+      }
+    </div>
+  </header>
+  <app-time-off-settings-tabs />
+
+  <p class="bdm-intro">
+    Employees see a warning when they pick these days but can still submit. Their approver sees the
+    warning and decides. Approved leave is never cancelled.
+  </p>
+
+  @if (store.loading()) {
+    <div class="to-loading"><app-loader /></div>
+  } @else if (store.loadError()) {
+    <app-error-state [message]="store.loadError()!" [retryable]="true" (retry)="store.load()" />
+  } @else if (store.items().length === 0) {
+    <div class="to-empty">
+      <app-empty-state
+        [title]="
+          store.status() === 'active'
+            ? 'No blackout days yet'
+            : 'No blackout days match this filter'
+        "
+        description="Add days such as year-end closing or audit week, when leave should be avoided."
+      >
+        @if (canManage() && store.status() === 'active') {
+          <app-button (pressed)="openCreate()">+ New blackout</app-button>
+        }
+      </app-empty-state>
+    </div>
+  } @else {
+    <app-kpi-tiles ariaLabel="Blackout totals" [tiles]="kpiTiles()" />
+    <app-data-table
+      data-testid="blackout-table"
+      [columns]="columns()"
+      [rows]="store.items()"
+      [trackBy]="trackById"
+      [rowTestId]="rowTestId"
+      caption="Blackout days"
+    >
+      <ng-template appDataTableCell="name" let-b>
+        <span class="bdm-name">{{ b.name }}</span>
+        @if (b.reason) {
+          <span class="bdm-reason">{{ b.reason }}</span>
+        }
+      </ng-template>
+      <ng-template appDataTableCell="dates" let-b>
+        {{ b.startDate }}{{ b.endDate !== b.startDate ? ' – ' + b.endDate : '' }}
+        <span class="bdm-reason">{{ dayCount(b) }} day{{ dayCount(b) === 1 ? '' : 's' }}</span>
+      </ng-template>
+      <ng-template appDataTableCell="status" let-b
+        ><span class="bdm-status" [class.bdm-status--active]="b.isActive">{{
+          b.isActive ? 'Active' : 'Inactive'
+        }}</span></ng-template
+      >
+      <ng-template appDataTableCell="actions" let-b>
+        <span class="bdm-actions">
+          <app-button
+            variant="secondary"
+            size="sm"
+            [attr.aria-label]="'Edit ' + b.name"
+            (pressed)="openEdit(b)"
+            >Edit</app-button
+          >
+          @if (b.isActive) {
+            <app-button
+              variant="secondary"
+              size="sm"
+              [attr.aria-label]="'Deactivate ' + b.name"
+              (pressed)="pendingDeactivate.set(b)"
+              >Deactivate</app-button
+            >
+          }
+        </span>
+      </ng-template>
+    </app-data-table>
+  }
+</section>
+
+@if (formOpen()) {
+  <app-leave-blackout-form-modal
+    [blackout]="editing()"
+    [busy]="store.saving() || store.checkingImpact()"
+    [serverError]="store.actionApiError()"
+    [impact]="impact()"
+    (saveRequested)="onSaveRequested($event)"
+    (confirmed)="save($event)"
+    (impactDismissed)="impact.set(null)"
+    (cancelled)="closeForm()"
+  />
+}
+
+<app-modal
+  [open]="pendingDeactivate() !== null"
+  [title]="'Deactivate ' + (pendingDeactivate()?.name ?? '') + '?'"
+  (closed)="pendingDeactivate.set(null)"
+>
+  <p class="bdm-confirm">
+    Employees and approvers stop seeing this warning straight away, also on requests already
+    pending. Approved leave is not affected.
+  </p>
+  <div class="to-modal-actions">
+    <app-button variant="secondary" (pressed)="pendingDeactivate.set(null)">Keep active</app-button>
+    <app-button
+      data-testid="confirm-deactivate"
+      [loading]="store.saving()"
+      (pressed)="onConfirmDeactivate()"
+      >Deactivate</app-button
+    >
+  </div>
+</app-modal>

@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, effect, inject, input, signal } from '@angular/core';
+import { RouterLink } from '@angular/router';
 import { ButtonComponent } from '../../../../../shared/ui/button/button.component';
 import { LoaderComponent } from '../../../../../shared/ui/loader/loader.component';
 import { OffboardingWizardStore } from '../../../state/offboarding-wizard.store';
@@ -6,7 +7,7 @@ import { OffboardingWizardStore } from '../../../state/offboarding-wizard.store'
 @Component({
   selector: 'app-offboarding-choose-checklist-step',
   standalone: true,
-  imports: [ButtonComponent, LoaderComponent],
+  imports: [ButtonComponent, LoaderComponent, RouterLink],
   template: `
     <div class="obs-step-container">
       <div class="obs-step-header">
@@ -19,6 +20,12 @@ import { OffboardingWizardStore } from '../../../state/offboarding-wizard.store'
       } @else if (store.checklistMatches().length === 0) {
         <div class="obs-empty-state">
           <p class="obs-empty-state__text">No active offboarding checklist templates match this employee's company, department, or position.</p>
+          <a
+            class="obs-empty-state__link"
+            data-testid="create-offboarding-template"
+            routerLink="/people/checklists"
+            [queryParams]="{ create: 'true' }"
+          >Create an offboarding checklist template</a>
         </div>
       } @else {
         <div class="obs-card-list">
@@ -136,6 +143,17 @@ import { OffboardingWizardStore } from '../../../state/offboarding-wizard.store'
       margin: 0;
       font-size: 0.85rem;
       color: var(--color-text-secondary);
+    }
+    .obs-empty-state__link {
+      display: inline-block;
+      margin-top: 0.75rem;
+      font-size: 0.85rem;
+      font-weight: 600;
+      color: var(--color-primary);
+      text-decoration: none;
+    }
+    .obs-empty-state__link:hover {
+      text-decoration: underline;
     }
     .obs-actions {
       display: flex;

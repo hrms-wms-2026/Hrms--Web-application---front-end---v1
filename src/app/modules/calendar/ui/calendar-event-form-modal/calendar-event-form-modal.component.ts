@@ -25,6 +25,8 @@ import { SelectComponent, SelectOption } from '../../../../shared/ui/select/sele
 import { timezoneDisplayLabel } from '../../../../shared/utils/timezone-label.util';
 import { TEXT_LIMITS } from '../../../../shared/constants/text-limits';
 import { CharCounterComponent } from '../../../../shared/ui/char-counter/char-counter.component';
+import { AppValidators } from '../../../../shared/utils/validators';
+import { CALENDAR_EVENT_LIMITS } from '../../utils/calendar-limits';
 
 /** Curated set of IANA zones for the "times entered in" picker. The organizer's own
  * tenant zone is always merged in on top of this so it can never be missing. */
@@ -133,7 +135,7 @@ interface AddedPerson {
     .event-inline-link:hover { background: var(--color-surface-secondary); color: var(--color-text-primary); }
     .event-row-icon { display: inline-flex; width: 1.25rem; flex-shrink: 0; justify-content: center; color: var(--color-text-secondary); }
     .event-chip__remove { font-size: 1rem; line-height: 1; color: var(--color-text-secondary); }
-    .event-chip__remove:hover { color: var(--color-danger); }
+    .event-chip__remove:hover { color: var(--color-danger-text); }
     .event-select-trigger {
       display: flex; width: 100%; height: 2.5rem; align-items: center; justify-content: space-between; gap: 0.5rem;
       border: 0; background: transparent; padding: 0; text-align: left; font-size: 0.875rem;
@@ -232,7 +234,7 @@ export class CalendarEventFormModalComponent implements OnChanges, OnDestroy {
   readonly selectedNomineeId = signal<string | null>(null);
 
   readonly form = this.fb.group({
-    title: ['', [Validators.required, Validators.maxLength(200)]],
+    title: ['', AppValidators.name(CALENDAR_EVENT_LIMITS.titleMax)],
     description: [''],
     startDate: ['', Validators.required],
     startTime: ['09:00', Validators.required],

@@ -36,7 +36,7 @@ const PRIORITY_CLASSES: Record<string, string | undefined> = {
         <span class="inline-flex items-center gap-1.5 rounded-md bg-[var(--color-surface-secondary)] px-2 py-0.5 text-[11px] font-semibold text-[var(--color-text-primary)]" data-testid="work-task-status">
           <span class="h-2 w-2 rounded-full" [style.background]="task().statusColor || '#94a3b8'"></span>{{ task().statusName }}
         </span>
-        <span [class]="task().bucket === 'overdue' ? 'min-w-24 text-right text-xs font-semibold text-[var(--color-danger)]' : 'min-w-24 text-right text-xs text-[var(--color-text-secondary)]'" data-testid="work-task-due">
+        <span [class]="task().bucket === 'overdue' ? 'min-w-24 text-right text-xs font-semibold text-[var(--color-danger-text)]' : 'min-w-24 text-right text-xs text-[var(--color-text-secondary)]'" data-testid="work-task-due">
           @if (task().dueDate; as due) {
             Due {{ shortDate(due) }}@if (task().daysOverdue > 0) { · {{ task().daysOverdue }}d late }
           } @else {
