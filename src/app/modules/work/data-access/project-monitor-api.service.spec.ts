@@ -10,7 +10,9 @@ describe('ProjectMonitorApiService', () => {
   const base = `${environment.apiUrl}/work/projects/p1/monitor`;
 
   beforeEach(() => {
-    TestBed.configureTestingModule({ providers: [provideHttpClient(), provideHttpClientTesting()] });
+    TestBed.configureTestingModule({
+      providers: [provideHttpClient(), provideHttpClientTesting()],
+    });
     service = TestBed.inject(ProjectMonitorApiService);
     http = TestBed.inject(HttpTestingController);
   });
@@ -18,7 +20,12 @@ describe('ProjectMonitorApiService', () => {
   afterEach(() => http.verify());
 
   it('posts the module form values to module-check', () => {
-    const body = { startDate: '2026-10-05', endDate: '2026-10-16', allocatedHours: 500, memberEmployeeIds: ['e1'] };
+    const body = {
+      startDate: '2026-10-05',
+      endDate: '2026-10-16',
+      allocatedHours: 500,
+      memberEmployeeIds: ['e1'],
+    };
     service.checkModule('p1', body).subscribe();
     const req = http.expectOne(`${base}/module-check`);
     expect(req.request.method).toBe('POST');
@@ -27,7 +34,11 @@ describe('ProjectMonitorApiService', () => {
   });
 
   it('posts the create-project dates and members to capacity-check (no project yet)', () => {
-    const body = { startDate: '2026-10-05', endDate: '2026-10-16', memberEmployeeIds: ['e1', 'e2'] };
+    const body = {
+      startDate: '2026-10-05',
+      endDate: '2026-10-16',
+      memberEmployeeIds: ['e1', 'e2'],
+    };
     service.checkProjectCapacity(body).subscribe();
     const req = http.expectOne(`${environment.apiUrl}/work/projects/capacity-check`);
     expect(req.request.method).toBe('POST');
@@ -36,7 +47,12 @@ describe('ProjectMonitorApiService', () => {
   });
 
   it('posts the task form values to task-check', () => {
-    const body = { taskId: null, assigneeEmployeeIds: ['e1'], dueDate: '2026-10-07', estimatedHours: 10 };
+    const body = {
+      taskId: null,
+      assigneeEmployeeIds: ['e1'],
+      dueDate: '2026-10-07',
+      estimatedHours: 10,
+    };
     service.checkTask('p1', body).subscribe();
     const req = http.expectOne(`${base}/task-check`);
     expect(req.request.method).toBe('POST');

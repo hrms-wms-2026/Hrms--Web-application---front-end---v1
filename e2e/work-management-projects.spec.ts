@@ -216,7 +216,12 @@ test.describe('Work Management - Projects', () => {
       return route.fulfill({
         status: 200,
         contentType: 'application/json',
-        body: JSON.stringify({ dailyHours: 8, workingDays: 9, memberCount: 1, maxAllocatedHours: 72 }),
+        body: JSON.stringify({
+          dailyHours: 8,
+          workingDays: 9,
+          memberCount: 1,
+          maxAllocatedHours: 72,
+        }),
       });
     });
 
@@ -249,10 +254,16 @@ test.describe('Work Management - Projects', () => {
     // Picking the dates suggests the team's max; more than that is blocked, up to it is allowed.
     const hours = page.locator('[data-testid="allocated-hours-field"] input');
     await expect(hours).toHaveValue('72');
-    expect(capacityBody).toEqual({ startDate: '2026-09-10', endDate: '2026-09-20', memberEmployeeIds: [] });
+    expect(capacityBody).toEqual({
+      startDate: '2026-09-10',
+      endDate: '2026-09-20',
+      memberEmployeeIds: [],
+    });
     await hours.fill('80');
     await page.locator('[data-testid="next-button"] button').click();
-    await expect(page.getByText("Allocated hours cannot exceed the team's max of 72h.")).toBeVisible();
+    await expect(
+      page.getByText("Allocated hours cannot exceed the team's max of 72h."),
+    ).toBeVisible();
     await hours.fill('40');
     await page.locator('[data-testid="next-button"] button').click();
 
