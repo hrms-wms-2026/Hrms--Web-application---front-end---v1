@@ -26,6 +26,15 @@ describe('ProjectMonitorApiService', () => {
     req.flush({ warnings: [] });
   });
 
+  it('posts the create-project dates and members to capacity-check (no project yet)', () => {
+    const body = { startDate: '2026-10-05', endDate: '2026-10-16', memberEmployeeIds: ['e1', 'e2'] };
+    service.checkProjectCapacity(body).subscribe();
+    const req = http.expectOne(`${environment.apiUrl}/work/projects/capacity-check`);
+    expect(req.request.method).toBe('POST');
+    expect(req.request.body).toEqual(body);
+    req.flush({ dailyHours: 8, workingDays: 10, memberCount: 3, maxAllocatedHours: 240 });
+  });
+
   it('posts the task form values to task-check', () => {
     const body = { taskId: null, assigneeEmployeeIds: ['e1'], dueDate: '2026-10-07', estimatedHours: 10 };
     service.checkTask('p1', body).subscribe();

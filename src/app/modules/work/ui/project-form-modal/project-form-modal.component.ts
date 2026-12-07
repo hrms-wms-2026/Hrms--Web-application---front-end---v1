@@ -6,6 +6,8 @@ import { ProjectCategoryStore } from '../../state/project-category.store';
 import { EmployeeDirectoryStore } from '../../state/employee-directory.store';
 import { PersonPickerDialogComponent, PersonPickerOption, PersonSearch } from '../../../../shared/ui/person-picker-dialog/person-picker-dialog.component';
 import { ProjectApiService } from '../../data-access/project-api.service';
+import { ProjectMonitorApiService } from '../../data-access/project-monitor-api.service';
+import { ProjectCapacityCheckDto } from '../../models/dto/monitor.dto';
 import { validateProjectForm, ProjectFormFields } from '../../utils/project-form.validator';
 import { CreateProjectPayload } from '../../models/project.model';
 import { EntityIconComponent } from '../../../../shared/ui/entity-icon/entity-icon.component';
@@ -16,8 +18,8 @@ import { TEXT_LIMITS } from '../../../../shared/constants/text-limits';
 
 const STEP_ITEMS = [
   { id: 1, label: 'Category', desc: 'Select category' },
-  { id: 2, label: 'Details', desc: 'Basic info & dates' },
-  { id: 3, label: 'Members', desc: 'Assign team' },
+  { id: 2, label: 'Members', desc: 'Assign team' },
+  { id: 3, label: 'Details', desc: 'Basic info, dates & hours' },
   { id: 4, label: 'Preview', desc: 'Review & create' }
 ] as const;
 
@@ -169,7 +171,7 @@ const STEP_ITEMS = [
               </div>
             }
 
-            @if (step() === 2) {
+            @if (step() === 3) {
               <div data-testid="wizard-step-details" class="flex flex-col gap-3">
                 <div>
                   <h3 class="text-sm font-semibold text-[var(--color-text-primary)]">Project Information & Dates</h3>
@@ -207,9 +209,25 @@ const STEP_ITEMS = [
                     <input type="text" [value]="targetDate()" (input)="targetDate.set($any($event.target).value)" />
                   </span>
 
-                  <span data-testid="allocated-hours-field">
-                    <app-input label="Allocated Hours" type="number" [value]="allocatedHoursDisplay()" [error]="errors()['allocatedHours']" (valueChange)="onAllocatedHoursChange($event)" />
-                  </span>
+                  <div class="flex flex-col gap-1">
+                    <span data-testid="allocated-hours-field">
+                      <app-input
+                        label="Allocated Hours"
+                        type="number"
+                        [value]="allocatedHoursDisplay()"
+                        [error]="errors()['allocatedHours'] || overCapacityError()"
+                        [hint]="capacityHint()"
+                        (valueChange)="onAllocatedHoursChange($event)"
+                      />
+                    </span>
+                    @if (capacity(); as cap) {
+                      @if (allocatedHours() !== cap.maxAllocatedHours) {
+                        <button type="button" data-testid="use-max-hours" class="proj-media-link self-start" (click)="useMaxHours()">
+                          Use max ({{ cap.maxAllocatedHours }}h)
+                        </button>
+                      }
+                    }
+                  </div>
 
                 </div>
                 <span data-testid="description-field">
@@ -259,7 +277,7 @@ const STEP_ITEMS = [
             }
 
 
-            @if (step() === 3) {
+            @if (step() === 2) {
               <div data-testid="wizard-step-members" class="flex flex-col gap-3">
                 <div class="flex items-center justify-between">
                   <div>
@@ -314,7 +332,7 @@ const STEP_ITEMS = [
                   <dl class="grid grid-cols-2 gap-x-4 gap-y-2.5 text-xs px-4 py-3">
                     <div><dt class="text-[var(--color-text-secondary)]">Start Date</dt><dd class="font-semibold text-[var(--color-text-primary)] mt-0.5">{{ startDate() || '—' }}</dd></div>
                     <div><dt class="text-[var(--color-text-secondary)]">Target Date</dt><dd class="font-semibold text-[var(--color-text-primary)] mt-0.5">{{ targetDate() || '—' }}</dd></div>
-                    <div><dt class="text-[var(--color-text-secondary)]">Allocated Hours</dt><dd class="font-semibold text-[var(--color-text-primary)] mt-0.5">{{ allocatedHours() }}h</dd></div>
+                    <div><dt class="text-[var(--color-text-secondary)]">Allocated Hours</dt><dd data-testid="review-allocated-hours" class="font-semibold text-[var(--color-text-primary)] mt-0.5">{{ allocatedHours() }}h@if (capacity(); as cap) { <span class="font-normal text-[var(--color-text-secondary)]">of {{ cap.maxAllocatedHours }}h max</span>}</dd></div>
                     <div><dt class="text-[var(--color-text-secondary)]">Team Members</dt><dd class="font-semibold text-[var(--color-text-primary)] mt-0.5">{{ memberEmployeeIds().length }} member(s)</dd></div>
                     @if (logoFile(); as file) {
                       <div><dt class="text-[var(--color-text-secondary)]">Logo</dt><dd class="font-semibold text-[var(--color-accent)] mt-0.5 truncate">{{ file.name }}</dd></div>
@@ -704,6 +722,7 @@ export class ProjectFormModalComponent implements OnInit {
   protected readonly categoryStore = inject(ProjectCategoryStore);
   protected readonly directory = inject(EmployeeDirectoryStore);
   private readonly projectApi = inject(ProjectApiService);
+  private readonly monitorApi = inject(ProjectMonitorApiService);
   /** Everyone who can join a project, not the caller's own (relationship-scoped, 50-person) directory page. */
   protected readonly memberSearch: PersonSearch = (text) => this.projectApi.searchMemberCandidates(text);
 
@@ -733,6 +752,32 @@ export class ProjectFormModalComponent implements OnInit {
   pickerOpen = signal(false);
   errors = signal<Record<string, string>>({});
 
+  /** The team's productive-hours ceiling for the picked members and dates (members x working days x daily hours). */
+  protected readonly capacity = signal<ProjectCapacityCheckDto | null>(null);
+  protected readonly capacityLoading = signal(false);
+  protected readonly capacityFailed = signal(false);
+  /** Once the user types an amount, a new ceiling no longer overwrites it; it is only checked against it. */
+  private allocatedHoursEdited = false;
+
+  protected readonly capacityHint = computed(() => {
+    const cap = this.capacity();
+    if (cap) {
+      const people = cap.memberCount === 1 ? '1 person' : `${cap.memberCount} people`;
+      const days = cap.workingDays === 1 ? '1 working day' : `${cap.workingDays} working days`;
+      return `Max ${cap.maxAllocatedHours}h: ${people} x ${days} x ${cap.dailyHours}h/day`;
+    }
+    if (this.capacityLoading()) return 'Calculating the team\'s max hours...';
+    if (this.capacityFailed()) return 'Could not calculate the team\'s max hours.';
+    return 'Pick the project dates to see the team\'s max hours.';
+  });
+
+  protected readonly overCapacityError = computed(() => {
+    const cap = this.capacity();
+    return cap && this.allocatedHours() > cap.maxAllocatedHours
+      ? `Allocated hours cannot exceed the team's max of ${cap.maxAllocatedHours}h.`
+      : '';
+  });
+
   addingCategory = signal(false);
   newCategoryName = signal('');
   creatingCategory = signal(false);
@@ -759,7 +804,34 @@ export class ProjectFormModalComponent implements OnInit {
         this.newCategoryName.set('');
         this.creatingCategory.set(false);
         this.addCategoryError.set('');
+        this.allocatedHoursEdited = false;
       }
+    });
+
+    // Re-check the ceiling whenever the team or the dates change; the previous request is cancelled.
+    effect((onCleanup) => {
+      const startDate = this.startDate();
+      const endDate = this.targetDate();
+      const memberEmployeeIds = [...this.memberEmployeeIds()];
+      this.capacity.set(null);
+      this.capacityFailed.set(false);
+      if (!this.open() || !startDate || !endDate || endDate < startDate) {
+        this.capacityLoading.set(false);
+        return;
+      }
+      this.capacityLoading.set(true);
+      const sub = this.monitorApi.checkProjectCapacity({ startDate, endDate, memberEmployeeIds }).subscribe({
+        next: (cap) => {
+          this.capacity.set(cap);
+          this.capacityLoading.set(false);
+          if (!this.allocatedHoursEdited) this.allocatedHours.set(cap.maxAllocatedHours);
+        },
+        error: () => {
+          this.capacityLoading.set(false);
+          this.capacityFailed.set(true);
+        }
+      });
+      onCleanup(() => sub.unsubscribe());
     });
 
     this.keepPreviewUrl(this.logoFile, this.logoPreviewUrl);
@@ -831,7 +903,25 @@ export class ProjectFormModalComponent implements OnInit {
   }
 
   onAllocatedHoursChange(value: string): void {
+    this.allocatedHoursEdited = true;
     this.allocatedHours.set(value === '' ? 0 : Number(value));
+    this.clearAllocatedHoursError();
+  }
+
+  useMaxHours(): void {
+    const cap = this.capacity();
+    if (!cap) return;
+    this.allocatedHoursEdited = true;
+    this.allocatedHours.set(cap.maxAllocatedHours);
+    this.clearAllocatedHoursError();
+  }
+
+  /** The live over-max message takes over once the amount changes; a stale submit-time error must not linger. */
+  private clearAllocatedHoursError(): void {
+    if (!this.errors()['allocatedHours']) return;
+    const next = { ...this.errors() };
+    delete next['allocatedHours'];
+    this.errors.set(next);
   }
 
   onDateRangeChange(range: { from: string; to: string }): void {
@@ -895,14 +985,22 @@ export class ProjectFormModalComponent implements OnInit {
       this.step.set(2);
       return;
     }
-    if (this.step() === 2) {
-      const errors = validateProjectForm(this.buildFields(), 'create');
+    if (this.step() === 3) {
+      const errors = this.validateDetails();
       this.errors.set(errors);
       if (Object.keys(errors).length > 0) return;
-      this.step.set(3);
-      return;
     }
     this.step.update((s) => Math.min(4, s + 1));
+  }
+
+  /** The form's own rules plus the team ceiling: allocated hours may not exceed the members' productive hours. */
+  private validateDetails(): Record<string, string> {
+    const errors = validateProjectForm(this.buildFields(), 'create');
+    if (!errors['allocatedHours']) {
+      if (this.capacityLoading()) errors['allocatedHours'] = 'Still calculating the team\'s max hours. Try again in a moment.';
+      else if (this.overCapacityError()) errors['allocatedHours'] = this.overCapacityError();
+    }
+    return errors;
   }
 
   private buildFields(): ProjectFormFields {
@@ -915,9 +1013,10 @@ export class ProjectFormModalComponent implements OnInit {
 
   submit(): void {
     const fields = this.buildFields();
-    const errors = validateProjectForm(fields, 'create');
+    const errors = this.validateDetails();
     this.errors.set(errors);
     if (Object.keys(errors).length > 0) {
+      this.step.set(3);
       return;
     }
 
