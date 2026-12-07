@@ -53,10 +53,10 @@ describe('phone rules', () => {
   it('says how many digits the country needs', () => {
     expect(
       validationMessage({ phoneLength: { country: 'Sri Lanka', min: 9, max: 9 } }, 'Phone'),
-    ).toBe('A Sri Lanka number has 9 digits after the country code.');
+    ).toBe('Enter 9 digits for Sri Lanka after the country code.');
     expect(
       validationMessage({ phoneLength: { country: 'Malaysia', min: 9, max: 10 } }, 'Phone'),
-    ).toBe('A Malaysia number has 9 to 10 digits after the country code.');
+    ).toBe('Enter 9 to 10 digits for Malaysia after the country code.');
   });
 
   it('picks the default country from the country name, then the timezone, then Sri Lanka', () => {

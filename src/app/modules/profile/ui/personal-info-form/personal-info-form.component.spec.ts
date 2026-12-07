@@ -93,7 +93,7 @@ describe('PersonalInfoFormComponent', () => {
     fixture.detectChanges();
 
     expect(fixture.componentInstance.form.controls.phone.value).toBe('+94750416836000');
-    expect(fixture.nativeElement.textContent).toContain('A Sri Lanka number has 9 digits after the country code.');
+    expect(fixture.nativeElement.textContent).toContain('Enter 9 digits for Sri Lanka after the country code.');
   });
 
   it('defaults the display timezone to Asia/Colombo when neither the employee nor the company has one', async () => {

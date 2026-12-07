@@ -14,7 +14,7 @@ const MESSAGES: Record<string, MessageFn | undefined> = {
     const min = Number(d['min']);
     const max = Number(d['max']);
     const digits = min === max ? `${min}` : `${min} to ${max}`;
-    return `A ${String(d['country'])} number has ${digits} digits after the country code.`;
+    return `Enter ${digits} digits for ${String(d['country'])} after the country code.`;
   },
   personName: (label) => `${label} may only contain letters, spaces, apostrophes, hyphens and dots.`,
   minAge: (_label, d) => `You must be at least ${String(d['years'])} years old.`,
