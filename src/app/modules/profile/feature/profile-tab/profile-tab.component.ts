@@ -23,6 +23,7 @@ import {
 } from '../../models/profile.model';
 import { ApiError } from '../../../../core/errors/api-error';
 import { failedSaveToast } from '../../../../shared/utils/validators';
+import { defaultPhoneCountryIso } from '../../../../shared/constants/phone-countries';
 
 @Component({
   selector: 'app-profile-tab',
@@ -51,6 +52,11 @@ export class ProfileTabComponent implements OnInit {
   private readonly contactsPanel = viewChild<EmergencyContactsPanelComponent>('contactsPanel');
   private readonly dependentsPanel = viewChild<DependentsPanelComponent>('dependentsPanel');
   /** The Emergency tab's Cancel / Save bar shows only while a contact or dependent is being typed in. */
+  /** Calling code the contact and dependent phone fields start with: the employee's own country. */
+  readonly phoneCountry = computed(() => {
+    const info = this.store.profile()?.personalInformation;
+    return defaultPhoneCountryIso(info?.countryName, info?.displayTimezone ?? info?.legalEntityTimezone);
+  });
   readonly emergencyHasDraft = computed(() => !!this.contactsPanel()?.hasDraft() || !!this.dependentsPanel()?.hasDraft());
   readonly qrCodeImage = signal<string | null>(null);
   readonly qrCodeSecret = signal<string | null>(null);

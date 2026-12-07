@@ -60,13 +60,13 @@
       (blurred)="addForm.controls.dateOfBirth.markAsTouched()"
       [error]="fieldError(addForm.controls.dateOfBirth, 'Date of birth')"
     />
-    <app-input
+    <app-phone-input
       label="Phone (optional)"
-      type="tel"
-      placeholder="e.g. +94 77 123 4567"
       [value]="addForm.controls.phone.value"
+      [defaultCountry]="phoneCountry()"
       (valueChange)="addForm.controls.phone.setValue($event)"
-      [error]="validationMessage(addForm.controls.phone.errors, 'Phone')"
+      (blurred)="addForm.controls.phone.markAsTouched()"
+      [error]="fieldError(addForm.controls.phone, 'Phone number')"
     />
   </div>
   <app-field-error [message]="serverFormError() ?? ''" />

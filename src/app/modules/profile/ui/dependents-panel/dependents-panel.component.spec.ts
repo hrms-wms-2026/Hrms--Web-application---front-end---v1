@@ -61,7 +61,7 @@ describe('DependentsPanelComponent', () => {
     form.controls.name.setValue('a'.repeat(101));
     form.controls.phone.setValue('1'.repeat(21));
     expect(form.controls.name.errors).toEqual({ maxlength: { requiredLength: 100, actualLength: 101 } });
-    expect(form.controls.phone.errors).toEqual({ maxlength: { requiredLength: 20, actualLength: 21 } });
+    expect(form.controls.phone.errors).toMatchObject({ maxlength: { requiredLength: 20, actualLength: 21 } });
   });
 
   describe('server errors (task 20 follow-up)', () => {

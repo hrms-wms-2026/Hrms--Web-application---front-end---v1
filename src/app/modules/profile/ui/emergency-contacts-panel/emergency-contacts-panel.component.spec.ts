@@ -44,7 +44,7 @@ describe('EmergencyContactsPanelComponent', () => {
     fixture.componentInstance.addForm.setValue({
       name: 'Jane Doe',
       relationship: 'spouse',
-      phone: '555-1111',
+      phone: '+94771234567',
       email: ''
     });
 
@@ -77,7 +77,7 @@ describe('EmergencyContactsPanelComponent', () => {
     form.controls.email.setValue('not-an-email');
     expect(form.controls.name.errors).toEqual({ maxlength: { requiredLength: 100, actualLength: 101 } });
     expect(form.controls.relationship.errors).toEqual({ maxlength: { requiredLength: 30, actualLength: 31 } });
-    expect(form.controls.phone.errors).toEqual({ maxlength: { requiredLength: 20, actualLength: 21 } });
+    expect(form.controls.phone.errors).toMatchObject({ maxlength: { requiredLength: 20, actualLength: 21 } });
     expect(form.controls.email.errors).toEqual({ email: true });
     form.controls.name.setValue('   ');
     expect(form.controls.name.errors).toEqual({ required: true });
@@ -108,7 +108,7 @@ describe('EmergencyContactsPanelComponent', () => {
     fixture.componentRef.setInput('saving', false);
     fixture.detectChanges();
     const form = fixture.componentInstance.addForm;
-    form.setValue({ name: 'Ana', relationship: 'Sister', phone: '0771234567', email: '' });
+    form.setValue({ name: 'Ana', relationship: 'Sister', phone: '+94771234567', email: '' });
     fixture.componentInstance.onSubmitAdd();
     expect(form.controls.name.value).toBe('Ana');
     fixture.componentInstance.resetAddForm();

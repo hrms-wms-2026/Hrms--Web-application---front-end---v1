@@ -7,7 +7,7 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { toApiError } from '../../../../core/errors/api-error';
 
 const samplePersonalInfo: PersonalInformation = {
-  firstName: 'Jane', lastName: 'Doe', email: 'jane@example.com', phone: '555-1111',
+  firstName: 'Jane', lastName: 'Doe', email: 'jane@example.com', phone: '+94771234567',
   dateOfBirth: null, gender: null, nationalityId: null, countryName: null,
   displayTimezone: null, legalEntityTimezone: 'Asia/Colombo', avatarFileId: null, addresses: [], version: '1'
 };
@@ -66,6 +66,66 @@ describe('PersonalInfoFormComponent', () => {
     fixture.detectChanges();
     expect(fixture.componentInstance.form.value.lastName).toBe('Smith');
     expect(footer().classList).toContain('preferences-footer--hidden');
+  });
+
+  it('reads an older phone without a calling code as Sri Lankan, without showing the Save bar', async () => {
+    await TestBed.configureTestingModule({
+      imports: [PersonalInfoFormComponent, ReactiveFormsModule],
+      providers: [fileApiMockProvider]
+    }).compileComponents();
+    const fixture = TestBed.createComponent(PersonalInfoFormComponent);
+    fixture.componentRef.setInput('personalInformation', { ...samplePersonalInfo, phone: '077 123 4567' });
+    fixture.detectChanges();
+
+    expect(fixture.componentInstance.form.controls.phone.value).toBe('+94771234567');
+    expect(fixture.componentInstance.form.controls.phone.valid).toBe(true);
+    expect(fixture.componentInstance.hasChanges()).toBe(false);
+    expect(fixture.nativeElement.querySelector('.phone-cc__text').textContent.trim()).toBe('LK +94');
+  });
+
+  it('shows the length error at once for a stored phone with too many digits', async () => {
+    await TestBed.configureTestingModule({
+      imports: [PersonalInfoFormComponent, ReactiveFormsModule],
+      providers: [fileApiMockProvider]
+    }).compileComponents();
+    const fixture = TestBed.createComponent(PersonalInfoFormComponent);
+    fixture.componentRef.setInput('personalInformation', { ...samplePersonalInfo, phone: '0750416836 000' });
+    fixture.detectChanges();
+
+    expect(fixture.componentInstance.form.controls.phone.value).toBe('+94750416836000');
+    expect(fixture.nativeElement.textContent).toContain('A Sri Lanka number has 9 digits after the country code.');
+  });
+
+  it('defaults the display timezone to Asia/Colombo when neither the employee nor the company has one', async () => {
+    await TestBed.configureTestingModule({
+      imports: [PersonalInfoFormComponent, ReactiveFormsModule],
+      providers: [fileApiMockProvider]
+    }).compileComponents();
+    const fixture = TestBed.createComponent(PersonalInfoFormComponent);
+    fixture.componentRef.setInput('personalInformation', { ...samplePersonalInfo, legalEntityTimezone: null });
+    fixture.detectChanges();
+
+    expect(fixture.componentInstance.form.controls.displayTimezone.value).toBe('Asia/Colombo');
+    expect(fixture.componentInstance.hasChanges()).toBe(false);
+  });
+
+  it('refuses names with digits and a date of birth under 16 years ago', async () => {
+    await TestBed.configureTestingModule({
+      imports: [PersonalInfoFormComponent, ReactiveFormsModule],
+      providers: [fileApiMockProvider]
+    }).compileComponents();
+    const fixture = TestBed.createComponent(PersonalInfoFormComponent);
+    fixture.componentRef.setInput('personalInformation', samplePersonalInfo);
+    fixture.detectChanges();
+    const controls = fixture.componentInstance.form.controls;
+
+    controls.firstName.setValue('Jane2');
+    const recent = new Date();
+    recent.setFullYear(recent.getFullYear() - 10);
+    controls.dateOfBirth.setValue(recent.toISOString().slice(0, 10));
+
+    expect(controls.firstName.errors).toEqual({ personName: true });
+    expect(controls.dateOfBirth.errors).toEqual({ minAge: { years: 16 } });
   });
 
   it('emits save with the form value and current version when submitted', async () => {

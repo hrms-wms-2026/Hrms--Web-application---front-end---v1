@@ -10,6 +10,16 @@ const MESSAGES: Record<string, MessageFn | undefined> = {
   code: (label) => `${label} may only contain letters, numbers, hyphens and underscores.`,
   email: () => 'Enter a valid email address.',
   phone: () => 'Enter a valid phone number.',
+  phoneLength: (_label, d) => {
+    const min = Number(d['min']);
+    const max = Number(d['max']);
+    const digits = min === max ? `${min}` : `${min} to ${max}`;
+    return `A ${String(d['country'])} number has ${digits} digits after the country code.`;
+  },
+  personName: (label) => `${label} may only contain letters, spaces, apostrophes, hyphens and dots.`,
+  minAge: (_label, d) => `You must be at least ${String(d['years'])} years old.`,
+  accountNumber: () => 'Account number must be 4 to 34 letters or digits, without spaces.',
+  routingNumber: () => 'Routing number may only contain letters and digits, without spaces.',
   hexColor: () => 'Choose a colour from the list or the custom picker.',
   positive: (label) => `${label} must be more than 0.`,
   min: (label, d) => `${label} must be at least ${String(d['min'])}.`,

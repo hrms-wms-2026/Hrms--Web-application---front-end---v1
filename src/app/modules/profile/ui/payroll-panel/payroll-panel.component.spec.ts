@@ -44,7 +44,7 @@ describe('PayrollPanelComponent', () => {
     form.controls.accountType.setValue(over(30));
     form.controls.routingNumber.setValue(over(20));
     for (const [key, max] of [['bankName', 100], ['branchName', 100], ['accountHolderName', 100], ['accountNumber', 34], ['accountType', 30], ['routingNumber', 20]] as const) {
-      expect(form.controls[key].errors, key).toEqual({ maxlength: { requiredLength: max, actualLength: max + 1 } });
+      expect(form.controls[key].errors, key).toMatchObject({ maxlength: { requiredLength: max, actualLength: max + 1 } });
     }
   });
 

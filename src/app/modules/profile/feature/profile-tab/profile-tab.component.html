@@ -25,6 +25,7 @@
         <app-emergency-contacts-panel
           #contactsPanel
           [contacts]="profile.emergencyContacts"
+          [phoneCountry]="phoneCountry()"
           [serverError]="serverErrorFor('emergencyContact')"
           [saving]="store.saving()"
           (add)="onAddEmergencyContact($event)"
@@ -36,6 +37,7 @@
         <app-dependents-panel
           #dependentsPanel
           [dependents]="profile.dependents"
+          [phoneCountry]="phoneCountry()"
           [serverError]="serverErrorFor('dependent')"
           [saving]="store.saving()"
           (add)="onAddDependent($event)"

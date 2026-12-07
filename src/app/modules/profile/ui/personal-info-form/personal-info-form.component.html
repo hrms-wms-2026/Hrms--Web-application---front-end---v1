@@ -65,12 +65,13 @@
           (blurred)="form.controls.lastName.markAsTouched()"
           [error]="fieldError(form.controls.lastName, 'Last name')"
         />
-        <app-input
+        <app-phone-input
           label="Mobile number"
-          type="tel"
           [value]="form.controls.phone.value"
+          [defaultCountry]="phoneCountry()"
           (valueChange)="form.controls.phone.setValue($event)"
-          [error]="validationMessage(form.controls.phone.errors, 'Phone')"
+          (blurred)="form.controls.phone.markAsTouched()"
+          [error]="fieldError(form.controls.phone, 'Mobile number')"
         />
         <app-date-picker
           label="Date of birth"
@@ -95,6 +96,7 @@
           [options]="timezoneOptions"
           [value]="form.controls.displayTimezone.value"
           (valueChange)="form.controls.displayTimezone.setValue($event)"
+          [error]="fieldError(form.controls.displayTimezone, 'Display timezone')"
         />
       </div>
     </section>

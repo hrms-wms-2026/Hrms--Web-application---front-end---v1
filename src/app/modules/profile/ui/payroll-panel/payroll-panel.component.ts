@@ -35,10 +35,10 @@ export class PayrollPanelComponent {
   readonly form = this.fb.group({
     bankName: ['', AppValidators.name(BANK_DETAILS_LIMITS.bankNameMax)],
     branchName: ['', AppValidators.name(BANK_DETAILS_LIMITS.branchNameMax)],
-    accountHolderName: ['', AppValidators.name(BANK_DETAILS_LIMITS.accountHolderNameMax)],
-    accountNumber: ['', AppValidators.name(BANK_DETAILS_LIMITS.accountNumberMax)],
+    accountHolderName: ['', [AppValidators.name(BANK_DETAILS_LIMITS.accountHolderNameMax), AppValidators.personName()]],
+    accountNumber: ['', [AppValidators.name(BANK_DETAILS_LIMITS.accountNumberMax), AppValidators.accountNumber()]],
     accountType: ['', AppValidators.name(BANK_DETAILS_LIMITS.accountTypeMax)],
-    routingNumber: ['', AppValidators.maxLength(BANK_DETAILS_LIMITS.routingNumberMax)]
+    routingNumber: ['', [AppValidators.maxLength(BANK_DETAILS_LIMITS.routingNumberMax), AppValidators.pattern(/^[A-Za-z0-9]+$/, 'routingNumber')]]
   });
 
   /** The profile tab passes this panel's own failed save (task 20). */

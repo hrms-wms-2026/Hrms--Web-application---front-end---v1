@@ -6,6 +6,12 @@
 /** `UpdatePersonalInformationCommandValidator`. */
 export const PERSONAL_INFO_LIMITS = { firstNameMax: 100, lastNameMax: 100, phoneMax: 20 } as const;
 
+/** Youngest age an employee's date of birth may give. Frontend only: the backend checks only "not in the future". */
+export const MIN_EMPLOYEE_AGE = 16;
+
+/** Display timezone shown when neither the employee nor their legal entity has one. */
+export const DEFAULT_DISPLAY_TIMEZONE = 'Asia/Colombo';
+
 /** `AddEmergencyContactCommandValidator` / `UpdateEmergencyContactCommandValidator`. */
 export const EMERGENCY_CONTACT_LIMITS = { nameMax: 100, relationshipMax: 30, phoneMax: 20, emailMax: 255 } as const;
 

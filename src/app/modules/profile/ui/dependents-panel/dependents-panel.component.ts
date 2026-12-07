@@ -10,11 +10,13 @@ import { AppValidators, applyServerFieldErrors, failedSaveToast, fieldError, val
 import { DEPENDENT_LIMITS } from '../../utils/profile-limits';
 import { ApiError } from '../../../../core/errors/api-error';
 import { FieldErrorComponent } from '../../../../shared/ui/field-error/field-error.component';
+import { PhoneInputComponent } from '../../../../shared/ui/phone-input/phone-input.component';
+import { DEFAULT_PHONE_COUNTRY } from '../../../../shared/constants/phone-countries';
 
 @Component({
   selector: 'app-dependents-panel',
   standalone: true,
-  imports: [FieldErrorComponent, ReactiveFormsModule, InputComponent, SelectComponent, ButtonComponent, DatePickerComponent],
+  imports: [FieldErrorComponent, PhoneInputComponent, ReactiveFormsModule, InputComponent, SelectComponent, ButtonComponent, DatePickerComponent],
   templateUrl: './dependents-panel.component.html',
   styleUrls: ['../profile-panel.shared.css'],
   changeDetection: ChangeDetectionStrategy.OnPush
@@ -22,6 +24,8 @@ import { FieldErrorComponent } from '../../../../shared/ui/field-error/field-err
 export class DependentsPanelComponent {
   readonly dependents = input.required<Dependent[]>();
   readonly saving = input(false);
+  /** ISO code the phone field starts with (the employee's country). */
+  readonly phoneCountry = input(DEFAULT_PHONE_COUNTRY);
   readonly add = output<UpsertDependentRequest>();
   readonly remove = output<string>();
 
@@ -36,10 +40,10 @@ export class DependentsPanelComponent {
   protected readonly fieldError = fieldError;
   protected readonly validationMessage = validationMessage;
   readonly addForm = this.fb.group({
-    name: ['', AppValidators.name(DEPENDENT_LIMITS.nameMax)],
+    name: ['', [AppValidators.name(DEPENDENT_LIMITS.nameMax), AppValidators.personName()]],
     relationship: ['child' as Dependent['relationship'], Validators.required],
     dateOfBirth: ['', [Validators.required, AppValidators.pastDate()]],
-    phone: ['', AppValidators.maxLength(DEPENDENT_LIMITS.phoneMax)]
+    phone: ['', [AppValidators.phoneNumber(), AppValidators.maxLength(DEPENDENT_LIMITS.phoneMax)]]
   });
 
   private readonly addFormValue = toSignal(this.addForm.valueChanges, { initialValue: this.addForm.getRawValue() });

@@ -52,11 +52,10 @@
       (blurred)="addForm.controls.relationship.markAsTouched()"
       [error]="fieldError(addForm.controls.relationship, 'Relationship')"
     />
-    <app-input
+    <app-phone-input
       label="Primary phone"
-      type="tel"
-      placeholder="e.g. +94 77 123 4567"
       [value]="addForm.controls.phone.value"
+      [defaultCountry]="phoneCountry()"
       (valueChange)="addForm.controls.phone.setValue($event)"
       (blurred)="addForm.controls.phone.markAsTouched()"
       [error]="fieldError(addForm.controls.phone, 'Phone number')"

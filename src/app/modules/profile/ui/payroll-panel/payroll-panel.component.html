@@ -53,7 +53,8 @@
           label="Routing number (optional)"
           [value]="form.controls.routingNumber.value"
           (valueChange)="form.controls.routingNumber.setValue($event)"
-          [error]="validationMessage(form.controls.routingNumber.errors, 'Routing number')"
+          (blurred)="form.controls.routingNumber.markAsTouched()"
+          [error]="fieldError(form.controls.routingNumber, 'Routing number')"
         />
       </div>
       <app-field-error [message]="serverFormError() ?? ''" />
