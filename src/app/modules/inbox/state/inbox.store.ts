@@ -3,7 +3,14 @@ import { AuthStore } from '../../../core/auth/state/auth.store';
 import { PermissionService } from '../../../core/auth/state/permission.service';
 import { TrayPresenceStore } from '../../../core/tray-presence/state/tray-presence.store';
 import { tenantWorkspaceReady } from '../../../core/tray-presence/utils/tenant-workspace-ready';
-import { patchState, signalStore, withComputed, withHooks, withMethods, withState } from '@ngrx/signals';
+import {
+  patchState,
+  signalStore,
+  withComputed,
+  withHooks,
+  withMethods,
+  withState,
+} from '@ngrx/signals';
 import { Subscription, debounceTime, firstValueFrom, map, merge } from 'rxjs';
 import { InboxRealtimeService } from '../../../core/realtime/inbox-realtime.service';
 import { InboxApiService } from '../data-access/inbox-api.service';
@@ -17,7 +24,7 @@ import {
   InboxItemDto,
   InboxItemRef,
   InboxQuery,
-  sameRef
+  sameRef,
 } from '../models/inbox.dto';
 import { toSafeErrorMessage } from '../../../core/services/error-handler.service';
 
@@ -70,7 +77,7 @@ const initialState: InboxState = {
   historyTotal: 0,
   historyQuery: { page: 1, pageSize: INBOX_PAGE_SIZE },
   historyLoading: false,
-  historyError: null
+  historyError: null,
 };
 
 function extractError(err: unknown, fallback: string): string {
@@ -89,7 +96,10 @@ export const InboxStore = signalStore(
       const n = store.counts().pendingReceived + store.counts().unreadMessages;
       return n <= 0 ? '' : n > 9 ? '9+' : String(n);
     }),
-    selected: computed(() => store.items().find((i) => sameRef(i, store.selectedRef())) ?? store.detail()?.item ?? null)
+    selected: computed(
+      () =>
+        store.items().find((i) => sameRef(i, store.selectedRef())) ?? store.detail()?.item ?? null,
+    ),
   })),
   withMethods((store, api = inject(InboxApiService)) => {
     let detailRequest = 0;
@@ -101,7 +111,10 @@ export const InboxStore = signalStore(
         const page = await firstValueFrom(api.list(store.query()));
         patchState(store, { items: page.items, total: page.total, loading: false });
       } catch (err) {
-        patchState(store, { loading: false, error: extractError(err, 'Could not load your inbox.') });
+        patchState(store, {
+          loading: false,
+          error: extractError(err, 'Could not load your inbox.'),
+        });
       }
     }
 
@@ -114,7 +127,9 @@ export const InboxStore = signalStore(
         }
       })();
       countsInFlight = request;
-      void request.finally(() => { if (countsInFlight === request) countsInFlight = null; });
+      void request.finally(() => {
+        if (countsInFlight === request) countsInFlight = null;
+      });
       return request;
     }
 
@@ -126,7 +141,10 @@ export const InboxStore = signalStore(
         if (request === detailRequest) patchState(store, { detail, detailLoading: false });
       } catch (err) {
         if (request === detailRequest)
-          patchState(store, { detailLoading: false, detailError: extractError(err, 'Could not load this item.') });
+          patchState(store, {
+            detailLoading: false,
+            detailError: extractError(err, 'Could not load this item.'),
+          });
       }
     }
 
@@ -136,7 +154,10 @@ export const InboxStore = signalStore(
         const page = await firstValueFrom(api.history(query));
         patchState(store, { history: page.items, historyTotal: page.total, historyLoading: false });
       } catch (err) {
-        patchState(store, { historyLoading: false, historyError: extractError(err, 'Could not load your history.') });
+        patchState(store, {
+          historyLoading: false,
+          historyError: extractError(err, 'Could not load your history.'),
+        });
       }
     }
 
@@ -190,16 +211,29 @@ export const InboxStore = signalStore(
       async revertFromHistory(entry: InboxHistoryEntryDto): Promise<boolean> {
         patchState(store, { busy: true, actionError: null, actionErrorInline: false });
         try {
-          await firstValueFrom(api.runAction({ source: entry.source, kind: entry.kind, id: entry.itemId }, 'revert', {}));
+          await firstValueFrom(
+            api.runAction(
+              { source: entry.source, kind: entry.kind, id: entry.itemId },
+              'revert',
+              {},
+            ),
+          );
           patchState(store, { busy: false });
           await Promise.all([loadHistoryPage(store.historyQuery()), refresh()]);
           return true;
         } catch (err) {
-          patchState(store, { busy: false, actionError: extractError(err, 'The decision could not be undone.') });
+          patchState(store, {
+            busy: false,
+            actionError: extractError(err, 'The decision could not be undone.'),
+          });
           return false;
         }
       },
-      async runAction(ref: InboxItemRef, action: string, body: InboxActionBody = {}): Promise<boolean> {
+      async runAction(
+        ref: InboxItemRef,
+        action: string,
+        body: InboxActionBody = {},
+      ): Promise<boolean> {
         patchState(store, { busy: true, actionError: null, actionErrorInline: false });
         try {
           await firstValueFrom(api.runAction(ref, action, body));
@@ -207,32 +241,52 @@ export const InboxStore = signalStore(
           await refresh();
           return true;
         } catch (err) {
-          patchState(store, { busy: false, actionError: extractError(err, 'The action failed.'), actionErrorInline: (err as { status?: number })?.status === 422 });
+          patchState(store, {
+            busy: false,
+            actionError: extractError(err, 'The action failed.'),
+            actionErrorInline: (err as { status?: number })?.status === 422,
+          });
           return false;
         }
-      }
+      },
     };
   }),
-  withHooks((store, realtime = inject(InboxRealtimeService), auth = inject(AuthStore),
-    permissions = inject(PermissionService), tray = inject(TrayPresenceStore)) => {
-    const subscription = new Subscription();
-    return {
-      onInit(): void {
-        // The rail badge needs counts as soon as the workspace is usable, before the Inbox is opened.
-        effect(() => {
-          if (tenantWorkspaceReady(auth, permissions, tray)) untracked(() => void store.loadCounts());
-        });
-        subscription.add(merge(realtime.inboxChanged$.pipe(map(() => undefined)), realtime.reconnected$)
-          .pipe(debounceTime(REALTIME_DEBOUNCE_MS))
-          .subscribe(() => void store.refresh()));
-        // A chat message only changes the unread count, not the list.
-        subscription.add(realtime.messageCreated$
-          .pipe(debounceTime(REALTIME_DEBOUNCE_MS))
-          .subscribe(() => void store.loadCounts()));
-      },
-      onDestroy(): void {
-        subscription.unsubscribe();
-      }
-    };
-  })
+  withHooks(
+    (
+      store,
+      realtime = inject(InboxRealtimeService),
+      auth = inject(AuthStore),
+      permissions = inject(PermissionService),
+      tray = inject(TrayPresenceStore),
+    ) => {
+      const subscription = new Subscription();
+      return {
+        onInit(): void {
+          // The rail badge needs counts as soon as the workspace is usable, before the Inbox is opened. Readiness
+          // reads several signals (session, modules, tray), so the effect re-runs while it stays true - only the
+          // step to ready loads, and it joins a request a screen has already started.
+          let wasReady = false;
+          effect(() => {
+            const ready = tenantWorkspaceReady(auth, permissions, tray);
+            if (ready && !wasReady) untracked(() => void store.ensureCounts());
+            wasReady = ready;
+          });
+          subscription.add(
+            merge(realtime.inboxChanged$.pipe(map(() => undefined)), realtime.reconnected$)
+              .pipe(debounceTime(REALTIME_DEBOUNCE_MS))
+              .subscribe(() => void store.refresh()),
+          );
+          // A chat message only changes the unread count, not the list.
+          subscription.add(
+            realtime.messageCreated$
+              .pipe(debounceTime(REALTIME_DEBOUNCE_MS))
+              .subscribe(() => void store.loadCounts()),
+          );
+        },
+        onDestroy(): void {
+          subscription.unsubscribe();
+        },
+      };
+    },
+  ),
 );
