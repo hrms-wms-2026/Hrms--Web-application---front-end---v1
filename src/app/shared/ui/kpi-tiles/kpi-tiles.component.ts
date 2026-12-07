@@ -52,7 +52,7 @@ export type KpiTilesPalette = 'default' | 'widget';
           data-testid="kpi-tile"
           [class.kpi-tile--warning]="tone === 'warning'"
           [class.kpi-tile--danger]="tone === 'danger'"
-          [style.background]="widget() ? 'var(--color-widget-mild)' : null"
+          [style.background]="widget() ? 'var(--color-widget-summary)' : null"
           [style.borderColor]="widget() ? 'transparent' : null"
           [style.boxShadow]="widget() ? 'var(--shadow-widget-tile)' : null"
         >

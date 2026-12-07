@@ -330,9 +330,10 @@ describe('TeamProgressCardComponent', () => {
 
     const LEGEND = ['completed', 'in-progress', 'not-started', 'untasked'];
     const cases: [string, number, number, string, string[], string[]][] = [
+      // Too short for a legend row per status: the wrapped key under the donut, in the total's place.
       ['3x3', 315, 312, 'xs',
-        ['team-progress-donut', 'team-progress-completion'],
-        ['team-progress-legend', 'team-progress-metrics', 'team-progress-project-chart', 'team-progress-view-details', 'team-progress-period']],
+        ['team-progress-donut', 'team-progress-completion', 'team-progress-xs-key'],
+        ['team-progress-legend', 'team-progress-total', 'team-progress-metrics', 'team-progress-project-chart', 'team-progress-view-details', 'team-progress-period']],
       ['3x4', 315, 420, 'xs', ['team-progress-donut', 'team-progress-legend'], ['team-progress-metrics', 'team-progress-period']],
       ['3x5', 315, 528, 'xs',
         ['team-progress-donut', 'team-progress-legend', 'team-progress-metrics', 'team-progress-completion'],
@@ -340,12 +341,19 @@ describe('TeamProgressCardComponent', () => {
       ['4x3', 424, 312, 'small',
         ['team-progress-donut', 'team-progress-legend', 'team-progress-completion'],
         ['team-progress-metrics', 'team-progress-project-chart', 'team-progress-view-details', 'team-progress-weekly']],
-      ['4x5', 424, 528, 'small', ['team-progress-donut', 'team-progress-legend', 'team-progress-view-details'], ['team-progress-project-chart']],
+      // A 5-row small card fills the space under its summary cards with the planned-vs-worked band.
+      ['4x5', 424, 528, 'small', ['team-progress-donut', 'team-progress-legend', 'team-progress-summary-row', 'team-progress-time'],
+        ['team-progress-project-chart', 'team-progress-view-details']],
+      ['4x5 grown', 424, 595, 'small', ['team-progress-summary-row', 'team-progress-time', 'team-progress-view-details'], ['team-progress-project-chart']],
       ['6x3', 642, 312, 'wide', ['team-progress-donut', 'team-progress-key', 'team-progress-weekly'], ['team-progress-legend', 'team-progress-metrics']],
       ['6x4', 642, 420, 'medium',
         ['team-progress-total', 'team-progress-status-bar', 'team-progress-tiles', 'team-progress-summary-row'],
         ['team-progress-donut', 'team-progress-project-chart']],
+      // Too short for the project chart (it would be cut off): the planned-vs-worked band takes its place.
       ['6x5', 642, 528, 'medium',
+        ['team-progress-status-bar', 'team-progress-tiles', 'team-progress-time'],
+        ['team-progress-donut', 'team-progress-project-chart', 'team-progress-overdue']],
+      ['6x5 grown', 642, 575, 'medium',
         ['team-progress-status-bar', 'team-progress-tiles', 'team-progress-project-chart', 'team-progress-overdue'],
         ['team-progress-donut', 'team-progress-view-details']],
       ['8x4', 860, 420, 'wide',
@@ -357,13 +365,35 @@ describe('TeamProgressCardComponent', () => {
         ['team-progress-metrics']],
       ['mobile', 343, 636, 'tall', ['team-progress-donut', 'team-progress-legend', 'team-progress-weekly'], ['team-progress-metrics']],
       ['4x8', 424, 852, 'tall', ['team-progress-weekly', 'team-progress-project-chart', 'team-progress-view-details'], ['team-progress-metrics']],
+      // 6 rows: the band under the weekly chart is too short for the project chart, so it is left out (never cut off).
       ['8x6', 860, 636, 'large',
+        ['team-progress-donut', 'team-progress-legend', 'team-progress-metrics', 'team-progress-weekly'],
+        ['team-progress-view-details', 'team-progress-project-chart', 'team-progress-overdue']],
+      ['8x6 taller', 860, 690, 'large',
         ['team-progress-donut', 'team-progress-legend', 'team-progress-metrics', 'team-progress-weekly', 'team-progress-project-chart', 'team-progress-overdue'],
         ['team-progress-view-details']],
       ['12x8', 1296, 852, 'maximum',
         ['team-progress-donut', 'team-progress-legend', 'team-progress-metrics', 'team-progress-weekly', 'team-progress-project-chart', 'team-progress-overdue'],
         ['team-progress-status-bar']]
     ];
+
+    it('the weekly chart takes the spare height when no list band is planned under it, never when one is', async () => {
+      const fixture = await setup(sample());
+      const fills = (): boolean => fixture.nativeElement.querySelector('.tp-panels--fill, .tp-weekly-slot--fill') !== null;
+      // Large 8x6: no room for the project chart, so the weekly / top-members row grows into it.
+      resize(fixture, 860, 636);
+      expect(fills()).toBe(true);
+      // Large with the project chart: the row keeps its fixed height.
+      resize(fixture, 860, 690);
+      expect(has(fixture, 'team-progress-project-chart')).toBe(true);
+      expect(fills()).toBe(false);
+      // Tall 4x6: the weekly chart grows down to View details.
+      resize(fixture, 424, 636);
+      expect(fills()).toBe(true);
+      resize(fixture, 424, 852);
+      expect(has(fixture, 'team-progress-project-chart')).toBe(true);
+      expect(fills()).toBe(false);
+    });
 
     it('small view: KPI cards fill the space under the donut, in progress and overdue first', async () => {
       const fixture = await setup(sample());
@@ -396,23 +426,47 @@ describe('TeamProgressCardComponent', () => {
       });
     }
 
-    it('keeps the donut centre text at one fixed size in every view', async () => {
+    it('the donut centre shows the completion percentage in every view, never hours', async () => {
       const fixture = await setup(sample());
-      for (const [w, h] of [[315, 312], [424, 312], [860, 420], [424, 636], [860, 636], [1296, 852]]) {
+      for (const [w, h] of [[206, 204], [315, 312], [315, 420], [424, 312], [860, 420], [424, 636], [860, 636], [1296, 852]]) {
         resize(fixture, w, h);
-        const center = fixture.nativeElement.querySelector('[data-testid="team-progress-total"] span') as HTMLElement;
-        expect(center.style.fontSize).toBe('15px');
+        const center = fixture.nativeElement.querySelector('app-dashboard-donut .tp-donut-center') as HTMLElement;
+        expect(center.textContent?.trim(), `${w}x${h}`).toMatch(/^30%\s*completed$/);
       }
     });
 
-    it('wide colour key: every colour with its share beside the label', async () => {
+    it('xs and small put the total beside or under the donut, since the centre shows the completion', async () => {
+      const fixture = await setup(sample());
+      for (const [w, h] of [[315, 528], [424, 312], [424, 636]]) {
+        resize(fixture, w, h);
+        expect(text(fixture, 'team-progress-total'), `${w}x${h}`).toMatch(/^300 h( Allocated)?$/);
+      }
+    });
+
+    it('xs too short for a legend row per status wraps the shared key under the donut, synced with it', async () => {
+      const fixture = await setup(sample());
+      resize(fixture, 315, 312);
+      const rows = [...fixture.nativeElement.querySelectorAll('[data-testid="team-progress-xs-key"] li')] as HTMLElement[];
+      expect(rows.length).toBe(LEGEND.length);
+      expect(rows[0].textContent?.replace(/\s+/g, ' ').trim()).toMatch(/^Completed\s*\S+%$/);
+      rows[1].dispatchEvent(new Event('mouseenter'));
+      fixture.detectChanges();
+      expect(text(fixture, 'donut-hover')).toContain('In progress');
+
+      // Narrower, two statuses don't fit a line: the total keeps the space under the donut.
+      resize(fixture, 206, 312);
+      expect(has(fixture, 'team-progress-xs-key')).toBe(false);
+      expect(has(fixture, 'team-progress-total')).toBe(true);
+    });
+
+    it('wide colour key: every colour with its share beside the label and its hours', async () => {
       const fixture = await setup(sample());
       resize(fixture, 1160, 420);
       const pcts = [...fixture.nativeElement.querySelectorAll('[data-testid="team-progress-key-row-percent"]')] as HTMLElement[];
       expect(pcts.length).toBe(LEGEND.length);
       for (const pct of pcts) expect(pct.textContent?.trim()).toMatch(/%$/);
       const completed = fixture.nativeElement.querySelector('[data-testid="team-progress-key"] li') as HTMLElement;
-      expect(completed.textContent?.replace(/\s+/g, ' ').trim()).toMatch(/^Completed\s*\S+%$/);
+      expect(completed.textContent?.replace(/\s+/g, ' ').trim()).toMatch(/^Completed\s*\S+%\s*[\d,.]+ h$/);
     });
 
     it('hovering a donut slice or a legend row puts that status in the donut centre', async () => {
@@ -421,14 +475,14 @@ describe('TeamProgressCardComponent', () => {
       const segment = fixture.nativeElement.querySelector('[data-testid="donut-segment"]') as SVGPathElement;
       segment.dispatchEvent(new Event('mouseenter'));
       fixture.detectChanges();
-      expect(has(fixture, 'team-progress-total')).toBe(false);
+      expect(has(fixture, 'team-progress-completion')).toBe(false);
       expect(text(fixture, 'donut-hover')).toMatch(/^[\d,.]+ h\s*Completed · \S+%$/);
       expect(segment.classList).toContain('dd-arc--on');
 
       fixture.nativeElement.querySelector('[data-testid="team-progress-donut"]').dispatchEvent(new Event('mouseleave'));
       fixture.detectChanges();
       expect(has(fixture, 'donut-hover')).toBe(false);
-      expect(has(fixture, 'team-progress-total')).toBe(true);
+      expect(text(fixture, 'team-progress-completion')).toBe('30%');
 
       const keyRows = fixture.nativeElement.querySelectorAll('[data-testid="team-progress-key"] li');
       keyRows[1].dispatchEvent(new Event('mouseenter'));
@@ -505,21 +559,21 @@ describe('TeamProgressCardComponent', () => {
       data.overdueTasks[0].estimatedHours = 4;
       data.overdueHours = 12;
       const fixture = await setup(data);
-      resize(fixture, 900, 636);
+      resize(fixture, 900, 690);
       expect(text(fixture, 'team-progress-overdue-hours')).toBe('12 h');
       expect(text(fixture, 'team-progress-overdue-task-hours')).toBe('4 h');
     });
 
     it('an overdue task without an estimate shows "—", never 0 h', async () => {
       const fixture = await setup(sample());
-      resize(fixture, 900, 636);
+      resize(fixture, 900, 690);
       expect(text(fixture, 'team-progress-overdue-task-hours')).toBe('—');
     });
 
     it('keeps the large layout working when the top team members fail to load', async () => {
       getEmployees = vi.fn(() => throwError(() => new Error('fail')));
       const fixture = await setup(sample());
-      resize(fixture, 900, 636);
+      resize(fixture, 900, 690);
       expect(has(fixture, 'team-progress-top-members')).toBe(false);
       expect(has(fixture, 'team-progress-overdue')).toBe(true);
     });
@@ -545,6 +599,31 @@ describe('TeamProgressCardComponent', () => {
       expect(fixture.nativeElement.querySelector('app-donut-key')).not.toBeNull();
       expect(fixture.nativeElement.querySelectorAll('app-dashboard-summary-card').length).toBe(4);
       expect(fixture.nativeElement.textContent).toContain('Overdue tasks');
+    });
+
+    it('a 2-row card too narrow for one-line key rows stacks each status name over its share and hours', async () => {
+      const fixture = await setup(sample());
+      resize(fixture, 315, 204);
+      stripResize(fixture, 315);
+      const key = fixture.nativeElement.querySelector('app-donut-key ul') as HTMLElement;
+      expect(key.classList).toContain('dk--stacked');
+      const rows = [...key.querySelectorAll('li')] as HTMLElement[];
+      expect(rows.map((r) => r.querySelector('.dk-label')?.textContent?.trim())).toEqual(['Completed', 'In progress', 'Not started', 'Not yet tasked']);
+      for (const row of rows) {
+        expect(row.querySelector('.dk-pct')?.textContent?.trim()).toMatch(/%$/);
+        expect(row.querySelector('.dk-value')?.textContent?.trim()).toMatch(/ h$/);
+      }
+      expect(text(fixture, 'team-progress-completion')).toBe('30%');
+
+      // Wide enough for one-line rows: the usual list key.
+      resize(fixture, 424, 204);
+      stripResize(fixture, 424);
+      expect((fixture.nativeElement.querySelector('app-donut-key ul') as HTMLElement).classList).toContain('dk--list');
+
+      // Too narrow for any key beside the donut: the donut alone.
+      resize(fixture, 206, 204);
+      stripResize(fixture, 206);
+      expect(fixture.nativeElement.querySelector('app-donut-key')).toBeNull();
     });
 
     it('2-row summary cards load weekly completion with the first card and the members behind with the fourth', async () => {
@@ -586,7 +665,7 @@ describe('TeamProgressCardComponent', () => {
       expect(getWeeklyCompletion).toHaveBeenCalledOnce();
 
       // medium with the project and overdue lists on the card: their cards are left out.
-      resize(fixture, 642, 528);
+      resize(fixture, 642, 575);
       expect(layoutMode(fixture)).toBe('medium');
       expect(has(fixture, 'team-progress-project-chart')).toBe(true);
       expect(titles()).toEqual(['Weekly completion', 'Falling behind']);
@@ -733,13 +812,13 @@ describe('TeamProgressCardComponent', () => {
 
     it('names the assignees on each overdue task', async () => {
       const fixture = await setup(sample());
-      resize(fixture, 900, 636);
+      resize(fixture, 900, 690);
       expect(text(fixture, 'team-progress-overdue')).toContain('Kajaa Tharan');
     });
 
     it('navigates to the task board with a highlight on overdue task click', async () => {
       const fixture = await setup(sample());
-      resize(fixture, 900, 636);
+      resize(fixture, 900, 690);
       (fixture.nativeElement.querySelector('[data-testid="team-progress-overdue"] button') as HTMLButtonElement).click();
       expect(navigate).toHaveBeenCalledWith(['/work', 'p1', 'milestones', 'o1', 'board'], {
         queryParams: { highlightTaskId: 't1' }
@@ -749,8 +828,8 @@ describe('TeamProgressCardComponent', () => {
     describe('weekly completion', () => {
       it('is fetched only in the wide, tall, large and maximum views, once per data load', async () => {
         const fixture = await setup(sample());
-        // 642 x 400 is medium without room for summary cards (they would bring the weekly card).
-        for (const [w, h] of [[315, 312], [424, 312], [642, 400]]) resize(fixture, w, h);
+        // 642 x 380 is medium without room for summary cards (they would bring the weekly card).
+        for (const [w, h] of [[315, 312], [424, 312], [642, 380]]) resize(fixture, w, h);
         expect(getWeeklyCompletion).not.toHaveBeenCalled();
 
         resize(fixture, 424, 636);

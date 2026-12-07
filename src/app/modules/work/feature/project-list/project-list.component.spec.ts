@@ -46,7 +46,7 @@ describe('ProjectListComponent', () => {
         { provide: ProjectListStore, useValue: storeStub },
         { provide: ProjectCategoryStore, useValue: { categories: () => [], loadCategories: vi.fn().mockResolvedValue(undefined) } },
         { provide: EmployeeDirectoryStore, useValue: { get: () => undefined, ensureLoaded: vi.fn().mockResolvedValue(undefined) } },
-        { provide: PeopleApiService, useValue: { listEmployees: () => of({ items: [{ id: 'e2', fullName: 'Grace Hopper', email: 'g@x.com', departmentName: 'Eng' }], totalCount: 1, page: 1, pageSize: 20 }) } },
+        { provide: PeopleApiService, useValue: { listEmployees: () => of({ items: [{ id: 'e2', fullName: 'Grace Hopper', email: 'g@x.com', departmentName: 'Eng' }], totalCount: 1, page: 1, pageSize: 20 }), getEmployee: () => of(null) } },
         provideRouter([])
       ]
     }).compileComponents();
@@ -174,13 +174,12 @@ describe('ProjectListComponent', () => {
     fixture.detectChanges();
     expect(fixture.componentInstance.membersModalOpen()).toBe(true);
 
-    (fixture.nativeElement.querySelector('[data-testid="add-member-button"] button') as HTMLButtonElement).click();
+    // One popup: the + opens the invite search inside it, and Invite sends the request straight away.
+    (fixture.nativeElement.querySelector('[data-testid="add-member-button"]') as HTMLButtonElement).click();
     fixture.detectChanges();
     await fixture.whenStable();
     fixture.detectChanges();
-    (fixture.nativeElement.querySelector('[data-testid="person-picker-row-e2"] input') as HTMLInputElement).click();
-    fixture.detectChanges();
-    (fixture.nativeElement.querySelector('[data-testid="person-picker-confirm"]') as HTMLButtonElement).click();
+    (fixture.nativeElement.querySelector('[data-testid="member-search-action-e2"]') as HTMLButtonElement).click();
     await fixture.whenStable();
 
     expect(storeStub.addProjectMember).toHaveBeenCalledWith('p1', 'e2');

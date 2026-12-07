@@ -164,7 +164,7 @@
   /* KPI tiles: the mild theme card, no border, a thin shadow. */
   border-color: transparent;
   border-radius: 0.875rem;
-  background: var(--color-widget-mild);
+  background: var(--color-widget-summary);
   box-shadow: var(--shadow-widget-tile);
   font-size: 0.9375rem;
 }

@@ -599,7 +599,7 @@ export class CalendarEventFormModalComponent implements OnChanges, OnDestroy {
   }
 
   stackMembers(): AvatarStackMember[] {
-    return this.addedPeople().map((p) => ({ userId: p.key, displayName: p.name }));
+    return this.addedPeople().map((p) => ({ id: p.key, displayName: p.name }));
   }
 
   /** Escape closes just the dropdown; without stopping it the modal's own Escape handler would also close (and discard) the event form. */

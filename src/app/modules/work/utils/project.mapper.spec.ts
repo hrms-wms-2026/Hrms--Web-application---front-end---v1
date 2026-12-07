@@ -47,13 +47,13 @@ describe('project.mapper', () => {
     expect(result.description).toBe('Rebuild the site');
     expect(result.updatedAt).toBe('2026-08-10T00:00:00Z');
     expect(result.labels).toEqual([{ id: 'l1', name: 'Marketing', color: '#F59E0B' }]);
-    expect(result.members).toEqual([{ userId: 'e2', displayName: 'Arun Kumar', avatarFileId: null }]);
+    expect(result.members).toEqual([{ employeeId: 'e2', displayName: 'Arun Kumar', avatarFileId: null }]);
     expect(result.memberCount).toBe(5);
   });
 
   // The API sends project members keyed by employeeId (backend 6f3d77a01). Every consumer of
   // Project.members (add-member picker, assignee rosters) needs that id, never undefined.
-  it('maps the API member employeeId onto the member id for both list and detail projects', () => {
+  it('maps the API member employeeId onto the member employeeId for both list and detail projects', () => {
     const member = { employeeId: 'e7', displayName: 'Nila', avatarFileId: 'f1' };
     const list = toProject({
       id: 'p1', name: 'P', identifier: 'P', categoryId: 'c1', description: '', leadId: 'e1',
@@ -67,8 +67,8 @@ describe('project.mapper', () => {
       isActive: true, isAchieved: false, achievedAt: null, createdAt: '2026-08-01T00:00:00Z', updatedAt: null,
       isLead: true, logoFileId: null, labels: [], members: [member], memberCount: 1
     });
-    expect(list.members[0].userId).toBe('e7');
-    expect(detail.members[0].userId).toBe('e7');
+    expect(list.members[0].employeeId).toBe('e7');
+    expect(detail.members[0].employeeId).toBe('e7');
   });
 
   it('maps a ProjectDetailDto to a ProjectDetail', () => {

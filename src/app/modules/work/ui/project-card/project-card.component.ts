@@ -165,7 +165,7 @@ const EXPANDED_AVATAR_LIMIT = 20;
 
         @if (expanded() && project().members.length > 0) {
           <div data-testid="member-list" class="mt-2.5 flex flex-col gap-1.5 border-t border-[var(--color-border)] pt-2.5">
-            @for (member of project().members; track member.userId) {
+            @for (member of project().members; track member.employeeId) {
               <div class="flex items-center gap-2 text-xs text-[var(--color-text-secondary)]">
                 <app-avatar [avatarUrl]="member.avatarFileId ? fileApi.getFileUrl(member.avatarFileId) : null" [userName]="member.displayName" size="sm" />
                 <span>{{ member.displayName }}</span>
@@ -205,6 +205,7 @@ export class ProjectCardComponent {
   readonly avatarStackMembers = computed(() =>
     this.project().members.map((member) => ({
       ...member,
+      id: member.employeeId,
       avatarUrl: member.avatarFileId ? this.fileApi.getFileUrl(member.avatarFileId) : null
     }))
   );

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { planSummaryStrip } from './summary-strip-layout.util';
+import { planSummaryStrip, summaryStripStackedKeyPx } from './summary-strip-layout.util';
 
 describe('planSummaryStrip', () => {
   it.each([
@@ -26,6 +26,22 @@ describe('planSummaryStrip', () => {
     expect(planSummaryStrip(610, 4)).toEqual({ key: true, cards: 0 });
     expect(planSummaryStrip(610, 4, { key: true, cards: 1 })).toEqual({ key: true, cards: 1 });
     expect(planSummaryStrip(590, 4, { key: true, cards: 1 })).toEqual({ key: true, cards: 0 });
+  });
+
+  it('a host too narrow for the one-line key stacks it when the strip is tall enough', () => {
+    // The stacked key needs 32 chrome + 140 donut + 14 + 112 = 298px; the one-line key 386px.
+    expect(planSummaryStrip(315, 4, null, true)).toEqual({ key: true, stacked: true, cards: 0 });
+    expect(planSummaryStrip(298, 4, null, true)).toEqual({ key: true, stacked: true, cards: 0 });
+    expect(planSummaryStrip(290, 4, null, true)).toEqual({ key: false, cards: 0 });
+    expect(planSummaryStrip(315, 4, null, false)).toEqual({ key: false, cards: 0 });
+    expect(planSummaryStrip(386, 4, null, true)).toEqual({ key: true, cards: 0 });
+    // Within the hysteresis band the stacked key stays.
+    expect(planSummaryStrip(395, 4, { key: true, stacked: true, cards: 0 }, true)).toEqual({ key: true, stacked: true, cards: 0 });
+  });
+
+  it('budgets the stacked key at 28px a row with 4px between rows', () => {
+    expect(summaryStripStackedKeyPx(4)).toBe(124);
+    expect(summaryStripStackedKeyPx(0)).toBe(0);
   });
 
   it('never keeps more cards than are available', () => {

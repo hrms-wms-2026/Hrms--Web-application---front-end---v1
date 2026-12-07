@@ -7,10 +7,10 @@ import { Project, ProjectDetail, ProjectMemberAvatar } from '../models/project.m
 import { Milestone, MilestoneTreeNode } from '../models/milestone.model';
 import { toWorkTask } from './task.mapper';
 
-/** The model keeps `userId` as its (historical) field name, but it holds the member's employee id:
- *  every consumer (add-member picker, assignee rosters, task form) treats it as one. */
+/** Project members are keyed by employee id (task 44b): every consumer (add-member picker,
+ *  assignee rosters, task form) treats it as one. */
 function toProjectMemberAvatar(dto: ProjectMemberAvatarDto): ProjectMemberAvatar {
-  return { userId: dto.employeeId, displayName: dto.displayName, avatarFileId: dto.avatarFileId };
+  return { employeeId: dto.employeeId, displayName: dto.displayName, avatarFileId: dto.avatarFileId };
 }
 
 export function toProject(dto: ProjectListItemDto): Project {

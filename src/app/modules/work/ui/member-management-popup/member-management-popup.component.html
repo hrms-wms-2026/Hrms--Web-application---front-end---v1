@@ -1,0 +1,131 @@
+<app-modal [open]="open()" [title]="modalTitle()" [subtitle]="subtitle()" icon="users" size="lg" customMaxWidth="max-w-4xl"
+  panelClass="!p-5" (closed)="closed.emit()">
+  <div class="mmp" data-testid="members-popup">
+    <!-- Left: the member list, with the "+" invite search on top. -->
+    <section class="mmp__side" aria-label="Members">
+      <div class="mmp__side-head">
+        <span class="mmp__side-title">Members <span class="mmp__count">{{ activeCount() }}</span></span>
+        @if (canManage()) {
+          <button type="button" class="mmp__plus" [class.mmp__plus--open]="inviteOpen()" data-testid="add-member-button"
+            [attr.aria-expanded]="inviteOpen()" [attr.aria-label]="inviteOpen() ? 'Close invite search' : 'Invite people'"
+            [title]="inviteOpen() ? 'Close' : 'Invite people'" (click)="toggleInvite()">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>
+          </button>
+        }
+      </div>
+
+      @if (inviteOpen() && canManage()) {
+        <div class="mmp__invite ui-fade-in">
+          <app-member-search placeholder="Search people to invite…" actionLabel="Invite" doneLabel="Invited ✓"
+            hint="They get the invitation in their Inbox and join once they accept."
+            [excludeIds]="memberIds()" [doneIds]="invitedIds()" [search]="scope() === 'project' ? projectMemberSearch : null" (picked)="onInvite($event)" (dismissed)="inviteOpen.set(false)" />
+        </div>
+      }
+
+      <ul class="mmp__list" data-testid="member-list">
+        @if (loading() && rows().length === 0) {
+          <li class="mmp__empty" data-testid="members-loading">Loading members…</li>
+        }
+        @for (member of rows(); track member.id) {
+          <li>
+            <button type="button" class="mmp__row" [class.mmp__row--active]="selected()?.id === member.id"
+              [class.mmp__row--pending]="member.pending" [attr.aria-pressed]="selected()?.id === member.id"
+              data-testid="member-row" [attr.data-employee-id]="member.id" (click)="select(member.id)">
+              <app-avatar [avatarUrl]="avatarUrl(member.avatarFileId)" [userName]="member.name" size="sm" />
+              <span class="mmp__row-text">
+                <span class="mmp__row-name">{{ member.name }}@if (isMe(member)) { <span class="mmp__you"> (you)</span> }</span>
+                <span class="mmp__row-sub">{{ roleLabel(member) }}</span>
+              </span>
+              @if (member.isHead) {
+                <span data-testid="leader-badge" class="mmp__badge mmp__badge--owner">Owner</span>
+              }
+              @if (member.pending) {
+                <span data-testid="pending-tag" class="mmp__badge mmp__badge--pending">Pending</span>
+              }
+            </button>
+          </li>
+        } @empty {
+          @if (!loading()) {
+            <li class="mmp__empty">No members yet</li>
+          }
+        }
+      </ul>
+    </section>
+
+    <!-- Right: the selected member. -->
+    <section class="mmp__main" aria-label="Member details" data-testid="member-detail">
+      @if (selected(); as member) {
+        <div class="mmp__profile">
+          <app-avatar [avatarUrl]="avatarUrl(member.avatarFileId)" [userName]="member.name" size="xl" />
+          <div class="mmp__profile-text">
+            <h3 class="mmp__profile-name" data-testid="member-detail-name">{{ member.name }}</h3>
+            <span class="mmp__role" [class.mmp__role--owner]="member.isHead" [class.mmp__role--pending]="member.pending">{{ roleLabel(member) }}</span>
+          </div>
+        </div>
+
+        <dl class="mmp__facts">
+          @if (selectedDetail(); as d) {
+            @if (d.positionName) { <div><dt>Position</dt><dd>{{ d.positionName }}</dd></div> }
+            @if (d.departmentName) { <div><dt>Department</dt><dd>{{ d.departmentName }}</dd></div> }
+            @if (d.email) { <div><dt>Email</dt><dd>{{ d.email }}</dd></div> }
+          }
+          @if (member.since) {
+            <div><dt>{{ member.pending ? 'Invited on' : 'Member since' }}</dt><dd>{{ member.since | date: 'mediumDate' }}</dd></div>
+          }
+        </dl>
+
+        @if (confirming(); as action) {
+          <div class="mmp__confirm ui-fade-in" data-testid="member-confirm">
+            <p>
+              @if (action.kind === 'remove') {
+                {{ member.pending ? 'Cancel the invitation for' : 'Remove' }} <strong>{{ action.name }}</strong>{{ member.pending ? '?' : ' from this ' + (scope() === 'objective' ? 'module' : 'project') + '?' }}
+              } @else {
+                Make <strong>{{ action.name }}</strong> the owner of this module? You stay a member.
+              }
+            </p>
+            <span class="mmp__confirm-note">If your role needs approval, this goes to the parent module's owner first.</span>
+            <div class="mmp__actions">
+              <button type="button" class="mmp__btn" (click)="confirming.set(null)">Keep as is</button>
+              <button type="button" class="mmp__btn" [class.mmp__btn--danger]="action.kind === 'remove'"
+                [class.mmp__btn--primary]="action.kind === 'transfer'" data-testid="member-confirm-button" (click)="confirm()">
+                {{ action.kind === 'remove' ? (member.pending ? 'Cancel invitation' : 'Remove') : 'Transfer ownership' }}
+              </button>
+            </div>
+          </div>
+        } @else if (scope() === 'objective') {
+          <div class="mmp__actions mmp__actions--start">
+            @if (member.pending && isMe(member) && member.invitationId) {
+              <button type="button" class="mmp__btn mmp__btn--primary" data-testid="accept-invitation-button"
+                (click)="invitationAcceptRequested.emit(member.invitationId)">Accept invitation</button>
+              <button type="button" class="mmp__btn" data-testid="decline-invitation-button"
+                (click)="invitationDeclineRequested.emit(member.invitationId)">Decline</button>
+            } @else if (canManage() && member.pending) {
+              <button type="button" class="mmp__btn mmp__btn--danger" data-testid="remove-button" (click)="askRemove(member)">Cancel invitation</button>
+            } @else if (canManage() && member.isHead) {
+              <button type="button" class="mmp__btn" data-testid="transfer-other-button" [attr.aria-expanded]="transferSearchOpen()"
+                (click)="transferSearchOpen.set(!transferSearchOpen())">Transfer ownership…</button>
+            } @else if (canManage()) {
+              <button type="button" class="mmp__btn mmp__btn--primary" data-testid="transfer-button"
+                (click)="askTransfer(member.id, member.name)">Make module owner</button>
+              <button type="button" class="mmp__btn mmp__btn--danger" data-testid="remove-button" (click)="askRemove(member)">Remove</button>
+            }
+          </div>
+
+          @if (transferSearchOpen() && canManage() && member.isHead) {
+            <div class="mmp__transfer ui-fade-in">
+              <span class="mmp__transfer-title">Choose the new owner</span>
+              <app-member-search placeholder="Search for the new owner…" actionLabel="Choose" [excludeIds]="[member.id]"
+                (picked)="askTransfer($event.id, $event.name)" (dismissed)="transferSearchOpen.set(false)" />
+            </div>
+          }
+        }
+
+        @if (!canManage() && !(member.pending && isMe(member))) {
+          <p class="mmp__readonly">Only the {{ scope() === 'objective' ? 'module' : 'project' }} owner can change who is in this {{ scope() === 'objective' ? 'module' : 'project' }}.</p>
+        }
+      } @else {
+        <div class="mmp__empty mmp__empty--main">Select a member to see their details.</div>
+      }
+    </section>
+  </div>
+</app-modal>

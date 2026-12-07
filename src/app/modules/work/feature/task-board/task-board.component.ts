@@ -207,7 +207,7 @@ export class TaskBoardComponent implements OnInit, AfterViewChecked, AfterViewIn
   // which stays scoped for the actual task-assignment flows.
   protected readonly projectRosterMembers = computed<TaskAssigneeAvatarMember[]>(() =>
     (this.projectStore.project()?.members ?? []).map((member) => ({
-      employeeId: member.userId,
+      employeeId: member.employeeId,
       name: member.displayName,
       avatarUrl: member.avatarFileId ? this.fileApi?.getFileUrl(member.avatarFileId) ?? null : null
     }))
