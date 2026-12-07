@@ -77,7 +77,9 @@ describe('MainLayoutComponent', () => {
     expect(el.textContent).not.toContain('ONEVO');
     expect(el.textContent).not.toContain('ONEXSO');
     expect(el.textContent).not.toContain('Navigation will be configured later');
-  });
+    // First test in the file: it pays the one-off cost of the first full layout render (about 4 s alone, the
+    // rest take ~100 ms), which can pass the 15 s default under the full parallel suite.
+  }, 60_000);
 
   it('passes the authenticated user email down to the top navbar profile popover', async () => {
     await TestBed.configureTestingModule({

@@ -321,13 +321,52 @@ describe('BulkOnboardingComponent', () => {
       ]
     );
 
-    const text = fixture.nativeElement.textContent as string;
-    expect(text).toContain('Department not found');
-    expect(text).toContain('Human Resources');
-    expect(text).toContain('Use Human Resources');
+    let text = fixture.nativeElement.textContent as string;
+    expect(text).toContain('1 of 2 employees ready to import');
+    expect(text).toContain('“Human Resorces” isn\'t a department yet');
+    expect(text).toContain('Used in 1 row.');
+    expect(text).toContain('Closest match: Human Resources');
     expect(text).toContain('Create department');
-    expect(text).toContain('This department could not be matched');
     expect(text).not.toContain('department_not_found');
+
+    // The suggested match is the main (first) action.
+    const fixButtons = fixture.nativeElement.querySelectorAll('.bo-fix__actions app-button');
+    expect(fixButtons[0].textContent.trim()).toBe('Use Human Resources');
+
+    // Per-row messages sit behind a toggle so the fixes stay the focus.
+    expect(text).not.toContain('This department could not be matched');
+    fixture.componentInstance.showBlockedRows.set(true);
+    fixture.detectChanges();
+    text = fixture.nativeElement.textContent as string;
+    expect(text).toContain('This department could not be matched');
+  });
+
+  it('draws one roster tile per row, green when ready', () => {
+    goToValidateWithIssues(
+      [],
+      [
+        { rowNumber: 2, status: 'invalid', errorMessage: 'x', errors: [] },
+        { rowNumber: 1, status: 'valid', errorMessage: null, errors: [] },
+        { rowNumber: 3, status: 'valid', errorMessage: null, errors: [] }
+      ]
+    );
+    const tiles = Array.from(fixture.nativeElement.querySelectorAll('.bo-roster__tile')) as HTMLElement[];
+    expect(tiles.map((t) => t.classList.contains('bo-roster__tile--ready'))).toEqual([true, false, true]);
+    expect(fixture.nativeElement.textContent).toContain('Import 2 ready employees');
+  });
+
+  it('puts "create" first when there is no close match', () => {
+    const actions = fixture.componentInstance.issueActions({
+      issueKey: 'k',
+      issueType: 'department_not_found',
+      field: 'department',
+      importedValue: 'Sales',
+      affectedRowNumbers: [1],
+      affectedRowCount: 1,
+      suggestions: [],
+      allowedActions: ['map_existing', 'edit_imported_value', 'create_department']
+    });
+    expect(actions.map((a) => a.id)).toEqual(['create_department', 'map_existing', 'edit_imported_value']);
   });
 
   it('use suggested match calls store.resolveIssue', async () => {
@@ -350,5 +389,147 @@ describe('BulkOnboardingComponent', () => {
       targetId: 'dept-1',
       applyToRowNumbers: [2, 5]
     });
+  });
+
+  it('shows the roster defaults on the upload step and sends them with the file', async () => {
+    fixture.detectChanges();
+    expect(fixture.nativeElement.textContent).toContain('Optional roster defaults');
+
+    fixture.componentInstance.onWorkModeChange('1');
+    fixture.componentInstance.onEmploymentTypeChange('full_time');
+    const file = new File(['a'], 'roster.csv');
+    await fixture.componentInstance.onFileSelected({ target: { files: [file], value: '' } } as any, 'le-1', '1', 'full_time');
+
+    expect(storeMock.upload).toHaveBeenCalledWith(
+      expect.objectContaining({ defaultWorkModeId: '1', defaultEmploymentType: 'full_time' })
+    );
+  });
+
+  describe('map columns step', () => {
+    beforeEach(() => {
+      (storeMock.batch as any).mockReturnValue({
+        id: 'batch-1',
+        status: 'mapping_pending',
+        totalRows: 1,
+        validRows: null,
+        invalidRows: null,
+        detectedColumns: ['First', 'Last', 'Email', 'Start'],
+        suggestedMapping: {}
+      });
+    });
+
+    it('marks first name, last name, work email and start date as required', () => {
+      fixture.detectChanges();
+      const required = fixture.nativeElement.querySelectorAll('.bo-required');
+      expect(required.length).toBe(4);
+    });
+
+    it('blocks validation until every required field is mapped', async () => {
+      (storeMock.mapping as any).mockReturnValue({ workEmail: 'Email', startDate: 'Start' });
+      fixture.detectChanges();
+
+      expect(fixture.nativeElement.textContent).toContain('Map the required fields to continue: First Name, Last Name.');
+      await fixture.componentInstance.onValidate();
+      expect(storeMock.validate).not.toHaveBeenCalled();
+    });
+
+    it('moves to validate only when validation returned a result', async () => {
+      (storeMock.mapping as any).mockReturnValue({ firstName: 'First', lastName: 'Last', workEmail: 'Email', startDate: 'Start' });
+      (storeMock.validate as any).mockResolvedValue(undefined);
+
+      await fixture.componentInstance.onValidate();
+      expect(fixture.componentInstance.currentStep()).toBe('map-columns');
+
+      (storeMock.validationResult as any) = vi.fn().mockReturnValue({ validRows: 1, invalidRows: 0, totalRows: 1, issues: [], rows: [] });
+      await fixture.componentInstance.onValidate();
+      expect(fixture.componentInstance.currentStep()).toBe('validate');
+    });
+  });
+
+  describe('stepper navigation', () => {
+    const batch = { id: 'batch-1', status: 'validated', detectedColumns: [], suggestedMapping: {} };
+
+    function stepButtons(): HTMLButtonElement[] {
+      return Array.from(fixture.nativeElement.querySelectorAll('app-stepper button')) as HTMLButtonElement[];
+    }
+
+    beforeEach(() => {
+      (storeMock.batch as any).mockReturnValue(batch);
+    });
+
+    it('lets the user go back from Validate to Map columns, but never to Upload', () => {
+      goToValidateWithIssues([]);
+      const buttons = stepButtons();
+
+      expect(buttons.map((b) => b.disabled)).toEqual([true, false, true, true, true]);
+      buttons[1].click();
+      expect(fixture.componentInstance.currentStep()).toBe('map-columns');
+    });
+
+    it('re-validates when going forward to Validate after going back', async () => {
+      (storeMock.mapping as any).mockReturnValue({ firstName: 'F', lastName: 'L', workEmail: 'E', startDate: 'S' });
+      goToValidateWithIssues([]);
+      fixture.componentInstance.goToStep('map-columns');
+      fixture.detectChanges();
+
+      const buttons = stepButtons();
+      expect(buttons[2].disabled).toBe(false);
+      buttons[2].click();
+      await fixture.whenStable();
+
+      expect(storeMock.validate).toHaveBeenCalled();
+      expect(fixture.componentInstance.currentStep()).toBe('validate');
+    });
+
+    it('locks mapping and validation once drafts are being created', () => {
+      fixture.componentInstance.goToStep('review');
+      fixture.detectChanges();
+      expect(stepButtons().map((b) => b.disabled)).toEqual([true, true, true, true, true]);
+    });
+
+    it('start over asks first, then resets the store and returns to Upload', () => {
+      goToValidateWithIssues([]);
+      fixture.componentInstance.requestStartOver();
+      expect(fixture.componentInstance.startOverConfirmOpen()).toBe(true);
+      expect(storeMock.reset).not.toHaveBeenCalled();
+
+      (storeMock.batch as any).mockReturnValue(null);
+      fixture.componentInstance.startOver();
+
+      expect(storeMock.reset).toHaveBeenCalled();
+      expect(fixture.componentInstance.startOverConfirmOpen()).toBe(false);
+      expect(fixture.componentInstance.currentStep()).toBe('upload');
+    });
+
+    it('finalize shows only finalize outcomes with counts and finishing actions', () => {
+      (storeMock.detail as any).mockReturnValue({
+        rows: [
+          { rowNumber: 1, status: 'finalized', errorMessage: null },
+          { rowNumber: 2, status: 'waiting_for_seat', errorMessage: null },
+          { rowNumber: 3, status: 'finalize_failed', errorMessage: 'boom' },
+          { rowNumber: 4, status: 'invalid', errorMessage: 'not imported' },
+          { rowNumber: 5, status: 'draft_created', errorMessage: null }
+        ]
+      });
+      fixture.componentInstance.goToStep('finalize');
+      fixture.detectChanges();
+
+      expect(fixture.componentInstance.outcomeRows().map((r) => r.rowNumber)).toEqual([1, 2, 3]);
+      expect(fixture.componentInstance.outcomeCounts()).toEqual({ finalized: 1, waitingForSeat: 1, waitingForApproval: 0, failed: 1 });
+      const text = fixture.nativeElement.textContent;
+      expect(text).toContain('Go to employees');
+      expect(text).toContain('Import another file');
+    });
+  });
+
+  it('moves to review only when draft creation was accepted', async () => {
+    (storeMock.batch as any).mockReturnValue({ id: 'batch-1', status: 'validated', detectedColumns: [], suggestedMapping: {} });
+    (storeMock.createDrafts as any).mockResolvedValue(false);
+    await fixture.componentInstance.onCreateDrafts();
+    expect(fixture.componentInstance.currentStep()).toBe('map-columns');
+
+    (storeMock.createDrafts as any).mockResolvedValue(true);
+    await fixture.componentInstance.onCreateDrafts();
+    expect(fixture.componentInstance.currentStep()).toBe('review');
   });
 });

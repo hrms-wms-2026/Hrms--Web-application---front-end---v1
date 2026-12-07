@@ -276,7 +276,7 @@ const STEP_ROUTES: Partial<Record<SetupStep['key'], string>> = {
         stroke-linejoin: round;
       }
       .setup-guide__done {
-        color: var(--color-success);
+        color: var(--color-success-text);
       }
       .setup-guide__go {
         padding: 0.125rem 0.625rem;

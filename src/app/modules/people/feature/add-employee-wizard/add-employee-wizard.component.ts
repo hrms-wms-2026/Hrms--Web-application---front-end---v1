@@ -53,6 +53,7 @@ const TEMPLATE_TYPE_LABELS: Record<ChecklistTemplateType, string> = {
 const EMPLOYMENT_TYPE_OPTIONS: readonly SelectOption[] = SELECTABLE_EMPLOYMENT_TYPE_OPTIONS;
 
 const STEP_ORDER: readonly WizardStep[] = ['employee_details', 'reporting', 'work_setup', 'checklist_template', 'review_and_submit'];
+const REVIEW_STEP_INDEX = STEP_ORDER.length - 1;
 const STEP_LABELS: Record<WizardStep, string> = {
   employee_details: 'Identity',
   reporting: 'Reporting',
@@ -223,6 +224,30 @@ export class AddEmployeeWizardComponent implements OnDestroy {
 
   readonly hasCompany = computed(() => !!this.legalEntityStore.selectedLegalEntity());
   readonly stepIndex = computed(() => this.stepOrder.indexOf(this.store.step()));
+
+  /** Furthest step reached in this wizard (for a resumed draft, at least the step it was saved on).
+   *  The stepper can jump to any step up to here. */
+  readonly furthestStepIndex = signal(0);
+
+  /** Once Review has been reached, every earlier step offers "Back to review" instead of Continue. */
+  readonly canReturnToReview = computed(() => this.furthestStepIndex() >= REVIEW_STEP_INDEX && this.stepIndex() < REVIEW_STEP_INDEX);
+
+  /** Name of the checklist chosen on the Checklist step, or null when none is selected. */
+  readonly reviewChecklistName = computed(() => {
+    const templateId = this.store.selectedTemplateId();
+    if (!templateId) return null;
+    return this.store.selectedTemplateDetail()?.name
+      ?? this.store.checklistTemplates().find((t) => t.value === templateId)?.label
+      ?? 'Selected checklist';
+  });
+
+  /** Tasks the checklist will create: the edited task list once it is seeded, else the template's own count. */
+  readonly reviewChecklistTaskCount = computed<number | null>(() => {
+    const templateId = this.store.selectedTemplateId();
+    if (!templateId) return null;
+    if (this.store.draftTasksSourceTemplateId() === templateId) return this.store.draftTasks().length;
+    return this.store.selectedTemplateDetail()?.tasks.length ?? null;
+  });
 
   /** True once a resumed draft turns out to be terminal - the backend rejects any further save/finalize call against it. */
   readonly resumedDraftIsFinalized = computed(() => isTerminalDraft(this.store.lastSaveStatus(), this.store.lastSaveReason()));
@@ -497,6 +522,13 @@ export class AddEmployeeWizardComponent implements OnDestroy {
       const companyId = this.store.companyId();
       if (companyId) {
         void this.store.loadWorkModes(companyId);
+      }
+    });
+
+    effect(() => {
+      const index = this.stepIndex();
+      if (index >= 0) {
+        untracked(() => this.furthestStepIndex.update((furthest) => Math.max(furthest, index)));
       }
     });
 
@@ -1170,39 +1202,65 @@ export class AddEmployeeWizardComponent implements OnDestroy {
     void this.store.loadChecklistTemplateMatches();
   }
 
+  /** Runs one step's checks and turns on its error messages. False means the user must stay on (or fix) that step. */
+  private validateStep(step: WizardStep): boolean {
+    switch (step) {
+      case 'employee_details':
+        this.submitAttempted.set(true);
+        return this.validateSelectedPosition() && !this.hasIdentityErrors() && !this.hasBlockingEmployeeNumber();
+      case 'reporting':
+        this.reportingAttempted.set(true);
+        return !this.store.loadingActiveHolders() && !this.hasBlockingReportsToPick();
+      case 'work_setup':
+        this.workSetupAttempted.set(true);
+        return !this.form.controls.workModeId.invalid;
+      case 'checklist_template':
+        if (!this.store.selectedTemplateId()) return true;
+        this.taskSubmitAttempted.set(true);
+        return !this.hasBlockingTaskErrors();
+      default:
+        return true;
+    }
+  }
+
+  private openStep(step: WizardStep): void {
+    this.store.goToStep(step);
+    if (step === 'checklist_template') {
+      this.maybeLoadChecklistMatches();
+    }
+  }
+
+  /**
+   * Moves forward to `targetIndex`, checking the current step and every step in between. An edit can
+   * make a later step invalid (a new position may need a new manager), so it stops on the first step
+   * that fails and shows its errors there instead of skipping over it.
+   */
+  private advanceTo(targetIndex: number): void {
+    const from = this.stepIndex();
+    for (let i = from; i < targetIndex; i++) {
+      const step = this.stepOrder[i];
+      if (!this.validateStep(step)) {
+        if (i !== from) this.openStep(step);
+        return;
+      }
+    }
+    this.openStep(this.stepOrder[targetIndex]);
+  }
+
   goToNextStep(): void {
-    const step = this.store.step();
-    if (step === 'employee_details') {
-      this.submitAttempted.set(true);
-      if (!this.validateSelectedPosition() || this.hasIdentityErrors() || this.hasBlockingEmployeeNumber()) {
-        return;
-      }
+    if (this.stepIndex() + 1 < this.stepOrder.length) {
+      this.advanceTo(this.stepIndex() + 1);
     }
-    if (step === 'reporting') {
-      this.reportingAttempted.set(true);
-      if (this.store.loadingActiveHolders() || this.hasBlockingReportsToPick()) {
-        return;
-      }
-    }
-    if (step === 'work_setup') {
-      this.workSetupAttempted.set(true);
-      if (this.form.controls.workModeId.invalid) {
-        return;
-      }
-    }
-    if (step === 'checklist_template' && this.store.selectedTemplateId()) {
-      this.taskSubmitAttempted.set(true);
-      if (this.hasBlockingTaskErrors()) {
-        return;
-      }
-    }
-    const next = this.stepOrder[this.stepIndex() + 1];
-    if (next) {
-      this.store.goToStep(next);
-      if (next === 'checklist_template') {
-        this.maybeLoadChecklistMatches();
-      }
-    }
+  }
+
+  /** "Back to review": checks this step (and any step after it), then returns to Review in one click. */
+  backToReview(): void {
+    this.advanceTo(REVIEW_STEP_INDEX);
+  }
+
+  /** "Edit" link on a Review section: opens that step; its footer then offers "Back to review". */
+  editFromReview(step: WizardStep): void {
+    this.openStep(step);
   }
 
   goToPreviousStep(): void {
@@ -1321,16 +1379,19 @@ export class AddEmployeeWizardComponent implements OnDestroy {
     }
   }
 
+  /** Any step already reached. Going back is always allowed; going forward still runs the checks (see advanceTo). */
   canJumpToStep(targetIndex: number): boolean {
-    return targetIndex < this.stepIndex();
+    return targetIndex !== this.stepIndex() && targetIndex >= 0 && targetIndex <= this.furthestStepIndex();
   }
 
   jumpToStep(targetIndex: number): void {
-    if (this.canJumpToStep(targetIndex)) {
-      const targetStep = this.stepOrder[targetIndex];
-      if (targetStep) {
-        this.store.goToStep(targetStep);
-      }
+    if (!this.canJumpToStep(targetIndex)) {
+      return;
+    }
+    if (targetIndex < this.stepIndex()) {
+      this.openStep(this.stepOrder[targetIndex]);
+    } else {
+      this.advanceTo(targetIndex);
     }
   }
 

@@ -94,7 +94,7 @@ export interface AttachmentPill {
     .tal-pill-download:focus-visible { outline: 2px solid var(--color-primary); outline-offset: 2px; border-radius: 2px; }
     .tal-pill-download:disabled { cursor: default; }
     .tal-pill-remove { border: none; background: none; cursor: pointer; font-size: 14px; line-height: 1; padding: 0 2px; color: var(--color-text-secondary); }
-    .tal-pill-remove:hover { color: var(--color-danger); }
+    .tal-pill-remove:hover { color: var(--color-danger-text); }
   `]
 })
 export class TaskAttachmentListComponent {

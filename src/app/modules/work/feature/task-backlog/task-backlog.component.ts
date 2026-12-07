@@ -1,5 +1,15 @@
 import { DataTableColumnFilters } from '../../../../shared/ui/data-table/data-table.component';
-import { AfterViewInit, Component, OnDestroy, OnInit, TemplateRef, computed, inject, signal, viewChild } from '@angular/core';
+import {
+  AfterViewInit,
+  Component,
+  OnDestroy,
+  OnInit,
+  TemplateRef,
+  computed,
+  inject,
+  signal,
+  viewChild,
+} from '@angular/core';
 import { CurrentEmployeeStore } from '../../state/current-employee.store';
 import { ActivatedRoute, Router } from '@angular/router';
 import { firstValueFrom, Observable, of } from 'rxjs';
@@ -21,17 +31,35 @@ import { BulkTaskActionResponse, toBulkResultSummary, WorkTask } from '../../mod
 import { Sprint, SprintStatus } from '../../models/sprint.model';
 import { TaskCategoryColumn } from '../../models/task-category.model';
 import { toTaskCategoryColumn } from '../../utils/task-category.mapper';
-import { WorkDropdownComponent, WorkDropdownOption } from '../../ui/work-dropdown/work-dropdown.component';
-import { FilterBarComponent, FilterFieldConfig } from '../../../../shared/ui/filter-bar/filter-bar.component';
-import { TaskAssigneeAvatarFilterComponent, TaskAssigneeAvatarMember } from '../../ui/task-assignee-avatar-filter/task-assignee-avatar-filter.component';
+import {
+  WorkDropdownComponent,
+  WorkDropdownOption,
+} from '../../ui/work-dropdown/work-dropdown.component';
+import {
+  FilterBarComponent,
+  FilterFieldConfig,
+} from '../../../../shared/ui/filter-bar/filter-bar.component';
+import {
+  TaskAssigneeAvatarFilterComponent,
+  TaskAssigneeAvatarMember,
+} from '../../ui/task-assignee-avatar-filter/task-assignee-avatar-filter.component';
 import { FileApiService } from '../../../../shared/data-access/file-api.service';
 import { TaskFormModalComponent } from '../../ui/task-form-modal/task-form-modal.component';
 import { SprintStartDialogComponent } from '../../ui/sprint-start-dialog/sprint-start-dialog.component';
 import { SprintCompleteDialogComponent } from '../../ui/sprint-complete-dialog/sprint-complete-dialog.component';
-import { MoveTasksToSprintDialogComponent, SprintMoveTarget } from '../../ui/move-tasks-to-sprint-dialog/move-tasks-to-sprint-dialog.component';
+import {
+  MoveTasksToSprintDialogComponent,
+  SprintMoveTarget,
+} from '../../ui/move-tasks-to-sprint-dialog/move-tasks-to-sprint-dialog.component';
 import { SelectionModel } from '../../../../shared/utils/selection-model';
-import { BulkAction, BulkActionBarComponent } from '../../../../shared/ui/bulk-action-bar/bulk-action-bar.component';
-import { BulkActionResultModalComponent, BulkResultSummary } from '../../../../shared/ui/bulk-action-result-modal/bulk-action-result-modal.component';
+import {
+  BulkAction,
+  BulkActionBarComponent,
+} from '../../../../shared/ui/bulk-action-bar/bulk-action-bar.component';
+import {
+  BulkActionResultModalComponent,
+  BulkResultSummary,
+} from '../../../../shared/ui/bulk-action-result-modal/bulk-action-result-modal.component';
 import { ConfirmModalComponent } from '../../../../shared/ui/confirm-modal/confirm-modal.component';
 import { TaskAssigneeDropdownComponent } from '../../ui/task-assignee-dropdown/task-assignee-dropdown.component';
 import { DatePickerComponent } from '../../../../shared/ui/date-picker/date-picker.component';
@@ -39,34 +67,91 @@ import { safeServerDetail } from '../../../../core/services/error-handler.servic
 
 const BULK_POPOVER_POSITIONS: ConnectionPositionPair[] = [
   { originX: 'start', originY: 'top', overlayX: 'start', overlayY: 'bottom', offsetY: -7 },
-  { originX: 'end', originY: 'top', overlayX: 'end', overlayY: 'bottom', offsetY: -7 }
+  { originX: 'end', originY: 'top', overlayX: 'end', overlayY: 'bottom', offsetY: -7 },
 ];
 
 @Component({
   selector: 'app-task-backlog',
   standalone: true,
-  imports: [SprintTabComponent, SprintFormComponent, TaskTableComponent, ButtonComponent, ErrorStateComponent, FilterBarComponent, TaskAssigneeAvatarFilterComponent, TaskFormModalComponent, SprintStartDialogComponent, SprintCompleteDialogComponent, MoveTasksToSprintDialogComponent, BulkActionBarComponent, ConfirmModalComponent, BulkActionResultModalComponent, WorkDropdownComponent, TaskAssigneeDropdownComponent, DatePickerComponent, OverlayModule],
+  imports: [
+    SprintTabComponent,
+    SprintFormComponent,
+    TaskTableComponent,
+    ButtonComponent,
+    ErrorStateComponent,
+    FilterBarComponent,
+    TaskAssigneeAvatarFilterComponent,
+    TaskFormModalComponent,
+    SprintStartDialogComponent,
+    SprintCompleteDialogComponent,
+    MoveTasksToSprintDialogComponent,
+    BulkActionBarComponent,
+    ConfirmModalComponent,
+    BulkActionResultModalComponent,
+    WorkDropdownComponent,
+    TaskAssigneeDropdownComponent,
+    DatePickerComponent,
+    OverlayModule,
+  ],
   template: `
     <ng-template #toolbarTpl>
       <div class="task-backlog__toolbar">
         @if (searchExpanded()) {
           <div class="ui-field ui-field--sm w-80" data-testid="backlog-search">
-            <span class="ui-field__addon" aria-hidden="true"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-              <circle cx="11" cy="11" r="8" /><path d="m21 21-4.35-4.35" />
-            </svg></span>
-            <input type="search" placeholder="Search work items…" [value]="searchTerm()"
+            <span class="ui-field__addon" aria-hidden="true"
+              ><svg
+                viewBox="0 0 24 24"
+                width="15"
+                height="15"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                aria-hidden="true"
+              >
+                <circle cx="11" cy="11" r="8" />
+                <path d="m21 21-4.35-4.35" /></svg
+            ></span>
+            <input
+              type="search"
+              placeholder="Search work items…"
+              [value]="searchTerm()"
               (input)="onSearchChanged($any($event.target).value)"
-              class="ui-field__control" />
-            <span class="ui-field__trailing"><button type="button" data-testid="backlog-search-close" aria-label="Close search" title="Close search"
-              class="ui-field__icon-btn h-5 w-5 text-base leading-none"
-              (click)="toggleSearch()">&times;</button></span>
+              class="ui-field__control"
+            />
+            <span class="ui-field__trailing"
+              ><button
+                type="button"
+                data-testid="backlog-search-close"
+                aria-label="Close search"
+                title="Close search"
+                class="ui-field__icon-btn h-5 w-5 text-base leading-none"
+                (click)="toggleSearch()"
+              >
+                &times;
+              </button></span
+            >
           </div>
         } @else {
-          <button type="button" data-testid="backlog-search-toggle" aria-label="Search backlog" title="Search backlog"
+          <button
+            type="button"
+            data-testid="backlog-search-toggle"
+            aria-label="Search backlog"
+            title="Search backlog"
             class="inline-flex h-[30px] w-[30px] items-center justify-center rounded-lg border border-[var(--color-border)] bg-[var(--color-surface)] text-[var(--color-text-secondary)] transition-colors hover:border-[var(--color-accent)] hover:text-[var(--color-text-primary)]"
-            (click)="toggleSearch()">
-            <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
-              <circle cx="11" cy="11" r="8" /><path d="m21 21-4.35-4.35" />
+            (click)="toggleSearch()"
+          >
+            <svg
+              viewBox="0 0 24 24"
+              width="15"
+              height="15"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              aria-hidden="true"
+            >
+              <circle cx="11" cy="11" r="8" />
+              <path d="m21 21-4.35-4.35" />
             </svg>
           </button>
         }
@@ -76,26 +161,32 @@ const BULK_POPOVER_POSITIONS: ConnectionPositionPair[] = [
           [selected]="assigneeFilter()"
           (selectionChanged)="setAssigneeFilter($event)"
         />
-        <app-filter-bar [fields]="filterFields()" [values]="filterValues()" (fieldChanged)="onFilterFieldChanged($event)" />
+        <app-filter-bar
+          [fields]="filterFields()"
+          [values]="filterValues()"
+          (fieldChanged)="onFilterFieldChanged($event)"
+        />
         @if (modules().length > 0 && !isOfficeProject()) {
           <app-button variant="secondary" (pressed)="openCreateTask()">Create work item</app-button>
         }
         @if (modules().length > 0 && !isOfficeProject()) {
-          <app-button variant="primary" (pressed)="createSprintOpen.set(true)">Create Sprint</app-button>
+          <app-button variant="primary" (pressed)="createSprintOpen.set(true)"
+            >Create Sprint</app-button
+          >
         }
       </div>
     </ng-template>
 
     @if (createSprintOpen() && modules().length > 0) {
-        <app-sprint-form
-          mode="create"
-          [open]="createSprintOpen()"
-          [projectId]="projectId()"
-          [modules]="sprintFormModules()"
-          [allSprints]="sprintStore.sprints()"
-          (created)="onSprintCreated()"
-          (cancelled)="createSprintOpen.set(false)"
-        />
+      <app-sprint-form
+        mode="create"
+        [open]="createSprintOpen()"
+        [projectId]="projectId()"
+        [modules]="sprintFormModules()"
+        [allSprints]="sprintStore.sprints()"
+        (created)="onSprintCreated()"
+        (cancelled)="createSprintOpen.set(false)"
+      />
     }
     @if (editingSprint(); as sprint) {
       <app-sprint-form
@@ -176,9 +267,14 @@ const BULK_POPOVER_POSITIONS: ConnectionPositionPair[] = [
       @if (unsortedTasks().length > 0) {
         <div class="task-backlog__unsorted">
           <div class="task-backlog__unsorted-header">
-            <svg class="task-backlog__unsorted-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16" /></svg>
+            <svg class="task-backlog__unsorted-icon" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M4 6h16M4 12h16M4 18h16" />
+            </svg>
             <h3 class="task-backlog__unsorted-title">Backlog</h3>
-            <span class="task-backlog__unsorted-summary">{{ unsortedTasks().length }} task{{ unsortedTasks().length === 1 ? '' : 's' }} · {{ unsortedTotalHours() }}h</span>
+            <span class="task-backlog__unsorted-summary"
+              >{{ unsortedTasks().length }} task{{ unsortedTasks().length === 1 ? '' : 's' }} ·
+              {{ unsortedTotalHours() }}h</span
+            >
           </div>
           <app-task-table
             [tasks]="unsortedTasks()"
@@ -232,7 +328,7 @@ const BULK_POPOVER_POSITIONS: ConnectionPositionPair[] = [
             #bulkAssigneeOrigin="cdkOverlayOrigin"
             [disabled]="bulkSubmitting()"
             [attr.aria-expanded]="assigneePickerOpen()"
-            (click)="assigneePickerOpen.update(open => !open)"
+            (click)="assigneePickerOpen.update((open) => !open)"
           >
             Assign
           </button>
@@ -292,7 +388,13 @@ const BULK_POPOVER_POSITIONS: ConnectionPositionPair[] = [
 
     <app-confirm-modal
       [open]="deleteConfirmOpen()"
-      [title]="'Delete ' + selectedTasks().length + ' task' + (selectedTasks().length === 1 ? '' : 's') + '?'"
+      [title]="
+        'Delete ' +
+        selectedTasks().length +
+        ' task' +
+        (selectedTasks().length === 1 ? '' : 's') +
+        '?'
+      "
       message="Deleted tasks are removed from the board. Tasks that still have subtasks are skipped."
       confirmLabel="Delete"
       [loading]="bulkSubmitting()"
@@ -348,36 +450,150 @@ const BULK_POPOVER_POSITIONS: ConnectionPositionPair[] = [
       (closed)="closeTaskModal()"
     />
   `,
-  styles: [`
-    .task-backlog__toolbar { display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: 8px; }
-    /* Match the Filter trigger (30px tall, 8px radius) so the toolbar reads as one row. */
-    .task-backlog__toolbar ::ng-deep app-button > button { width: auto; height: 30px; padding: 0 12px; border-radius: 8px; font-size: 13px; }
-    .task-backlog__sprint-message { color: var(--color-danger-text, var(--color-danger)); font-size: 12px; margin-bottom: 8px; }
-    .task-backlog__sprints { margin-top: 4px; }
-    .task-backlog__sprints-title { font-size: 13px; font-weight: 600; color: var(--color-text-primary); margin: 0 0 10px; }
-    .task-backlog__unsorted { margin-top: 18px; }
-    .task-backlog__unsorted-header { display: flex; align-items: center; gap: 8px; margin: 0 0 10px; }
-    .task-backlog__unsorted-icon { width: 15px; height: 15px; flex: 0 0 auto; color: var(--color-text-secondary); fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
-    .task-backlog__unsorted-title { font-size: 13px; font-weight: 600; color: var(--color-text-primary); margin: 0; }
-    .task-backlog__unsorted-summary { font-size: 11px; color: var(--color-text-secondary); }
-    .task-backlog__undo-banner { display: flex; align-items: center; gap: 12px; margin-top: 12px; padding: 10px 14px; border-radius: 10px; background: var(--color-text-primary); color: var(--color-surface); font-size: 13px; }
-    .task-backlog__undo-action { border: none; background: none; color: var(--color-accent-light, var(--color-accent)); font-weight: 600; cursor: pointer; font-size: 13px; padding: 0; }
-    .task-backlog__undo-action:hover { text-decoration: underline; }
-    .task-backlog__bulk-controls { display: inline-flex; align-items: center; gap: 6px; }
-    .task-backlog__bulk-assignee { display: inline-flex; }
-    .task-backlog__bulk-button { height: 30px; border: 1px solid var(--color-border); border-radius: 8px; padding: 0 10px; background: var(--color-surface); color: var(--color-text-primary); font: inherit; font-size: 13px; font-weight: 500; cursor: pointer; }
-    .task-backlog__bulk-button:hover:not(:disabled), .task-backlog__bulk-button[aria-expanded="true"] { border-color: var(--color-accent); background: var(--color-surface-secondary); }
-    .task-backlog__bulk-button:disabled { cursor: not-allowed; opacity: .5; }
-    :host ::ng-deep .task-backlog__bulk-controls app-work-dropdown { min-width: 0; }
-    :host ::ng-deep .task-backlog__bulk-controls .work-dropdown { min-width: 0; }
-    :host ::ng-deep .task-backlog__bulk-controls .work-dropdown__trigger { width: auto; }
-    :host ::ng-deep .task-backlog__bulk-controls .work-dropdown__menu { right: auto; min-width: 190px; }
-    :host ::ng-deep .task-backlog__bulk-date { height: 30px; border: 1px solid var(--color-border); border-radius: 8px; padding: 0 10px; color: var(--color-text-primary); font-size: 13px; font-weight: 500; }
-    :host ::ng-deep .task-backlog__bulk-date:hover:not(:disabled), :host ::ng-deep .task-backlog__bulk-date[aria-expanded="true"] { border-color: var(--color-accent); }
-  `]
+  styles: [
+    `
+      .task-backlog__toolbar {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: flex-end;
+        align-items: center;
+        gap: 8px;
+      }
+      /* Match the Filter trigger (30px tall, 8px radius) so the toolbar reads as one row. */
+      .task-backlog__toolbar ::ng-deep app-button > button {
+        width: auto;
+        height: 30px;
+        padding: 0 12px;
+        border-radius: 8px;
+        font-size: 13px;
+      }
+      .task-backlog__sprint-message {
+        color: var(--color-danger-text, var(--color-danger));
+        font-size: 12px;
+        margin-bottom: 8px;
+      }
+      .task-backlog__sprints {
+        margin-top: 4px;
+      }
+      .task-backlog__sprints-title {
+        font-size: 13px;
+        font-weight: 600;
+        color: var(--color-text-primary);
+        margin: 0 0 10px;
+      }
+      .task-backlog__unsorted {
+        margin-top: 18px;
+      }
+      .task-backlog__unsorted-header {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        margin: 0 0 10px;
+      }
+      .task-backlog__unsorted-icon {
+        width: 15px;
+        height: 15px;
+        flex: 0 0 auto;
+        color: var(--color-text-secondary);
+        fill: none;
+        stroke: currentColor;
+        stroke-width: 2;
+        stroke-linecap: round;
+      }
+      .task-backlog__unsorted-title {
+        font-size: 13px;
+        font-weight: 600;
+        color: var(--color-text-primary);
+        margin: 0;
+      }
+      .task-backlog__unsorted-summary {
+        font-size: 11px;
+        color: var(--color-text-secondary);
+      }
+      .task-backlog__undo-banner {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        margin-top: 12px;
+        padding: 10px 14px;
+        border-radius: 10px;
+        background: var(--color-text-primary);
+        color: var(--color-surface);
+        font-size: 13px;
+      }
+      .task-backlog__undo-action {
+        border: none;
+        background: none;
+        color: var(--color-accent-light, var(--color-accent));
+        font-weight: 600;
+        cursor: pointer;
+        font-size: 13px;
+        padding: 0;
+      }
+      .task-backlog__undo-action:hover {
+        text-decoration: underline;
+      }
+      .task-backlog__bulk-controls {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+      }
+      .task-backlog__bulk-assignee {
+        display: inline-flex;
+      }
+      .task-backlog__bulk-button {
+        height: 30px;
+        border: 1px solid var(--color-border);
+        border-radius: 8px;
+        padding: 0 10px;
+        background: var(--color-surface);
+        color: var(--color-text-primary);
+        font: inherit;
+        font-size: 13px;
+        font-weight: 500;
+        cursor: pointer;
+      }
+      .task-backlog__bulk-button:hover:not(:disabled),
+      .task-backlog__bulk-button[aria-expanded='true'] {
+        border-color: var(--color-accent);
+        background: var(--color-surface-secondary);
+      }
+      .task-backlog__bulk-button:disabled {
+        cursor: not-allowed;
+        opacity: 0.5;
+      }
+      :host ::ng-deep .task-backlog__bulk-controls app-work-dropdown {
+        min-width: 0;
+      }
+      :host ::ng-deep .task-backlog__bulk-controls .work-dropdown {
+        min-width: 0;
+      }
+      :host ::ng-deep .task-backlog__bulk-controls .work-dropdown__trigger {
+        width: auto;
+      }
+      :host ::ng-deep .task-backlog__bulk-controls .work-dropdown__menu {
+        right: auto;
+        min-width: 190px;
+      }
+      :host ::ng-deep .task-backlog__bulk-date {
+        height: 30px;
+        border: 1px solid var(--color-border);
+        border-radius: 8px;
+        padding: 0 10px;
+        color: var(--color-text-primary);
+        font-size: 13px;
+        font-weight: 500;
+      }
+      :host ::ng-deep .task-backlog__bulk-date:hover:not(:disabled),
+      :host ::ng-deep .task-backlog__bulk-date[aria-expanded='true'] {
+        border-color: var(--color-accent);
+      }
+    `,
+  ],
 })
 export class TaskBacklogComponent implements OnInit, AfterViewInit, OnDestroy {
-  private static readonly OWNER_ONLY_REASON = 'You can only do this for tasks in milestones you own.';
+  private static readonly OWNER_ONLY_REASON =
+    'You can only do this for tasks in milestones you own.';
   protected readonly ownerOnlyReason = TaskBacklogComponent.OWNER_ONLY_REASON;
   protected readonly store = inject(TaskBoardStore);
   protected readonly sprintStore = inject(SprintListStore);
@@ -402,26 +618,38 @@ export class TaskBacklogComponent implements OnInit, AfterViewInit, OnDestroy {
   protected readonly moveError = signal<string | null>(null);
   protected readonly moveUndoBanner = signal<{ message: string } | null>(null);
   private undoBannerTimer: ReturnType<typeof setTimeout> | null = null;
-  private lastMove: { taskId: string; previousSprintId: string | null; newSprintId: string | null }[] = [];
+  private lastMove: {
+    taskId: string;
+    previousSprintId: string | null;
+    newSprintId: string | null;
+  }[] = [];
   protected readonly assigneePickerOpen = signal(false);
   protected readonly bulkPopoverPositions = BULK_POPOVER_POSITIONS;
   protected readonly bulkSubmitting = signal(false);
   protected readonly bulkError = signal<string | null>(null);
-  protected readonly bulkResult = signal<{ title: string; summary: BulkResultSummary } | null>(null);
+  protected readonly bulkResult = signal<{ title: string; summary: BulkResultSummary } | null>(
+    null,
+  );
   protected readonly deleteConfirmOpen = signal(false);
   protected readonly projectId = signal('');
-  protected readonly isOfficeProject = computed(() => this.projectStore.project()?.systemPurpose === 'office');
+  protected readonly isOfficeProject = computed(
+    () => this.projectStore.project()?.systemPurpose === 'office',
+  );
   protected readonly expandedSprintId = signal<string | null>(null);
-  protected readonly assignableMembers = signal<{ employeeId: string; name: string; avatarUrl: string | null }[]>([]);
+  protected readonly assignableMembers = signal<
+    { employeeId: string; name: string; avatarUrl: string | null }[]
+  >([]);
   // Everyone on the project, unscoped by which milestones the viewer can reach - the roster
   // shown in the toolbar avatar stack. Deliberately separate from assignableMembers above,
   // which stays scoped for the actual task-assignment flows.
   protected readonly projectRosterMembers = computed<TaskAssigneeAvatarMember[]>(() =>
     (this.projectStore.project()?.members ?? []).map((member) => ({
-      employeeId: member.userId,
+      employeeId: member.employeeId,
       name: member.displayName,
-      avatarUrl: member.avatarFileId ? this.fileApi?.getFileUrl(member.avatarFileId) ?? null : null
-    }))
+      avatarUrl: member.avatarFileId
+        ? (this.fileApi?.getFileUrl(member.avatarFileId) ?? null)
+        : null,
+    })),
   );
   protected readonly sprintStatusFilter = signal<'all' | SprintStatus>('all');
   protected readonly objectiveFilter = signal<string[]>([]);
@@ -437,7 +665,7 @@ export class TaskBacklogComponent implements OnInit, AfterViewInit, OnDestroy {
     { value: 'draft', label: 'Draft' },
     { value: 'active', label: 'Active' },
     { value: 'complete', label: 'Complete' },
-    { value: 'achieved', label: 'Achieved' }
+    { value: 'achieved', label: 'Achieved' },
   ];
 
   constructor() {
@@ -449,7 +677,7 @@ export class TaskBacklogComponent implements OnInit, AfterViewInit, OnDestroy {
       .pipe(
         map((paramMap) => paramMap?.get('id') ?? ''),
         distinctUntilChanged(),
-        takeUntilDestroyed()
+        takeUntilDestroyed(),
       )
       .subscribe((projectId) => {
         this.projectId.set(projectId);
@@ -466,7 +694,7 @@ export class TaskBacklogComponent implements OnInit, AfterViewInit, OnDestroy {
       .pipe(
         map((params) => params?.get('taskDraftId') ?? ''),
         distinctUntilChanged(),
-        takeUntilDestroyed()
+        takeUntilDestroyed(),
       )
       .subscribe((draftId) => {
         if (!draftId) return;
@@ -480,35 +708,76 @@ export class TaskBacklogComponent implements OnInit, AfterViewInit, OnDestroy {
 
   protected readonly modules = computed(() => this.projectStore.milestones());
   protected readonly objectiveOwners = computed(() =>
-    Object.fromEntries(this.modules().map((module) => [module.objectiveId, module.isOwner]))
+    Object.fromEntries(this.modules().map((module) => [module.objectiveId, module.isOwner])),
   );
   // Sprints are project-level, so any member may create one; the module picker inside the form
   // still restricts which modules' tasks can be added, per module ownership.
   protected readonly sprintFormModules = computed(() =>
-    this.modules().map((m) => ({ objectiveId: m.objectiveId, title: m.title, isEffectiveOwner: m.isEffectiveOwner }))
+    this.modules().map((m) => ({
+      objectiveId: m.objectiveId,
+      title: m.title,
+      isEffectiveOwner: m.isEffectiveOwner,
+    })),
   );
   protected readonly objectiveOptions = computed<WorkDropdownOption[]>(() =>
-    this.modules().map((module) => ({ value: module.objectiveId, label: module.title }))
+    this.modules().map((module) => ({ value: module.objectiveId, label: module.title })),
   );
   protected readonly categoryOptions = computed<WorkDropdownOption[]>(() =>
-    this.categories().map((category) => ({ value: category.id, label: category.name }))
+    this.categories().map((category) => ({ value: category.id, label: category.name })),
   );
   protected readonly statusFilterOptions = computed<WorkDropdownOption[]>(() =>
-    this.store.statuses().map((status) => ({ value: status.id, label: status.name }))
+    this.store.statuses().map((status) => ({ value: status.id, label: status.name })),
   );
   protected readonly priorityOptions: readonly WorkDropdownOption[] = [
     { value: 'low', label: 'Low' },
     { value: 'medium', label: 'Medium' },
     { value: 'high', label: 'High' },
-    { value: 'critical', label: 'Critical' }
+    { value: 'critical', label: 'Critical' },
   ];
   protected readonly filterFields = computed<FilterFieldConfig[]>(() => [
-    { key: 'module', label: 'Milestone', icon: 'module', kind: 'multi', options: this.objectiveOptions() },
-    { key: 'category', label: 'Category', icon: 'category', kind: 'multi', options: this.categoryOptions() },
-    { key: 'assignee', label: 'Assignee', icon: 'people', kind: 'multi', options: this.assigneeFilterOptions() },
-    { key: 'sprintStatus', label: 'Sprint status', icon: 'sprint', kind: 'single', options: this.sprintStatusOptions, defaultValues: ['all'] },
-    { key: 'status', label: 'Status', icon: 'status', kind: 'multi', options: this.statusFilterOptions() },
-    { key: 'priority', label: 'Priority', icon: 'priority', kind: 'multi', options: this.priorityOptions }
+    {
+      key: 'module',
+      label: 'Milestone',
+      icon: 'module',
+      kind: 'multi',
+      options: this.objectiveOptions(),
+    },
+    {
+      key: 'category',
+      label: 'Category',
+      icon: 'category',
+      kind: 'multi',
+      options: this.categoryOptions(),
+    },
+    {
+      key: 'assignee',
+      label: 'Assignee',
+      icon: 'people',
+      kind: 'multi',
+      options: this.assigneeFilterOptions(),
+    },
+    {
+      key: 'sprintStatus',
+      label: 'Sprint status',
+      icon: 'sprint',
+      kind: 'single',
+      options: this.sprintStatusOptions,
+      defaultValues: ['all'],
+    },
+    {
+      key: 'status',
+      label: 'Status',
+      icon: 'status',
+      kind: 'multi',
+      options: this.statusFilterOptions(),
+    },
+    {
+      key: 'priority',
+      label: 'Priority',
+      icon: 'priority',
+      kind: 'multi',
+      options: this.priorityOptions,
+    },
   ]);
   /** Milestone, Assignee, Status and Priority headers offer the same filters as the filter bar (same keys). */
   protected readonly headerFilters = computed<DataTableColumnFilters>(() => {
@@ -517,7 +786,12 @@ export class TaskBacklogComponent implements OnInit, AfterViewInit, OnDestroy {
       const field = byKey.get(key);
       return field ? { kind: field.kind, options: field.options } : undefined;
     };
-    return { module: pick('module'), assignee: pick('assignee'), status: pick('status'), priority: pick('priority') };
+    return {
+      module: pick('module'),
+      assignee: pick('assignee'),
+      status: pick('status'),
+      priority: pick('priority'),
+    };
   });
 
   protected readonly filterValues = computed<Record<string, string[]>>(() => ({
@@ -526,33 +800,50 @@ export class TaskBacklogComponent implements OnInit, AfterViewInit, OnDestroy {
     assignee: this.assigneeFilter(),
     sprintStatus: [this.sprintStatusFilter()],
     status: this.statusFilter(),
-    priority: this.priorityFilter()
+    priority: this.priorityFilter(),
   }));
-  protected readonly statusNames = computed(() => Object.fromEntries(this.store.statuses().map((status) => [status.id, status.name])));
-  protected readonly categoryNames = computed(() => Object.fromEntries(this.categories().map((category) => [category.id, category.name])));
-  protected readonly moduleNames = computed(() => Object.fromEntries(this.modules().map((module) => [module.objectiveId, module.title])));
-  protected readonly completeStatusIds = computed(() =>
-    new Set(this.store.statuses().filter((s) => s.marksTaskComplete).map((s) => s.id))
+  protected readonly statusNames = computed(() =>
+    Object.fromEntries(this.store.statuses().map((status) => [status.id, status.name])),
+  );
+  protected readonly categoryNames = computed(() =>
+    Object.fromEntries(this.categories().map((category) => [category.id, category.name])),
+  );
+  protected readonly moduleNames = computed(() =>
+    Object.fromEntries(this.modules().map((module) => [module.objectiveId, module.title])),
+  );
+  protected readonly completeStatusIds = computed(
+    () =>
+      new Set(
+        this.store
+          .statuses()
+          .filter((s) => s.marksTaskComplete)
+          .map((s) => s.id),
+      ),
   );
   protected readonly otherSprintsForCompleting = computed(() => {
     const target = this.completingSprint();
     if (!target) return [];
-    return this.sprintStore.sprints().filter((s) =>
-      s.id !== target.id && s.status !== 'complete' && s.status !== 'achieved'
-    );
+    return this.sprintStore
+      .sprints()
+      .filter((s) => s.id !== target.id && s.status !== 'complete' && s.status !== 'achieved');
   });
   protected readonly filteredSprints = computed(() => {
     const filter = this.sprintStatusFilter();
     const statusOrder: Record<string, number> = { active: 0, draft: 1, complete: 2, achieved: 3 };
-    const list = filter === 'all' ? this.sprintStore.sprints() : this.sprintStore.sprints().filter((sprint) => sprint.status === filter);
+    const list =
+      filter === 'all'
+        ? this.sprintStore.sprints()
+        : this.sprintStore.sprints().filter((sprint) => sprint.status === filter);
     return [...list].sort((a, b) => (statusOrder[a.status] ?? 9) - (statusOrder[b.status] ?? 9));
   });
   protected readonly unsortedTasks = computed(() => {
     const knownSprintIds = new Set(this.sprintStore.sprints().map((sprint) => sprint.id));
-    return this.filteredTasks().filter((task) => task.sprintId == null || !knownSprintIds.has(task.sprintId));
+    return this.filteredTasks().filter(
+      (task) => task.sprintId == null || !knownSprintIds.has(task.sprintId),
+    );
   });
   protected readonly unsortedTotalHours = computed(() =>
-    this.unsortedTasks().reduce((sum, task) => sum + (task.estimatedHours ?? 0), 0)
+    this.unsortedTasks().reduce((sum, task) => sum + (task.estimatedHours ?? 0), 0),
   );
 
   protected readonly selectedTasks = computed(() => {
@@ -560,10 +851,16 @@ export class TaskBacklogComponent implements OnInit, AfterViewInit, OnDestroy {
     return this.filteredTasks().filter((task) => ids.has(task.id));
   });
   protected readonly selectedTasksTotalHours = computed(() =>
-    this.selectedTasks().reduce((sum, task) => sum + (task.estimatedHours ?? 0), 0)
+    this.selectedTasks().reduce((sum, task) => sum + (task.estimatedHours ?? 0), 0),
   );
-  private readonly ownedObjectiveIds = computed(() =>
-    new Set(this.modules().filter((m) => m.isEffectiveOwner).map((m) => m.objectiveId)));
+  private readonly ownedObjectiveIds = computed(
+    () =>
+      new Set(
+        this.modules()
+          .filter((m) => m.isEffectiveOwner)
+          .map((m) => m.objectiveId),
+      ),
+  );
   protected readonly selectionAllOwned = computed(() => {
     const owned = this.ownedObjectiveIds();
     return this.selectedTasks().every((task) => owned.has(task.objectiveId));
@@ -574,27 +871,33 @@ export class TaskBacklogComponent implements OnInit, AfterViewInit, OnDestroy {
       : TaskBacklogComponent.OWNER_ONLY_REASON;
     const ownerOnly = { disabled: !!ownerBlocked, disabledReason: ownerBlocked };
     const actions: BulkAction[] = [
-      { id: 'move-to-sprint', label: 'Move to sprint', placement: 'more', ...ownerOnly }
+      { id: 'move-to-sprint', label: 'Move to sprint', placement: 'more', ...ownerOnly },
     ];
     if (this.selectedTasks().some((task) => task.sprintId)) {
-      actions.push({ id: 'move-to-backlog', label: 'Move to backlog', placement: 'more', ...ownerOnly });
+      actions.push({
+        id: 'move-to-backlog',
+        label: 'Move to backlog',
+        placement: 'more',
+        ...ownerOnly,
+      });
     }
-    actions.push(
-      { id: 'delete', label: 'Delete', placement: 'more', danger: true }
-    );
+    actions.push({ id: 'delete', label: 'Delete', placement: 'more', danger: true });
     return actions;
   });
-  protected readonly taskNames = computed(() =>
-    new Map(this.store.tasks().map((task) => [task.id, task.title] as const)));
+  protected readonly taskNames = computed(
+    () => new Map(this.store.tasks().map((task) => [task.id, task.title] as const)),
+  );
   protected readonly statusOptions = computed<WorkDropdownOption[]>(() => {
     const includePrivate = this.selectionAllOwned();
-    return this.store.statuses()
+    return this.store
+      .statuses()
       .filter((status) => includePrivate || status.visibility !== 'private')
       .map((status) => ({ value: status.id, label: status.name }));
   });
   protected readonly parentOptions = computed<WorkDropdownOption[]>(() => {
     const selected = this.selectedTaskIds();
-    return this.store.tasks()
+    return this.store
+      .tasks()
       .filter((task) => task.parentTaskId === null && !selected.has(task.id))
       .map((task) => ({ value: task.id, label: task.title }));
   });
@@ -602,19 +905,26 @@ export class TaskBacklogComponent implements OnInit, AfterViewInit, OnDestroy {
   // whose module the user owns (backend SprintTaskAssignment/EditTask enforce the same rule).
   protected readonly moveBlockedReason = computed(() =>
     this.selectedTasks().some((task) => !this.ownedObjectiveIds().has(task.objectiveId))
-      ? 'You can only move tasks from milestones you own.' : null);
+      ? 'You can only move tasks from milestones you own.'
+      : null,
+  );
   protected readonly moveTargets = computed<SprintMoveTarget[]>(() => {
     if (this.selectedTasks().length === 0) return [];
     const order: Record<string, number> = { active: 0, draft: 1 };
-    return this.sprintStore.sprints()
+    return this.sprintStore
+      .sprints()
       .filter((sprint) => sprint.status === 'draft' || sprint.status === 'active')
-      .sort((a, b) => (order[a.status] - order[b.status]) || ((a.startDate?.getTime() ?? Infinity) - (b.startDate?.getTime() ?? Infinity)))
+      .sort(
+        (a, b) =>
+          order[a.status] - order[b.status] ||
+          (a.startDate?.getTime() ?? Infinity) - (b.startDate?.getTime() ?? Infinity),
+      )
       .map((sprint) => {
         const sprintTasks = this.tasksForSprint(sprint.id);
         return {
           sprint,
           currentTaskCount: sprintTasks.length,
-          currentHours: sprintTasks.reduce((sum, task) => sum + (task.estimatedHours ?? 0), 0)
+          currentHours: sprintTasks.reduce((sum, task) => sum + (task.estimatedHours ?? 0), 0),
         };
       });
   });
@@ -641,14 +951,20 @@ export class TaskBacklogComponent implements OnInit, AfterViewInit, OnDestroy {
     const statuses = this.statusFilter();
     const priorities = this.priorityFilter();
     const search = this.searchTerm().trim().toLowerCase();
-    return this.store.tasks().filter((task) =>
-      (objectives.length === 0 || objectives.includes(task.objectiveId)) &&
-      (categories.length === 0 || categories.includes(task.categoryId)) &&
-      (assignees.length === 0 || task.assigneeEmployeeIds.some((id) => assignees.includes(id))) &&
-      (statuses.length === 0 || statuses.includes(task.statusId)) &&
-      (priorities.length === 0 || priorities.includes(task.priority)) &&
-      (!search || task.title.toLowerCase().includes(search) || task.shortId.toLowerCase().includes(search))
-    );
+    return this.store
+      .tasks()
+      .filter(
+        (task) =>
+          (objectives.length === 0 || objectives.includes(task.objectiveId)) &&
+          (categories.length === 0 || categories.includes(task.categoryId)) &&
+          (assignees.length === 0 ||
+            task.assigneeEmployeeIds.some((id) => assignees.includes(id))) &&
+          (statuses.length === 0 || statuses.includes(task.statusId)) &&
+          (priorities.length === 0 || priorities.includes(task.priority)) &&
+          (!search ||
+            task.title.toLowerCase().includes(search) ||
+            task.shortId.toLowerCase().includes(search)),
+      );
   }
 
   tasksForSprint(sprintId: string): WorkTask[] {
@@ -675,9 +991,15 @@ export class TaskBacklogComponent implements OnInit, AfterViewInit, OnDestroy {
   protected onBulkAction(actionId: string): void {
     this.bulkError.set(null);
     switch (actionId) {
-      case 'move-to-sprint': this.moveDialogOpen.set(true); break;
-      case 'move-to-backlog': void this.onMoveToBacklog(); break;
-      case 'delete': this.deleteConfirmOpen.set(true); break;
+      case 'move-to-sprint':
+        this.moveDialogOpen.set(true);
+        break;
+      case 'move-to-backlog':
+        void this.onMoveToBacklog();
+        break;
+      case 'delete':
+        this.deleteConfirmOpen.set(true);
+        break;
     }
   }
 
@@ -695,7 +1017,9 @@ export class TaskBacklogComponent implements OnInit, AfterViewInit, OnDestroy {
 
   protected async applyBulkPriority(priority: string): Promise<void> {
     const ids = this.selectedTasks().map((task) => task.id);
-    await this.runBulk('Set priority', () => this.taskApi.bulkSetPriority(ids, priority as WorkTask['priority']));
+    await this.runBulk('Set priority', () =>
+      this.taskApi.bulkSetPriority(ids, priority as WorkTask['priority']),
+    );
   }
 
   protected async applyBulkDueDate(value: string): Promise<void> {
@@ -705,18 +1029,24 @@ export class TaskBacklogComponent implements OnInit, AfterViewInit, OnDestroy {
 
   protected async applyBulkParent(parentTaskId: string): Promise<void> {
     const ids = this.selectedTasks().map((task) => task.id);
-    await this.runBulk('Convert to subtask', () => this.taskApi.bulkConvertToSubtask(ids, parentTaskId));
+    await this.runBulk('Convert to subtask', () =>
+      this.taskApi.bulkConvertToSubtask(ids, parentTaskId),
+    );
   }
 
   protected async onDeleteConfirmed(): Promise<void> {
     const ids = this.selectedTasks().map((task) => task.id);
-    await this.runBulk('Delete', () => this.taskApi.bulkDelete(ids), () => this.deleteConfirmOpen.set(false));
+    await this.runBulk(
+      'Delete',
+      () => this.taskApi.bulkDelete(ids),
+      () => this.deleteConfirmOpen.set(false),
+    );
   }
 
   private async runBulk(
     title: string,
     call: () => Observable<BulkTaskActionResponse>,
-    close: () => void = () => undefined
+    close: () => void = () => undefined,
   ): Promise<void> {
     this.bulkSubmitting.set(true);
     this.bulkError.set(null);
@@ -736,7 +1066,7 @@ export class TaskBacklogComponent implements OnInit, AfterViewInit, OnDestroy {
 
   /** Applies sprint changes through the one API that supports both sprint assignment and backlog removal. */
   private async applySprintMoves(
-    moves: { taskId: string; from: string | null; to: string | null }[]
+    moves: { taskId: string; from: string | null; to: string | null }[],
   ): Promise<void> {
     const bySprint = new Map<string, { addTaskIds: string[]; removeTaskIds: string[] }>();
     const bucket = (id: string) =>
@@ -758,14 +1088,19 @@ export class TaskBacklogComponent implements OnInit, AfterViewInit, OnDestroy {
     this.movingTasks.set(true);
     this.moveError.set(null);
     try {
-      await this.applySprintMoves(tasks.map((task) => ({ taskId: task.id, from: task.sprintId, to: targetSprintId })));
+      await this.applySprintMoves(
+        tasks.map((task) => ({ taskId: task.id, from: task.sprintId, to: targetSprintId })),
+      );
       this.lastMove = tasks.map((task) => ({
         taskId: task.id,
         previousSprintId: task.sprintId,
-        newSprintId: targetSprintId
+        newSprintId: targetSprintId,
       }));
-      const targetName = this.sprintStore.sprints().find((s) => s.id === targetSprintId)?.name ?? 'the sprint';
-      this.showUndoBanner(`${tasks.length} task${tasks.length === 1 ? '' : 's'} moved to ${targetName}`);
+      const targetName =
+        this.sprintStore.sprints().find((s) => s.id === targetSprintId)?.name ?? 'the sprint';
+      this.showUndoBanner(
+        `${tasks.length} task${tasks.length === 1 ? '' : 's'} moved to ${targetName}`,
+      );
       this.moveDialogOpen.set(false);
       this.clearSelection();
       await this.reloadTasks();
@@ -782,13 +1117,17 @@ export class TaskBacklogComponent implements OnInit, AfterViewInit, OnDestroy {
     if (tasks.length === 0) return;
     this.bulkError.set(null);
     try {
-      await this.applySprintMoves(tasks.map((task) => ({ taskId: task.id, from: task.sprintId, to: null })));
+      await this.applySprintMoves(
+        tasks.map((task) => ({ taskId: task.id, from: task.sprintId, to: null })),
+      );
       this.lastMove = tasks.map((task) => ({
         taskId: task.id,
         previousSprintId: task.sprintId,
-        newSprintId: null
+        newSprintId: null,
       }));
-      this.showUndoBanner(`${tasks.length} task${tasks.length === 1 ? '' : 's'} moved to the backlog`);
+      this.showUndoBanner(
+        `${tasks.length} task${tasks.length === 1 ? '' : 's'} moved to the backlog`,
+      );
       this.clearSelection();
       await this.reloadTasks();
     } catch (error: unknown) {
@@ -804,11 +1143,13 @@ export class TaskBacklogComponent implements OnInit, AfterViewInit, OnDestroy {
     this.moveUndoBanner.set(null);
     if (this.undoBannerTimer) clearTimeout(this.undoBannerTimer);
 
-    await this.applySprintMoves(moves.map((move) => ({
-      taskId: move.taskId,
-      from: move.newSprintId,
-      to: move.previousSprintId
-    })));
+    await this.applySprintMoves(
+      moves.map((move) => ({
+        taskId: move.taskId,
+        from: move.newSprintId,
+        to: move.previousSprintId,
+      })),
+    );
     await this.reloadTasks();
   }
 
@@ -822,13 +1163,22 @@ export class TaskBacklogComponent implements OnInit, AfterViewInit, OnDestroy {
   }
 
   protected readonly assigneeFilterOptions = computed<WorkDropdownOption[]>(() =>
-    this.assignableMembers().map((member) => ({ value: member.employeeId, label: member.name }))
+    this.assignableMembers().map((member) => ({ value: member.employeeId, label: member.name })),
   );
 
-  protected setObjectiveFilter(ids: string[]): void { this.objectiveFilter.set(ids); }
-  protected setCategoryFilter(ids: string[]): void { this.categoryFilter.set(ids); }
-  protected setAssigneeFilter(ids: string[]): void { this.clearSelection(); this.assigneeFilter.set(ids); }
-  protected setSprintStatusFilter(value: string): void { this.sprintStatusFilter.set(value as 'all' | SprintStatus); }
+  protected setObjectiveFilter(ids: string[]): void {
+    this.objectiveFilter.set(ids);
+  }
+  protected setCategoryFilter(ids: string[]): void {
+    this.categoryFilter.set(ids);
+  }
+  protected setAssigneeFilter(ids: string[]): void {
+    this.clearSelection();
+    this.assigneeFilter.set(ids);
+  }
+  protected setSprintStatusFilter(value: string): void {
+    this.sprintStatusFilter.set(value as 'all' | SprintStatus);
+  }
 
   protected onSearchChanged(term: string): void {
     this.clearSelection();
@@ -843,12 +1193,24 @@ export class TaskBacklogComponent implements OnInit, AfterViewInit, OnDestroy {
   protected onFilterFieldChanged(event: { key: string; values: string[] }): void {
     this.clearSelection();
     switch (event.key) {
-      case 'module': this.setObjectiveFilter(event.values); break;
-      case 'category': this.setCategoryFilter(event.values); break;
-      case 'assignee': this.setAssigneeFilter(event.values); break;
-      case 'sprintStatus': this.setSprintStatusFilter(event.values[0] ?? 'all'); break;
-      case 'status': this.statusFilter.set(event.values); break;
-      case 'priority': this.priorityFilter.set(event.values); break;
+      case 'module':
+        this.setObjectiveFilter(event.values);
+        break;
+      case 'category':
+        this.setCategoryFilter(event.values);
+        break;
+      case 'assignee':
+        this.setAssigneeFilter(event.values);
+        break;
+      case 'sprintStatus':
+        this.setSprintStatusFilter(event.values[0] ?? 'all');
+        break;
+      case 'status':
+        this.statusFilter.set(event.values);
+        break;
+      case 'priority':
+        this.priorityFilter.set(event.values);
+        break;
     }
   }
 
@@ -887,7 +1249,11 @@ export class TaskBacklogComponent implements OnInit, AfterViewInit, OnDestroy {
   private clearDraftParam(): void {
     if (!this.taskModalDraftId()) return;
     this.taskModalDraftId.set('');
-    void this.router.navigate([], { queryParams: { taskDraftId: null }, queryParamsHandling: 'merge', replaceUrl: true });
+    void this.router.navigate([], {
+      queryParams: { taskDraftId: null },
+      queryParamsHandling: 'merge',
+      replaceUrl: true,
+    });
   }
 
   async reloadTasks(): Promise<void> {
@@ -936,11 +1302,13 @@ export class TaskBacklogComponent implements OnInit, AfterViewInit, OnDestroy {
     try {
       await this.projectStore.loadProjectMembers(projectId);
       const members = this.projectStore.projectMembers();
-      this.assignableMembers.set(members.map((member) => ({
-        employeeId: member.employeeId,
-        name: member.name ?? 'Unknown employee',
-        avatarUrl: (member as { avatarUrl?: string | null }).avatarUrl ?? null
-      })));
+      this.assignableMembers.set(
+        members.map((member) => ({
+          employeeId: member.employeeId,
+          name: member.name ?? 'Unknown employee',
+          avatarUrl: (member as { avatarUrl?: string | null }).avatarUrl ?? null,
+        })),
+      );
     } catch {
       this.assignableMembers.set([]);
     }
@@ -948,7 +1316,9 @@ export class TaskBacklogComponent implements OnInit, AfterViewInit, OnDestroy {
 
   private async loadCategories(projectId: string): Promise<void> {
     try {
-      this.categories.set((await firstValueFrom(this.taskApi.getCategories(projectId))).map(toTaskCategoryColumn));
+      this.categories.set(
+        (await firstValueFrom(this.taskApi.getCategories(projectId))).map(toTaskCategoryColumn),
+      );
     } catch {
       this.categories.set([]);
     }

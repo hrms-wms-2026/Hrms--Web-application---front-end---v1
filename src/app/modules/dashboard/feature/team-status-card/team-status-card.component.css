@@ -138,7 +138,7 @@
   border: 1px solid transparent;
   box-shadow: var(--shadow-widget-tile);
   border-radius: 0.75rem;
-  background: var(--color-widget-mild);
+  background: var(--color-widget-summary);
   padding: 0 0.75rem;
 }
 

@@ -1,0 +1,160 @@
+# Release gate: every PR into Deployment or main, and every push to them.
+# Runs the whole developer pipeline (strict npm audit), then the slower release checks:
+#   cross-browser E2E, memory-leak and performance-budget E2E, Lighthouse audits,
+#   staging build, CodeQL security analysis, and the API contract check against the backend.
+# trigger-appservice-deploy.yml waits for this workflow to pass on main before it deploys.
+name: Release gate
+
+on:
+  pull_request:
+    branches: [Deployment, main]
+  push:
+    branches: [Deployment, main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  NODE_VERSION: 22
+  FORCE_COLOR: 0
+
+jobs:
+  development-checks:
+    name: Developer pipeline
+    uses: ./.github/workflows/ci-development.yml
+    with:
+      audit-level: high
+
+  staging-build:
+    name: Staging build
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      - run: npm run build:staging
+
+  e2e-cross-browser:
+    name: E2E (Chromium, Firefox, WebKit)
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    env:
+      E2E_ALL_BROWSERS: '1'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      - name: Throwaway HTTPS cert for ng serve
+        run: |
+          mkdir -p .certs
+          openssl req -x509 -newkey rsa:2048 -nodes -days 1 -subj "/CN=localhost" \
+            -keyout .certs/crownus-key.pem -out .certs/crownus-cert.pem
+      - run: npx playwright install --with-deps chromium firefox webkit
+      - run: npx playwright test --project=firefox --project=webkit
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: playwright-report-cross-browser
+          path: playwright-report/
+          retention-days: 7
+
+  memory-performance:
+    name: Memory-leak & performance-budget E2E
+    needs: development-checks
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      E2E_PROD_PREVIEW: '1'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      - uses: actions/download-artifact@v4
+        with:
+          name: dist-production
+          path: dist/
+      - name: Throwaway HTTPS cert for ng serve
+        run: |
+          mkdir -p .certs
+          openssl req -x509 -newkey rsa:2048 -nodes -days 1 -subj "/CN=localhost"             -keyout .certs/crownus-key.pem -out .certs/crownus-cert.pem
+      - run: npx playwright install --with-deps chromium
+      # memory-leak.release.spec.ts (heap/DOM/listener growth) + performance.release.spec.ts (prod build budgets)
+      - run: npm run e2e:release
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: playwright-report-memory-performance
+          path: playwright-report/
+          retention-days: 14
+
+  performance:
+    name: Lighthouse (performance, accessibility, best practices)
+    needs: development-checks
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+      - uses: actions/download-artifact@v4
+        with:
+          name: dist-production
+          path: dist/
+      - name: Lighthouse CI (production build, budgets in lighthouserc.json)
+        run: npx --yes @lhci/cli@0.15.1 autorun --config=lighthouserc.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: lighthouse-report
+          path: .lighthouseci/
+          retention-days: 14
+
+  codeql:
+    name: CodeQL (security analysis)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      security-events: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: github/codeql-action/init@v3
+        with:
+          languages: javascript-typescript
+          queries: security-extended
+      - uses: github/codeql-action/analyze@v3
+        with:
+          category: frontend
+
+  api-contract:
+    name: API contract (generated types match the backend)
+    # Set the repository variable API_SWAGGER_URL (e.g. the staging backend's /swagger/v1/swagger.json) to enable.
+    if: vars.API_SWAGGER_URL != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      - env:
+          API_SWAGGER_URL: ${{ vars.API_SWAGGER_URL }}
+        run: npm run api:types:check

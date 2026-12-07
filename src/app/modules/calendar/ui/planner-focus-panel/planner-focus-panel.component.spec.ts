@@ -142,7 +142,7 @@ describe('PlannerFocusPanelComponent', () => {
     expect(q('[data-testid="planner-focus-path"]')!.textContent!.trim()).toContain('Release 1.2');
     expect(q('[data-testid="planner-focus-tooltip"]')!.getAttribute('role')).toBe('tooltip');
     hover(cards()[0]);
-    expect(q('[data-testid="meta-age"]')!.className).toContain('text-[var(--color-danger)]');
+    expect(q('[data-testid="meta-age"]')!.className).toContain('text-[var(--color-danger-text)]');
 
     cards()[0].dispatchEvent(new MouseEvent('mouseleave'));
     fixture.detectChanges();

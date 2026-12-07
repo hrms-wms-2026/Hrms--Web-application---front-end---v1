@@ -96,7 +96,7 @@
       Below: Recent Requests and Team Availability under the first two, Quick Actions under Upcoming.
       Whatever is missing (no team, no shortcuts) lets its neighbours widen into the space.
     -->
-    <div class="hub-layout">
+    <div class="hub-layout" [class.hub-layout--split]="showUpcoming()">
       <div class="hub-main" [class.hub-wide]="!showUpcoming()">
         <!-- Same time-of-day greeting, background and illustration as the dashboard's greeting card. -->
         <div [class]="'hub-hero hub-hero--greeting ' + timeOfDay().cardBgClass" data-testid="hub-greeting">

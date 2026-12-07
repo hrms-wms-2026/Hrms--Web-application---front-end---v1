@@ -140,6 +140,7 @@ export class PolicyManagementComponent implements OnInit {
   openEdit(): void {
     if (!this.viewedPolicy()) return;
     this.policyStore.clearConflicts();
+    this.detailOpen.set(false);
     this.wizardMode.set('edit');
   }
   closeWizard(): void { this.wizardMode.set(null); this.policyStore.clearConflicts(); }

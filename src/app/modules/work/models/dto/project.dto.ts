@@ -5,8 +5,16 @@ export interface LabelDto {
 }
 
 export interface ProjectMemberAvatarDto {
-  userId: string;
+  /** The API sends employee ids for project members (not user ids); see toProjectMemberAvatar. */
+  employeeId: string;
   displayName: string;
+  avatarFileId: string | null;
+}
+
+/** GET /work/projects/member-candidates: someone who can be added to a project. */
+export interface ProjectMemberCandidateDto {
+  employeeId: string;
+  name: string;
   avatarFileId: string | null;
 }
 
@@ -34,6 +42,10 @@ export interface ProjectListItemDto {
   systemPurpose?: string | null;
   /** "lucide:{name}" or "emoji:{emoji}"; null shows the logo or initials. */
   icon?: string | null;
+  /** The caller's own tasks here: estimated hours of all of them, of the still-open ones, and the open count. */
+  myAllocatedHours?: number;
+  myOpenHours?: number;
+  myOpenTaskCount?: number;
 }
 
 export interface PagedResultDto<T> {
