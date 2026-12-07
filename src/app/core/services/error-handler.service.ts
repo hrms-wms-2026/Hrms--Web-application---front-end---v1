@@ -38,11 +38,11 @@ const HTTP_STATUS_MAPPINGS: Record<number, string> = {
 
 const DEFAULT_SAFE_MESSAGE = 'Something went wrong. Please try again.';
 /** RequirePermissionAttribute's 403 detail. The code itself is hidden like any other permission code,
- *  but the user is told it is their account's permission (and that a new grant needs a fresh sign-in),
- *  not handed the generic 403 line that reads like a fault. */
+ *  but the user is told it is their account's permission, not handed the generic 403 line that reads
+ *  like a fault. The server re-reads roles on the next request after a change, so no re-login is needed. */
 const PERMISSION_REQUIRED_DETAIL = /^Permission '[a-z0-9_.]+(:[a-z0-9_.*]+)+' required\.?$/i;
 export const PERMISSION_REQUIRED_MESSAGE =
-  "Your account doesn't have permission to do this. If it was just given to you, sign out and sign in again.";
+  "Your account doesn't have permission to do this. Ask an admin to check your role.";
 
 function knownServerDetail(trimmed: string): string | null {
   const known = KNOWN_CODE_MAPPINGS[trimmed.toLowerCase()];
