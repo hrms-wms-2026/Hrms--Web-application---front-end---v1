@@ -133,7 +133,6 @@ describe('DashboardStore', () => {
           of([{ id: 'dash-1', key: 'my-work', title: 'My Work', layoutVersion: 3 }]),
         ),
       bootstrap: vi.fn().mockReturnValue(of(bootstrapOf(initial))),
-      manifest: vi.fn((_id: string, _breakpoint: string) => of(manifestOf([]))),
       manifestByKey: vi.fn((_key: string, _breakpoint: string) => of(manifestOf([]))),
       available: vi.fn().mockReturnValue(of(availableList)),
       widgetData: vi.fn(),
@@ -142,9 +141,6 @@ describe('DashboardStore', () => {
       saveLayout: vi.fn(),
       reset: vi.fn(),
     };
-    api.manifestByKey.mockImplementation((_key: string, breakpoint: string) =>
-      api.manifest('dash-1', breakpoint),
-    );
     const notifications = { error: vi.fn(), warning: vi.fn(), info: vi.fn(), success: vi.fn() };
     TestBed.configureTestingModule({
       providers: [
@@ -166,7 +162,7 @@ describe('DashboardStore', () => {
   it('load finds the dashboard by key then bootstraps and fetches available', async () => {
     const { store, api } = await loaded();
     expect(api.bootstrap).toHaveBeenCalledWith('dash-1', 'desktop');
-    expect(api.manifest).not.toHaveBeenCalled();
+    expect(api.manifestByKey).not.toHaveBeenCalled();
     expect(api.available).toHaveBeenCalledWith('dash-1', 'desktop');
     expect(store.widgets().map((w) => w.instanceId)).toEqual(['i-a', 'i-b']);
     expect(store.editing()).toBe(false);
@@ -271,7 +267,7 @@ describe('DashboardStore', () => {
       fetchedAt: string;
       payload: unknown;
     }>();
-    api.manifest.mockReturnValue(
+    api.manifestByKey.mockReturnValue(
       of(
         manifestOf([
           manifestWidget('i-server', 'server-card', 'server', 0, 0),
@@ -285,7 +281,7 @@ describe('DashboardStore', () => {
     const pending = store.load('my-work');
     await vi.waitFor(() => expect(store.phase()).toBe('dataLoading'));
     expect(api.bootstrap).not.toHaveBeenCalled();
-    expect(api.manifest).toHaveBeenCalledWith('dash-1', 'desktop');
+    expect(api.manifestByKey).toHaveBeenCalledWith('my-work', 'desktop');
     expect(store.widgets().map((w) => [w.instanceId, w.dataState.status])).toEqual([
       ['i-server', 'loading'],
       ['i-client', 'client'],
@@ -317,11 +313,11 @@ describe('DashboardStore', () => {
       fetchedAt: string;
       payload: unknown;
     }>();
-    api.manifest.mockReturnValue(manifest);
+    api.manifestByKey.mockReturnValue(manifest);
     api.widgetData.mockReturnValue(data);
 
     const pending = store.load('my-work');
-    await vi.waitFor(() => expect(api.manifest).toHaveBeenCalled());
+    await vi.waitFor(() => expect(api.manifestByKey).toHaveBeenCalled());
     expect(mark.mock.calls.map(([name]) => name)).toEqual([
       DashboardPerformanceMarks.manifestStart,
     ]);
@@ -370,7 +366,7 @@ describe('DashboardStore', () => {
       fetchedAt: string;
       payload: unknown;
     }>();
-    api.manifest.mockReturnValue(
+    api.manifestByKey.mockReturnValue(
       of(manifestOf([manifestWidget('i-server', 'server-card', 'server', 0, 0)])),
     );
     api.widgetData.mockReturnValue(data);
@@ -404,7 +400,7 @@ describe('DashboardStore', () => {
   it('active_edit_draft_uses_provider_error_without_losing_its_layout', async () => {
     const { store, api } = setup([], true);
     const data = new Subject<never>();
-    api.manifest.mockReturnValue(
+    api.manifestByKey.mockReturnValue(
       of(manifestOf([manifestWidget('i-server', 'server-card', 'server', 0, 0)])),
     );
     api.widgetData.mockReturnValue(data);
@@ -426,10 +422,10 @@ describe('DashboardStore', () => {
   it('manifest flow reports manifestLoading while the layout request is pending', async () => {
     const { store, api } = setup([], true);
     const manifest = new Subject<DashboardManifest>();
-    api.manifest.mockReturnValue(manifest);
+    api.manifestByKey.mockReturnValue(manifest);
 
     const pending = store.load('my-work');
-    await vi.waitFor(() => expect(api.manifest).toHaveBeenCalled());
+    await vi.waitFor(() => expect(api.manifestByKey).toHaveBeenCalled());
     expect(store.phase()).toBe('manifestLoading');
 
     manifest.next(manifestOf([]));
@@ -447,7 +443,7 @@ describe('DashboardStore', () => {
     const serverWidgets = Array.from({ length: 6 }, (_, index) =>
       manifestWidget(`i-${index}`, `server-${index}`, 'server', 0, index * 2),
     );
-    api.manifest.mockReturnValue(of(manifestOf(serverWidgets)));
+    api.manifestByKey.mockReturnValue(of(manifestOf(serverWidgets)));
     api.widgetData.mockImplementation((instanceId: string) => {
       const gate = new Subject<{
         instanceId: string;
@@ -480,7 +476,7 @@ describe('DashboardStore', () => {
 
   it('one server widget failure stays local while other cards finish', async () => {
     const { store, api } = setup([], true);
-    api.manifest.mockReturnValue(
+    api.manifestByKey.mockReturnValue(
       of(
         manifestOf([
           manifestWidget('i-ok', 'ok-card', 'server', 0, 0),
@@ -508,7 +504,7 @@ describe('DashboardStore', () => {
   it('keeps unchanged server data through breakpoint, save and reset refetches', async () => {
     const { store, api } = setup([], true);
     const card = manifestWidget('i-a', 'server-card', 'server', 0, 0);
-    api.manifest.mockReturnValue(of(manifestOf([card], 'manifest-desktop')));
+    api.manifestByKey.mockReturnValue(of(manifestOf([card], 'manifest-desktop')));
     api.widgetData.mockReturnValue(
       of({
         instanceId: 'i-a',
@@ -520,7 +516,7 @@ describe('DashboardStore', () => {
     await store.load('my-work');
     api.widgetData.mockClear();
 
-    api.manifest.mockReturnValue(
+    api.manifestByKey.mockReturnValue(
       of(manifestOf([{ ...card, layout: { ...card.layout, w: 4 } }], 'manifest-tablet', 'tablet')),
     );
     await store.setBreakpoint('tablet');
@@ -529,7 +525,7 @@ describe('DashboardStore', () => {
     expect(store.widgets()[0].layout.w).toBe(4);
 
     api.saveLayout.mockReturnValue(of({ layoutVersion: 4 }));
-    api.manifest.mockReturnValue(
+    api.manifestByKey.mockReturnValue(
       of(
         manifestOf([{ ...card, layout: { ...card.layout, w: 3 } }], 'manifest-saved', 'tablet', 4),
       ),
@@ -541,7 +537,7 @@ describe('DashboardStore', () => {
     expect(store.widgets()[0].data).toEqual({ keep: true });
 
     api.reset.mockReturnValue(of({ layoutVersion: 5 }));
-    api.manifest.mockReturnValue(
+    api.manifestByKey.mockReturnValue(
       of(
         manifestOf([{ ...card, layout: { ...card.layout, w: 6 } }], 'manifest-reset', 'tablet', 5),
       ),
@@ -550,6 +546,13 @@ describe('DashboardStore', () => {
     expect(api.widgetData).not.toHaveBeenCalled();
     expect(store.widgets()[0].data).toEqual({ keep: true });
     expect(store.phase()).toBe('ready');
+    // First load, breakpoint, save and reset all reload the layout by the stored key.
+    expect(api.manifestByKey.mock.calls).toEqual([
+      ['my-work', 'desktop'],
+      ['my-work', 'tablet'],
+      ['my-work', 'tablet'],
+      ['my-work', 'tablet'],
+    ]);
   });
 
   it('breakpoint change cancels the old widget queue and discards its late response', async () => {
@@ -561,7 +564,7 @@ describe('DashboardStore', () => {
       payload: unknown;
     }>();
     const card = manifestWidget('i-a', 'server-card', 'server', 0, 0);
-    api.manifest
+    api.manifestByKey
       .mockReturnValueOnce(of(manifestOf([card], 'manifest-desktop')))
       .mockReturnValueOnce(
         of(
@@ -598,7 +601,7 @@ describe('DashboardStore', () => {
   it('a manifest-stale widget response refetches the manifest once', async () => {
     const { store, api } = setup([], true);
     const card = manifestWidget('i-a', 'server-card', 'server', 0, 0);
-    api.manifest
+    api.manifestByKey
       .mockReturnValueOnce(of(manifestOf([card], 'manifest-1')))
       .mockReturnValueOnce(of(manifestOf([card], 'manifest-2')));
     api.widgetData
@@ -609,9 +612,10 @@ describe('DashboardStore', () => {
 
     await store.load('my-work');
 
-    expect(api.manifest).toHaveBeenCalledTimes(2);
+    expect(api.manifestByKey).toHaveBeenCalledTimes(2);
     expect(api.widgetData).toHaveBeenCalledTimes(2);
     expect(api.widgetData.mock.calls.map((call) => call[1])).toEqual(['manifest-1', 'manifest-2']);
+    expect(api.manifestByKey.mock.calls.map((call) => call[0])).toEqual(['my-work', 'my-work']);
     expect(store.widgets()[0].data).toBe('fresh');
     expect(store.error()).toBeNull();
     expect(store.phase()).toBe('ready');
@@ -620,14 +624,14 @@ describe('DashboardStore', () => {
   it('a second manifest-stale response stops retrying and exposes dashboard error', async () => {
     const { store, api } = setup([], true);
     const card = manifestWidget('i-a', 'server-card', 'server', 0, 0);
-    api.manifest
+    api.manifestByKey
       .mockReturnValueOnce(of(manifestOf([card], 'manifest-1')))
       .mockReturnValueOnce(of(manifestOf([card], 'manifest-2')));
     api.widgetData.mockReturnValue(throwError(() => manifestStale()));
 
     await store.load('my-work');
 
-    expect(api.manifest).toHaveBeenCalledTimes(2);
+    expect(api.manifestByKey).toHaveBeenCalledTimes(2);
     expect(api.widgetData).toHaveBeenCalledTimes(2);
     expect(store.error()).toBe('Could not load the dashboard.');
     expect(store.phase()).toBe('idle');
@@ -637,13 +641,13 @@ describe('DashboardStore', () => {
     const { store, api } = setup([], true);
     const first = manifestWidget('i-a', 'server-a', 'server', 0, 0);
     const added = manifestWidget('i-b', 'server-b', 'server', 6, 0);
-    api.manifest.mockReturnValueOnce(of(manifestOf([first], 'manifest-1')));
+    api.manifestByKey.mockReturnValueOnce(of(manifestOf([first], 'manifest-1')));
     api.widgetData.mockReturnValueOnce(
       of({ instanceId: 'i-a', status: 'success' as const, fetchedAt: 'old', payload: 'old-a' }),
     );
     await store.load('my-work');
 
-    api.manifest.mockReturnValueOnce(of(manifestOf([first, added], 'manifest-2')));
+    api.manifestByKey.mockReturnValueOnce(of(manifestOf([first, added], 'manifest-2')));
     api.widgetData.mockClear();
     api.widgetData.mockImplementation((instanceId: string) =>
       of({
@@ -662,7 +666,7 @@ describe('DashboardStore', () => {
   it('adding a server widget queues only the new instance after save', async () => {
     const { store, api } = setup([], true);
     const existing = manifestWidget('i-a', 'a', 'server', 0, 0);
-    api.manifest.mockReturnValueOnce(of(manifestOf([existing], 'manifest-1')));
+    api.manifestByKey.mockReturnValueOnce(of(manifestOf([existing], 'manifest-1')));
     api.widgetData.mockReturnValueOnce(
       of({ instanceId: 'i-a', status: 'success' as const, fetchedAt: 'old', payload: 'keep-a' }),
     );
@@ -671,7 +675,7 @@ describe('DashboardStore', () => {
     api.widgetData.mockClear();
     api.addWidget.mockReturnValue(of({ instanceId: 'i-c', layoutVersion: 4 }));
     api.saveLayout.mockReturnValue(of({ layoutVersion: 5 }));
-    api.manifest.mockReturnValueOnce(
+    api.manifestByKey.mockReturnValueOnce(
       of(
         manifestOf(
           [existing, manifestWidget('i-c', 'c', 'server', 6, 0)],
@@ -694,10 +698,10 @@ describe('DashboardStore', () => {
 
   it('does not enter customization while the authoritative manifest is pending', async () => {
     const { store, api } = setup([], true);
-    api.manifest.mockReturnValueOnce(of(manifestOf([])));
+    api.manifestByKey.mockReturnValueOnce(of(manifestOf([])));
     await store.load('my-work');
     const pendingManifest = new Subject<DashboardManifest>();
-    api.manifest.mockReturnValueOnce(pendingManifest);
+    api.manifestByKey.mockReturnValueOnce(pendingManifest);
 
     const refresh = store.load('my-work');
     await vi.waitFor(() => expect(store.phase()).toBe('manifestLoading'));

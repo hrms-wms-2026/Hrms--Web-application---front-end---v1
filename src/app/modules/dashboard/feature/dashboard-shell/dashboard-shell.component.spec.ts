@@ -153,8 +153,9 @@ function setup(
         : of([{ id: 'd1', key: opts.key ?? 'my-team', title: 'x', layoutVersion: 3 }]),
     ),
     bootstrap: vi.fn(() => of(opts.bootstrap ?? boot())),
-    manifest: vi.fn((_id: string, _breakpoint: string) => of(manifest(opts.bootstrap ?? boot()))),
-    manifestByKey: vi.fn((_key: string, _breakpoint: string) => of(manifest(opts.bootstrap ?? boot()))),
+    manifestByKey: vi.fn((_key: string, _breakpoint: string) =>
+      opts.pendingList ? NEVER : of(manifest(opts.bootstrap ?? boot())),
+    ),
     available: vi.fn(() => of(opts.available ?? [avail('beta'), avail('gamma')])),
     widgetData: vi.fn(() => of()),
     addWidget: vi.fn(),
@@ -162,9 +163,6 @@ function setup(
     saveLayout: vi.fn(() => of({ layoutVersion: 4 })),
     reset: vi.fn(() => of({ layoutVersion: 4 })),
   };
-  api.manifestByKey.mockImplementation((_key: string, breakpoint: string) =>
-    opts.pendingList ? NEVER : api.manifest('d1', breakpoint),
-  );
   // First clientWidth read (the provisional one in the constructor) is mobile; later reads are the real, desktop width.
   const widths = [...(opts.widthSequence ?? [0])];
   let reads = 0;
@@ -712,7 +710,7 @@ describe('DashboardShellComponent', () => {
       }),
     });
     await ready(ctx.fixture);
-    expect(ctx.api.manifest).toHaveBeenCalledWith('d1', 'desktop');
+    expect(ctx.api.manifestByKey).toHaveBeenCalledWith('my-team', 'desktop');
     expect(ctx.el.querySelector('app-dashboard-grid')).toBeNull();
     expect(q(ctx.el, 'quick-actions-measurement')).toBeNull();
 

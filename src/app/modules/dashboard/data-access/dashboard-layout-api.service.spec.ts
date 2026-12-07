@@ -35,14 +35,6 @@ describe('DashboardLayoutApiService', () => {
     req.flush({});
   });
 
-  it('manifest GETs the layout-only endpoint with the breakpoint query param', () => {
-    service.manifest('d1', 'mobile').subscribe();
-    const req = http.expectOne((r) => r.url === `${base}/d1/manifest`);
-    expect(req.request.method).toBe('GET');
-    expect(req.request.params.get('breakpoint')).toBe('mobile');
-    req.flush({});
-  });
-
   it('manifestByKey GETs the authorized key route with the breakpoint query param', () => {
     service.manifestByKey('my-work', 'tablet').subscribe();
     const req = http.expectOne((r) => r.url === `${base}/by-key/my-work/manifest`);

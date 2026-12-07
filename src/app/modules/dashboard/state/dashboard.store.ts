@@ -168,7 +168,7 @@ export class DashboardStore {
     try {
       if (this.manifestLoadingEnabled) {
         this.dashboardId = null;
-        await this.refresh(true, 'auto', key);
+        await this.refresh(true, 'auto');
         return;
       }
       const summaries = await firstValueFrom(this.api.listMine());
@@ -192,11 +192,7 @@ export class DashboardStore {
     this.currentBreakpoint = bp;
     if ((this.dashboardId || (this.manifestLoadingEnabled && this.dashboardKey)) && !this.editing()) {
       try {
-        await this.refresh(
-          true,
-          'preserve',
-          this.dashboardId === null ? (this.dashboardKey ?? undefined) : undefined,
-        );
+        await this.refresh(true, 'preserve');
       } catch (err) {
         this.fail(err, 'Could not load the dashboard.');
       }
@@ -473,15 +469,18 @@ export class DashboardStore {
   private async refresh(
     allowManifestRetry = true,
     retention: DataRetention = 'auto',
-    dashboardKey?: DashboardKey,
   ): Promise<void> {
     this.refreshCancelled.next();
     const token = ++this.refreshSeq;
     const bp = this.currentBreakpoint;
     if (this.manifestLoadingEnabled) {
-      const manifestRequest = dashboardKey
-        ? () => this.api.manifestByKey(dashboardKey, bp)
-        : () => this.api.manifest(this.dashboardId!, bp);
+      // Every manifest load (first load, breakpoint change, save, reset, stale retry) goes by the
+      // dashboard key the shell asked for; load() always sets it before the first refresh.
+      const key = this.dashboardKey;
+      if (!key) {
+        throw new Error('Dashboard key is unavailable.');
+      }
+      const manifestRequest = () => this.api.manifestByKey(key, bp);
       await this.refreshManifest(token, bp, allowManifestRetry, retention, manifestRequest);
       return;
     }
