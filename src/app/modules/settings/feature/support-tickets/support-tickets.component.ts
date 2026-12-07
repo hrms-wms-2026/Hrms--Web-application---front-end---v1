@@ -1,4 +1,12 @@
-import { ChangeDetectionStrategy, Component, DestroyRef, OnInit, computed, inject, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  DestroyRef,
+  OnInit,
+  computed,
+  inject,
+  signal,
+} from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { DatePipe } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
@@ -21,7 +29,7 @@ import {
   SUPPORT_TEXT_MAX,
   SupportTicket,
   SupportTicketPriority,
-  SupportTicketStatus
+  SupportTicketStatus,
 } from '../../models/support-ticket.model';
 
 const PAGE_SIZE = 20;
@@ -42,10 +50,10 @@ const PAGE_SIZE = 20;
     ErrorStateComponent,
     InputComponent,
     RouterLink,
-    SelectComponent
+    SelectComponent,
   ],
   templateUrl: './support-tickets.component.html',
-  changeDetection: ChangeDetectionStrategy.OnPush
+  changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class SupportTicketsComponent implements OnInit {
   private readonly api = inject(SupportTicketsApiService);
@@ -61,12 +69,14 @@ export class SupportTicketsComponent implements OnInit {
 
   protected readonly statusOptions: readonly SelectOption[] = [
     { value: '', label: 'All statuses' },
-    ...SUPPORT_STATUSES.map((status) => ({ value: status, label: SUPPORT_STATUS_LABELS[status] }))
+    ...SUPPORT_STATUSES.map((status) => ({ value: status, label: SUPPORT_STATUS_LABELS[status] })),
   ];
-  protected readonly priorityOptions: readonly SelectOption[] = SUPPORT_PRIORITIES.map((priority) => ({
-    value: priority,
-    label: SUPPORT_PRIORITY_LABELS[priority]
-  }));
+  protected readonly priorityOptions: readonly SelectOption[] = SUPPORT_PRIORITIES.map(
+    (priority) => ({
+      value: priority,
+      label: SUPPORT_PRIORITY_LABELS[priority],
+    }),
+  );
 
   readonly loading = signal(false);
   readonly error = signal<string | null>(null);
@@ -88,13 +98,17 @@ export class SupportTicketsComponent implements OnInit {
     if (!this.submitted()) return '';
     const value = this.subject().trim();
     if (!value) return 'Subject is required.';
-    return value.length > SUPPORT_SUBJECT_MAX ? `Keep the subject under ${SUPPORT_SUBJECT_MAX} characters.` : '';
+    return value.length > SUPPORT_SUBJECT_MAX
+      ? `Keep the subject under ${SUPPORT_SUBJECT_MAX} characters.`
+      : '';
   });
   readonly descriptionError = computed(() => {
     if (!this.submitted()) return '';
     const value = this.description().trim();
     if (!value) return 'Describe the problem.';
-    return value.length > SUPPORT_TEXT_MAX ? `Keep the description under ${SUPPORT_TEXT_MAX} characters.` : '';
+    return value.length > SUPPORT_TEXT_MAX
+      ? `Keep the description under ${SUPPORT_TEXT_MAX} characters.`
+      : '';
   });
 
   ngOnInit(): void {
@@ -109,7 +123,7 @@ export class SupportTicketsComponent implements OnInit {
         relativeTo: this.route,
         queryParams: { new: null },
         queryParamsHandling: 'merge',
-        replaceUrl: true
+        replaceUrl: true,
       });
     });
   }
@@ -129,7 +143,7 @@ export class SupportTicketsComponent implements OnInit {
         error: () => {
           this.error.set('Support tickets could not be loaded.');
           this.loading.set(false);
-        }
+        },
       });
   }
 
@@ -165,7 +179,7 @@ export class SupportTicketsComponent implements OnInit {
         subject: this.subject().trim(),
         description: this.description().trim(),
         priority: this.priority(),
-        category: this.category().trim() || null
+        category: this.category().trim() || null,
       })
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
@@ -179,7 +193,7 @@ export class SupportTicketsComponent implements OnInit {
         error: (error: HttpErrorResponse) => {
           this.saving.set(false);
           this.notifications.error(error.error?.detail ?? 'The ticket could not be sent.');
-        }
+        },
       });
   }
 

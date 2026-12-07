@@ -54,7 +54,9 @@
   text-align: left;
   color: var(--color-text-secondary);
   cursor: pointer;
-  transition: border-color 150ms ease, background-color 150ms ease;
+  transition:
+    border-color 150ms ease,
+    background-color 150ms ease;
 }
 
 .top-navbar__search:hover {

@@ -12,7 +12,8 @@
   height: var(--topbar-control-h, auto);
   padding: 0.25rem 0.875rem;
   /* Neutral gray chip with dark text (2026-11-27 mockup); mixed from the text colour so dark mode follows. */
-  border: 1px solid var(--topbar-chip-border, color-mix(in srgb, var(--color-text-primary) 10%, transparent));
+  border: 1px solid
+    var(--topbar-chip-border, color-mix(in srgb, var(--color-text-primary) 10%, transparent));
   border-radius: 0.875rem;
   background: var(--topbar-chip-bg, var(--color-surface));
   color: var(--color-text-primary);
@@ -20,7 +21,9 @@
   font-size: 0.875rem;
   font-weight: 600;
   cursor: pointer;
-  transition: background-color 150ms ease, border-color 150ms ease;
+  transition:
+    background-color 150ms ease,
+    border-color 150ms ease;
   max-width: 100%;
 }
 

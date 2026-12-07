@@ -8,9 +8,12 @@ async function setup(permissions: readonly string[]) {
   await TestBed.configureTestingModule({
     imports: [HelpMenuComponent],
     providers: [
-      { provide: PermissionService, useValue: { hasPermission: (code: string) => permissions.includes(code) } },
-      { provide: Router, useValue: { navigate } }
-    ]
+      {
+        provide: PermissionService,
+        useValue: { hasPermission: (code: string) => permissions.includes(code) },
+      },
+      { provide: Router, useValue: { navigate } },
+    ],
   }).compileComponents();
 
   const fixture = TestBed.createComponent(HelpMenuComponent);
@@ -44,7 +47,9 @@ describe('HelpMenuComponent', () => {
     click('help-menu-button');
     expect(panel()).not.toBeNull();
     expect(button()!.getAttribute('aria-expanded')).toBe('true');
-    const titles = Array.from(el.querySelectorAll('.help-menu__item-title')).map((n) => n.textContent?.trim());
+    const titles = Array.from(el.querySelectorAll('.help-menu__item-title')).map((n) =>
+      n.textContent?.trim(),
+    );
     expect(titles).toEqual(['Create a support ticket', 'My support tickets']);
 
     click('help-menu-button');

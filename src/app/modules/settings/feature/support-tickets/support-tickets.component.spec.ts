@@ -21,7 +21,7 @@ function ticket(overrides: Partial<SupportTicket> = {}): SupportTicket {
     createdAt: '2026-11-10T09:00:00Z',
     updatedAt: null,
     resolvedAt: null,
-    ...overrides
+    ...overrides,
   };
 }
 
@@ -34,7 +34,7 @@ describe('SupportTicketsComponent', () => {
   async function setup(items: SupportTicket[] = [ticket()], total = items.length) {
     api = {
       list: vi.fn().mockReturnValue(of({ items, total, page: 1, pageSize: 20 })),
-      create: vi.fn()
+      create: vi.fn(),
     };
     notifications = { success: vi.fn(), error: vi.fn() };
     TestBed.resetTestingModule();
@@ -43,8 +43,8 @@ describe('SupportTicketsComponent', () => {
       providers: [
         provideRouter([]),
         { provide: SupportTicketsApiService, useValue: api },
-        { provide: NotificationService, useValue: notifications }
-      ]
+        { provide: NotificationService, useValue: notifications },
+      ],
     }).compileComponents();
     fixture = TestBed.createComponent(SupportTicketsComponent);
     component = fixture.componentInstance;
@@ -109,7 +109,7 @@ describe('SupportTicketsComponent', () => {
       subject: 'Login loop',
       description: 'Redirects forever',
       priority: 'urgent',
-      category: null
+      category: null,
     });
     expect(notifications.success).toHaveBeenCalledWith('Ticket sent to CROWNUS support.');
     expect(navigate).toHaveBeenCalledWith(['/settings/support', 'new-1']);
@@ -118,7 +118,11 @@ describe('SupportTicketsComponent', () => {
 
   it('keeps the form and shows the server message when sending fails', async () => {
     await setup();
-    api.create.mockReturnValue(throwError(() => new HttpErrorResponse({ status: 400, error: { detail: 'subject is required.' } })));
+    api.create.mockReturnValue(
+      throwError(
+        () => new HttpErrorResponse({ status: 400, error: { detail: 'subject is required.' } }),
+      ),
+    );
 
     component.openForm();
     component.subject.set('x');
@@ -133,7 +137,10 @@ describe('SupportTicketsComponent', () => {
   describe('opened from the top bar help menu (?new=1)', () => {
     async function setupWithQuery(query: Record<string, string>) {
       const queryParamMap = new BehaviorSubject(convertToParamMap(query));
-      api = { list: vi.fn().mockReturnValue(of({ items: [], total: 0, page: 1, pageSize: 20 })), create: vi.fn() };
+      api = {
+        list: vi.fn().mockReturnValue(of({ items: [], total: 0, page: 1, pageSize: 20 })),
+        create: vi.fn(),
+      };
       TestBed.resetTestingModule();
       await TestBed.configureTestingModule({
         imports: [SupportTicketsComponent],
@@ -141,8 +148,8 @@ describe('SupportTicketsComponent', () => {
           provideRouter([]),
           { provide: ActivatedRoute, useValue: { queryParamMap } },
           { provide: SupportTicketsApiService, useValue: api },
-          { provide: NotificationService, useValue: { success: vi.fn(), error: vi.fn() } }
-        ]
+          { provide: NotificationService, useValue: { success: vi.fn(), error: vi.fn() } },
+        ],
       }).compileComponents();
       const navigate = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
       fixture = TestBed.createComponent(SupportTicketsComponent);
@@ -155,11 +162,14 @@ describe('SupportTicketsComponent', () => {
       const { navigate } = await setupWithQuery({ new: '1' });
 
       expect(component.showForm()).toBe(true);
-      expect(navigate).toHaveBeenCalledWith([], expect.objectContaining({
-        queryParams: { new: null },
-        queryParamsHandling: 'merge',
-        replaceUrl: true
-      }));
+      expect(navigate).toHaveBeenCalledWith(
+        [],
+        expect.objectContaining({
+          queryParams: { new: null },
+          queryParamsHandling: 'merge',
+          replaceUrl: true,
+        }),
+      );
     });
 
     it('leaves the form closed without the flag', async () => {
