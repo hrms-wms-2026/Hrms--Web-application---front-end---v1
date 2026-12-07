@@ -21,6 +21,10 @@ import { ErrorStateComponent } from '../../../../shared/ui/error-state/error-sta
 import { EmptyStateComponent } from '../../../../shared/ui/empty-state/empty-state.component';
 import { ViewModeOption, ViewModeToggleComponent } from '../../../../shared/ui/view-mode-toggle/view-mode-toggle.component';
 import { CreateProjectPayload, Project } from '../../models/project.model';
+import { PermissionService } from '../../../../core/auth/state/permission.service';
+
+/** Backend RequirePermission on POST /work/projects. */
+export const CREATE_PROJECT_PERMISSION = 'projects:create';
 
 export type ProjectViewMode = 'table' | 'list' | 'card';
 
@@ -41,6 +45,10 @@ export class ProjectListComponent implements OnInit {
   readonly store = inject(ProjectListStore);
   readonly categoryStore = inject(ProjectCategoryStore);
   private readonly router = inject(Router);
+  private readonly permissions = inject(PermissionService);
+
+  /** Without projects:create the server rejects the whole wizard at its last step, so it isn't offered. */
+  readonly canCreateProject = computed(() => this.permissions.hasPermission(CREATE_PROJECT_PERMISSION));
 
   readonly viewModes: readonly ViewModeOption[] = [
     { value: 'list', label: 'List', icon: 'list' },
@@ -142,6 +150,7 @@ export class ProjectListComponent implements OnInit {
   }
 
   openCreateModal(): void {
+    if (!this.canCreateProject()) return;
     this.createModalOpen.set(true);
   }
 

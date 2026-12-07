@@ -1,6 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 import { HttpErrorResponse } from '@angular/common/http';
-import { ErrorHandlerService, toSafeErrorMessage } from './error-handler.service';
+import { ErrorHandlerService, PERMISSION_REQUIRED_MESSAGE, safeServerDetail, toSafeErrorMessage } from './error-handler.service';
 import { NotificationService } from './notification.service';
 import { LoggerService } from './logger.service';
 import { HttpHeaders } from '@angular/common/http';
@@ -82,6 +82,19 @@ describe('ErrorHandlerService & Safe Error Mapper', () => {
   it('sanitizes permission implementation details', () => {
     const errPerm = makeError(403, { detail: 'Required permission legal_entity:update missing' });
     expect(toSafeErrorMessage(errPerm)).toBe('You do not have access to perform this action.');
+  });
+
+  it("explains the backend's \"Permission 'x:y' required.\" 403 without exposing the code", () => {
+    const message = toSafeErrorMessage(makeError(403, { title: 'Forbidden', status: 403, detail: "Permission 'projects:create' required." }));
+    expect(message).toBe(PERMISSION_REQUIRED_MESSAGE);
+    expect(message).not.toContain('projects:create');
+    expect(safeServerDetail(makeError(403, { detail: "Permission 'leave:approve:team' required." }))).toBe(PERMISSION_REQUIRED_MESSAGE);
+  });
+
+  it('still shows readable 403 reasons from a handler as-is', () => {
+    expect(toSafeErrorMessage(makeError(403, { detail: 'No employee record for the current user.' }))).toBe(
+      'No employee record for the current user.'
+    );
   });
 
   it('maps CSRF, XSRF, anti-forgery, and security token/header/cookie details to safe session security message', () => {

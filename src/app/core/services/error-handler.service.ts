@@ -37,6 +37,19 @@ const HTTP_STATUS_MAPPINGS: Record<number, string> = {
 };
 
 const DEFAULT_SAFE_MESSAGE = 'Something went wrong. Please try again.';
+/** RequirePermissionAttribute's 403 detail. The code itself is hidden like any other permission code,
+ *  but the user is told it is their account's permission (and that a new grant needs a fresh sign-in),
+ *  not handed the generic 403 line that reads like a fault. */
+const PERMISSION_REQUIRED_DETAIL = /^Permission '[a-z0-9_.]+(:[a-z0-9_.*]+)+' required\.?$/i;
+export const PERMISSION_REQUIRED_MESSAGE =
+  "Your account doesn't have permission to do this. If it was just given to you, sign out and sign in again.";
+
+function knownServerDetail(trimmed: string): string | null {
+  const known = KNOWN_CODE_MAPPINGS[trimmed.toLowerCase()];
+  if (known) return known;
+  if (PERMISSION_REQUIRED_DETAIL.test(trimmed)) return PERMISSION_REQUIRED_MESSAGE;
+  return null;
+}
 const SESSION_SECURITY_SAFE_MESSAGE = 'Your session security check failed. Refresh the page and try again.';
 /** ExceptionHandlerMiddleware's static ValidationProblemDetails wording for FluentValidation
  *  failures - "title" is "Validation Error", this exact sentence is always "detail". Neither
@@ -126,7 +139,7 @@ export function safeServerDetail(err: unknown): string | null {
   if (typeof candidate !== 'string' && typeof b.title === 'string' && b.title !== GENERIC_VALIDATION_DETAIL) candidate = b.title;
   if (typeof candidate !== 'string') return null;
   const trimmed = candidate.trim();
-  const known = KNOWN_CODE_MAPPINGS[trimmed.toLowerCase()];
+  const known = knownServerDetail(trimmed);
   if (known) return known;
   return trimmed.length > 0 && trimmed.length < 300 && !isMachineValue(trimmed) ? trimmed : null;
 }
@@ -183,7 +196,7 @@ export function toSafeErrorMessage(err: unknown, fallbackMessage?: string): stri
 
   if (rawCandidate) {
     const trimmed = rawCandidate.trim();
-    const knownSafe = KNOWN_CODE_MAPPINGS[trimmed.toLowerCase()];
+    const knownSafe = knownServerDetail(trimmed);
     if (knownSafe) {
       return knownSafe;
     }

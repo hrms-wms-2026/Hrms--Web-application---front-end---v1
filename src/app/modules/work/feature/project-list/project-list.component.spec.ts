@@ -8,12 +8,15 @@ import { EmployeeDirectoryStore } from '../../state/employee-directory.store';
 import { PeopleApiService } from '../../../people/data-access/people-api.service';
 import { ProjectApiService } from '../../data-access/project-api.service';
 import { of } from 'rxjs';
+import { signal } from '@angular/core';
+import { PermissionService } from '../../../../core/auth/state/permission.service';
 import { Project } from '../../models/project.model';
 
 describe('ProjectListComponent', () => {
   let fixture: ComponentFixture<ProjectListComponent>;
   let storeStub: any;
   let router: Router;
+  const granted = signal<string[]>(['projects:create']);
 
   const project: Project = {
     id: 'p1', name: 'Website Revamp', identifier: 'WEB', categoryId: 'cat1', description: null, leadId: 'u1',
@@ -23,6 +26,7 @@ describe('ProjectListComponent', () => {
   };
 
   beforeEach(async () => {
+    granted.set(['projects:create']);
     storeStub = {
       filteredProjects: () => [project],
       selectedCategoryIds: () => [],
@@ -47,6 +51,7 @@ describe('ProjectListComponent', () => {
         { provide: ProjectCategoryStore, useValue: { categories: () => [], loadCategories: vi.fn().mockResolvedValue(undefined) } },
         { provide: EmployeeDirectoryStore, useValue: { get: () => undefined, ensureLoaded: vi.fn().mockResolvedValue(undefined) } },
         { provide: PeopleApiService, useValue: { listEmployees: () => of({ items: [{ id: 'e2', fullName: 'Grace Hopper', email: 'g@x.com', departmentName: 'Eng' }], totalCount: 1, page: 1, pageSize: 20 }), getEmployee: () => of(null) } },
+        { provide: PermissionService, useValue: { hasPermission: (code: string) => granted().includes(code) } },
         provideRouter([])
       ]
     }).compileComponents();
@@ -228,4 +233,37 @@ describe('ProjectListComponent', () => {
     expect(storeStub.setAchievedFilter).toHaveBeenCalledWith('archived');
   });
 
+  describe('create project permission', () => {
+    const headerButton = (): HTMLElement | null => fixture.nativeElement.querySelector('[data-testid="create-project-btn"]');
+
+    it('shows + Create project with projects:create', () => {
+      fixture.detectChanges();
+      expect(headerButton()).not.toBeNull();
+    });
+
+    it('hides + Create project and refuses to open the wizard without projects:create', () => {
+      granted.set([]);
+      fixture.detectChanges();
+
+      expect(headerButton()).toBeNull();
+      fixture.componentInstance.openCreateModal();
+      expect(fixture.componentInstance.createModalOpen()).toBe(false);
+    });
+
+    it('drops the create button from the empty state without projects:create', () => {
+      granted.set([]);
+      storeStub.filteredProjects = () => [];
+      fixture.detectChanges();
+
+      expect(fixture.nativeElement.querySelector('[data-testid="empty-create-project-btn"]')).toBeNull();
+      expect(fixture.nativeElement.textContent).toContain('Projects you are added to will appear here.');
+    });
+
+    it('offers the create button in the empty state with projects:create', () => {
+      storeStub.filteredProjects = () => [];
+      fixture.detectChanges();
+
+      expect(fixture.nativeElement.querySelector('[data-testid="empty-create-project-btn"]')).not.toBeNull();
+    });
+  });
 });
