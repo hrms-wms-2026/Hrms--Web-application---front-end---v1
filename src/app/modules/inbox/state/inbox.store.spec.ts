@@ -13,15 +13,42 @@ import { InboxStore } from './inbox.store';
 
 function item(id: string, extra: Partial<InboxItemDto> = {}): InboxItemDto {
   return {
-    source: 'work', kind: 'approval', id, category: 'request', actionType: 'task.edit', title: `Item ${id}`, subtitle: null,
-    status: 'pending', direction: 'received', severity: null, contextType: 'project', contextId: 'p1', contextName: 'Apollo',
-    requestedBy: { id: 'e1', name: 'Bala' }, requestedTo: { id: 'e2', name: 'Anu' }, createdAt: '2026-10-13T08:00:00Z',
-    updatedAt: '2026-10-13T08:00:00Z', availableActions: [], unreadMessages: 0, isPending: true, facets: {}, ...extra
+    source: 'work',
+    kind: 'approval',
+    id,
+    category: 'request',
+    actionType: 'task.edit',
+    title: `Item ${id}`,
+    subtitle: null,
+    status: 'pending',
+    direction: 'received',
+    severity: null,
+    contextType: 'project',
+    contextId: 'p1',
+    contextName: 'Apollo',
+    requestedBy: { id: 'e1', name: 'Bala' },
+    requestedTo: { id: 'e2', name: 'Anu' },
+    createdAt: '2026-10-13T08:00:00Z',
+    updatedAt: '2026-10-13T08:00:00Z',
+    availableActions: [],
+    unreadMessages: 0,
+    isPending: true,
+    facets: {},
+    ...extra,
   };
 }
 
 function detail(id: string): InboxItemDetailDto {
-  return { item: item(id), steps: [], summary: null, changeSet: [], explanation: null, explanationDetails: null, target: null, editablePayloadJson: null };
+  return {
+    item: item(id),
+    steps: [],
+    summary: null,
+    changeSet: [],
+    explanation: null,
+    explanationDetails: null,
+    target: null,
+    editablePayloadJson: null,
+  };
 }
 
 describe('InboxStore', () => {
@@ -40,7 +67,7 @@ describe('InboxStore', () => {
       filters: vi.fn(() => of([{ key: 'project', label: 'Project', multi: true, options: [] }])),
       counts: vi.fn(() => of({ pendingReceived: 7, unreadMessages: 4, openAlerts: 1 })),
       detail: vi.fn((ref: { id: string }) => of(detail(ref.id))),
-      runAction: vi.fn(() => of({ affectedEmployeeIds: [], message: null }))
+      runAction: vi.fn(() => of({ affectedEmployeeIds: [], message: null })),
     };
     inboxChanged = new Subject();
     reconnected = new Subject();
@@ -48,11 +75,21 @@ describe('InboxStore', () => {
     TestBed.configureTestingModule({
       providers: [
         { provide: InboxApiService, useValue: api },
-        { provide: InboxRealtimeService, useValue: { inboxChanged$: inboxChanged.asObservable(), reconnected$: reconnected.asObservable(), messageCreated$: messageCreated.asObservable() } },
+        {
+          provide: InboxRealtimeService,
+          useValue: {
+            inboxChanged$: inboxChanged.asObservable(),
+            reconnected$: reconnected.asObservable(),
+            messageCreated$: messageCreated.asObservable(),
+          },
+        },
         { provide: AuthStore, useValue: { authenticated } },
-        { provide: PermissionService, useValue: { hasModule: (code: string) => modules().includes(code) } },
-        { provide: TrayPresenceStore, useValue: { canRenderProtectedContent: () => true } }
-      ]
+        {
+          provide: PermissionService,
+          useValue: { hasModule: (code: string) => modules().includes(code) },
+        },
+        { provide: TrayPresenceStore, useValue: { canRenderProtectedContent: () => true } },
+      ],
     });
     authenticated.set(false);
     modules.set([]);
@@ -86,7 +123,11 @@ describe('InboxStore', () => {
   });
 
   it('joins the counts request a screen already started when the workspace becomes ready', async () => {
-    const reply = new Subject<{ pendingReceived: number; unreadMessages: number; openAlerts: number }>();
+    const reply = new Subject<{
+      pendingReceived: number;
+      unreadMessages: number;
+      openAlerts: number;
+    }>();
     api['counts'].mockReturnValueOnce(reply.asObservable());
     const opened = store.ensureCounts();
 
@@ -113,7 +154,11 @@ describe('InboxStore', () => {
   });
 
   it('ensureCounts joins a counts request already in flight instead of sending a second one', async () => {
-    const reply = new Subject<{ pendingReceived: number; unreadMessages: number; openAlerts: number }>();
+    const reply = new Subject<{
+      pendingReceived: number;
+      unreadMessages: number;
+      openAlerts: number;
+    }>();
     api['counts'].mockReturnValueOnce(reply.asObservable());
 
     const first = store.loadCounts();
@@ -152,7 +197,12 @@ describe('InboxStore', () => {
     await store.setPage(3);
     await store.applyFilter({ category: ['alert'], project: ['p9'] });
 
-    expect(api['list']).toHaveBeenLastCalledWith({ page: 1, pageSize: 25, category: ['alert'], project: ['p9'] });
+    expect(api['list']).toHaveBeenLastCalledWith({
+      page: 1,
+      pageSize: 25,
+      category: ['alert'],
+      project: ['p9'],
+    });
     expect(store.query().category).toEqual(['alert']);
   });
 
@@ -198,10 +248,16 @@ describe('InboxStore', () => {
     api['counts'].mockClear();
     api['detail'].mockClear();
 
-    const ok = await store.runAction({ source: 'work', kind: 'approval', id: 'a1' }, 'approve', { comment: 'fine' });
+    const ok = await store.runAction({ source: 'work', kind: 'approval', id: 'a1' }, 'approve', {
+      comment: 'fine',
+    });
 
     expect(ok).toBe(true);
-    expect(api['runAction']).toHaveBeenCalledWith({ source: 'work', kind: 'approval', id: 'a1' }, 'approve', { comment: 'fine' });
+    expect(api['runAction']).toHaveBeenCalledWith(
+      { source: 'work', kind: 'approval', id: 'a1' },
+      'approve',
+      { comment: 'fine' },
+    );
     expect(api['list']).toHaveBeenCalled();
     expect(api['counts']).toHaveBeenCalled();
     expect(api['detail']).toHaveBeenCalled();
@@ -209,7 +265,9 @@ describe('InboxStore', () => {
   });
 
   it('runAction keeps the error for the UI when the module refuses', async () => {
-    api['runAction'].mockReturnValueOnce(throwError(() => ({ error: { detail: 'Only the approver can decide.' } })));
+    api['runAction'].mockReturnValueOnce(
+      throwError(() => ({ error: { detail: 'Only the approver can decide.' } })),
+    );
 
     const ok = await store.runAction({ source: 'work', kind: 'approval', id: 'a1' }, 'approve');
 
@@ -219,7 +277,9 @@ describe('InboxStore', () => {
   });
 
   it('marks a 422 refusal as a validation message about the edits, cleared by the next action', async () => {
-    api['runAction'].mockReturnValueOnce(throwError(() => ({ status: 422, error: { detail: 'Overlaps another leave.' } })));
+    api['runAction'].mockReturnValueOnce(
+      throwError(() => ({ status: 422, error: { detail: 'Overlaps another leave.' } })),
+    );
     const ref = { source: 'leave', kind: 'request', id: 'l1' };
 
     await store.runAction(ref, 'approve');
@@ -273,9 +333,19 @@ describe('InboxStore', () => {
 
   describe('History and bulk (FS2)', () => {
     const entry = {
-      journalId: 'j1', source: 'leave', kind: 'request', itemId: 'l1', action: 'approve', actionLabel: 'Approved',
-      decidedAt: '2026-10-15T10:00:00Z', comment: null, isReverted: false, canRevert: true, revertableUntil: '2026-10-15T10:30:00Z',
-      title: 'Annual leave - Pat', item: null
+      journalId: 'j1',
+      source: 'leave',
+      kind: 'request',
+      itemId: 'l1',
+      action: 'approve',
+      actionLabel: 'Approved',
+      decidedAt: '2026-10-15T10:00:00Z',
+      comment: null,
+      isReverted: false,
+      canRevert: true,
+      revertableUntil: '2026-10-15T10:30:00Z',
+      title: 'Annual leave - Pat',
+      item: null,
     };
 
     beforeEach(() => {
@@ -289,7 +359,9 @@ describe('InboxStore', () => {
       expect(store.history()).toEqual([entry]);
       expect(store.historyTotal()).toBe(1);
 
-      api['history'].mockReturnValueOnce(throwError(() => ({ error: { detail: 'History is down.' } })));
+      api['history'].mockReturnValueOnce(
+        throwError(() => ({ error: { detail: 'History is down.' } })),
+      );
       await store.loadHistory();
       expect(store.historyError()).toBe('History is down.');
     });
@@ -302,7 +374,11 @@ describe('InboxStore', () => {
       const ok = await store.revertFromHistory(entry);
 
       expect(ok).toBe(true);
-      expect(api['runAction']).toHaveBeenCalledWith({ source: 'leave', kind: 'request', id: 'l1' }, 'revert', {});
+      expect(api['runAction']).toHaveBeenCalledWith(
+        { source: 'leave', kind: 'request', id: 'l1' },
+        'revert',
+        {},
+      );
       expect(api['history']).toHaveBeenCalledTimes(1);
       expect(api['counts']).toHaveBeenCalledTimes(1);
     });
