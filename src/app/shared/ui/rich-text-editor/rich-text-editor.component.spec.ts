@@ -972,4 +972,82 @@ describe('RichTextEditorComponent', () => {
       expect(editor.textContent?.startsWith('hi @Priyanka New')).toBe(true);
     });
   });
+
+  describe('pasted and dropped files', () => {
+    let attached: File[][];
+    let execSpy: ReturnType<typeof vi.fn>;
+    const png = (): File => new File(['x'], 'shot.png', { type: 'image/png' });
+    const pdf = (): File => new File(['x'], 'doc.pdf', { type: 'application/pdf' });
+
+    function transferEvent(type: 'paste' | 'drop', files: File[]): Event {
+      const event = new Event(type, { cancelable: true, bubbles: true });
+      Object.defineProperty(event, type === 'paste' ? 'clipboardData' : 'dataTransfer', { value: { files } });
+      return event;
+    }
+
+    async function dispatch(type: 'paste' | 'drop', files: File[]): Promise<Event> {
+      const event = transferEvent(type, files);
+      comp.contentEditor()!.nativeElement.dispatchEvent(event);
+      await new Promise((resolve) => setTimeout(resolve));
+      return event;
+    }
+
+    beforeEach(() => {
+      attached = [];
+      comp.filesAttached.subscribe((files) => attached.push(files));
+      execSpy = vi.fn().mockReturnValue(true);
+      (document as unknown as { execCommand: typeof execSpy }).execCommand = execSpy;
+      fixture.componentRef.setInput('activateOnClick', false);
+      fixture.detectChanges();
+    });
+
+    it('uploads a pasted image and inserts its file URL instead of letting the browser inline it', async () => {
+      const file = png();
+      const event = await dispatch('paste', [file]);
+
+      expect(event.defaultPrevented).toBe(true);
+      expect(api['uploadPendingFile']).toHaveBeenCalledWith(file, 'task_description_image');
+      expect(execSpy).toHaveBeenCalledWith('insertImage', false, 'http://test/api/v1/work/tasks/files/f1');
+      expect(attached).toEqual([]);
+    });
+
+    it('sends pasted files to filesAttached when the host prefers attachments (chat)', async () => {
+      fixture.componentRef.setInput('pasteFilesAsAttachments', true);
+      fixture.detectChanges();
+      const image = png();
+      const event = await dispatch('paste', [image]);
+
+      expect(event.defaultPrevented).toBe(true);
+      expect(attached).toEqual([[image]]);
+      expect(api['uploadPendingFile']).not.toHaveBeenCalled();
+    });
+
+    it('drops non-image files as attachments and images inline', async () => {
+      const image = png();
+      const doc = pdf();
+      const event = await dispatch('drop', [image, doc]);
+
+      expect(event.defaultPrevented).toBe(true);
+      expect(attached).toEqual([[doc]]);
+      expect(api['uploadPendingFile']).toHaveBeenCalledWith(image, 'task_description_image');
+    });
+
+    it('blocks a pasted image where neither images nor attachments are allowed', async () => {
+      fixture.componentRef.setInput('allowImages', false);
+      fixture.componentRef.setInput('allowAttachments', false);
+      fixture.detectChanges();
+      const event = await dispatch('paste', [png()]);
+
+      expect(event.defaultPrevented).toBe(true);
+      expect(attached).toEqual([]);
+      expect(api['uploadPendingFile']).not.toHaveBeenCalled();
+    });
+
+    it('leaves a plain-text paste to the browser', async () => {
+      const event = await dispatch('paste', []);
+
+      expect(event.defaultPrevented).toBe(false);
+      expect(api['uploadPendingFile']).not.toHaveBeenCalled();
+    });
+  });
 });

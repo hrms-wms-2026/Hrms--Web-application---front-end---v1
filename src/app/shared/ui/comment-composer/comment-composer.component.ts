@@ -40,6 +40,7 @@ export interface ComposerUploader {
           ariaLabel="Comment"
           imageUploadPurpose="comment_description_image"
           [allowAttachments]="attachments()"
+          [pasteFilesAsAttachments]="variant() === 'chat'"
           [extraSlashCommands]="extraSlashCommands()"
           [mentionCandidates]="mentionCandidates()"
           [allowAddAndTag]="allowAddAndTag()"

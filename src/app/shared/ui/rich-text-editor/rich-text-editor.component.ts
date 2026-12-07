@@ -66,6 +66,13 @@ export interface SlashMenuCoords {
   maxHeight?: number;
 }
 
+/** Image types the "/image" picker accepts; the same ones are uploaded inline when pasted or dropped. */
+const INLINE_IMAGE_TYPES: readonly string[] = ['image/png', 'image/jpeg', 'image/webp'];
+
+function isInlineImageFile(file: File): boolean {
+  return INLINE_IMAGE_TYPES.includes(file.type);
+}
+
 /**
  * Shared rich-text editor (toolbar + contenteditable + "/" command palette) used by the task
  * description and by task comments. Content class names (tfm-check-item, tfm-inline-code,
@@ -297,6 +304,8 @@ export interface SlashMenuCoords {
                   (keyup)="onEditorKeyup()"
                   (mouseup)="onEditorMouseup()"
                   (beforeinput)="onEditorBeforeInput($event)"
+                  (paste)="onEditorPaste($event)"
+                  (drop)="onEditorDrop($event)"
                   (input)="onEditorInput()"
                   (blur)="onEditorBlur()"
                   (click)="onEditorSurfaceClick($event)"
@@ -605,6 +614,8 @@ export class RichTextEditorComponent {
   allowAttachments = input<boolean>(true);
   /** Off where uploaded inline images can't be linked to an owner (e.g. checklist templates). */
   allowImages = input<boolean>(true);
+  /** Pasted or dropped files (images too) go to filesAttached instead of inline, e.g. chat messages. */
+  pasteFilesAsAttachments = input<boolean>(false);
   compact = input<boolean>(false);
   /** Removes the editor chrome while preserving the toolbar and editable content. */
   borderless = input<boolean>(true);
@@ -1770,7 +1781,15 @@ export class RichTextEditorComponent {
     const input = event.target as HTMLInputElement;
     const file = input.files?.[0];
     if (!file) return;
+    try {
+      await this.insertUploadedImage(file);
+    } finally {
+      input.value = '';
+    }
+  }
 
+  /** Uploads an image and inserts it at the current caret as a file URL (never as inline data). */
+  private async insertUploadedImage(file: File): Promise<void> {
     const selection = window.getSelection();
     const savedRange = selection && selection.rangeCount > 0 ? selection.getRangeAt(0).cloneRange() : null;
 
@@ -1785,9 +1804,46 @@ export class RichTextEditorComponent {
       this.onEditorInput();
     } catch {
       this.uploadFailed.emit(`Failed to insert ${file.name}.`);
-    } finally {
-      input.value = '';
     }
+  }
+
+  onEditorPaste(event: ClipboardEvent): void {
+    void this.takeOverFileTransfer(event, event.clipboardData);
+  }
+
+  onEditorDrop(event: DragEvent): void {
+    void this.takeOverFileTransfer(event, event.dataTransfer, () => this.placeCaretAtPoint(event.clientX, event.clientY));
+  }
+
+  /**
+   * A pasted or dropped file would otherwise be embedded by the browser as a base64 data URL, which
+   * makes the saved HTML huge (the server rejects it). Files are uploaded instead: as attachments
+   * where the host prefers that (chat), else images inline via upload, and anything else as an
+   * attachment when the host takes attachments. Files nothing can take are dropped.
+   */
+  private async takeOverFileTransfer(event: Event, data: DataTransfer | null, beforeInsert?: () => void): Promise<void> {
+    const files = Array.from(data?.files ?? []);
+    if (files.length === 0 || this.isReadOnlyMode()) return;
+    event.preventDefault();
+    beforeInsert?.();
+
+    const attachmentsFirst = this.pasteFilesAsAttachments() && this.allowAttachments();
+    const inlineImages = attachmentsFirst || !this.allowImages() ? [] : files.filter(isInlineImageFile);
+    const attachments = this.allowAttachments() ? files.filter((f) => !inlineImages.includes(f)) : [];
+
+    if (attachments.length > 0) this.filesAttached.emit(attachments);
+    for (const image of inlineImages) {
+      await this.insertUploadedImage(image);
+    }
+  }
+
+  private placeCaretAtPoint(x: number, y: number): void {
+    const range = typeof document.caretRangeFromPoint === 'function' ? document.caretRangeFromPoint(x, y) : null;
+    const el = this.contentEditor()?.nativeElement;
+    if (!range || !el || !el.contains(range.startContainer)) return;
+    const selection = window.getSelection();
+    selection?.removeAllRanges();
+    selection?.addRange(range);
   }
 
   onEditorInput(): void {
