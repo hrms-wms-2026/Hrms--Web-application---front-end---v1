@@ -170,12 +170,17 @@ test.describe('Work Management - Projects', () => {
 
     await page.goto('/work');
     await expect(page.getByText('No projects yet')).toBeVisible();
+    // Without projects:create the server would reject the wizard, so it is not offered.
+    await expect(page.getByRole('button', { name: '+ Create project' })).toHaveCount(0);
   });
 
   test('creates a project via the Create popup and the new project appears in the list', async ({
     page,
   }) => {
-    await mockSessionAndLayout(page, authResponse());
+    await mockSessionAndLayout(
+      page,
+      authResponse({ permissions: ['projects:access', 'projects:create'] }),
+    );
 
     let created = false;
     await page.route('**/api/v1/work/projects/mine*', (route) =>
