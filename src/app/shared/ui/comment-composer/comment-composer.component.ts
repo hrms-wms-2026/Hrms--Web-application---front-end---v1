@@ -412,13 +412,11 @@ export class CommentComposerComponent {
   }
 
   isEditorEmpty(): boolean {
-    const html = this.editorHtml();
-    const hasText =
-      html
-        .replace(/<[^>]*>/g, '')
-        .replace(/&nbsp;/g, ' ')
-        .trim().length > 0;
-    return !hasText && !/<(img|hr)[\s>/]/i.test(html) && this.attachedFiles().length === 0;
+    // Parsed, not regex-stripped: the text is only measured, and an inert DOMParser document neither
+    // runs scripts nor loads images. textContent turns &nbsp; into U+00A0, which trim() removes.
+    const body = new DOMParser().parseFromString(this.editorHtml(), 'text/html').body;
+    const hasText = (body.textContent ?? '').trim().length > 0;
+    return !hasText && body.querySelector('img, hr') === null && this.attachedFiles().length === 0;
   }
 
   async onFilesSelected(files: FileList | File[]): Promise<void> {
