@@ -1,10 +1,24 @@
 import { MeetingApiService } from '../../meetings/data-access/meeting-api.service';
-import { MeetingCreatedEvent, drawerKeyForCreated } from '../../meetings/utils/meeting-created-drawer.util';
+import {
+  MeetingCreatedEvent,
+  drawerKeyForCreated,
+} from '../../meetings/utils/meeting-created-drawer.util';
 import { MeetingOccurrenceDrawerComponent } from '../../meetings/feature/meeting-occurrence-drawer/meeting-occurrence-drawer.component';
 import { MeetingListItem } from '../../meetings/models/meeting.models';
 import { meetingListWindow } from '../../meetings/utils/meeting-time';
 import { meetingsByStatusColumn, visibleMeetings } from '../../meetings/utils/meeting-board';
-import { AfterViewChecked, AfterViewInit, Component, OnDestroy, OnInit, TemplateRef, computed, inject, signal, viewChild } from '@angular/core';
+import {
+  AfterViewChecked,
+  AfterViewInit,
+  Component,
+  OnDestroy,
+  OnInit,
+  TemplateRef,
+  computed,
+  inject,
+  signal,
+  viewChild,
+} from '@angular/core';
 import { CurrentEmployeeStore } from '../../state/current-employee.store';
 import { ActivatedRoute } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
@@ -25,8 +39,14 @@ import { WorkTask } from '../../models/task.model';
 import { TaskCategoryColumn } from '../../models/task-category.model';
 import { toTaskCategoryColumn } from '../../utils/task-category.mapper';
 import { WorkDropdownOption } from '../../ui/work-dropdown/work-dropdown.component';
-import { FilterBarComponent, FilterFieldConfig } from '../../../../shared/ui/filter-bar/filter-bar.component';
-import { TaskAssigneeAvatarFilterComponent, TaskAssigneeAvatarMember } from '../../ui/task-assignee-avatar-filter/task-assignee-avatar-filter.component';
+import {
+  FilterBarComponent,
+  FilterFieldConfig,
+} from '../../../../shared/ui/filter-bar/filter-bar.component';
+import {
+  TaskAssigneeAvatarFilterComponent,
+  TaskAssigneeAvatarMember,
+} from '../../ui/task-assignee-avatar-filter/task-assignee-avatar-filter.component';
 import { ProfileStore } from '../../../profile/state/profile.store';
 import { FileApiService } from '../../../../shared/data-access/file-api.service';
 import { TaskFormModalComponent } from '../../ui/task-form-modal/task-form-modal.component';
@@ -38,28 +58,75 @@ import { NotificationService } from '../../../../core/services/notification.serv
 @Component({
   selector: 'app-task-board',
   standalone: true,
-  imports: [TaskBoardColumnComponent, ButtonComponent, ErrorStateComponent, FilterBarComponent, TaskAssigneeAvatarFilterComponent, TaskFormModalComponent, BoardStructureEditorComponent, MeetingOccurrenceDrawerComponent],
+  imports: [
+    TaskBoardColumnComponent,
+    ButtonComponent,
+    ErrorStateComponent,
+    FilterBarComponent,
+    TaskAssigneeAvatarFilterComponent,
+    TaskFormModalComponent,
+    BoardStructureEditorComponent,
+    MeetingOccurrenceDrawerComponent,
+  ],
   template: `
     <ng-template #toolbarTpl>
       <div class="task-board__toolbar">
         @if (searchExpanded()) {
           <div class="ui-field ui-field--sm w-80" data-testid="board-search">
-            <span class="ui-field__addon" aria-hidden="true"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-              <circle cx="11" cy="11" r="8" /><path d="m21 21-4.35-4.35" />
-            </svg></span>
-            <input type="search" placeholder="Search work items…" [value]="searchTerm()"
+            <span class="ui-field__addon" aria-hidden="true"
+              ><svg
+                viewBox="0 0 24 24"
+                width="15"
+                height="15"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                aria-hidden="true"
+              >
+                <circle cx="11" cy="11" r="8" />
+                <path d="m21 21-4.35-4.35" /></svg
+            ></span>
+            <input
+              type="search"
+              placeholder="Search work items…"
+              [value]="searchTerm()"
               (input)="onSearchChanged($any($event.target).value)"
-              class="ui-field__control" />
-            <span class="ui-field__trailing"><button type="button" data-testid="board-search-close" aria-label="Close search" title="Close search"
-              class="ui-field__icon-btn h-5 w-5 text-base leading-none"
-              (click)="toggleSearch()">&times;</button></span>
+              class="ui-field__control"
+            />
+            <span class="ui-field__trailing"
+              ><button
+                type="button"
+                data-testid="board-search-close"
+                aria-label="Close search"
+                title="Close search"
+                class="ui-field__icon-btn h-5 w-5 text-base leading-none"
+                (click)="toggleSearch()"
+              >
+                &times;
+              </button></span
+            >
           </div>
         } @else {
-          <button type="button" data-testid="board-search-toggle" aria-label="Search board" title="Search board"
+          <button
+            type="button"
+            data-testid="board-search-toggle"
+            aria-label="Search board"
+            title="Search board"
             class="inline-flex h-[30px] w-[30px] items-center justify-center rounded-lg border border-[var(--color-border)] bg-[var(--color-surface)] text-[var(--color-text-secondary)] transition-colors hover:border-[var(--color-accent)] hover:text-[var(--color-text-primary)]"
-            (click)="toggleSearch()">
-            <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
-              <circle cx="11" cy="11" r="8" /><path d="m21 21-4.35-4.35" />
+            (click)="toggleSearch()"
+          >
+            <svg
+              viewBox="0 0 24 24"
+              width="15"
+              height="15"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              aria-hidden="true"
+            >
+              <circle cx="11" cy="11" r="8" />
+              <path d="m21 21-4.35-4.35" />
             </svg>
           </button>
         }
@@ -69,7 +136,11 @@ import { NotificationService } from '../../../../core/services/notification.serv
           [selected]="assigneeFilter()"
           (selectionChanged)="setAssigneeFilter($event)"
         />
-        <app-filter-bar [fields]="filterFields()" [values]="filterValues()" (fieldChanged)="onFilterFieldChanged($event)" />
+        <app-filter-bar
+          [fields]="filterFields()"
+          [values]="filterValues()"
+          (fieldChanged)="onFilterFieldChanged($event)"
+        />
         @if (modules().length > 0 && !isOfficeProject()) {
           <app-button variant="primary" (pressed)="goToCreate()">Create work item</app-button>
         }
@@ -137,13 +208,39 @@ import { NotificationService } from '../../../../core/services/notification.serv
       (saved)="reload()"
     />
   `,
-  styles: [`
-    .task-board__toolbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px; }
-    /* Match the Filter trigger and Create Sprint button (30px tall, 8px radius) */
-    .task-board__toolbar ::ng-deep app-button > button { width: auto; height: 30px; padding: 0 12px; border-radius: 8px; font-size: 13px; }
-    .task-board { display: flex; align-items: flex-start; gap: 16px; width: 100%; box-sizing: border-box; overflow-x: auto; padding: 0 0 10px; scroll-snap-type: x proximity; }
-    :host ::ng-deep .task-card--highlighted { outline: 2px solid var(--color-focus-ring, var(--color-danger)); outline-offset: 2px; }
-  `]
+  styles: [
+    `
+      .task-board__toolbar {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: flex-end;
+        gap: 8px;
+      }
+      /* Match the Filter trigger and Create Sprint button (30px tall, 8px radius) */
+      .task-board__toolbar ::ng-deep app-button > button {
+        width: auto;
+        height: 30px;
+        padding: 0 12px;
+        border-radius: 8px;
+        font-size: 13px;
+      }
+      .task-board {
+        display: flex;
+        align-items: flex-start;
+        gap: 16px;
+        width: 100%;
+        box-sizing: border-box;
+        overflow-x: auto;
+        padding: 0 0 10px;
+        scroll-snap-type: x proximity;
+      }
+      :host ::ng-deep .task-card--highlighted {
+        outline: 2px solid var(--color-focus-ring, var(--color-danger));
+        outline-offset: 2px;
+      }
+    `,
+  ],
 })
 export class TaskBoardComponent implements OnInit, AfterViewChecked, AfterViewInit, OnDestroy {
   protected readonly store = inject(TaskBoardStore);
@@ -165,7 +262,9 @@ export class TaskBoardComponent implements OnInit, AfterViewChecked, AfterViewIn
   private readonly minute = injectNow('minute');
   private readonly now = computed(() => new Date(this.minute()));
   protected readonly openMeeting = signal<{ seriesId: string; originalStart: string } | null>(null);
-  protected readonly isOfficeProject = computed(() => this.projectStore.project()?.systemPurpose === 'office');
+  protected readonly isOfficeProject = computed(
+    () => this.projectStore.project()?.systemPurpose === 'office',
+  );
   protected readonly sprints = signal<Sprint[]>([]);
   protected readonly categories = signal<TaskCategoryColumn[]>([]);
   protected readonly rawAssignableMembers = signal<TaskAssigneeAvatarMember[]>([]);
@@ -180,7 +279,8 @@ export class TaskBoardComponent implements OnInit, AfterViewChecked, AfterViewIn
         }
       }
     }
-    const subtaskMap = typeof this.store.subtasksByParentId === 'function' ? this.store.subtasksByParentId() : {};
+    const subtaskMap =
+      typeof this.store.subtasksByParentId === 'function' ? this.store.subtasksByParentId() : {};
     for (const subtasks of Object.values(subtaskMap)) {
       for (const st of subtasks) {
         for (const a of st.assignees ?? []) {
@@ -199,7 +299,7 @@ export class TaskBoardComponent implements OnInit, AfterViewChecked, AfterViewIn
     return raw.map((m) => ({
       employeeId: m.employeeId,
       name: m.name,
-      avatarUrl: m.avatarUrl ?? avatarMap.get(m.employeeId) ?? null
+      avatarUrl: m.avatarUrl ?? avatarMap.get(m.employeeId) ?? null,
     }));
   });
   // Everyone on the project, unscoped by which milestones the viewer can reach - the roster
@@ -209,8 +309,10 @@ export class TaskBoardComponent implements OnInit, AfterViewChecked, AfterViewIn
     (this.projectStore.project()?.members ?? []).map((member) => ({
       employeeId: member.employeeId,
       name: member.displayName,
-      avatarUrl: member.avatarFileId ? this.fileApi?.getFileUrl(member.avatarFileId) ?? null : null
-    }))
+      avatarUrl: member.avatarFileId
+        ? (this.fileApi?.getFileUrl(member.avatarFileId) ?? null)
+        : null,
+    })),
   );
   protected readonly objectiveFilter = signal<string[]>([]);
   // Defaults to 'all' so no sprint is auto-selected on load; only filtered when explicitly chosen by the user.
@@ -234,7 +336,7 @@ export class TaskBoardComponent implements OnInit, AfterViewChecked, AfterViewIn
         .pipe(
           map((paramMap) => paramMap.get('id') ?? ''),
           distinctUntilChanged(),
-          takeUntilDestroyed()
+          takeUntilDestroyed(),
         )
         .subscribe((projectId) => {
           this.projectId.set(projectId);
@@ -254,7 +356,7 @@ export class TaskBoardComponent implements OnInit, AfterViewChecked, AfterViewIn
 
   protected readonly modules = computed(() => this.projectStore.milestones());
   protected readonly moduleOptions = computed(() =>
-    this.modules().map((m) => ({ objectiveId: m.objectiveId, title: m.title, isOwner: m.isOwner }))
+    this.modules().map((m) => ({ objectiveId: m.objectiveId, title: m.title, isOwner: m.isOwner })),
   );
   protected readonly isProjectMember = computed(() => {
     const empId = this.currentEmployee.id();
@@ -265,33 +367,70 @@ export class TaskBoardComponent implements OnInit, AfterViewChecked, AfterViewIn
     return isModuleOwner || isMember || isLead;
   });
   protected readonly objectiveOptions = computed<WorkDropdownOption[]>(() =>
-    this.modules().map((module) => ({ value: module.objectiveId, label: module.title }))
+    this.modules().map((module) => ({ value: module.objectiveId, label: module.title })),
   );
   protected readonly sprintOptions = computed<WorkDropdownOption[]>(() => [
     { value: 'active', label: 'Active sprints' },
     { value: 'all', label: 'All sprints' },
     { value: 'individual', label: 'Individual task' },
-    ...this.sprints().map((sprint) => ({ value: sprint.id, label: sprint.name }))
+    ...this.sprints().map((sprint) => ({ value: sprint.id, label: sprint.name })),
   ]);
   protected readonly categoryOptions = computed<WorkDropdownOption[]>(() =>
-    this.categories().map((category) => ({ value: category.id, label: category.name }))
+    this.categories().map((category) => ({ value: category.id, label: category.name })),
   );
   protected readonly statusOptions = computed<WorkDropdownOption[]>(() =>
-    this.store.statuses().map((status) => ({ value: status.id, label: status.name }))
+    this.store.statuses().map((status) => ({ value: status.id, label: status.name })),
   );
   protected readonly priorityOptions: readonly WorkDropdownOption[] = [
     { value: 'low', label: 'Low' },
     { value: 'medium', label: 'Medium' },
     { value: 'high', label: 'High' },
-    { value: 'critical', label: 'Critical' }
+    { value: 'critical', label: 'Critical' },
   ];
   protected readonly filterFields = computed<FilterFieldConfig[]>(() => [
-    { key: 'module', label: 'Milestone', icon: 'module', kind: 'multi', options: this.objectiveOptions() },
-    { key: 'sprint', label: 'Sprint', icon: 'sprint', kind: 'single', options: this.sprintOptions(), defaultValues: ['all'] },
-    { key: 'category', label: 'Category', icon: 'category', kind: 'multi', options: this.categoryOptions() },
-    { key: 'assignee', label: 'Assignee', icon: 'people', kind: 'multi', options: this.assigneeFilterOptions() },
-    { key: 'status', label: 'Status', icon: 'status', kind: 'multi', options: this.statusOptions() },
-    { key: 'priority', label: 'Priority', icon: 'priority', kind: 'multi', options: this.priorityOptions }
+    {
+      key: 'module',
+      label: 'Milestone',
+      icon: 'module',
+      kind: 'multi',
+      options: this.objectiveOptions(),
+    },
+    {
+      key: 'sprint',
+      label: 'Sprint',
+      icon: 'sprint',
+      kind: 'single',
+      options: this.sprintOptions(),
+      defaultValues: ['all'],
+    },
+    {
+      key: 'category',
+      label: 'Category',
+      icon: 'category',
+      kind: 'multi',
+      options: this.categoryOptions(),
+    },
+    {
+      key: 'assignee',
+      label: 'Assignee',
+      icon: 'people',
+      kind: 'multi',
+      options: this.assigneeFilterOptions(),
+    },
+    {
+      key: 'status',
+      label: 'Status',
+      icon: 'status',
+      kind: 'multi',
+      options: this.statusOptions(),
+    },
+    {
+      key: 'priority',
+      label: 'Priority',
+      icon: 'priority',
+      kind: 'multi',
+      options: this.priorityOptions,
+    },
   ]);
   protected readonly filterValues = computed<Record<string, string[]>>(() => ({
     module: this.objectiveFilter(),
@@ -299,33 +438,47 @@ export class TaskBoardComponent implements OnInit, AfterViewChecked, AfterViewIn
     category: this.categoryFilter(),
     assignee: this.assigneeFilter(),
     status: this.statusFilter(),
-    priority: this.priorityFilter()
+    priority: this.priorityFilter(),
   }));
   protected readonly columnsWithTasks = computed(() =>
     this.store.columnsWithTasks().map((column) => ({
       status: column.status,
-      tasks: column.tasks.filter((task) => this.matchesFilters(task))
-    }))
+      tasks: column.tasks.filter((task) => this.matchesFilters(task)),
+    })),
   );
   /** Each meeting in the status column its time puts it in (D10), cancelled ones left out, under the board's filters. */
   protected readonly meetingsByColumn = computed(() => {
     const placed = meetingsByStatusColumn(
-      visibleMeetings(this.meetings(), this.now()).filter((meeting) => this.meetingMatchesFilters(meeting)),
-      this.columnsWithTasks().map((column) => column.status));
+      visibleMeetings(this.meetings(), this.now()).filter((meeting) =>
+        this.meetingMatchesFilters(meeting),
+      ),
+      this.columnsWithTasks().map((column) => column.status),
+    );
     const statuses = this.statusFilter();
-    if (statuses.length > 0) for (const id of [...placed.keys()]) if (!statuses.includes(id)) placed.delete(id);
+    if (statuses.length > 0)
+      for (const id of [...placed.keys()]) if (!statuses.includes(id)) placed.delete(id);
     return placed;
   });
   protected readonly assigneeFilterOptions = computed<WorkDropdownOption[]>(() =>
-    this.assignableMembers().map((member) => ({ value: member.employeeId, label: member.name }))
+    this.assignableMembers().map((member) => ({ value: member.employeeId, label: member.name })),
   );
 
-  protected setObjectiveFilter(ids: string[]): void { this.objectiveFilter.set(ids); }
-  protected setSprintFilter(value: string): void { this.sprintFilter.set(value); }
-  protected setCategoryFilter(ids: string[]): void { this.categoryFilter.set(ids); }
-  protected setAssigneeFilter(ids: string[]): void { this.assigneeFilter.set(ids); }
+  protected setObjectiveFilter(ids: string[]): void {
+    this.objectiveFilter.set(ids);
+  }
+  protected setSprintFilter(value: string): void {
+    this.sprintFilter.set(value);
+  }
+  protected setCategoryFilter(ids: string[]): void {
+    this.categoryFilter.set(ids);
+  }
+  protected setAssigneeFilter(ids: string[]): void {
+    this.assigneeFilter.set(ids);
+  }
 
-  protected onSearchChanged(term: string): void { this.searchTerm.set(term); }
+  protected onSearchChanged(term: string): void {
+    this.searchTerm.set(term);
+  }
 
   protected toggleSearch(): void {
     this.searchExpanded.update((expanded) => !expanded);
@@ -334,12 +487,24 @@ export class TaskBoardComponent implements OnInit, AfterViewChecked, AfterViewIn
 
   protected onFilterFieldChanged(event: { key: string; values: string[] }): void {
     switch (event.key) {
-      case 'module': this.setObjectiveFilter(event.values); break;
-      case 'sprint': this.setSprintFilter(event.values[0] ?? 'all'); break;
-      case 'category': this.setCategoryFilter(event.values); break;
-      case 'assignee': this.setAssigneeFilter(event.values); break;
-      case 'status': this.statusFilter.set(event.values); break;
-      case 'priority': this.priorityFilter.set(event.values); break;
+      case 'module':
+        this.setObjectiveFilter(event.values);
+        break;
+      case 'sprint':
+        this.setSprintFilter(event.values[0] ?? 'all');
+        break;
+      case 'category':
+        this.setCategoryFilter(event.values);
+        break;
+      case 'assignee':
+        this.setAssigneeFilter(event.values);
+        break;
+      case 'status':
+        this.statusFilter.set(event.values);
+        break;
+      case 'priority':
+        this.priorityFilter.set(event.values);
+        break;
     }
   }
 
@@ -379,7 +544,9 @@ export class TaskBoardComponent implements OnInit, AfterViewChecked, AfterViewIn
 
   ngAfterViewChecked(): void {
     if (!this.highlightTaskId || this.didScrollToHighlight || this.store.loading()) return;
-    const el = document.querySelector(`[data-testid="task-card-${this.highlightTaskId}"]`) as HTMLElement | null;
+    const el = document.querySelector(
+      `[data-testid="task-card-${this.highlightTaskId}"]`,
+    ) as HTMLElement | null;
     if (!el) return;
     this.didScrollToHighlight = true;
     el.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'center' });
@@ -388,39 +555,59 @@ export class TaskBoardComponent implements OnInit, AfterViewChecked, AfterViewIn
 
   private matchesFilters(task: WorkTask): boolean {
     const objectiveFilter = this.objectiveFilter();
-    const objectiveMatches = objectiveFilter.length === 0 || objectiveFilter.includes(task.objectiveId);
+    const objectiveMatches =
+      objectiveFilter.length === 0 || objectiveFilter.includes(task.objectiveId);
     const sprintFilter = this.sprintFilter();
-    const activeSprintIds = new Set(this.sprints().filter((sprint) => sprint.status === 'active').map((sprint) => sprint.id));
+    const activeSprintIds = new Set(
+      this.sprints()
+        .filter((sprint) => sprint.status === 'active')
+        .map((sprint) => sprint.id),
+    );
     // A Draft sprint hasn't been started yet, so its tasks stay off the Board under 'All sprints'
     // until the sprint starts - otherwise creating a task in an unstarted sprint would confusingly
     // put it in front of the team as if work were already underway. Explicitly picking that sprint
     // from the filter still shows it (the branch below, unaffected).
-    const draftSprintIds = new Set(this.sprints().filter((sprint) => sprint.status === 'draft').map((sprint) => sprint.id));
-    const sprintMatches = sprintFilter === 'all'
-      ? !draftSprintIds.has(task.sprintId ?? '')
-      : sprintFilter === 'active'
-        ? activeSprintIds.has(task.sprintId ?? '')
-        : sprintFilter === 'individual'
-          ? task.sprintId == null
-          : task.sprintId === sprintFilter;
+    const draftSprintIds = new Set(
+      this.sprints()
+        .filter((sprint) => sprint.status === 'draft')
+        .map((sprint) => sprint.id),
+    );
+    const sprintMatches =
+      sprintFilter === 'all'
+        ? !draftSprintIds.has(task.sprintId ?? '')
+        : sprintFilter === 'active'
+          ? activeSprintIds.has(task.sprintId ?? '')
+          : sprintFilter === 'individual'
+            ? task.sprintId == null
+            : task.sprintId === sprintFilter;
     const categoryFilter = this.categoryFilter();
     const categoryMatches = categoryFilter.length === 0 || categoryFilter.includes(task.categoryId);
     const assignees = this.assigneeFilter();
     // A task also matches if one of its subtasks is assigned to a filtered person - subtasks
     // aren't independent board cards, so without this the parent would vanish from "my tasks"
     // even though the viewer owns a piece of the work underneath it.
-    const assigneeMatches = assignees.length === 0
-      || task.assigneeEmployeeIds.some((id) => assignees.includes(id))
-      || task.subtaskAssigneeEmployeeIds.some((id) => assignees.includes(id));
+    const assigneeMatches =
+      assignees.length === 0 ||
+      task.assigneeEmployeeIds.some((id) => assignees.includes(id)) ||
+      task.subtaskAssigneeEmployeeIds.some((id) => assignees.includes(id));
     const statuses = this.statusFilter();
     const statusMatches = statuses.length === 0 || statuses.includes(task.statusId);
     const priorities = this.priorityFilter();
     const priorityMatches = priorities.length === 0 || priorities.includes(task.priority);
     const search = this.searchTerm().trim().toLowerCase();
-    const searchMatches = !search
-      || task.title.toLowerCase().includes(search)
-      || task.shortId.toLowerCase().includes(search);
-    return objectiveMatches && sprintMatches && categoryMatches && assigneeMatches && statusMatches && priorityMatches && searchMatches;
+    const searchMatches =
+      !search ||
+      task.title.toLowerCase().includes(search) ||
+      task.shortId.toLowerCase().includes(search);
+    return (
+      objectiveMatches &&
+      sprintMatches &&
+      categoryMatches &&
+      assigneeMatches &&
+      statusMatches &&
+      priorityMatches &&
+      searchMatches
+    );
   }
 
   /**
@@ -436,7 +623,11 @@ export class TaskBoardComponent implements OnInit, AfterViewChecked, AfterViewIn
     const assignees = this.assigneeFilter();
     if (assignees.length > 0 && !assignees.includes(this.currentEmployee.id())) return false;
     const search = this.searchTerm().trim().toLowerCase();
-    return !search || meeting.title.toLowerCase().includes(search) || meeting.shortId.toLowerCase().includes(search);
+    return (
+      !search ||
+      meeting.title.toLowerCase().includes(search) ||
+      meeting.shortId.toLowerCase().includes(search)
+    );
   }
 
   private async loadSprints(projectId: string): Promise<void> {
@@ -450,7 +641,9 @@ export class TaskBoardComponent implements OnInit, AfterViewChecked, AfterViewIn
 
   private async loadCategories(projectId: string): Promise<void> {
     try {
-      this.categories.set((await firstValueFrom(this.taskApi.getCategories(projectId))).map(toTaskCategoryColumn));
+      this.categories.set(
+        (await firstValueFrom(this.taskApi.getCategories(projectId))).map(toTaskCategoryColumn),
+      );
     } catch {
       this.categories.set([]);
     }
@@ -460,10 +653,12 @@ export class TaskBoardComponent implements OnInit, AfterViewChecked, AfterViewIn
     try {
       await this.projectStore.loadProjectMembers(projectId);
       const members = this.projectStore.projectMembers();
-      this.rawAssignableMembers.set(members.map((member) => ({
-        employeeId: member.employeeId,
-        name: member.name ?? 'Unknown employee'
-      })));
+      this.rawAssignableMembers.set(
+        members.map((member) => ({
+          employeeId: member.employeeId,
+          name: member.name ?? 'Unknown employee',
+        })),
+      );
     } catch {
       this.rawAssignableMembers.set([]);
     }
@@ -554,7 +749,7 @@ export class TaskBoardComponent implements OnInit, AfterViewChecked, AfterViewIn
       priority: event.priority,
       dueDate: event.dueDate || undefined,
       sprintId: event.sprintId ?? null,
-      storyPoints: event.storyPoints
+      storyPoints: event.storyPoints,
     };
 
     try {
@@ -585,7 +780,9 @@ export class TaskBoardComponent implements OnInit, AfterViewChecked, AfterViewIn
         return;
       }
       if (result && 'availableSlackHours' in result) {
-        this.notificationService.warning(`Insufficient allocation hours. Available slack: ${result.availableSlackHours ?? 0} hrs.`);
+        this.notificationService.warning(
+          `Insufficient allocation hours. Available slack: ${result.availableSlackHours ?? 0} hrs.`,
+        );
       } else {
         this.notificationService.error(this.store.error() ?? 'Failed to create task.');
       }
@@ -596,4 +793,3 @@ export class TaskBoardComponent implements OnInit, AfterViewChecked, AfterViewIn
     }
   }
 }
-

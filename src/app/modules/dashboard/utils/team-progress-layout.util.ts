@@ -1,9 +1,14 @@
 /** How the Team Progress card lays itself out at its current rendered size. Eight views (mini at
  * the 2x2 minimum, then the seven of the reference design); the detail dialog is one more. Components keep one fixed size in every view (the donut is always
  * TEAM_PROGRESS_DONUT_PX): a bigger card shows more detail, never bigger graphics. */
-export type TeamProgressMode = 'mini' | 'xs' | 'small' | 'medium' | 'wide' | 'tall' | 'large' | 'maximum';
+export type TeamProgressMode =
+  'mini' | 'xs' | 'small' | 'medium' | 'wide' | 'tall' | 'large' | 'maximum';
 
-import { DASHBOARD_DONUT_LEGEND_ROW_PX, DASHBOARD_DONUT_PX, DASHBOARD_MINI_DONUT_PX } from '../../../shared/ui/charts/utils/dashboard-donut.util';
+import {
+  DASHBOARD_DONUT_LEGEND_ROW_PX,
+  DASHBOARD_DONUT_PX,
+  DASHBOARD_MINI_DONUT_PX,
+} from '../../../shared/ui/charts/utils/dashboard-donut.util';
 
 /** The donut's diameter in every view that shows it (the shared dashboard size). */
 export const TEAM_PROGRESS_DONUT_PX = DASHBOARD_DONUT_PX;
@@ -34,7 +39,7 @@ export const TEAM_PROGRESS_BREAKPOINTS = {
   /** From this height (between 5 and 6 rows) the tall and large layouts have room. */
   tallHeight: 580,
   /** From this height (between 7 and 8 rows, with maximumWidth) the maximum layout applies. */
-  maximumHeight: 800
+  maximumHeight: 800,
 } as const;
 
 /** How far past a threshold the size must move before the mode changes back, so a card resized
@@ -64,7 +69,7 @@ export function classifyTeamProgressSize(width: number, height: number): TeamPro
 export function resolveTeamProgressMode(
   width: number,
   height: number,
-  previous: TeamProgressMode | null = null
+  previous: TeamProgressMode | null = null,
 ): TeamProgressMode {
   if (!(width > 0) || !(height > 0)) return previous ?? 'small';
   const next = classifyTeamProgressSize(width, height);
@@ -171,7 +176,7 @@ export const TEAM_PROGRESS_TIME_PX = {
   chart: 180,
   /** The unscheduled-work panel: a 18px title and three 20px people rows (6px padding); the most a 5-row wide card spares. */
   callout: 84,
-  workloadRow: 40
+  workloadRow: 40,
 } as const;
 
 /** The least body width the planned-vs-worked band and chart fit in (measured): narrower, their title and legend wrap
@@ -202,7 +207,9 @@ function baseHeight(mode: TeamProgressMode, bodyWidth: number): number {
     // Donut over (or beside) the status list (312px when stacked, measured); the weekly chart and View details follow
     // when they fit.
     case 'tall':
-      return bodyWidth >= TEAM_PROGRESS_TALL_SIDE_BY_SIDE_PX ? TEAM_PROGRESS_DONUT_PX + 22 : TALL_STACKED_HERO_PX;
+      return bodyWidth >= TEAM_PROGRESS_TALL_SIDE_BY_SIDE_PX
+        ? TEAM_PROGRESS_DONUT_PX + 22
+        : TALL_STACKED_HERO_PX;
     // Donut + rows, tiles, then weekly chart beside the top members.
     case 'large':
       return TEAM_PROGRESS_DONUT_PX + GAP_PX + 60 + GAP_PX + TEAM_PROGRESS_WEEKLY_PANEL_PX;
@@ -215,17 +222,38 @@ function baseHeight(mode: TeamProgressMode, bodyWidth: number): number {
 /** List rows for a band of `space` px; none when the band is too short for the project chart. */
 function rowsFor(space: number): number {
   if (space < TEAM_PROGRESS_LIST_BAND_MIN_PX) return 0;
-  return Math.max(0, Math.min(20, Math.floor((space - PANEL_CHROME_PX) / TEAM_PROGRESS_LIST_ROW_PX)));
+  return Math.max(
+    0,
+    Math.min(20, Math.floor((space - PANEL_CHROME_PX) / TEAM_PROGRESS_LIST_ROW_PX)),
+  );
 }
 
 /** The sections and list rows a view shows at a host size. `rowPx` asks the small and medium views for one taller
  * row (a summary-cards row) in place of their tiles; every other view then plans no tile rows. `notesPx` is the height
  * of the over-tasked / unestimated note when the card shows it (TEAM_PROGRESS_NOTES_PX), 0 when not. */
-export function planTeamProgressLayout(mode: TeamProgressMode, width: number, height: number, rowPx?: number, notesPx = 0): TeamProgressPlan {
-  if (rowPx !== undefined && mode !== 'small' && mode !== 'medium') return { ...planTeamProgressLayout(mode, width, height, undefined, notesPx), tileRows: 0 };
+export function planTeamProgressLayout(
+  mode: TeamProgressMode,
+  width: number,
+  height: number,
+  rowPx?: number,
+  notesPx = 0,
+): TeamProgressPlan {
+  if (rowPx !== undefined && mode !== 'small' && mode !== 'medium')
+    return { ...planTeamProgressLayout(mode, width, height, undefined, notesPx), tileRows: 0 };
   const plan: TeamProgressPlan = {
-    miniLegend: 'none', miniFigure: false, legend: false, legendWrap: false, tallWeekly: false, tileRows: 0, viewDetails: false, listRows: 0, weeklyFallbackRows: 0,
-    timeBand: false, timeChart: false, timeCallout: false, workloadRows: 0
+    miniLegend: 'none',
+    miniFigure: false,
+    legend: false,
+    legendWrap: false,
+    tallWeekly: false,
+    tileRows: 0,
+    viewDetails: false,
+    listRows: 0,
+    weeklyFallbackRows: 0,
+    timeBand: false,
+    timeChart: false,
+    timeCallout: false,
+    workloadRows: 0,
   };
   if (!(width > 0) || !(height > 0)) return plan;
   const bodyWidth = width - TEAM_PROGRESS_CARD_CHROME.width;
@@ -235,7 +263,11 @@ export function planTeamProgressLayout(mode: TeamProgressMode, width: number, he
   switch (mode) {
     case 'mini':
       // The bar layout (figure + bar, 80px) is shorter than the donut, so it budgets on its own height.
-      if (bodyWidth >= MINI_INLINE_LEGEND_WIDTH_PX && rest + DASHBOARD_MINI_DONUT_PX - 80 >= MINI_LEGEND_ROW_PX) plan.miniLegend = 'inline';
+      if (
+        bodyWidth >= MINI_INLINE_LEGEND_WIDTH_PX &&
+        rest + DASHBOARD_MINI_DONUT_PX - 80 >= MINI_LEGEND_ROW_PX
+      )
+        plan.miniLegend = 'inline';
       else plan.miniFigure = bodyWidth >= MINI_FIGURE_WIDTH_PX;
       return plan;
     case 'xs':
@@ -274,7 +306,11 @@ export function planTeamProgressLayout(mode: TeamProgressMode, width: number, he
       const full = plan.tileRows === (rowPx === undefined ? 2 : 1);
       // A taller card adds the planned-vs-worked band under the cards (before View details, which the header's expand
       // button repeats) rather than leaving the space under them empty.
-      if (full && bodyWidth >= TEAM_PROGRESS_TIME_MIN_WIDTH_PX && rest >= GAP_PX + TEAM_PROGRESS_TIME_PX.band) {
+      if (
+        full &&
+        bodyWidth >= TEAM_PROGRESS_TIME_MIN_WIDTH_PX &&
+        rest >= GAP_PX + TEAM_PROGRESS_TIME_PX.band
+      ) {
         plan.timeBand = true;
         rest -= GAP_PX + TEAM_PROGRESS_TIME_PX.band;
       }
@@ -290,7 +326,11 @@ export function planTeamProgressLayout(mode: TeamProgressMode, width: number, he
       rest = reserveWorkload(plan, rest, 3);
       plan.listRows = rowsFor(rest - GAP_PX);
       // Too short for the project chart: the planned-vs-worked band takes the space rather than leaving it empty.
-      if (plan.listRows === 0 && plan.workloadRows === 0 && rest >= GAP_PX + TEAM_PROGRESS_TIME_PX.band) {
+      if (
+        plan.listRows === 0 &&
+        plan.workloadRows === 0 &&
+        rest >= GAP_PX + TEAM_PROGRESS_TIME_PX.band
+      ) {
         plan.timeBand = true;
         rest -= GAP_PX + TEAM_PROGRESS_TIME_PX.band;
       }
@@ -309,7 +349,8 @@ export function planTeamProgressLayout(mode: TeamProgressMode, width: number, he
         rest = reserveBandAndWorkload(plan, rest, bodyWidth);
       }
       plan.listRows = rowsFor(rest - GAP_PX);
-      plan.weeklyFallbackRows = mode === 'wide' ? 0 : rowsFor(rest + TEAM_PROGRESS_WEEKLY_PANEL_PX) - plan.listRows;
+      plan.weeklyFallbackRows =
+        mode === 'wide' ? 0 : rowsFor(rest + TEAM_PROGRESS_WEEKLY_PANEL_PX) - plan.listRows;
       return plan;
     case 'tall':
       // A narrow card just over the tall height has no room for all of them: what does not fit is left out, never cut.
@@ -319,7 +360,9 @@ export function planTeamProgressLayout(mode: TeamProgressMode, width: number, he
       if (plan.viewDetails) rest -= VIEW_DETAILS_PX;
       rest = reserveBandAndWorkload(plan, rest, bodyWidth);
       plan.listRows = rowsFor(rest - GAP_PX);
-      plan.weeklyFallbackRows = plan.tallWeekly ? rowsFor(rest + TEAM_PROGRESS_WEEKLY_PANEL_PX) - plan.listRows : 0;
+      plan.weeklyFallbackRows = plan.tallWeekly
+        ? rowsFor(rest + TEAM_PROGRESS_WEEKLY_PANEL_PX) - plan.listRows
+        : 0;
       return plan;
   }
 }
@@ -328,7 +371,9 @@ export function planTeamProgressLayout(mode: TeamProgressMode, width: number, he
  * as they had, when that was fewer). */
 function canReserve(rest: number, px: number): boolean {
   if (rest < GAP_PX + px) return false;
-  return rowsFor(rest - GAP_PX - px - GAP_PX) >= Math.min(MIN_LIST_ROWS_KEPT, rowsFor(rest - GAP_PX));
+  return (
+    rowsFor(rest - GAP_PX - px - GAP_PX) >= Math.min(MIN_LIST_ROWS_KEPT, rowsFor(rest - GAP_PX))
+  );
 }
 
 function reserveWorkload(plan: TeamProgressPlan, rest: number, rows: number): number {

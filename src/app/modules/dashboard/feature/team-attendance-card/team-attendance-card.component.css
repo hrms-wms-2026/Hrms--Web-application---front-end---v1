@@ -13,8 +13,13 @@
   cursor: pointer;
 }
 
-.ta-period:hover { border-color: var(--color-border-strong); }
-.ta-period:focus-visible { outline: 2px solid var(--color-focus-ring); outline-offset: 1px; }
+.ta-period:hover {
+  border-color: var(--color-border-strong);
+}
+.ta-period:focus-visible {
+  outline: 2px solid var(--color-focus-ring);
+  outline-offset: 1px;
+}
 
 /* ---- Range navigation ---- */
 .ta-range {
@@ -39,9 +44,17 @@
   color: var(--color-text-secondary);
 }
 
-.ta-nav:hover:not(:disabled) { background: var(--color-surface-secondary); }
-.ta-nav:disabled { opacity: 0.35; cursor: default; }
-.ta-nav:focus-visible { outline: 2px solid var(--color-focus-ring); outline-offset: 1px; }
+.ta-nav:hover:not(:disabled) {
+  background: var(--color-surface-secondary);
+}
+.ta-nav:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+.ta-nav:focus-visible {
+  outline: 2px solid var(--color-focus-ring);
+  outline-offset: 1px;
+}
 
 .ta-range-head {
   min-width: 0;
@@ -120,8 +133,12 @@
   white-space: nowrap;
 }
 
-.ta-delta--down { color: var(--color-widget-maroon); }
-.ta-delta--inline { font-weight: 500; }
+.ta-delta--down {
+  color: var(--color-widget-maroon);
+}
+.ta-delta--inline {
+  font-weight: 500;
+}
 
 .ta-chart {
   min-height: 0;
@@ -144,12 +161,13 @@
   height: 100%;
 }
 
+.ta-donut-value--rate {
+  font-size: 1.375rem;
+}
 
-
-
-.ta-donut-value--rate { font-size: 1.375rem; }
-
-.ta-rate--mini { font-size: 1.625rem; }
+.ta-rate--mini {
+  font-size: 1.625rem;
+}
 
 /* ---- xs and standard: the donut stays at the top; tiles, trend and ranking fill in below. The fixed
  * heights here are the ones team-attendance-layout.util budgets with. ---- */
@@ -191,7 +209,9 @@
   text-align: center;
 }
 
-.ta-grow--xs .ta-rate { font-size: 1.5rem; }
+.ta-grow--xs .ta-rate {
+  font-size: 1.5rem;
+}
 
 .ta-rate {
   font-size: 2.25rem;
@@ -207,7 +227,10 @@
   color: var(--color-text-secondary);
 }
 
-.ta-hero .ta-delta { display: block; margin-top: 0.375rem; }
+.ta-hero .ta-delta {
+  display: block;
+  margin-top: 0.375rem;
+}
 
 /* The trend beside the donut on a wide card: it takes the room between the rate and the legend. */
 .ta-hero-trend {
@@ -249,7 +272,9 @@
   gap: 0.5rem;
 }
 
-.ta-tiles--4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.ta-tiles--4 {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
 
 .ta-tile {
   --tone: var(--color-widget-shade-1);
@@ -323,7 +348,9 @@
   white-space: nowrap;
 }
 
-.ta-link:hover { text-decoration: underline; }
+.ta-link:hover {
+  text-decoration: underline;
+}
 
 .ta-rank-row {
   display: grid;
@@ -335,7 +362,9 @@
   font-size: 0.8125rem;
 }
 
-.ta-rank-row:last-child { border-bottom: 0; }
+.ta-rank-row:last-child {
+  border-bottom: 0;
+}
 
 .ta-rank {
   display: inline-flex;
@@ -351,7 +380,10 @@
   font-variant-numeric: tabular-nums;
 }
 
-.ta-rank--top { background: var(--color-widget-mild-line); color: var(--color-widget-shade-1); }
+.ta-rank--top {
+  background: var(--color-widget-mild-line);
+  color: var(--color-widget-shade-1);
+}
 
 .ta-row-name {
   overflow: hidden;

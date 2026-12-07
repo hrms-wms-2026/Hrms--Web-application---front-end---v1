@@ -1,9 +1,26 @@
-import { ChangeDetectionStrategy, Component, computed, effect, input, linkedSignal, model, output } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  effect,
+  input,
+  linkedSignal,
+  model,
+  output,
+} from '@angular/core';
 import { SummaryCardModel } from '../../models/summary-card.model';
 import { DASHBOARD_MINI_DONUT_PX } from '../../../../shared/ui/charts/utils/dashboard-donut.util';
 import { injectHostSize } from '../../utils/host-size.util';
-import { SUMMARY_STRIP_PX, SummaryStripPlan, planSummaryStrip, summaryStripStackedKeyPx } from '../../utils/summary-strip-layout.util';
-import { DashboardDonutComponent, DashboardDonutSlice } from '../../../../shared/ui/charts/dashboard-donut/dashboard-donut.component';
+import {
+  SUMMARY_STRIP_PX,
+  SummaryStripPlan,
+  planSummaryStrip,
+  summaryStripStackedKeyPx,
+} from '../../utils/summary-strip-layout.util';
+import {
+  DashboardDonutComponent,
+  DashboardDonutSlice,
+} from '../../../../shared/ui/charts/dashboard-donut/dashboard-donut.component';
 import { DonutKeyComponent } from '../../../../shared/ui/charts/dashboard-donut/donut-key.component';
 import { DashboardSummaryCardComponent } from '../dashboard-summary-card/dashboard-summary-card.component';
 
@@ -21,7 +38,7 @@ import { DashboardSummaryCardComponent } from '../dashboard-summary-card/dashboa
   imports: [DashboardDonutComponent, DonutKeyComponent, DashboardSummaryCardComponent],
   templateUrl: './dashboard-summary-strip.component.html',
   styleUrl: './dashboard-summary-strip.component.css',
-  changeDetection: ChangeDetectionStrategy.OnPush
+  changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class DashboardSummaryStripComponent {
   readonly slices = input.required<readonly DashboardDonutSlice[]>();
@@ -44,18 +61,22 @@ export class DashboardSummaryStripComponent {
   /** The plan for the current width, keeping the previous measured plan inside the hysteresis band. The strip fills
    * the card's body; the plan's thresholds are in widget host widths (body + card padding). Only a measured plan is
    * sticky: the first real size picks its plan with no hysteresis. */
-  protected readonly plan = linkedSignal<{ width: number; available: number; stackedFits: boolean }, SummaryStripPlan>({
+  protected readonly plan = linkedSignal<
+    { width: number; available: number; stackedFits: boolean },
+    SummaryStripPlan
+  >({
     source: () => ({
       width: this.size().width,
       available: this.cards().length,
       // A card too narrow for the one-line key stacks each key row, when the strip is tall enough for every row.
-      stackedFits: this.size().height >= summaryStripStackedKeyPx(this.keySlices().length)
+      stackedFits: this.size().height >= summaryStripStackedKeyPx(this.keySlices().length),
     }),
     computation: (source, previous) => {
-      const measuredBefore = previous !== undefined && previous.source.width > 0 ? previous.value : null;
+      const measuredBefore =
+        previous !== undefined && previous.source.width > 0 ? previous.value : null;
       const hostWidth = source.width > 0 ? source.width + SUMMARY_STRIP_PX.chrome : 0;
       return planSummaryStrip(hostWidth, source.available, measuredBefore, source.stackedFits);
-    }
+    },
   });
 
   protected readonly shown = computed(() => this.cards().slice(0, this.plan().cards));

@@ -7,9 +7,30 @@ import { PeopleApiService } from '../../../people/data-access/people-api.service
 import { ProjectApiService } from '../../data-access/project-api.service';
 
 const directory = [
-  { id: 'e1', fullName: 'Employee One', email: 'one@test', positionName: 'Lead', departmentName: 'Eng', avatarFileId: null },
-  { id: 'e5', fullName: 'Fresh Person', email: 'fresh@test', positionName: 'Engineer', departmentName: 'Eng', avatarFileId: null },
-  { id: 'e6', fullName: 'Other Person', email: 'other@test', positionName: null, departmentName: null, avatarFileId: null }
+  {
+    id: 'e1',
+    fullName: 'Employee One',
+    email: 'one@test',
+    positionName: 'Lead',
+    departmentName: 'Eng',
+    avatarFileId: null,
+  },
+  {
+    id: 'e5',
+    fullName: 'Fresh Person',
+    email: 'fresh@test',
+    positionName: 'Engineer',
+    departmentName: 'Eng',
+    avatarFileId: null,
+  },
+  {
+    id: 'e6',
+    fullName: 'Other Person',
+    email: 'other@test',
+    positionName: null,
+    departmentName: null,
+    avatarFileId: null,
+  },
 ];
 
 describe('MemberManagementPopupComponent', () => {
@@ -18,32 +39,42 @@ describe('MemberManagementPopupComponent', () => {
   let projectApi: { searchMemberCandidates: ReturnType<typeof vi.fn> };
   const el = () => fixture.nativeElement as HTMLElement;
   const q = (id: string) => el().querySelector(`[data-testid="${id}"]`) as HTMLElement | null;
-  const click = (id: string) => { q(id)!.click(); fixture.detectChanges(); };
+  const click = (id: string) => {
+    q(id)!.click();
+    fixture.detectChanges();
+  };
 
   beforeEach(() => {
     vi.useFakeTimers();
     people = {
-      listEmployees: vi.fn(() => of({ items: directory, totalCount: directory.length, page: 1, pageSize: 20 })),
+      listEmployees: vi.fn(() =>
+        of({ items: directory, totalCount: directory.length, page: 1, pageSize: 20 }),
+      ),
       getEmployee: vi.fn((id: string) => {
         const e = directory.find((d) => d.id === id);
         return e ? of(e) : throwError(() => new Error('403'));
-      })
+      }),
     };
     // Project scope invites from every employee who can join a project (not the caller's directory page).
     projectApi = {
-      searchMemberCandidates: vi.fn((_text: string) => of([
-        { id: 'e1', name: 'Employee One', avatarFileId: null },
-        { id: 'e5', name: 'Fresh Person', avatarFileId: null },
-        { id: 'e9', name: 'Anyone', avatarFileId: null }
-      ]))
+      searchMemberCandidates: vi.fn((_text: string) =>
+        of([
+          { id: 'e1', name: 'Employee One', avatarFileId: null },
+          { id: 'e5', name: 'Fresh Person', avatarFileId: null },
+          { id: 'e9', name: 'Anyone', avatarFileId: null },
+        ]),
+      ),
     };
     TestBed.configureTestingModule({
       imports: [MemberManagementPopupComponent],
       providers: [
-        { provide: FileApiService, useValue: { getFileUrl: (id: string) => `https://api.test/files/${id}` } },
+        {
+          provide: FileApiService,
+          useValue: { getFileUrl: (id: string) => `https://api.test/files/${id}` },
+        },
         { provide: PeopleApiService, useValue: people },
-        { provide: ProjectApiService, useValue: projectApi }
-      ]
+        { provide: ProjectApiService, useValue: projectApi },
+      ],
     });
     fixture = TestBed.createComponent(MemberManagementPopupComponent);
     fixture.componentRef.setInput('open', true);
@@ -52,9 +83,36 @@ describe('MemberManagementPopupComponent', () => {
   afterEach(() => vi.useRealTimers());
 
   const objectiveMembers = [
-    { employeeId: 'e2', name: 'Bravo Member', avatarFileId: null, isHead: false, pending: false, inviteType: null, invitationId: null, sinceOrInvitedAt: '2026-01-05T00:00:00Z' },
-    { employeeId: 'e3', name: 'Charlie Pending', avatarFileId: null, isHead: false, pending: true, inviteType: 'member', invitationId: 'inv-3', sinceOrInvitedAt: '2026-02-01T00:00:00Z' },
-    { employeeId: 'e1', name: 'Employee One', avatarFileId: null, isHead: true, pending: false, inviteType: null, invitationId: null, sinceOrInvitedAt: '2026-01-01T00:00:00Z' }
+    {
+      employeeId: 'e2',
+      name: 'Bravo Member',
+      avatarFileId: null,
+      isHead: false,
+      pending: false,
+      inviteType: null,
+      invitationId: null,
+      sinceOrInvitedAt: '2026-01-05T00:00:00Z',
+    },
+    {
+      employeeId: 'e3',
+      name: 'Charlie Pending',
+      avatarFileId: null,
+      isHead: false,
+      pending: true,
+      inviteType: 'member',
+      invitationId: 'inv-3',
+      sinceOrInvitedAt: '2026-02-01T00:00:00Z',
+    },
+    {
+      employeeId: 'e1',
+      name: 'Employee One',
+      avatarFileId: null,
+      isHead: true,
+      pending: false,
+      inviteType: null,
+      invitationId: null,
+      sinceOrInvitedAt: '2026-01-01T00:00:00Z',
+    },
   ];
 
   function renderObjective(canManage = true, currentEmployeeId: string | null = 'e1'): void {
@@ -118,7 +176,11 @@ describe('MemberManagementPopupComponent', () => {
     input.dispatchEvent(new Event('input'));
     vi.advanceTimersByTime(300);
 
-    expect(people.listEmployees).toHaveBeenLastCalledWith({ search: 'fresh', page: 1, pageSize: 20 });
+    expect(people.listEmployees).toHaveBeenLastCalledWith({
+      search: 'fresh',
+      page: 1,
+      pageSize: 20,
+    });
   });
 
   it('remove and make-owner ask for confirmation before emitting', () => {
@@ -210,7 +272,9 @@ describe('MemberManagementPopupComponent', () => {
 
   it('renders project members, invites through the + and falls back to "Members" without a name', () => {
     fixture.componentRef.setInput('scope', 'project');
-    fixture.componentRef.setInput('projectMembers', [{ id: 'e1', name: 'Project Member', avatarFileId: 'file-e1' }]);
+    fixture.componentRef.setInput('projectMembers', [
+      { id: 'e1', name: 'Project Member', avatarFileId: 'file-e1' },
+    ]);
     fixture.componentRef.setInput('canManage', true);
     fixture.detectChanges();
 
@@ -228,7 +292,9 @@ describe('MemberManagementPopupComponent', () => {
 
   it("project scope: + lists everyone who can join a project, not the caller's own directory page", () => {
     fixture.componentRef.setInput('scope', 'project');
-    fixture.componentRef.setInput('projectMembers', [{ id: 'e1', name: 'Project Member', avatarFileId: null }]);
+    fixture.componentRef.setInput('projectMembers', [
+      { id: 'e1', name: 'Project Member', avatarFileId: null },
+    ]);
     fixture.componentRef.setInput('canManage', true);
     fixture.detectChanges();
     people.listEmployees.mockClear();
@@ -245,7 +311,7 @@ describe('MemberManagementPopupComponent', () => {
     fixture.componentRef.setInput('scope', 'project');
     fixture.componentRef.setInput('projectMembers', [
       { id: 'e5', name: 'Fresh Person', avatarFileId: null },
-      { id: 'e1', name: 'Employee One', avatarFileId: null }
+      { id: 'e1', name: 'Employee One', avatarFileId: null },
     ]);
     fixture.componentRef.setInput('ownerId', 'e1');
     fixture.detectChanges();
@@ -260,7 +326,9 @@ describe('MemberManagementPopupComponent', () => {
 
   it('shows a member without a name as "Unknown employee"', () => {
     fixture.componentRef.setInput('scope', 'objective');
-    fixture.componentRef.setInput('objectiveMembers', [{ employeeId: 'e9', name: null, isHead: false, pending: false }]);
+    fixture.componentRef.setInput('objectiveMembers', [
+      { employeeId: 'e9', name: null, isHead: false, pending: false },
+    ]);
     fixture.detectChanges();
 
     expect(el().textContent).toContain('Unknown employee');

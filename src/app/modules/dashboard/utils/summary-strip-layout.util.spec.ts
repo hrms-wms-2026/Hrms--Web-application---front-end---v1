@@ -10,7 +10,7 @@ describe('planSummaryStrip', () => {
     [1374, 4, { key: true, cards: 4 }],
     [1812, 4, { key: true, cards: 4 }],
     [1812, 2, { key: true, cards: 2 }],
-    [1812, 0, { key: true, cards: 0 }]
+    [1812, 0, { key: true, cards: 0 }],
   ])('host %i with %i cards available', (width, available, expected) => {
     expect(planSummaryStrip(width, available)).toEqual(expected);
   });
@@ -36,7 +36,11 @@ describe('planSummaryStrip', () => {
     expect(planSummaryStrip(315, 4, null, false)).toEqual({ key: false, cards: 0 });
     expect(planSummaryStrip(386, 4, null, true)).toEqual({ key: true, cards: 0 });
     // Within the hysteresis band the stacked key stays.
-    expect(planSummaryStrip(395, 4, { key: true, stacked: true, cards: 0 }, true)).toEqual({ key: true, stacked: true, cards: 0 });
+    expect(planSummaryStrip(395, 4, { key: true, stacked: true, cards: 0 }, true)).toEqual({
+      key: true,
+      stacked: true,
+      cards: 0,
+    });
   });
 
   it('budgets the stacked key at 28px a row with 4px between rows', () => {

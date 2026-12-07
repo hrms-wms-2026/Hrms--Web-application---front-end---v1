@@ -1,4 +1,13 @@
-import { Component, computed, effect, inject, input, output, signal, untracked } from '@angular/core';
+import {
+  Component,
+  computed,
+  effect,
+  inject,
+  input,
+  output,
+  signal,
+  untracked,
+} from '@angular/core';
 import { DatePipe } from '@angular/common';
 import { catchError, map, of } from 'rxjs';
 import { ModalComponent } from '../../../../shared/ui/modal/modal.component';
@@ -8,7 +17,11 @@ import { FileApiService } from '../../../../shared/data-access/file-api.service'
 import { PeopleApiService } from '../../../people/data-access/people-api.service';
 import { EmployeeListItemResponse } from '../../../people/models/employee.model';
 import { ProjectApiService } from '../../data-access/project-api.service';
-import { MemberSearchComponent, MemberSearchOption, MemberSearchSource } from './member-search.component';
+import {
+  MemberSearchComponent,
+  MemberSearchOption,
+  MemberSearchSource,
+} from './member-search.component';
 
 export interface ProjectMemberPopupItem {
   id: string;
@@ -28,7 +41,10 @@ interface MemberRow {
   since: string | null;
 }
 
-type Confirming = { kind: 'remove'; id: string; name: string } | { kind: 'transfer'; id: string; name: string } | null;
+type Confirming =
+  | { kind: 'remove'; id: string; name: string }
+  | { kind: 'transfer'; id: string; name: string }
+  | null;
 
 /**
  * The one members popup: the member list on the left (module owner first, selected by default), the selected
@@ -41,7 +57,7 @@ type Confirming = { kind: 'remove'; id: string; name: string } | { kind: 'transf
   standalone: true,
   imports: [ModalComponent, AvatarComponent, MemberSearchComponent, DatePipe],
   templateUrl: './member-management-popup.component.html',
-  styleUrl: './member-management-popup.component.css'
+  styleUrl: './member-management-popup.component.css',
 })
 export class MemberManagementPopupComponent {
   protected readonly fileApi = inject(FileApiService);
@@ -50,7 +66,15 @@ export class MemberManagementPopupComponent {
   /** Inviting to a project offers everyone who can join one, not the caller's own (relationship-scoped) directory page. */
   protected readonly projectMemberSearch: MemberSearchSource = (text) =>
     this.projectApi.searchMemberCandidates(text).pipe(
-      map((people) => people.map((p) => ({ id: p.id, name: p.name, avatarFileId: p.avatarFileId ?? null, detail: p.detail ?? '' }))));
+      map((people) =>
+        people.map((p) => ({
+          id: p.id,
+          name: p.name,
+          avatarFileId: p.avatarFileId ?? null,
+          detail: p.detail ?? '',
+        })),
+      ),
+    );
 
   scope = input<'project' | 'objective'>('project');
   open = input(false);
@@ -79,7 +103,9 @@ export class MemberManagementPopupComponent {
   protected readonly invitedIds = signal<readonly string[]>([]);
   private readonly selectedId = signal<string | null>(null);
   /** Directory details per employee id; null = not visible to the caller (only the list's own data is shown). */
-  private readonly details = signal<Record<string, EmployeeListItemResponse | null | undefined>>({});
+  private readonly details = signal<Record<string, EmployeeListItemResponse | null | undefined>>(
+    {},
+  );
 
   protected readonly modalTitle = computed(() => {
     const name = this.objectiveName();
@@ -91,7 +117,14 @@ export class MemberManagementPopupComponent {
       const ownerId = this.ownerId();
       return this.projectMembers()
         .map((m) => ({
-          id: m.id, name: m.name, avatarFileId: m.avatarFileId, isHead: m.id === ownerId, pending: false, inviteType: null, invitationId: null, since: null
+          id: m.id,
+          name: m.name,
+          avatarFileId: m.avatarFileId,
+          isHead: m.id === ownerId,
+          pending: false,
+          inviteType: null,
+          invitationId: null,
+          since: null,
         }))
         .sort((a, b) => Number(b.isHead) - Number(a.isHead) || a.name.localeCompare(b.name));
     }
@@ -99,8 +132,14 @@ export class MemberManagementPopupComponent {
     return [...this.objectiveMembers()]
       .sort((a, b) => rank(a) - rank(b) || (a.name ?? '').localeCompare(b.name ?? ''))
       .map((m) => ({
-        id: m.employeeId, name: m.name ?? 'Unknown employee', avatarFileId: m.avatarFileId ?? null, isHead: m.isHead, pending: m.pending,
-        inviteType: m.inviteType ?? null, invitationId: m.invitationId ?? null, since: m.sinceOrInvitedAt ?? null
+        id: m.employeeId,
+        name: m.name ?? 'Unknown employee',
+        avatarFileId: m.avatarFileId ?? null,
+        isHead: m.isHead,
+        pending: m.pending,
+        inviteType: m.inviteType ?? null,
+        invitationId: m.invitationId ?? null,
+        since: m.sinceOrInvitedAt ?? null,
       }));
   });
 
@@ -118,12 +157,14 @@ export class MemberManagementPopupComponent {
 
   protected readonly selected = computed<MemberRow | null>(() => {
     const rows = this.rows();
-    return rows.find((r) => r.id === this.selectedId()) ?? rows.find((r) => r.isHead) ?? rows[0] ?? null;
+    return (
+      rows.find((r) => r.id === this.selectedId()) ?? rows.find((r) => r.isHead) ?? rows[0] ?? null
+    );
   });
 
   protected readonly selectedDetail = computed(() => {
     const member = this.selected();
-    return member ? this.details()[member.id] ?? null : null;
+    return member ? (this.details()[member.id] ?? null) : null;
   });
 
   constructor() {
@@ -145,9 +186,12 @@ export class MemberManagementPopupComponent {
       if (!this.open() || !member) return;
       if (untracked(() => member.id in this.details())) return;
       this.details.update((d) => ({ ...d, [member.id]: null }));
-      this.people.getEmployee(member.id).pipe(catchError(() => of(null))).subscribe((employee) => {
-        this.details.update((d) => ({ ...d, [member.id]: employee }));
-      });
+      this.people
+        .getEmployee(member.id)
+        .pipe(catchError(() => of(null)))
+        .subscribe((employee) => {
+          this.details.update((d) => ({ ...d, [member.id]: employee }));
+        });
     });
   }
 
@@ -188,7 +232,8 @@ export class MemberManagementPopupComponent {
   }
 
   protected roleLabel(member: MemberRow): string {
-    if (member.pending) return member.inviteType === 'leader' ? 'Invited as owner' : 'Invitation pending';
+    if (member.pending)
+      return member.inviteType === 'leader' ? 'Invited as owner' : 'Invitation pending';
     if (member.isHead) return this.scope() === 'objective' ? 'Module owner' : 'Owner';
     return 'Member';
   }

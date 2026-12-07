@@ -1,20 +1,52 @@
-import { ChangeDetectionStrategy, Component, ElementRef, EventEmitter, HostListener, Input, OnChanges, OnDestroy, Output, SimpleChanges, ViewChild, inject, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  ElementRef,
+  EventEmitter,
+  HostListener,
+  Input,
+  OnChanges,
+  OnDestroy,
+  Output,
+  SimpleChanges,
+  ViewChild,
+  inject,
+  signal,
+} from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { RouterLink } from '@angular/router';
-import { AbstractControl, FormBuilder, ReactiveFormsModule, ValidationErrors, ValidatorFn, Validators } from '@angular/forms';
+import {
+  AbstractControl,
+  FormBuilder,
+  ReactiveFormsModule,
+  ValidationErrors,
+  ValidatorFn,
+  Validators,
+} from '@angular/forms';
 import { ButtonComponent } from '../../../../shared/ui/button/button.component';
 import { ModalComponent } from '../../../../shared/ui/modal/modal.component';
 import { ConfirmModalComponent } from '../../../../shared/ui/confirm-modal/confirm-modal.component';
 import { DateRangePickerComponent } from '../../../../shared/ui/date-range-picker/date-range-picker.component';
 import { TimePickerComponent } from '../../../../shared/ui/time-picker/time-picker.component';
 import { AvatarComponent } from '../../../../shared/ui/avatar/avatar.component';
-import { AvatarStackComponent, AvatarStackMember } from '../../../../shared/ui/avatar-stack/avatar-stack.component';
-import { DirtyFormHandle, UnsavedChangesService } from '../../../../shared/services/unsaved-changes.service';
+import {
+  AvatarStackComponent,
+  AvatarStackMember,
+} from '../../../../shared/ui/avatar-stack/avatar-stack.component';
+import {
+  DirtyFormHandle,
+  UnsavedChangesService,
+} from '../../../../shared/services/unsaved-changes.service';
 import { AuthStore } from '../../../../core/auth/state/auth.store';
 import { utcIsoToLocalParts } from '../../../../shared/utils/timezone.util';
 import {
-  CalendarEventParticipant, CalendarEventResponse,
-  EligibleNominee, MeetingProvider, RecurrenceEditScope, RespondToCalendarEventStatus, UpdateCalendarEventRequest
+  CalendarEventParticipant,
+  CalendarEventResponse,
+  EligibleNominee,
+  MeetingProvider,
+  RecurrenceEditScope,
+  RespondToCalendarEventStatus,
+  UpdateCalendarEventRequest,
 } from '../../models/calendar-event.model';
 import { RecurrenceFrequency } from '../../utils/recurrence-rule.util';
 import { eventInstants } from '../../utils/event-draft';
@@ -32,15 +64,43 @@ import { CALENDAR_EVENT_LIMITS } from '../../utils/calendar-limits';
  * tenant zone is always merged in on top of this so it can never be missing. */
 const CURATED_TIMEZONES = [
   'UTC',
-  'Asia/Colombo', 'Asia/Kolkata', 'Asia/Karachi', 'Asia/Dhaka', 'Asia/Kathmandu',
-  'Asia/Dubai', 'Asia/Riyadh', 'Asia/Tehran', 'Asia/Jerusalem',
-  'Asia/Singapore', 'Asia/Bangkok', 'Asia/Jakarta', 'Asia/Hong_Kong', 'Asia/Shanghai',
-  'Asia/Tokyo', 'Asia/Seoul', 'Asia/Manila',
-  'Australia/Perth', 'Australia/Sydney', 'Pacific/Auckland',
-  'Europe/London', 'Europe/Berlin', 'Europe/Paris', 'Europe/Madrid', 'Europe/Moscow', 'Europe/Istanbul',
-  'Africa/Cairo', 'Africa/Lagos', 'Africa/Johannesburg', 'Africa/Nairobi',
-  'America/Sao_Paulo', 'America/New_York', 'America/Chicago', 'America/Denver',
-  'America/Los_Angeles', 'America/Mexico_City', 'America/Bogota',
+  'Asia/Colombo',
+  'Asia/Kolkata',
+  'Asia/Karachi',
+  'Asia/Dhaka',
+  'Asia/Kathmandu',
+  'Asia/Dubai',
+  'Asia/Riyadh',
+  'Asia/Tehran',
+  'Asia/Jerusalem',
+  'Asia/Singapore',
+  'Asia/Bangkok',
+  'Asia/Jakarta',
+  'Asia/Hong_Kong',
+  'Asia/Shanghai',
+  'Asia/Tokyo',
+  'Asia/Seoul',
+  'Asia/Manila',
+  'Australia/Perth',
+  'Australia/Sydney',
+  'Pacific/Auckland',
+  'Europe/London',
+  'Europe/Berlin',
+  'Europe/Paris',
+  'Europe/Madrid',
+  'Europe/Moscow',
+  'Europe/Istanbul',
+  'Africa/Cairo',
+  'Africa/Lagos',
+  'Africa/Johannesburg',
+  'Africa/Nairobi',
+  'America/Sao_Paulo',
+  'America/New_York',
+  'America/Chicago',
+  'America/Denver',
+  'America/Los_Angeles',
+  'America/Mexico_City',
+  'America/Bogota',
 ];
 
 /** Adds whole days to a 'YYYY-MM-DD' string via UTC calendar-date arithmetic, so it never shifts
@@ -59,7 +119,9 @@ const meetingLinkValidator: ValidatorFn = (control: AbstractControl): Validation
   if (!value) return null;
   try {
     const url = new URL(value);
-    return url.protocol === 'http:' || url.protocol === 'https:' ? null : { invalidMeetingLink: true };
+    return url.protocol === 'http:' || url.protocol === 'https:'
+      ? null
+      : { invalidMeetingLink: true };
   } catch {
     return { invalidMeetingLink: true };
   }
@@ -76,7 +138,7 @@ const EMPTY_FORM_VALUES = {
   location: '',
   meetingLink: '',
   color: '#2563EB',
-  recurrenceFrequency: 'none' as RecurrenceFrequency
+  recurrenceFrequency: 'none' as RecurrenceFrequency,
 };
 
 export interface CalendarEventFormSubmission {
@@ -101,53 +163,142 @@ interface AddedPerson {
 @Component({
   selector: 'app-calendar-event-form-modal',
   standalone: true,
-  imports: [CharCounterComponent, 
-    CommonModule, ReactiveFormsModule, RouterLink, ButtonComponent,
-    ModalComponent, DateRangePickerComponent, TimePickerComponent, AvatarComponent, AvatarStackComponent, ConfirmModalComponent, CalendarParticipantPickerComponent,
-    SelectComponent, CalendarEventAttendanceComponent, CalendarEventMeetingStatusComponent
+  imports: [
+    CharCounterComponent,
+    CommonModule,
+    ReactiveFormsModule,
+    RouterLink,
+    ButtonComponent,
+    ModalComponent,
+    DateRangePickerComponent,
+    TimePickerComponent,
+    AvatarComponent,
+    AvatarStackComponent,
+    ConfirmModalComponent,
+    CalendarParticipantPickerComponent,
+    SelectComponent,
+    CalendarEventAttendanceComponent,
+    CalendarEventMeetingStatusComponent,
   ],
   templateUrl: './calendar-event-form-modal.component.html',
-  styles: [`
-    /* Stretch the shared range picker to a full-width form field, matching the project form. */
-    :host ::ng-deep .event-date-range app-date-range-picker { display: block; width: 100%; }
-    :host ::ng-deep .event-date-range .drp-container { display: flex; width: 100%; }
-    :host ::ng-deep .event-date-range .drp-trigger { width: 100%; min-height: 2.25rem; justify-content: flex-start; gap: 0.5rem; font-size: 0.875rem; font-weight: 500; }
-    /* Title/description: rounded bordered boxes. Resting = light border (the description in the mockup);
+  styles: [
+    `
+      /* Stretch the shared range picker to a full-width form field, matching the project form. */
+      :host ::ng-deep .event-date-range app-date-range-picker {
+        display: block;
+        width: 100%;
+      }
+      :host ::ng-deep .event-date-range .drp-container {
+        display: flex;
+        width: 100%;
+      }
+      :host ::ng-deep .event-date-range .drp-trigger {
+        width: 100%;
+        min-height: 2.25rem;
+        justify-content: flex-start;
+        gap: 0.5rem;
+        font-size: 0.875rem;
+        font-weight: 500;
+      }
+      /* Title/description: rounded bordered boxes. Resting = light border (the description in the mockup);
        clicked/typing = the "Add title" look - a stronger border, no hover gray. */
-    .event-text-field {
-      width: 100%; border: 1px solid var(--color-border); border-radius: 10px; padding: 9px 16px; background: var(--color-surface);
-      color: var(--color-text-primary); outline: none; transition: background-color 140ms ease, border-color 150ms ease;
-    }
-    .event-text-field::placeholder { color: var(--color-text-secondary); font-weight: 400; }
-    .event-text-field:hover:not(:focus) { background: var(--color-surface-secondary); }
-    .event-text-field:focus { border-color: color-mix(in srgb, var(--color-text-secondary) 55%, var(--color-border)); background: var(--color-surface); }
-    /* Participants / meeting / location rows: borderless, the whole row (icon included) turns gray on hover
+      .event-text-field {
+        width: 100%;
+        border: 1px solid var(--color-border);
+        border-radius: 10px;
+        padding: 9px 16px;
+        background: var(--color-surface);
+        color: var(--color-text-primary);
+        outline: none;
+        transition:
+          background-color 140ms ease,
+          border-color 150ms ease;
+      }
+      .event-text-field::placeholder {
+        color: var(--color-text-secondary);
+        font-weight: 400;
+      }
+      .event-text-field:hover:not(:focus) {
+        background: var(--color-surface-secondary);
+      }
+      .event-text-field:focus {
+        border-color: color-mix(in srgb, var(--color-text-secondary) 55%, var(--color-border));
+        background: var(--color-surface);
+      }
+      /* Participants / meeting / location rows: borderless, the whole row (icon included) turns gray on hover
        and shows a thin border while you're working in it - same feel as the title above. */
-    .event-hover-row {
-      margin: 0 -8px; padding: 0 8px; border: 1px solid transparent; border-radius: 10px;
-      transition: background-color 140ms ease, border-color 150ms ease;
-    }
-    .event-hover-row:hover:not(:focus-within):not(.event-hover-row--active) { background: var(--color-surface-secondary); }
-    /* active = the same look as a clicked title field */
-    .event-hover-row:focus-within, .event-hover-row--active { border-color: color-mix(in srgb, var(--color-text-secondary) 55%, var(--color-border)); }
+      .event-hover-row {
+        margin: 0 -8px;
+        padding: 0 8px;
+        border: 1px solid transparent;
+        border-radius: 10px;
+        transition:
+          background-color 140ms ease,
+          border-color 150ms ease;
+      }
+      .event-hover-row:hover:not(:focus-within):not(.event-hover-row--active) {
+        background: var(--color-surface-secondary);
+      }
+      /* active = the same look as a clicked title field */
+      .event-hover-row:focus-within,
+      .event-hover-row--active {
+        border-color: color-mix(in srgb, var(--color-text-secondary) 55%, var(--color-border));
+      }
 
-    .event-inline-link { border-radius: 0.25rem; padding: 0.125rem 0.25rem; color: var(--color-text-secondary); }
-    .event-inline-link:hover { background: var(--color-surface-secondary); color: var(--color-text-primary); }
-    .event-row-icon { display: inline-flex; width: 1.25rem; flex-shrink: 0; justify-content: center; color: var(--color-text-secondary); }
-    .event-chip__remove { font-size: 1rem; line-height: 1; color: var(--color-text-secondary); }
-    .event-chip__remove:hover { color: var(--color-danger-text); }
-    .event-select-trigger {
-      display: flex; width: 100%; height: 2.5rem; align-items: center; justify-content: space-between; gap: 0.5rem;
-      border: 0; background: transparent; padding: 0; text-align: left; font-size: 0.875rem;
-    }
-    .event-menu-item {
-      width: 100%; border-radius: 0.25rem; padding: 0.375rem 0.625rem; text-align: left; font-size: 0.875rem;
-      color: var(--color-text-primary);
-    }
-    .event-menu-item:hover:not(:disabled) { background: var(--color-surface-secondary); }
-    .event-menu-item:disabled { opacity: 0.5; }
-  `],
-  changeDetection: ChangeDetectionStrategy.OnPush
+      .event-inline-link {
+        border-radius: 0.25rem;
+        padding: 0.125rem 0.25rem;
+        color: var(--color-text-secondary);
+      }
+      .event-inline-link:hover {
+        background: var(--color-surface-secondary);
+        color: var(--color-text-primary);
+      }
+      .event-row-icon {
+        display: inline-flex;
+        width: 1.25rem;
+        flex-shrink: 0;
+        justify-content: center;
+        color: var(--color-text-secondary);
+      }
+      .event-chip__remove {
+        font-size: 1rem;
+        line-height: 1;
+        color: var(--color-text-secondary);
+      }
+      .event-chip__remove:hover {
+        color: var(--color-danger-text);
+      }
+      .event-select-trigger {
+        display: flex;
+        width: 100%;
+        height: 2.5rem;
+        align-items: center;
+        justify-content: space-between;
+        gap: 0.5rem;
+        border: 0;
+        background: transparent;
+        padding: 0;
+        text-align: left;
+        font-size: 0.875rem;
+      }
+      .event-menu-item {
+        width: 100%;
+        border-radius: 0.25rem;
+        padding: 0.375rem 0.625rem;
+        text-align: left;
+        font-size: 0.875rem;
+        color: var(--color-text-primary);
+      }
+      .event-menu-item:hover:not(:disabled) {
+        background: var(--color-surface-secondary);
+      }
+      .event-menu-item:disabled {
+        opacity: 0.5;
+      }
+    `,
+  ],
+  changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class CalendarEventFormModalComponent implements OnChanges, OnDestroy {
   readonly limits = TEXT_LIMITS;
@@ -192,7 +343,7 @@ export class CalendarEventFormModalComponent implements OnChanges, OnDestroy {
     { value: 'none', label: 'Does not repeat' },
     { value: 'daily', label: 'Daily' },
     { value: 'weekly', label: 'Weekly' },
-    { value: 'monthly', label: 'Monthly' }
+    { value: 'monthly', label: 'Monthly' },
   ];
 
   readonly participantPickerOpen = signal(false);
@@ -244,7 +395,7 @@ export class CalendarEventFormModalComponent implements OnChanges, OnDestroy {
     location: [''],
     meetingLink: ['', meetingLinkValidator],
     color: ['#2563EB'],
-    recurrenceFrequency: ['none' as RecurrenceFrequency]
+    recurrenceFrequency: ['none' as RecurrenceFrequency],
   });
 
   viewerParticipant(): CalendarEventParticipant | null {
@@ -266,7 +417,11 @@ export class CalendarEventFormModalComponent implements OnChanges, OnDestroy {
     return this.event?.isOrganizer !== false;
   }
 
-  onRespond(status: RespondToCalendarEventStatus, reason: string | null = null, nomineeEmployeeId: string | null = null): void {
+  onRespond(
+    status: RespondToCalendarEventStatus,
+    reason: string | null = null,
+    nomineeEmployeeId: string | null = null,
+  ): void {
     this.respond.emit({ status, reason, nomineeEmployeeId });
   }
 
@@ -355,7 +510,7 @@ export class CalendarEventFormModalComponent implements OnChanges, OnDestroy {
       this.timezoneOptions.set(
         [...new Set([...CURATED_TIMEZONES, this.myTimezone])]
           .sort()
-          .map((z) => ({ value: z, label: timezoneDisplayLabel(z) }))
+          .map((z) => ({ value: z, label: timezoneDisplayLabel(z) })),
       );
     }
 
@@ -375,7 +530,7 @@ export class CalendarEventFormModalComponent implements OnChanges, OnDestroy {
         isAllDay: this.event.isAllDay,
         location: this.event.location ?? '',
         meetingLink: this.event.meetingLink ?? '',
-        color: this.event.color ?? '#2563EB'
+        color: this.event.color ?? '#2563EB',
       });
       if (justOpened) this.form.markAsPristine();
     }
@@ -399,7 +554,12 @@ export class CalendarEventFormModalComponent implements OnChanges, OnDestroy {
       const start = utcIsoToLocalParts(this.event.startDate, value);
       const end = utcIsoToLocalParts(this.event.endDate, value);
       const endDateDisplay = this.event.isAllDay ? addDays(end.date, -1) : end.date;
-      this.form.patchValue({ startDate: start.date, startTime: start.time, endDate: endDateDisplay, endTime: end.time });
+      this.form.patchValue({
+        startDate: start.date,
+        startTime: start.time,
+        endDate: endDateDisplay,
+        endTime: end.time,
+      });
     }
     this.form.markAsDirty();
   }
@@ -436,7 +596,10 @@ export class CalendarEventFormModalComponent implements OnChanges, OnDestroy {
    * needing a separate flag threaded through the event API just for this display choice. */
   isAutoGeneratedMeetingLink(): boolean {
     const value = this.form.controls.meetingLink.value ?? '';
-    return /^https:\/\/teams\.microsoft\.com\//i.test(value) || /^https:\/\/([a-z0-9-]+\.)?zoom\.us\//i.test(value);
+    return (
+      /^https:\/\/teams\.microsoft\.com\//i.test(value) ||
+      /^https:\/\/([a-z0-9-]+\.)?zoom\.us\//i.test(value)
+    );
   }
 
   timezoneLabel(): string {
@@ -451,7 +614,9 @@ export class CalendarEventFormModalComponent implements OnChanges, OnDestroy {
   /** Deferred a tick so the dropdown exists, and so this same click doesn't reach its outside-click close. */
   openInlineEditor(editor: 'timezone' | 'repeat'): void {
     this.inlineEditor.set(editor);
-    setTimeout(() => (editor === 'timezone' ? this.timezoneSelect : this.repeatSelect)?.openPanel());
+    setTimeout(() =>
+      (editor === 'timezone' ? this.timezoneSelect : this.repeatSelect)?.openPanel(),
+    );
   }
 
   closeInlineEditor(): void {
@@ -529,16 +694,20 @@ export class CalendarEventFormModalComponent implements OnChanges, OnDestroy {
   @HostListener('document:click', ['$event'])
   onDocumentClick(event: MouseEvent): void {
     const path = event.composedPath();
-    if (this.meetingMenuOpen() && !(this.meetingMenu && path.includes(this.meetingMenu.nativeElement))) {
+    if (
+      this.meetingMenuOpen() &&
+      !(this.meetingMenu && path.includes(this.meetingMenu.nativeElement))
+    ) {
       this.meetingMenuOpen.set(false);
     }
     if (!this.participantPickerOpen()) return;
     const insidePanel = !!this.pickerPanel && path.includes(this.pickerPanel.nativeElement);
-    const onTrigger = path.some((node) => node instanceof HTMLElement && node.hasAttribute('data-picker-trigger'));
+    const onTrigger = path.some(
+      (node) => node instanceof HTMLElement && node.hasAttribute('data-picker-trigger'),
+    );
     if (insidePanel || onTrigger) return;
     this.onParticipantPickerClosed();
   }
-
 
   /** Short length of the event shown beside the times, e.g. "30m", "1h 15m", "2d 3h"; empty when the range is invalid. */
   durationLabel(): string {
@@ -579,9 +748,26 @@ export class CalendarEventFormModalComponent implements OnChanges, OnDestroy {
   addedPeople(): readonly AddedPerson[] {
     const organizer = this.organizerRow();
     return [
-      ...(organizer ? [{ key: 'organizer', name: organizer.isYou ? 'You' : organizer.name, kind: 'organizer' } as AddedPerson] : []),
-      ...(this.event?.participants ?? []).map((p): AddedPerson => ({ key: p.employeeId, name: p.employeeName, kind: 'existing', status: p.responseStatus })),
-      ...(this.event?.guests ?? []).map((g): AddedPerson => ({ key: g.email, name: g.email, kind: 'existing-guest' }))
+      ...(organizer
+        ? [
+            {
+              key: 'organizer',
+              name: organizer.isYou ? 'You' : organizer.name,
+              kind: 'organizer',
+            } as AddedPerson,
+          ]
+        : []),
+      ...(this.event?.participants ?? []).map((p): AddedPerson => ({
+        key: p.employeeId,
+        name: p.employeeName,
+        kind: 'existing',
+        status: p.responseStatus,
+      })),
+      ...(this.event?.guests ?? []).map((g): AddedPerson => ({
+        key: g.email,
+        name: g.email,
+        kind: 'existing-guest',
+      })),
     ];
   }
 
@@ -589,7 +775,7 @@ export class CalendarEventFormModalComponent implements OnChanges, OnDestroy {
     const ids: Record<AddedPerson['kind'], string> = {
       organizer: 'calendar-form-organizer',
       existing: 'calendar-form-existing-participant',
-      'existing-guest': 'calendar-form-existing-guest'
+      'existing-guest': 'calendar-form-existing-guest',
     };
     return ids[person.kind];
   }
@@ -652,7 +838,7 @@ export class CalendarEventFormModalComponent implements OnChanges, OnDestroy {
     isDirty: () => this.isDirty(),
     canSaveDraft: () => false,
     saveDraft: async () => false,
-    discard: () => {}
+    discard: () => {},
   };
   private unregisterGuard: (() => void) | null = null;
 
@@ -697,15 +883,25 @@ export class CalendarEventFormModalComponent implements OnChanges, OnDestroy {
     //
     // The stored end is the day AFTER the last day the user picked, at 00:00 (exclusive) - the
     // same convention Google/Outlook all-day events already use when pulled in.
-    const { startDate, endDate } = eventInstants(`${raw.startDate}T${raw.startTime}`, `${raw.endDate}T${raw.endTime}`,
-      !!raw.isAllDay, this.currentTimezone());
+    const { startDate, endDate } = eventInstants(
+      `${raw.startDate}T${raw.startTime}`,
+      `${raw.endDate}T${raw.endTime}`,
+      !!raw.isAllDay,
+      this.currentTimezone(),
+    );
     this.save.emit({
       update: {
-        title: raw.title!.trim(), description: raw.description || null, startDate, endDate,
-        isAllDay: !!raw.isAllDay, location: raw.location || null,
-        meetingLink: raw.meetingLink || null, color: raw.color || null, recurrence: raw.recurrenceFrequency ?? 'none'
+        title: raw.title!.trim(),
+        description: raw.description || null,
+        startDate,
+        endDate,
+        isAllDay: !!raw.isAllDay,
+        location: raw.location || null,
+        meetingLink: raw.meetingLink || null,
+        color: raw.color || null,
+        recurrence: raw.recurrenceFrequency ?? 'none',
       },
-      scope
+      scope,
     });
   }
 
