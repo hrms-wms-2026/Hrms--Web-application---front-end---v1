@@ -80,7 +80,11 @@ export function isRealIsoDate(value: string): boolean {
  * A typed `yyyy-MM-dd` day that has already happened (a birthday): a real date, not after `today` and not before
  * `earliest`. Blank passes; combine with `requiredText` when the field is required.
  */
-export function pastDate(value: Text, today: string, earliest = '1900-01-01'): ValidationErrors | null {
+export function pastDate(
+  value: Text,
+  today: string,
+  earliest = '1900-01-01',
+): ValidationErrors | null {
   if (!present(value) || value.trim() === '') return null;
   const text = value.trim();
   if (!isRealIsoDate(text)) return { dateFormat: true };
@@ -115,7 +119,10 @@ export interface ParsedPhone {
 }
 
 /** The country whose calling code starts these digits, longest code first; `preferIso` breaks ties (+1 US / CA). */
-export function phoneCountryForDigits(digits: string, preferIso?: string | null): PhoneCountry | undefined {
+export function phoneCountryForDigits(
+  digits: string,
+  preferIso?: string | null,
+): PhoneCountry | undefined {
   const matches = PHONE_COUNTRIES.filter((c) => digits.startsWith(c.dial));
   if (matches.length === 0) return undefined;
   const longest = Math.max(...matches.map((c) => c.dial.length));
@@ -126,7 +133,9 @@ export function phoneCountryForDigits(digits: string, preferIso?: string | null)
 /** Digits only, with a leading trunk prefix ("0" in "0771234567") removed for countries that use one. */
 export function nationalDigits(typed: string, country: PhoneCountry): string {
   const digits = typed.replace(/\D/g, '');
-  return country.trunk && digits.startsWith(country.trunk) ? digits.slice(country.trunk.length) : digits;
+  return country.trunk && digits.startsWith(country.trunk)
+    ? digits.slice(country.trunk.length)
+    : digits;
 }
 
 /**
@@ -134,15 +143,25 @@ export function nationalDigits(typed: string, country: PhoneCountry): string {
  * calling code; a number without one ("077 123 4567", an older free-typed value) is read as `fallbackIso`'s.
  * Nothing is cut off: a number that is too long keeps every digit, so the rule can say so.
  */
-export function parsePhone(value: Text, fallbackIso: string, preferIso?: string | null): ParsedPhone {
-  const fallback = phoneCountryByIso(preferIso) ?? phoneCountryByIso(fallbackIso) ?? PHONE_COUNTRIES[0];
+export function parsePhone(
+  value: Text,
+  fallbackIso: string,
+  preferIso?: string | null,
+): ParsedPhone {
+  const fallback =
+    phoneCountryByIso(preferIso) ?? phoneCountryByIso(fallbackIso) ?? PHONE_COUNTRIES[0];
   const text = (value ?? '').trim();
   if (!text) return { country: fallback, national: '' };
-  const international = text.startsWith('+') ? text.slice(1) : text.startsWith('00') ? text.slice(2) : null;
+  const international = text.startsWith('+')
+    ? text.slice(1)
+    : text.startsWith('00')
+      ? text.slice(2)
+      : null;
   if (international !== null) {
     const digits = international.replace(/\D/g, '');
     const country = phoneCountryForDigits(digits, preferIso);
-    if (country) return { country, national: nationalDigits(digits.slice(country.dial.length), country) };
+    if (country)
+      return { country, national: nationalDigits(digits.slice(country.dial.length), country) };
   }
   return { country: fallback, national: nationalDigits(text, fallback) };
 }

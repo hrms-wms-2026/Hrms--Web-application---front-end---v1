@@ -2,12 +2,12 @@
   <div class="pf-section__header-row">
     <div>
       <h3 class="pf-section__title">Bank & Direct Deposit</h3>
-      <p class="pf-section__description">Manage your direct deposit bank account details for payroll processing.</p>
+      <p class="pf-section__description">
+        Manage your direct deposit bank account details for payroll processing.
+      </p>
     </div>
     @if (payroll().hasBankDetailsOnFile && payroll().canEdit && !isEditing()) {
-      <app-button variant="secondary" size="sm" (pressed)="startEdit()">
-        Edit Details
-      </app-button>
+      <app-button variant="secondary" size="sm" (pressed)="startEdit()"> Edit Details </app-button>
     }
   </div>
 
@@ -78,11 +78,15 @@
         </div>
         <div>
           <dt>Account Number</dt>
-          <dd><span class="pf-mono-badge">{{ payroll().maskedAccountNumber ?? '—' }}</span></dd>
+          <dd>
+            <span class="pf-mono-badge">{{ payroll().maskedAccountNumber ?? '—' }}</span>
+          </dd>
         </div>
         <div>
           <dt>Account Type</dt>
-          <dd><span class="pf-type-badge">{{ payroll().accountType ?? '—' }}</span></dd>
+          <dd>
+            <span class="pf-type-badge">{{ payroll().accountType ?? '—' }}</span>
+          </dd>
         </div>
       </dl>
     </div>

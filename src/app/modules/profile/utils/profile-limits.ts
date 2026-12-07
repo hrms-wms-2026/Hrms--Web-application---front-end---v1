@@ -13,7 +13,12 @@ export const MIN_EMPLOYEE_AGE = 16;
 export const DEFAULT_DISPLAY_TIMEZONE = 'Asia/Colombo';
 
 /** `AddEmergencyContactCommandValidator` / `UpdateEmergencyContactCommandValidator`. */
-export const EMERGENCY_CONTACT_LIMITS = { nameMax: 100, relationshipMax: 30, phoneMax: 20, emailMax: 255 } as const;
+export const EMERGENCY_CONTACT_LIMITS = {
+  nameMax: 100,
+  relationshipMax: 30,
+  phoneMax: 20,
+  emailMax: 255,
+} as const;
 
 /** `AddDependentCommandValidator` / `UpdateDependentCommandValidator`. */
 export const DEPENDENT_LIMITS = { nameMax: 100, phoneMax: 20 } as const;

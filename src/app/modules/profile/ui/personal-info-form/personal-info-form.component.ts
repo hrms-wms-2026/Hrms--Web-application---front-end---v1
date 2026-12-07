@@ -1,4 +1,15 @@
-import { ChangeDetectionStrategy, Component, DestroyRef, OnChanges, SimpleChanges, computed, inject, input, output, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  DestroyRef,
+  OnChanges,
+  SimpleChanges,
+  computed,
+  inject,
+  input,
+  output,
+  signal,
+} from '@angular/core';
 import { Subscription } from 'rxjs';
 import { FormBuilder, ReactiveFormsModule } from '@angular/forms';
 import { PersonalInformation, UpdatePersonalInformationRequest } from '../../models/profile.model';
@@ -9,20 +20,46 @@ import { ButtonComponent } from '../../../../shared/ui/button/button.component';
 import { AvatarComponent } from '../../../../shared/ui/avatar/avatar.component';
 import { DatePickerComponent } from '../../../../shared/ui/date-picker/date-picker.component';
 import { TIMEZONE_OPTIONS } from '../../../organization/utils/general-settings-options';
-import { ChangePhotoDialogComponent, PHOTO_ACCEPT } from '../../../../shared/ui/change-photo-dialog/change-photo-dialog.component';
-import { AppValidators, applyServerFieldErrors, fieldError, parsePhone, toE164, validationMessage } from '../../../../shared/utils/validators';
+import {
+  ChangePhotoDialogComponent,
+  PHOTO_ACCEPT,
+} from '../../../../shared/ui/change-photo-dialog/change-photo-dialog.component';
+import {
+  AppValidators,
+  applyServerFieldErrors,
+  fieldError,
+  parsePhone,
+  toE164,
+  validationMessage,
+} from '../../../../shared/utils/validators';
 import { PhoneInputComponent } from '../../../../shared/ui/phone-input/phone-input.component';
-import { DEFAULT_PHONE_COUNTRY, defaultPhoneCountryIso } from '../../../../shared/constants/phone-countries';
-import { DEFAULT_DISPLAY_TIMEZONE, MIN_EMPLOYEE_AGE, PERSONAL_INFO_LIMITS } from '../../utils/profile-limits';
+import {
+  DEFAULT_PHONE_COUNTRY,
+  defaultPhoneCountryIso,
+} from '../../../../shared/constants/phone-countries';
+import {
+  DEFAULT_DISPLAY_TIMEZONE,
+  MIN_EMPLOYEE_AGE,
+  PERSONAL_INFO_LIMITS,
+} from '../../utils/profile-limits';
 import { ApiError } from '../../../../core/errors/api-error';
 
 @Component({
   selector: 'app-personal-info-form',
   standalone: true,
-  imports: [ReactiveFormsModule, InputComponent, SelectComponent, ButtonComponent, AvatarComponent, DatePickerComponent, ChangePhotoDialogComponent, PhoneInputComponent],
+  imports: [
+    ReactiveFormsModule,
+    InputComponent,
+    SelectComponent,
+    ButtonComponent,
+    AvatarComponent,
+    DatePickerComponent,
+    ChangePhotoDialogComponent,
+    PhoneInputComponent,
+  ],
   templateUrl: './personal-info-form.component.html',
   styleUrls: ['./personal-info-form.component.css', '../profile-panel.shared.css'],
-  changeDetection: ChangeDetectionStrategy.OnPush
+  changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class PersonalInfoFormComponent implements OnChanges {
   readonly personalInformation = input.required<PersonalInformation>();
@@ -57,7 +94,7 @@ export class PersonalInfoFormComponent implements OnChanges {
     { value: '', label: 'Prefer not to say' },
     { value: 'male', label: 'Male' },
     { value: 'female', label: 'Female' },
-    { value: 'other', label: 'Other' }
+    { value: 'other', label: 'Other' },
   ];
 
   readonly timezoneOptions = TIMEZONE_OPTIONS;
@@ -85,7 +122,9 @@ export class PersonalInfoFormComponent implements OnChanges {
     }
     if (changes['personalInformation'] || changes['serverError']) {
       const error = this.serverError();
-      this.serverFormError.set(error ? applyServerFieldErrors(this.form, error, ['firstName', 'lastName', 'phone']) : null);
+      this.serverFormError.set(
+        error ? applyServerFieldErrors(this.form, error, ['firstName', 'lastName', 'phone']) : null,
+      );
     }
   }
 
@@ -106,7 +145,7 @@ export class PersonalInfoFormComponent implements OnChanges {
     this.savedSnapshot = JSON.stringify(this.form.getRawValue());
     this.hasChanges.set(false);
     this.changesSub = this.form.valueChanges.subscribe(() =>
-      this.hasChanges.set(JSON.stringify(this.form.getRawValue()) !== this.savedSnapshot)
+      this.hasChanges.set(JSON.stringify(this.form.getRawValue()) !== this.savedSnapshot),
     );
   }
 
@@ -118,12 +157,24 @@ export class PersonalInfoFormComponent implements OnChanges {
     // Save bar on its own. Every digit is kept: a number that does not fit its country shows its error at once.
     const parsed = parsePhone(info?.phone ?? '', country);
     const form = this.fb.group({
-      firstName: [info?.firstName ?? '', [AppValidators.name(PERSONAL_INFO_LIMITS.firstNameMax), AppValidators.personName()]],
-      lastName: [info?.lastName ?? '', [AppValidators.name(PERSONAL_INFO_LIMITS.lastNameMax), AppValidators.personName()]],
-      phone: [toE164(parsed.country, parsed.national), [AppValidators.phoneNumber(), AppValidators.maxLength(PERSONAL_INFO_LIMITS.phoneMax)]],
-      dateOfBirth: [info?.dateOfBirth ?? '', [AppValidators.pastDate(), AppValidators.minAge(MIN_EMPLOYEE_AGE)]],
+      firstName: [
+        info?.firstName ?? '',
+        [AppValidators.name(PERSONAL_INFO_LIMITS.firstNameMax), AppValidators.personName()],
+      ],
+      lastName: [
+        info?.lastName ?? '',
+        [AppValidators.name(PERSONAL_INFO_LIMITS.lastNameMax), AppValidators.personName()],
+      ],
+      phone: [
+        toE164(parsed.country, parsed.national),
+        [AppValidators.phoneNumber(), AppValidators.maxLength(PERSONAL_INFO_LIMITS.phoneMax)],
+      ],
+      dateOfBirth: [
+        info?.dateOfBirth ?? '',
+        [AppValidators.pastDate(), AppValidators.minAge(MIN_EMPLOYEE_AGE)],
+      ],
       gender: [info?.gender ?? ''],
-      displayTimezone: [timezone, AppValidators.requiredText()]
+      displayTimezone: [timezone, AppValidators.requiredText()],
     });
     if (form.controls.phone.invalid) form.controls.phone.markAsTouched();
     return form;
@@ -165,9 +216,9 @@ export class PersonalInfoFormComponent implements OnChanges {
       addresses: this.personalInformation().addresses.map((a) => ({
         addressType: a.addressType,
         addressJson: a.addressJson,
-        isPrimary: a.isPrimary
+        isPrimary: a.isPrimary,
       })),
-      version: this.personalInformation().version
+      version: this.personalInformation().version,
     });
   }
 
@@ -205,5 +256,4 @@ export class PersonalInfoFormComponent implements OnChanges {
     this.photoDialogOpen.set(false);
     this.pickedPhoto.set(null);
   }
-
 }

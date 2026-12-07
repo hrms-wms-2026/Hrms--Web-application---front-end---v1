@@ -1,4 +1,16 @@
-import { ChangeDetectionStrategy, Component, OnInit, computed, effect, inject, input, output, signal, untracked, viewChild } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  OnInit,
+  computed,
+  effect,
+  inject,
+  input,
+  output,
+  signal,
+  untracked,
+  viewChild,
+} from '@angular/core';
 import { toDataURL } from 'qrcode';
 import { ProfileSaveTarget, ProfileStore } from '../../state/profile.store';
 import { PersonalInfoFormComponent } from '../../ui/personal-info-form/personal-info-form.component';
@@ -7,7 +19,10 @@ import { EmergencyContactsPanelComponent } from '../../ui/emergency-contacts-pan
 import { DependentsPanelComponent } from '../../ui/dependents-panel/dependents-panel.component';
 import { PayrollPanelComponent } from '../../ui/payroll-panel/payroll-panel.component';
 import { SecurityPanelComponent } from '../../ui/security-panel/security-panel.component';
-import { DocumentsPanelComponent, DocumentRowAction } from '../../ui/documents-panel/documents-panel.component';
+import {
+  DocumentsPanelComponent,
+  DocumentRowAction,
+} from '../../ui/documents-panel/documents-panel.component';
 import { DocumentUploadPanelComponent } from '../../ui/document-upload-panel/document-upload-panel.component';
 import { ButtonComponent } from '../../../../shared/ui/button/button.component';
 import { ProfileSubTabId } from '../../models/profile-subtab.model';
@@ -19,7 +34,7 @@ import {
   UploadEmployeeDocumentRequest,
   UpdatePersonalInformationRequest,
   UpsertDependentRequest,
-  UpsertEmergencyContactRequest
+  UpsertEmergencyContactRequest,
 } from '../../models/profile.model';
 import { ApiError } from '../../../../core/errors/api-error';
 import { failedSaveToast } from '../../../../shared/utils/validators';
@@ -37,11 +52,11 @@ import { defaultPhoneCountryIso } from '../../../../shared/constants/phone-count
     SecurityPanelComponent,
     DocumentsPanelComponent,
     DocumentUploadPanelComponent,
-    ButtonComponent
+    ButtonComponent,
   ],
   templateUrl: './profile-tab.component.html',
   styleUrl: './profile-tab.component.css',
-  changeDetection: ChangeDetectionStrategy.OnPush
+  changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ProfileTabComponent implements OnInit {
   readonly store = inject(ProfileStore);
@@ -55,9 +70,14 @@ export class ProfileTabComponent implements OnInit {
   /** Calling code the contact and dependent phone fields start with: the employee's own country. */
   readonly phoneCountry = computed(() => {
     const info = this.store.profile()?.personalInformation;
-    return defaultPhoneCountryIso(info?.countryName, info?.displayTimezone ?? info?.legalEntityTimezone);
+    return defaultPhoneCountryIso(
+      info?.countryName,
+      info?.displayTimezone ?? info?.legalEntityTimezone,
+    );
   });
-  readonly emergencyHasDraft = computed(() => !!this.contactsPanel()?.hasDraft() || !!this.dependentsPanel()?.hasDraft());
+  readonly emergencyHasDraft = computed(
+    () => !!this.contactsPanel()?.hasDraft() || !!this.dependentsPanel()?.hasDraft(),
+  );
   readonly qrCodeImage = signal<string | null>(null);
   readonly qrCodeSecret = signal<string | null>(null);
   /** Type preselected in the open "Upload document" panel; null while the panel is closed. */
@@ -121,7 +141,10 @@ export class ProfileTabComponent implements OnInit {
 
   /** Footer save on the Emergency tab: adds whatever is typed into either add-form; closes when both are empty. */
   onSaveEmergency(): void {
-    const results = [this.contactsPanel()?.submitIfFilled(), this.dependentsPanel()?.submitIfFilled()];
+    const results = [
+      this.contactsPanel()?.submitIfFilled(),
+      this.dependentsPanel()?.submitIfFilled(),
+    ];
     if (results.every((r) => r === 'empty' || r === undefined)) {
       this.cancelled.emit();
     }

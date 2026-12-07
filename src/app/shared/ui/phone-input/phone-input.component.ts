@@ -44,9 +44,7 @@ import { nextUniqueId } from '../../utils/unique-id';
         [class.ui-field--disabled]="disabled()"
       >
         <span class="ui-field__addon phone-cc">
-          <span class="phone-cc__text" aria-hidden="true"
-            >+{{ country().dial }}</span
-          >
+          <span class="phone-cc__text" aria-hidden="true">+{{ country().dial }}</span>
           <svg
             class="phone-cc__chevron"
             viewBox="0 0 24 24"
