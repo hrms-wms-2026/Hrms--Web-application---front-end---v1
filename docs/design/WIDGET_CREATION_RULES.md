@@ -15,17 +15,17 @@
 
 All under `src/app/modules/dashboard/`. `<w>` is the widget's kebab name, `<p>` a 2–3 letter CSS prefix (e.g. `wt-`).
 
-| File | Purpose |
-|---|---|
-| `models/<w>.model.ts` | Response types, matching the backend DTO exactly (camelCase). |
-| `data-access/<w>-api.service.ts` | One `get(query)` per endpoint. No logic. |
-| `state/<w>.store.ts` | `signalStore({ providedIn: 'root' })` with `query / data / loading / error / loadedAt`, `seed(data)`, `load()`, `markLoading()`. Cancels the in-flight request when a newer one starts. The card and popup **share** this store, so a resize or the popup never resets the period/filter. |
-| `utils/<w>-layout.util.ts` | `classify…Size`, `resolve…View` (hysteresis), `…_BREAKPOINTS`, `…_CARD_CHROME`, `…_SECTION_PX`, `plan…Layout`. Pure functions with a spec. |
-| `utils/<w>-format.util.ts` | Colours (`<W>_COLORS`), text formatters, donut slices. Pure, with a spec. |
-| `utils/<w>-summary-cards.util.ts` | `<w>SummaryCards(data): SummaryCardModel[]`. Pure, with a spec. |
-| `feature/<w>-card/` | The card (`.ts/.html/.css/.spec.ts`). |
-| `feature/<w>-detail-dialog/` | The popup (`.ts/.html/.css/.spec.ts`). |
-| `widgets/widget-registry.ts` | Add `'<key>': { load: () => import('../feature/<w>-card/<w>-card.component').then((m) => m.<W>CardComponent) }`. **Never a static import** of the card here: the dynamic import makes each card its own lazy chunk, downloaded only when the user's layout contains it. A static import puts every card and every detail dialog in one chunk for every user (see `docs/reports/performance/2026-11-11-frontend-bundle-size.md`). |
+| File                              | Purpose                                                                                                                                                                                                                                                                                                                                                                                                                          |
+| --------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `models/<w>.model.ts`             | Response types, matching the backend DTO exactly (camelCase).                                                                                                                                                                                                                                                                                                                                                                    |
+| `data-access/<w>-api.service.ts`  | One `get(query)` per endpoint. No logic.                                                                                                                                                                                                                                                                                                                                                                                         |
+| `state/<w>.store.ts`              | `signalStore({ providedIn: 'root' })` with `query / data / loading / error / loadedAt`, `seed(data)`, `load()`, `markLoading()`. Cancels the in-flight request when a newer one starts. The card and popup **share** this store, so a resize or the popup never resets the period/filter.                                                                                                                                        |
+| `utils/<w>-layout.util.ts`        | `classify…Size`, `resolve…View` (hysteresis), `…_BREAKPOINTS`, `…_CARD_CHROME`, `…_SECTION_PX`, `plan…Layout`. Pure functions with a spec.                                                                                                                                                                                                                                                                                       |
+| `utils/<w>-format.util.ts`        | Colours (`<W>_COLORS`), text formatters, donut slices. Pure, with a spec.                                                                                                                                                                                                                                                                                                                                                        |
+| `utils/<w>-summary-cards.util.ts` | `<w>SummaryCards(data): SummaryCardModel[]`. Pure, with a spec.                                                                                                                                                                                                                                                                                                                                                                  |
+| `feature/<w>-card/`               | The card (`.ts/.html/.css/.spec.ts`).                                                                                                                                                                                                                                                                                                                                                                                            |
+| `feature/<w>-detail-dialog/`      | The popup (`.ts/.html/.css/.spec.ts`).                                                                                                                                                                                                                                                                                                                                                                                           |
+| `widgets/widget-registry.ts`      | Add `'<key>': { load: () => import('../feature/<w>-card/<w>-card.component').then((m) => m.<W>CardComponent) }`. **Never a static import** of the card here: the dynamic import makes each card its own lazy chunk, downloaded only when the user's layout contains it. A static import puts every card and every detail dialog in one chunk for every user (see `docs/reports/performance/2026-11-11-frontend-bundle-size.md`). |
 
 - **Always `styleUrl`.** Never a shared imported styles constant: the build hangs when 3+ components do that.
 - `ChangeDetectionStrategy.OnPush`, standalone, `host: { class: 'block h-full' }`.
@@ -191,7 +191,7 @@ Spec: `docs/superpowers/specs/2026-11-12-monochrome-dashboard-widgets-design.md`
   (`colspan` = column count) holding a small nested table.
 - **Without a range row**, the standard view fits the KPI tiles at 3 rows (312px). The summary-cards row (140px)
   fits from 4 rows.
-- **Severity badge (Overload).** *(Colours superseded by §7a: the badge is solid maroon, "won't fit" is the maroon-soft chip.)* When one status is worse than "behind", give it its own treatment, never a darker
+- **Severity badge (Overload).** _(Colours superseded by §7a: the badge is solid maroon, "won't fit" is the maroon-soft chip.)_ When one status is worse than "behind", give it its own treatment, never a darker
   copy of the hours colour. Use a filled chip (`background: var(--tone)`, `color: var(--color-text-on-solid)`) with
   `<span aria-hidden="true">⚠</span>` before the word, in a dark red (`#991b1b`) kept apart from the light
   "won't fit" red (`#f87171`). Use it in card rankings, popup tables, status counts and the summary-card rank chip
@@ -213,4 +213,3 @@ Spec: `docs/superpowers/specs/2026-11-12-monochrome-dashboard-widgets-design.md`
   `badge` ("⚠ 2") and keep the neutral track.
 - **Donut centre labels stay short** in cards ("4-wk rate"). A longer sub-label overlaps the ring at 140px and in
   narrow standard views at 168px.
-

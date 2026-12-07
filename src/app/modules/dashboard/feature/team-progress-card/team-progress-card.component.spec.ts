@@ -11,15 +11,25 @@ import {
   LedEmployeeProgressPage,
   LedPeriodProgress,
   LedProgressPeriod,
-  LedWeeklyCompletion
+  LedWeeklyCompletion,
 } from '../../models/team-progress-detail.model';
-import { LedHourTotals, LedModuleProgress, LedWorkProgressResponse } from '../../models/my-team-led-progress.model';
+import {
+  LedHourTotals,
+  LedModuleProgress,
+  LedWorkProgressResponse,
+} from '../../models/my-team-led-progress.model';
 import { MyTeamLedProgressStore } from '../../state/my-team-led-progress.store';
-import { DASHBOARD_DONUT_PX, DASHBOARD_MINI_DONUT_PX } from '../../../../shared/ui/charts/utils/dashboard-donut.util';
+import {
+  DASHBOARD_DONUT_PX,
+  DASHBOARD_MINI_DONUT_PX,
+} from '../../../../shared/ui/charts/utils/dashboard-donut.util';
 import { ledTime, workloadRow } from '../../utils/team-progress-time.testing';
 import { fakeWidgetData } from '../../widgets/widget-data.testing';
 import { TeamProgressDetailDialogComponent } from '../team-progress-detail-dialog/team-progress-detail-dialog.component';
-import { TEAM_PROGRESS_PERIOD_STORAGE_KEY, TeamProgressCardComponent } from './team-progress-card.component';
+import {
+  TEAM_PROGRESS_PERIOD_STORAGE_KEY,
+  TeamProgressCardComponent,
+} from './team-progress-card.component';
 
 /** The real dialog loads its own lists; the card only needs its inputs and output. */
 @Component({ selector: 'app-team-progress-detail-dialog', standalone: true, template: '' })
@@ -55,30 +65,68 @@ class FakeResizeObserver {
   }
 
   trigger(width: number, height: number): void {
-    this.callback([{ contentRect: { width, height } } as ResizeObserverEntry], this as unknown as ResizeObserver);
+    this.callback(
+      [{ contentRect: { width, height } } as ResizeObserverEntry],
+      this as unknown as ResizeObserver,
+    );
   }
 }
 
 const STUB_DIALOG = {
   remove: { imports: [TeamProgressDetailDialogComponent] },
-  add: { imports: [StubDetailDialogComponent] }
+  add: { imports: [StubDetailDialogComponent] },
 };
 
-const member = (employeeId: string, displayName: string, totalHours: number): LedEmployeeProgress => ({
-  employeeId, displayName, completedHours: totalHours / 2, inProgressHours: totalHours / 2, notStartedHours: 0,
-  totalHours, taskCount: totalHours > 0 ? 2 : 0, sharedTaskCount: 0, sharedHours: 0
+const member = (
+  employeeId: string,
+  displayName: string,
+  totalHours: number,
+): LedEmployeeProgress => ({
+  employeeId,
+  displayName,
+  completedHours: totalHours / 2,
+  inProgressHours: totalHours / 2,
+  notStartedHours: 0,
+  totalHours,
+  taskCount: totalHours > 0 ? 2 : 0,
+  sharedTaskCount: 0,
+  sharedHours: 0,
 });
 
 const employeePage = (items: LedEmployeeProgress[]): LedEmployeeProgressPage => ({
-  items, pageNumber: 1, pageSize: 5, totalCount: items.length, totalPages: 1, hasNext: false, hasPrevious: false,
-  unassigned: { completedHours: 0, inProgressHours: 0, notStartedHours: 0, totalHours: 0, taskCount: 0 }
+  items,
+  pageNumber: 1,
+  pageSize: 5,
+  totalCount: items.length,
+  totalPages: 1,
+  hasNext: false,
+  hasPrevious: false,
+  unassigned: {
+    completedHours: 0,
+    inProgressHours: 0,
+    notStartedHours: 0,
+    totalHours: 0,
+    taskCount: 0,
+  },
 });
 
-const periodPayload = (period: 'week' | 'month', extra: Partial<LedPeriodProgress> = {}): LedPeriodProgress => ({
-  period, from: '2026-10-19', to: '2026-10-25',
-  completedHours: 5, inProgressHours: 5, notStartedHours: 10, totalHours: 20,
-  taskCount: 6, completedTaskCount: 1, inProgressTaskCount: 2, notStartedTaskCount: 3, unestimatedTaskCount: 0,
-  ...extra
+const periodPayload = (
+  period: 'week' | 'month',
+  extra: Partial<LedPeriodProgress> = {},
+): LedPeriodProgress => ({
+  period,
+  from: '2026-10-19',
+  to: '2026-10-25',
+  completedHours: 5,
+  inProgressHours: 5,
+  notStartedHours: 10,
+  totalHours: 20,
+  taskCount: 6,
+  completedTaskCount: 1,
+  inProgressTaskCount: 2,
+  notStartedTaskCount: 3,
+  unestimatedTaskCount: 0,
+  ...extra,
 });
 
 const weeklyPayload = (extra: Partial<LedWeeklyCompletion> = {}): LedWeeklyCompletion => ({
@@ -86,12 +134,12 @@ const weeklyPayload = (extra: Partial<LedWeeklyCompletion> = {}): LedWeeklyCompl
     weekStart: `2026-08-${String(10 + i).padStart(2, '0')}`,
     weekEnd: `2026-08-${String(16 + i).padStart(2, '0')}`,
     completedHours: i * 2,
-    completedTaskCount: i
+    completedTaskCount: i,
   })),
   allocatedHours: 300,
   undatedCompletedHours: 0,
   undatedCompletedTaskCount: 0,
-  ...extra
+  ...extra,
 });
 
 describe('TeamProgressCardComponent', () => {
@@ -121,17 +169,20 @@ describe('TeamProgressCardComponent', () => {
   });
 
   async function setup(
-    result: LedWorkProgressResponse | 'error'
+    result: LedWorkProgressResponse | 'error',
   ): Promise<ComponentFixture<TeamProgressCardComponent>> {
     const { fixture } = await setupWithApi(result);
     return fixture;
   }
 
-  async function setupWithApi(
-    result: LedWorkProgressResponse | 'error'
-  ): Promise<{ fixture: ComponentFixture<TeamProgressCardComponent>; getLedProgress: ReturnType<typeof vi.fn> }> {
+  async function setupWithApi(result: LedWorkProgressResponse | 'error'): Promise<{
+    fixture: ComponentFixture<TeamProgressCardComponent>;
+    getLedProgress: ReturnType<typeof vi.fn>;
+  }> {
     // A fresh object per call, like a real HTTP response.
-    const getLedProgress = vi.fn(() => (result === 'error' ? throwError(() => new Error('fail')) : of(structuredClone(result))));
+    const getLedProgress = vi.fn(() =>
+      result === 'error' ? throwError(() => new Error('fail')) : of(structuredClone(result)),
+    );
     navigate = vi.fn();
 
     await TestBed.configureTestingModule({
@@ -140,8 +191,11 @@ describe('TeamProgressCardComponent', () => {
         MyTeamLedProgressStore,
         { provide: MyTeamLedProgressApiService, useValue: { getLedProgress } },
         { provide: Router, useValue: { navigate } },
-        { provide: TeamProgressDetailApiService, useValue: { getEmployees, getPeriodProgress, getWeeklyCompletion, getTimeProgress } }
-      ]
+        {
+          provide: TeamProgressDetailApiService,
+          useValue: { getEmployees, getPeriodProgress, getWeeklyCompletion, getTimeProgress },
+        },
+      ],
     })
       .overrideComponent(TeamProgressCardComponent, STUB_DIALOG)
       .compileComponents();
@@ -153,56 +207,112 @@ describe('TeamProgressCardComponent', () => {
     return { fixture, getLedProgress };
   }
 
-  const hours = (allocated: number, completed: number, inProgress: number, notStarted: number, extra: Partial<LedHourTotals> = {}): LedHourTotals => {
+  const hours = (
+    allocated: number,
+    completed: number,
+    inProgress: number,
+    notStarted: number,
+    extra: Partial<LedHourTotals> = {},
+  ): LedHourTotals => {
     const tasked = completed + inProgress + notStarted;
     return {
-      allocatedHours: allocated, completedHours: completed, inProgressHours: inProgress, notStartedHours: notStarted,
-      untaskedHours: Math.max(0, allocated - tasked), overTaskedHours: Math.max(0, tasked - allocated),
-      taskCount: tasked > 0 ? 1 : 0, unestimatedTaskCount: 0, ...extra
+      allocatedHours: allocated,
+      completedHours: completed,
+      inProgressHours: inProgress,
+      notStartedHours: notStarted,
+      untaskedHours: Math.max(0, allocated - tasked),
+      overTaskedHours: Math.max(0, tasked - allocated),
+      taskCount: tasked > 0 ? 1 : 0,
+      unestimatedTaskCount: 0,
+      ...extra,
     };
   };
 
-  const module = (objectiveId: string, title: string, h: LedHourTotals, extra: Partial<LedModuleProgress> = {}): LedModuleProgress => ({
-    objectiveId, title, isRootModule: false, endDate: '2026-12-01', parentObjectiveId: null, depth: 0, atRisk: false, hours: h, ...extra
+  const module = (
+    objectiveId: string,
+    title: string,
+    h: LedHourTotals,
+    extra: Partial<LedModuleProgress> = {},
+  ): LedModuleProgress => ({
+    objectiveId,
+    title,
+    isRootModule: false,
+    endDate: '2026-12-01',
+    parentObjectiveId: null,
+    depth: 0,
+    atRisk: false,
+    hours: h,
+    ...extra,
   });
 
-  const response = (modules: LedModuleProgress[], extra: Partial<LedWorkProgressResponse> = {}): LedWorkProgressResponse => {
+  const response = (
+    modules: LedModuleProgress[],
+    extra: Partial<LedWorkProgressResponse> = {},
+  ): LedWorkProgressResponse => {
     const heads = modules.filter((m) => m.depth === 0);
-    const total = heads.reduce<LedHourTotals>((sum, m) => ({
-      allocatedHours: sum.allocatedHours + m.hours.allocatedHours,
-      completedHours: sum.completedHours + m.hours.completedHours,
-      inProgressHours: sum.inProgressHours + m.hours.inProgressHours,
-      notStartedHours: sum.notStartedHours + m.hours.notStartedHours,
-      untaskedHours: sum.untaskedHours + m.hours.untaskedHours,
-      overTaskedHours: sum.overTaskedHours + m.hours.overTaskedHours,
-      taskCount: sum.taskCount + m.hours.taskCount,
-      unestimatedTaskCount: sum.unestimatedTaskCount + m.hours.unestimatedTaskCount
-    }), hours(0, 0, 0, 0));
+    const total = heads.reduce<LedHourTotals>(
+      (sum, m) => ({
+        allocatedHours: sum.allocatedHours + m.hours.allocatedHours,
+        completedHours: sum.completedHours + m.hours.completedHours,
+        inProgressHours: sum.inProgressHours + m.hours.inProgressHours,
+        notStartedHours: sum.notStartedHours + m.hours.notStartedHours,
+        untaskedHours: sum.untaskedHours + m.hours.untaskedHours,
+        overTaskedHours: sum.overTaskedHours + m.hours.overTaskedHours,
+        taskCount: sum.taskCount + m.hours.taskCount,
+        unestimatedTaskCount: sum.unestimatedTaskCount + m.hours.unestimatedTaskCount,
+      }),
+      hours(0, 0, 0, 0),
+    );
     return {
       hours: total,
-      projects: [{ projectId: 'p1', projectName: 'Core Platform', identifier: 'CP', hours: total, modules }],
-      overdueTasks: [], overdueTotal: 0, modulesAtRisk: heads.filter((m) => m.atRisk).length, overdueHours: 0, overdueUnestimatedTaskCount: 0, overdueByProject: [],
-      ...extra
+      projects: [
+        { projectId: 'p1', projectName: 'Core Platform', identifier: 'CP', hours: total, modules },
+      ],
+      overdueTasks: [],
+      overdueTotal: 0,
+      modulesAtRisk: heads.filter((m) => m.atRisk).length,
+      overdueHours: 0,
+      overdueUnestimatedTaskCount: 0,
+      overdueByProject: [],
+      ...extra,
     };
   };
 
   const layoutMode = (fixture: ComponentFixture<TeamProgressCardComponent>): string | null =>
-    (fixture.nativeElement.querySelector('[data-testid="team-progress-layout"]') as HTMLElement).getAttribute('data-mode');
+    (
+      fixture.nativeElement.querySelector('[data-testid="team-progress-layout"]') as HTMLElement
+    ).getAttribute('data-mode');
 
-  const dialog = (fixture: ComponentFixture<TeamProgressCardComponent>): StubDetailDialogComponent =>
-    fixture.debugElement.query(By.directive(StubDetailDialogComponent)).componentInstance as StubDetailDialogComponent;
+  const dialog = (
+    fixture: ComponentFixture<TeamProgressCardComponent>,
+  ): StubDetailDialogComponent =>
+    fixture.debugElement.query(By.directive(StubDetailDialogComponent))
+      .componentInstance as StubDetailDialogComponent;
 
   const text = (fixture: ComponentFixture<TeamProgressCardComponent>, testId: string): string =>
-    (fixture.nativeElement.querySelector(`[data-testid="${testId}"]`) as HTMLElement).textContent!.replace(/\s+/g, ' ').trim();
+    (fixture.nativeElement.querySelector(`[data-testid="${testId}"]`) as HTMLElement)
+      .textContent!.replace(/\s+/g, ' ')
+      .trim();
 
   it('shows "you don\'t lead any active modules" when there are no projects', async () => {
-    const fixture = await setup({ hours: hours(0, 0, 0, 0), projects: [], overdueTasks: [], overdueTotal: 0, modulesAtRisk: 0, overdueHours: 0, overdueUnestimatedTaskCount: 0, overdueByProject: [] });
+    const fixture = await setup({
+      hours: hours(0, 0, 0, 0),
+      projects: [],
+      overdueTasks: [],
+      overdueTotal: 0,
+      modulesAtRisk: 0,
+      overdueHours: 0,
+      overdueUnestimatedTaskCount: 0,
+      overdueByProject: [],
+    });
     expect(fixture.nativeElement.textContent).toContain("You don't lead any active milestones");
   });
 
   it('shows the empty message when led modules have no hours and no tasks', async () => {
     const fixture = await setup(response([module('o1', 'Payments', hours(0, 0, 0, 0))]));
-    expect(fixture.nativeElement.textContent).toContain('No hours allocated or tasks in the milestones you lead');
+    expect(fixture.nativeElement.textContent).toContain(
+      'No hours allocated or tasks in the milestones you lead',
+    );
   });
 
   it('shows the allocation split into completed, in progress, not started and not-yet-tasked hours', async () => {
@@ -220,16 +330,25 @@ describe('TeamProgressCardComponent', () => {
     expect(text(fixture, 'team-progress-legend-untasked-percent')).toBe('(30%)');
     expect(text(fixture, 'team-progress-completion')).toBe('20%');
     expect(fixture.nativeElement.querySelectorAll('[data-testid="donut-segment"]').length).toBe(4);
-    expect(fixture.nativeElement.querySelector('[data-testid="team-progress-over-tasked"]')).toBeNull();
+    expect(
+      fixture.nativeElement.querySelector('[data-testid="team-progress-over-tasked"]'),
+    ).toBeNull();
   });
 
   it('labels the donut with every status, its hours and its share', async () => {
     const fixture = await setup(response([module('o1', 'Payments', hours(200, 40, 30, 70))]));
-    const svg: SVGElement = fixture.nativeElement.querySelector('[data-testid="team-progress-donut"] svg');
+    const svg: SVGElement = fixture.nativeElement.querySelector(
+      '[data-testid="team-progress-donut"] svg',
+    );
     expect(svg.getAttribute('role')).toBe('img');
     const label = svg.getAttribute('aria-label')!;
     expect(label).toContain('200 h allocated');
-    for (const part of ['Completed 40 h (20%)', 'In progress 30 h (15%)', 'Not started 70 h (35%)', 'Not yet tasked 60 h (30%)']) {
+    for (const part of [
+      'Completed 40 h (20%)',
+      'In progress 30 h (15%)',
+      'Not started 70 h (35%)',
+      'Not yet tasked 60 h (30%)',
+    ]) {
       expect(label).toContain(part);
     }
   });
@@ -252,7 +371,9 @@ describe('TeamProgressCardComponent', () => {
   });
 
   it('flags tasks beyond the allocation and tasks without an estimate', async () => {
-    const fixture = await setup(response([module('o1', 'Payments', hours(10, 4, 4, 4.5, { unestimatedTaskCount: 2 }))]));
+    const fixture = await setup(
+      response([module('o1', 'Payments', hours(10, 4, 4, 4.5, { unestimatedTaskCount: 2 }))]),
+    );
     expect(text(fixture, 'team-progress-legend-untasked')).toBe('0 h');
     expect(text(fixture, 'team-progress-over-tasked')).toContain('2.5 h');
     expect(text(fixture, 'team-progress-unestimated')).toBe('2 tasks have no estimate');
@@ -267,7 +388,9 @@ describe('TeamProgressCardComponent', () => {
     vi.stubGlobal('ResizeObserver', undefined);
     const fixture = await setup(response([module('o1', 'Payments', hours(200, 40, 30, 70))]));
     expect(layoutMode(fixture)).toBe('small');
-    expect(fixture.nativeElement.querySelector('[data-testid="team-progress-donut"]')).not.toBeNull();
+    expect(
+      fixture.nativeElement.querySelector('[data-testid="team-progress-donut"]'),
+    ).not.toBeNull();
   });
 
   describe('size-adaptive layout', () => {
@@ -292,15 +415,25 @@ describe('TeamProgressCardComponent', () => {
 
     /** Reports a host size and runs the queued animation frame. The card's observer is the first one created;
      * the 2-row summary strip adds its own after it. */
-    function resize(fixture: ComponentFixture<TeamProgressCardComponent>, width: number, height: number): void {
+    function resize(
+      fixture: ComponentFixture<TeamProgressCardComponent>,
+      width: number,
+      height: number,
+    ): void {
       FakeResizeObserver.instances[0].trigger(width, height);
       flushFrames();
       fixture.detectChanges();
     }
 
     /** Reports the 2-row strip's size for a widget host width (the strip fills the body: host minus 32px). */
-    function stripResize(fixture: ComponentFixture<TeamProgressCardComponent>, hostWidth: number): void {
-      FakeResizeObserver.instances[FakeResizeObserver.instances.length - 1].trigger(hostWidth - 32, 150);
+    function stripResize(
+      fixture: ComponentFixture<TeamProgressCardComponent>,
+      hostWidth: number,
+    ): void {
+      FakeResizeObserver.instances[FakeResizeObserver.instances.length - 1].trigger(
+        hostWidth - 32,
+        150,
+      );
       flushFrames();
       fixture.detectChanges();
       flushFrames();
@@ -311,16 +444,28 @@ describe('TeamProgressCardComponent', () => {
       fixture.nativeElement.querySelector(`[data-testid="${testId}"]`) !== null;
 
     const sample = (): LedWorkProgressResponse =>
-      response([
-        module('o1', 'Payments', hours(200, 40, 30, 70), { atRisk: true }),
-        module('o2', 'Billing', hours(100, 50, 0, 10))
-      ], {
-        overdueTasks: [{
-          taskId: 't1', shortId: 'CP-1', title: 'Ship it', projectId: 'p1', objectiveId: 'o1', dueDate: '2026-10-01',
-          daysOverdue: 3, estimatedHours: null, assignees: [{ employeeId: 'e1', displayName: 'Kajaa Tharan' }]
-        }],
-        overdueTotal: 1
-      });
+      response(
+        [
+          module('o1', 'Payments', hours(200, 40, 30, 70), { atRisk: true }),
+          module('o2', 'Billing', hours(100, 50, 0, 10)),
+        ],
+        {
+          overdueTasks: [
+            {
+              taskId: 't1',
+              shortId: 'CP-1',
+              title: 'Ship it',
+              projectId: 'p1',
+              objectiveId: 'o1',
+              dueDate: '2026-10-01',
+              daysOverdue: 3,
+              estimatedHours: null,
+              assignees: [{ employeeId: 'e1', displayName: 'Kajaa Tharan' }],
+            },
+          ],
+          overdueTotal: 1,
+        },
+      );
 
     it('observes the card host', async () => {
       const fixture = await setup(sample());
@@ -331,55 +476,221 @@ describe('TeamProgressCardComponent', () => {
     const LEGEND = ['completed', 'in-progress', 'not-started', 'untasked'];
     const cases: [string, number, number, string, string[], string[]][] = [
       // Too short for a legend row per status: the wrapped key under the donut, in the total's place.
-      ['3x3', 315, 312, 'xs',
+      [
+        '3x3',
+        315,
+        312,
+        'xs',
         ['team-progress-donut', 'team-progress-completion', 'team-progress-xs-key'],
-        ['team-progress-legend', 'team-progress-total', 'team-progress-metrics', 'team-progress-project-chart', 'team-progress-view-details', 'team-progress-period']],
-      ['3x4', 315, 420, 'xs', ['team-progress-donut', 'team-progress-legend'], ['team-progress-metrics', 'team-progress-period']],
-      ['3x5', 315, 528, 'xs',
-        ['team-progress-donut', 'team-progress-legend', 'team-progress-metrics', 'team-progress-completion'],
-        ['team-progress-project-chart', 'team-progress-view-details']],
-      ['4x3', 424, 312, 'small',
+        [
+          'team-progress-legend',
+          'team-progress-total',
+          'team-progress-metrics',
+          'team-progress-project-chart',
+          'team-progress-view-details',
+          'team-progress-period',
+        ],
+      ],
+      [
+        '3x4',
+        315,
+        420,
+        'xs',
+        ['team-progress-donut', 'team-progress-legend'],
+        ['team-progress-metrics', 'team-progress-period'],
+      ],
+      [
+        '3x5',
+        315,
+        528,
+        'xs',
+        [
+          'team-progress-donut',
+          'team-progress-legend',
+          'team-progress-metrics',
+          'team-progress-completion',
+        ],
+        ['team-progress-project-chart', 'team-progress-view-details'],
+      ],
+      [
+        '4x3',
+        424,
+        312,
+        'small',
         ['team-progress-donut', 'team-progress-legend', 'team-progress-completion'],
-        ['team-progress-metrics', 'team-progress-project-chart', 'team-progress-view-details', 'team-progress-weekly']],
+        [
+          'team-progress-metrics',
+          'team-progress-project-chart',
+          'team-progress-view-details',
+          'team-progress-weekly',
+        ],
+      ],
       // A 5-row small card fills the space under its summary cards with the planned-vs-worked band.
-      ['4x5', 424, 528, 'small', ['team-progress-donut', 'team-progress-legend', 'team-progress-summary-row', 'team-progress-time'],
-        ['team-progress-project-chart', 'team-progress-view-details']],
-      ['4x5 grown', 424, 595, 'small', ['team-progress-summary-row', 'team-progress-time', 'team-progress-view-details'], ['team-progress-project-chart']],
-      ['6x3', 642, 312, 'wide', ['team-progress-donut', 'team-progress-key', 'team-progress-weekly'], ['team-progress-legend', 'team-progress-metrics']],
-      ['6x4', 642, 420, 'medium',
-        ['team-progress-total', 'team-progress-status-bar', 'team-progress-tiles', 'team-progress-summary-row'],
-        ['team-progress-donut', 'team-progress-project-chart']],
+      [
+        '4x5',
+        424,
+        528,
+        'small',
+        [
+          'team-progress-donut',
+          'team-progress-legend',
+          'team-progress-summary-row',
+          'team-progress-time',
+        ],
+        ['team-progress-project-chart', 'team-progress-view-details'],
+      ],
+      [
+        '4x5 grown',
+        424,
+        595,
+        'small',
+        ['team-progress-summary-row', 'team-progress-time', 'team-progress-view-details'],
+        ['team-progress-project-chart'],
+      ],
+      [
+        '6x3',
+        642,
+        312,
+        'wide',
+        ['team-progress-donut', 'team-progress-key', 'team-progress-weekly'],
+        ['team-progress-legend', 'team-progress-metrics'],
+      ],
+      [
+        '6x4',
+        642,
+        420,
+        'medium',
+        [
+          'team-progress-total',
+          'team-progress-status-bar',
+          'team-progress-tiles',
+          'team-progress-summary-row',
+        ],
+        ['team-progress-donut', 'team-progress-project-chart'],
+      ],
       // Too short for the project chart (it would be cut off): the planned-vs-worked band takes its place.
-      ['6x5', 642, 528, 'medium',
+      [
+        '6x5',
+        642,
+        528,
+        'medium',
         ['team-progress-status-bar', 'team-progress-tiles', 'team-progress-time'],
-        ['team-progress-donut', 'team-progress-project-chart', 'team-progress-overdue']],
-      ['6x5 grown', 642, 575, 'medium',
-        ['team-progress-status-bar', 'team-progress-tiles', 'team-progress-project-chart', 'team-progress-overdue'],
-        ['team-progress-donut', 'team-progress-view-details']],
-      ['8x4', 860, 420, 'wide',
-        ['team-progress-donut', 'team-progress-key', 'team-progress-weekly', 'team-progress-project-chart', 'team-progress-overdue'],
-        ['team-progress-legend', 'team-progress-metrics', 'team-progress-top-members']],
-      ['12x4', 1296, 420, 'wide', ['team-progress-donut', 'team-progress-weekly'], ['team-progress-legend', 'team-progress-metrics']],
-      ['4x6', 424, 636, 'tall',
-        ['team-progress-donut', 'team-progress-legend', 'team-progress-weekly', 'team-progress-view-details'],
-        ['team-progress-metrics']],
-      ['mobile', 343, 636, 'tall', ['team-progress-donut', 'team-progress-legend', 'team-progress-weekly'], ['team-progress-metrics']],
-      ['4x8', 424, 852, 'tall', ['team-progress-weekly', 'team-progress-project-chart', 'team-progress-view-details'], ['team-progress-metrics']],
+        ['team-progress-donut', 'team-progress-project-chart', 'team-progress-overdue'],
+      ],
+      [
+        '6x5 grown',
+        642,
+        575,
+        'medium',
+        [
+          'team-progress-status-bar',
+          'team-progress-tiles',
+          'team-progress-project-chart',
+          'team-progress-overdue',
+        ],
+        ['team-progress-donut', 'team-progress-view-details'],
+      ],
+      [
+        '8x4',
+        860,
+        420,
+        'wide',
+        [
+          'team-progress-donut',
+          'team-progress-key',
+          'team-progress-weekly',
+          'team-progress-project-chart',
+          'team-progress-overdue',
+        ],
+        ['team-progress-legend', 'team-progress-metrics', 'team-progress-top-members'],
+      ],
+      [
+        '12x4',
+        1296,
+        420,
+        'wide',
+        ['team-progress-donut', 'team-progress-weekly'],
+        ['team-progress-legend', 'team-progress-metrics'],
+      ],
+      [
+        '4x6',
+        424,
+        636,
+        'tall',
+        [
+          'team-progress-donut',
+          'team-progress-legend',
+          'team-progress-weekly',
+          'team-progress-view-details',
+        ],
+        ['team-progress-metrics'],
+      ],
+      [
+        'mobile',
+        343,
+        636,
+        'tall',
+        ['team-progress-donut', 'team-progress-legend', 'team-progress-weekly'],
+        ['team-progress-metrics'],
+      ],
+      [
+        '4x8',
+        424,
+        852,
+        'tall',
+        ['team-progress-weekly', 'team-progress-project-chart', 'team-progress-view-details'],
+        ['team-progress-metrics'],
+      ],
       // 6 rows: the band under the weekly chart is too short for the project chart, so it is left out (never cut off).
-      ['8x6', 860, 636, 'large',
-        ['team-progress-donut', 'team-progress-legend', 'team-progress-metrics', 'team-progress-weekly'],
-        ['team-progress-view-details', 'team-progress-project-chart', 'team-progress-overdue']],
-      ['8x6 taller', 860, 690, 'large',
-        ['team-progress-donut', 'team-progress-legend', 'team-progress-metrics', 'team-progress-weekly', 'team-progress-project-chart', 'team-progress-overdue'],
-        ['team-progress-view-details']],
-      ['12x8', 1296, 852, 'maximum',
-        ['team-progress-donut', 'team-progress-legend', 'team-progress-metrics', 'team-progress-weekly', 'team-progress-project-chart', 'team-progress-overdue'],
-        ['team-progress-status-bar']]
+      [
+        '8x6',
+        860,
+        636,
+        'large',
+        [
+          'team-progress-donut',
+          'team-progress-legend',
+          'team-progress-metrics',
+          'team-progress-weekly',
+        ],
+        ['team-progress-view-details', 'team-progress-project-chart', 'team-progress-overdue'],
+      ],
+      [
+        '8x6 taller',
+        860,
+        690,
+        'large',
+        [
+          'team-progress-donut',
+          'team-progress-legend',
+          'team-progress-metrics',
+          'team-progress-weekly',
+          'team-progress-project-chart',
+          'team-progress-overdue',
+        ],
+        ['team-progress-view-details'],
+      ],
+      [
+        '12x8',
+        1296,
+        852,
+        'maximum',
+        [
+          'team-progress-donut',
+          'team-progress-legend',
+          'team-progress-metrics',
+          'team-progress-weekly',
+          'team-progress-project-chart',
+          'team-progress-overdue',
+        ],
+        ['team-progress-status-bar'],
+      ],
     ];
 
     it('the weekly chart takes the spare height when no list band is planned under it, never when one is', async () => {
       const fixture = await setup(sample());
-      const fills = (): boolean => fixture.nativeElement.querySelector('.tp-panels--fill, .tp-weekly-slot--fill') !== null;
+      const fills = (): boolean =>
+        fixture.nativeElement.querySelector('.tp-panels--fill, .tp-weekly-slot--fill') !== null;
       // Large 8x6: no room for the project chart, so the weekly / top-members row grows into it.
       resize(fixture, 860, 636);
       expect(fills()).toBe(true);
@@ -422,22 +733,38 @@ describe('TeamProgressCardComponent', () => {
           }
         }
         // The completion figure, wherever it shows (the wide view and a 3x4 xs card have no room for it).
-        if (has(fixture, 'team-progress-completion')) expect(text(fixture, 'team-progress-completion')).toBe('30%');
+        if (has(fixture, 'team-progress-completion'))
+          expect(text(fixture, 'team-progress-completion')).toBe('30%');
       });
     }
 
     it('the donut centre shows the completion percentage in every view, never hours', async () => {
       const fixture = await setup(sample());
-      for (const [w, h] of [[206, 204], [315, 312], [315, 420], [424, 312], [860, 420], [424, 636], [860, 636], [1296, 852]]) {
+      for (const [w, h] of [
+        [206, 204],
+        [315, 312],
+        [315, 420],
+        [424, 312],
+        [860, 420],
+        [424, 636],
+        [860, 636],
+        [1296, 852],
+      ]) {
         resize(fixture, w, h);
-        const center = fixture.nativeElement.querySelector('app-dashboard-donut .tp-donut-center') as HTMLElement;
+        const center = fixture.nativeElement.querySelector(
+          'app-dashboard-donut .tp-donut-center',
+        ) as HTMLElement;
         expect(center.textContent?.trim(), `${w}x${h}`).toMatch(/^30%\s*completed$/);
       }
     });
 
     it('xs and small put the total beside or under the donut, since the centre shows the completion', async () => {
       const fixture = await setup(sample());
-      for (const [w, h] of [[315, 528], [424, 312], [424, 636]]) {
+      for (const [w, h] of [
+        [315, 528],
+        [424, 312],
+        [424, 636],
+      ]) {
         resize(fixture, w, h);
         expect(text(fixture, 'team-progress-total'), `${w}x${h}`).toMatch(/^300 h( Allocated)?$/);
       }
@@ -446,7 +773,9 @@ describe('TeamProgressCardComponent', () => {
     it('xs too short for a legend row per status wraps the shared key under the donut, synced with it', async () => {
       const fixture = await setup(sample());
       resize(fixture, 315, 312);
-      const rows = [...fixture.nativeElement.querySelectorAll('[data-testid="team-progress-xs-key"] li')] as HTMLElement[];
+      const rows = [
+        ...fixture.nativeElement.querySelectorAll('[data-testid="team-progress-xs-key"] li'),
+      ] as HTMLElement[];
       expect(rows.length).toBe(LEGEND.length);
       expect(rows[0].textContent?.replace(/\s+/g, ' ').trim()).toMatch(/^Completed\s*\S+%$/);
       rows[1].dispatchEvent(new Event('mouseenter'));
@@ -462,29 +791,41 @@ describe('TeamProgressCardComponent', () => {
     it('wide colour key: every colour with its share beside the label and its hours', async () => {
       const fixture = await setup(sample());
       resize(fixture, 1160, 420);
-      const pcts = [...fixture.nativeElement.querySelectorAll('[data-testid="team-progress-key-row-percent"]')] as HTMLElement[];
+      const pcts = [
+        ...fixture.nativeElement.querySelectorAll('[data-testid="team-progress-key-row-percent"]'),
+      ] as HTMLElement[];
       expect(pcts.length).toBe(LEGEND.length);
       for (const pct of pcts) expect(pct.textContent?.trim()).toMatch(/%$/);
-      const completed = fixture.nativeElement.querySelector('[data-testid="team-progress-key"] li') as HTMLElement;
-      expect(completed.textContent?.replace(/\s+/g, ' ').trim()).toMatch(/^Completed\s*\S+%\s*[\d,.]+ h$/);
+      const completed = fixture.nativeElement.querySelector(
+        '[data-testid="team-progress-key"] li',
+      ) as HTMLElement;
+      expect(completed.textContent?.replace(/\s+/g, ' ').trim()).toMatch(
+        /^Completed\s*\S+%\s*[\d,.]+ h$/,
+      );
     });
 
     it('hovering a donut slice or a legend row puts that status in the donut centre', async () => {
       const fixture = await setup(sample());
       resize(fixture, 1160, 420);
-      const segment = fixture.nativeElement.querySelector('[data-testid="donut-segment"]') as SVGPathElement;
+      const segment = fixture.nativeElement.querySelector(
+        '[data-testid="donut-segment"]',
+      ) as SVGPathElement;
       segment.dispatchEvent(new Event('mouseenter'));
       fixture.detectChanges();
       expect(has(fixture, 'team-progress-completion')).toBe(false);
       expect(text(fixture, 'donut-hover')).toMatch(/^[\d,.]+ h\s*Completed · \S+%$/);
       expect(segment.classList).toContain('dd-arc--on');
 
-      fixture.nativeElement.querySelector('[data-testid="team-progress-donut"]').dispatchEvent(new Event('mouseleave'));
+      fixture.nativeElement
+        .querySelector('[data-testid="team-progress-donut"]')
+        .dispatchEvent(new Event('mouseleave'));
       fixture.detectChanges();
       expect(has(fixture, 'donut-hover')).toBe(false);
       expect(text(fixture, 'team-progress-completion')).toBe('30%');
 
-      const keyRows = fixture.nativeElement.querySelectorAll('[data-testid="team-progress-key"] li');
+      const keyRows = fixture.nativeElement.querySelectorAll(
+        '[data-testid="team-progress-key"] li',
+      );
       keyRows[1].dispatchEvent(new Event('mouseenter'));
       fixture.detectChanges();
       expect(text(fixture, 'donut-hover')).toContain('In progress');
@@ -519,17 +860,26 @@ describe('TeamProgressCardComponent', () => {
     });
 
     it('loads the top team members only in the large and maximum layouts, once per data load', async () => {
-      getEmployees = vi.fn(() => of(employeePage([member('e1', 'Asha Perera', 40), member('e2', 'Ravi Kumar', 0)])));
+      getEmployees = vi.fn(() =>
+        of(employeePage([member('e1', 'Asha Perera', 40), member('e2', 'Ravi Kumar', 0)])),
+      );
       const fixture = await setup(sample());
       resize(fixture, 650, 420);
       expect(getEmployees).not.toHaveBeenCalled();
 
       resize(fixture, 900, 636);
       expect(getEmployees).toHaveBeenCalledOnce();
-      expect(getEmployees).toHaveBeenCalledWith({ pageNumber: 1, pageSize: 5, sort: 'totalHours', direction: 'desc' });
+      expect(getEmployees).toHaveBeenCalledWith({
+        pageNumber: 1,
+        pageSize: 5,
+        sort: 'totalHours',
+        direction: 'desc',
+      });
       fixture.detectChanges();
       // Zero-hour people are left out; the panel sits beside the weekly chart.
-      expect(fixture.nativeElement.querySelectorAll('[data-testid="team-progress-top-member"]').length).toBe(1);
+      expect(
+        fixture.nativeElement.querySelectorAll('[data-testid="team-progress-top-member"]').length,
+      ).toBe(1);
       expect(has(fixture, 'team-progress-weekly')).toBe(true);
 
       resize(fixture, 1300, 852);
@@ -583,7 +933,9 @@ describe('TeamProgressCardComponent', () => {
       resize(fixture, 206, 204);
       expect(layoutMode(fixture)).toBe('mini');
       expect(has(fixture, 'team-progress-mini')).toBe(true);
-      const donut = fixture.nativeElement.querySelector('[data-testid="summary-strip-donut"]') as HTMLElement;
+      const donut = fixture.nativeElement.querySelector(
+        '[data-testid="summary-strip-donut"]',
+      ) as HTMLElement;
       expect(donut.style.width).toBe(`${DASHBOARD_MINI_DONUT_PX}px`);
       expect(has(fixture, 'team-progress-period')).toBe(false);
       expect(has(fixture, 'team-progress-legend')).toBe(false);
@@ -608,7 +960,12 @@ describe('TeamProgressCardComponent', () => {
       const key = fixture.nativeElement.querySelector('app-donut-key ul') as HTMLElement;
       expect(key.classList).toContain('dk--stacked');
       const rows = [...key.querySelectorAll('li')] as HTMLElement[];
-      expect(rows.map((r) => r.querySelector('.dk-label')?.textContent?.trim())).toEqual(['Completed', 'In progress', 'Not started', 'Not yet tasked']);
+      expect(rows.map((r) => r.querySelector('.dk-label')?.textContent?.trim())).toEqual([
+        'Completed',
+        'In progress',
+        'Not started',
+        'Not yet tasked',
+      ]);
       for (const row of rows) {
         expect(row.querySelector('.dk-pct')?.textContent?.trim()).toMatch(/%$/);
         expect(row.querySelector('.dk-value')?.textContent?.trim()).toMatch(/ h$/);
@@ -618,7 +975,9 @@ describe('TeamProgressCardComponent', () => {
       // Wide enough for one-line rows: the usual list key.
       resize(fixture, 424, 204);
       stripResize(fixture, 424);
-      expect((fixture.nativeElement.querySelector('app-donut-key ul') as HTMLElement).classList).toContain('dk--list');
+      expect(
+        (fixture.nativeElement.querySelector('app-donut-key ul') as HTMLElement).classList,
+      ).toContain('dk--list');
 
       // Too narrow for any key beside the donut: the donut alone.
       resize(fixture, 206, 204);
@@ -634,7 +993,12 @@ describe('TeamProgressCardComponent', () => {
       expect(getEmployees).not.toHaveBeenCalled();
       stripResize(fixture, 1812);
       expect(getEmployees).toHaveBeenCalledOnce();
-      expect(getEmployees).toHaveBeenCalledWith({ pageNumber: 1, pageSize: 3, sort: 'completionRate', direction: 'asc' });
+      expect(getEmployees).toHaveBeenCalledWith({
+        pageNumber: 1,
+        pageSize: 3,
+        sort: 'completionRate',
+        direction: 'asc',
+      });
       stripResize(fixture, 1700);
       expect(getEmployees).toHaveBeenCalledOnce();
       expect(getWeeklyCompletion).toHaveBeenCalledOnce();
@@ -645,7 +1009,9 @@ describe('TeamProgressCardComponent', () => {
       const fixture = await setup(sample());
       resize(fixture, 1812, 204);
       stripResize(fixture, 1812);
-      const retry = fixture.nativeElement.querySelector('[data-testid="summary-retry"]') as HTMLButtonElement;
+      const retry = fixture.nativeElement.querySelector(
+        '[data-testid="summary-retry"]',
+      ) as HTMLButtonElement;
       expect(retry).not.toBeNull();
       expect(getWeeklyCompletion).toHaveBeenCalledOnce();
       retry.click();
@@ -657,7 +1023,11 @@ describe('TeamProgressCardComponent', () => {
     it('a taller small or medium card swaps its tiles for two summary cards of what it is not showing', async () => {
       const fixture = await setup(sample());
       const titles = () =>
-        [...fixture.nativeElement.querySelectorAll('[data-testid="team-progress-summary-row"] [data-testid="summary-title"]')].map((t: Element) => t.textContent?.trim());
+        [
+          ...fixture.nativeElement.querySelectorAll(
+            '[data-testid="team-progress-summary-row"] [data-testid="summary-title"]',
+          ),
+        ].map((t: Element) => t.textContent?.trim());
       resize(fixture, 424, 420);
       expect(layoutMode(fixture)).toBe('small');
       expect(has(fixture, 'team-progress-metrics')).toBe(false);
@@ -669,7 +1039,12 @@ describe('TeamProgressCardComponent', () => {
       expect(layoutMode(fixture)).toBe('medium');
       expect(has(fixture, 'team-progress-project-chart')).toBe(true);
       expect(titles()).toEqual(['Weekly completion', 'Falling behind']);
-      expect(getEmployees).toHaveBeenCalledWith({ pageNumber: 1, pageSize: 3, sort: 'completionRate', direction: 'asc' });
+      expect(getEmployees).toHaveBeenCalledWith({
+        pageNumber: 1,
+        pageSize: 3,
+        sort: 'completionRate',
+        direction: 'asc',
+      });
     });
 
     it('a refresh keeps the members behind on screen until the new list arrives', async () => {
@@ -680,7 +1055,9 @@ describe('TeamProgressCardComponent', () => {
       expect(getEmployees).toHaveBeenCalledOnce();
       getEmployees.mockReturnValue(new Subject());
       getLedProgress.mockReturnValue(of(structuredClone(sample())));
-      (fixture.nativeElement.querySelector('[data-testid="popout-refresh"]') as HTMLButtonElement).click();
+      (
+        fixture.nativeElement.querySelector('[data-testid="popout-refresh"]') as HTMLButtonElement
+      ).click();
       await fixture.whenStable();
       flushFrames();
       fixture.detectChanges();
@@ -696,7 +1073,9 @@ describe('TeamProgressCardComponent', () => {
       fixture.detectChanges();
       flushFrames();
       fixture.detectChanges();
-      const titles = [...fixture.nativeElement.querySelectorAll('[data-testid="summary-title"]')].map((t: Element) => t.textContent?.trim());
+      const titles = [
+        ...fixture.nativeElement.querySelectorAll('[data-testid="summary-title"]'),
+      ].map((t: Element) => t.textContent?.trim());
       expect(titles).not.toContain('Projects');
     });
 
@@ -704,7 +1083,9 @@ describe('TeamProgressCardComponent', () => {
       const fixture = await setup(sample());
       resize(fixture, 1812, 204);
       stripResize(fixture, 1812);
-      (fixture.nativeElement.querySelectorAll('[data-testid="summary-card"]')[2] as HTMLElement).click();
+      (
+        fixture.nativeElement.querySelectorAll('[data-testid="summary-card"]')[2] as HTMLElement
+      ).click();
       fixture.detectChanges();
       expect(fixture.componentInstance.detailOpen()).toBe(true);
       expect(fixture.componentInstance.detailSection()).toBe('overdue');
@@ -712,9 +1093,18 @@ describe('TeamProgressCardComponent', () => {
 
     it('the donut is the shared dashboard size in every view that shows it', async () => {
       const fixture = await setup(sample());
-      for (const [w, h] of [[315, 312], [424, 420], [642, 312], [500, 636], [900, 636], [1296, 852]]) {
+      for (const [w, h] of [
+        [315, 312],
+        [424, 420],
+        [642, 312],
+        [500, 636],
+        [900, 636],
+        [1296, 852],
+      ]) {
         resize(fixture, w, h);
-        const donut = fixture.nativeElement.querySelector('[data-testid="team-progress-donut"]') as HTMLElement;
+        const donut = fixture.nativeElement.querySelector(
+          '[data-testid="team-progress-donut"]',
+        ) as HTMLElement;
         expect(donut.style.width).toBe(`${DASHBOARD_DONUT_PX}px`);
         expect(donut.style.height).toBe(`${DASHBOARD_DONUT_PX}px`);
       }
@@ -726,7 +1116,9 @@ describe('TeamProgressCardComponent', () => {
       expect(layoutMode(fixture)).toBe('xs');
       expect(has(fixture, 'team-progress-donut')).toBe(true);
       expect(has(fixture, 'team-progress-mini')).toBe(false);
-      const body = fixture.nativeElement.querySelector('[data-testid="team-progress-layout"]') as HTMLElement;
+      const body = fixture.nativeElement.querySelector(
+        '[data-testid="team-progress-layout"]',
+      ) as HTMLElement;
       expect(body.classList).toContain('tp-body--narrow');
 
       resize(fixture, 424, 420);
@@ -745,56 +1137,114 @@ describe('TeamProgressCardComponent', () => {
     /** Several projects, one led module each; `risk` marks that module at risk. */
     const projectsResponse = (
       list: { id: string; name: string; h: LedHourTotals; risk?: boolean }[],
-      extra: Partial<LedWorkProgressResponse> = {}
+      extra: Partial<LedWorkProgressResponse> = {},
     ): LedWorkProgressResponse => ({
-      ...response(list.map((p) => module(`${p.id}-m`, `${p.name} module`, p.h, { atRisk: !!p.risk }))),
+      ...response(
+        list.map((p) => module(`${p.id}-m`, `${p.name} module`, p.h, { atRisk: !!p.risk })),
+      ),
       projects: list.map((p) => ({
         projectId: p.id,
         projectName: p.name,
         identifier: p.id.toUpperCase(),
         hours: p.h,
-        modules: [module(`${p.id}-m`, `${p.name} module`, p.h, { atRisk: !!p.risk })]
+        modules: [module(`${p.id}-m`, `${p.name} module`, p.h, { atRisk: !!p.risk })],
       })),
-      ...extra
+      ...extra,
     });
     const cols = (fixture: ComponentFixture<TeamProgressCardComponent>): HTMLElement[] =>
-      Array.from(fixture.nativeElement.querySelectorAll('[data-testid="team-progress-project-chart"] [data-testid="bar-chart-col"]'));
+      Array.from(
+        fixture.nativeElement.querySelectorAll(
+          '[data-testid="team-progress-project-chart"] [data-testid="bar-chart-col"]',
+        ),
+      );
 
     it('draws one stacked bar per project, at-risk projects first with a red border', async () => {
-      const fixture = await setup(projectsResponse(
-        [
-          { id: 'big', name: 'Big', h: hours(300, 100, 50, 50) },
-          { id: 'late', name: 'Late', h: hours(100, 10, 20, 30), risk: true },
-          { id: 'small', name: 'Small', h: hours(50, 10, 0, 0) }
-        ],
-        { overdueByProject: [{ projectId: 'late', projectName: 'Late', hours: 12, taskCount: 2, unestimatedTaskCount: 0 }] }
-      ));
+      const fixture = await setup(
+        projectsResponse(
+          [
+            { id: 'big', name: 'Big', h: hours(300, 100, 50, 50) },
+            { id: 'late', name: 'Late', h: hours(100, 10, 20, 30), risk: true },
+            { id: 'small', name: 'Small', h: hours(50, 10, 0, 0) },
+          ],
+          {
+            overdueByProject: [
+              {
+                projectId: 'late',
+                projectName: 'Late',
+                hours: 12,
+                taskCount: 2,
+                unestimatedTaskCount: 0,
+              },
+            ],
+          },
+        ),
+      );
       resize(fixture, 900, 1068);
       expect(text(fixture, 'team-progress-project-chart')).toContain('Projects (3)');
-      expect(cols(fixture).map((c) => c.getAttribute('data-key'))).toEqual(['late', 'big', 'small']);
-      expect(cols(fixture).map((c) => c.classList.contains('bc-col--alert'))).toEqual([true, false, false]);
-      // Every state is a part of the bar: completed, in progress, not started, not yet tasked.
-      expect([...cols(fixture)[1].querySelectorAll('[data-segment]')].map((s) => s.getAttribute('data-segment'))).toEqual([
-        'completed', 'inProgress', 'notStarted', 'untasked'
+      expect(cols(fixture).map((c) => c.getAttribute('data-key'))).toEqual([
+        'late',
+        'big',
+        'small',
       ]);
+      expect(cols(fixture).map((c) => c.classList.contains('bc-col--alert'))).toEqual([
+        true,
+        false,
+        false,
+      ]);
+      // Every state is a part of the bar: completed, in progress, not started, not yet tasked.
+      expect(
+        [...cols(fixture)[1].querySelectorAll('[data-segment]')].map((s) =>
+          s.getAttribute('data-segment'),
+        ),
+      ).toEqual(['completed', 'inProgress', 'notStarted', 'untasked']);
 
       cols(fixture)[0].dispatchEvent(new Event('mouseenter'));
       fixture.detectChanges();
-      expect((fixture.nativeElement.querySelector('[data-testid="team-progress-project-chart"] [data-testid="bar-chart-alert"]') as HTMLElement).textContent!.trim()).toBe('At risk: 2 overdue tasks (12 h) in Late module');
+      expect(
+        (
+          fixture.nativeElement.querySelector(
+            '[data-testid="team-progress-project-chart"] [data-testid="bar-chart-alert"]',
+          ) as HTMLElement
+        ).textContent!.trim(),
+      ).toBe('At risk: 2 overdue tasks (12 h) in Late module');
     });
 
     it("hovering a colour puts that project's hours in that state in the headline", async () => {
-      const fixture = await setup(projectsResponse([{ id: 'big', name: 'Big', h: hours(2000, 300, 700, 500) }]));
+      const fixture = await setup(
+        projectsResponse([{ id: 'big', name: 'Big', h: hours(2000, 300, 700, 500) }]),
+      );
       resize(fixture, 900, 1068);
-      expect((fixture.nativeElement.querySelector('[data-testid="team-progress-project-chart"] [data-testid="bar-chart-headline"]') as HTMLElement).textContent!.replace(/\s+/g, ' ').trim()).toContain('2,000 h');
+      expect(
+        (
+          fixture.nativeElement.querySelector(
+            '[data-testid="team-progress-project-chart"] [data-testid="bar-chart-headline"]',
+          ) as HTMLElement
+        )
+          .textContent!.replace(/\s+/g, ' ')
+          .trim(),
+      ).toContain('2,000 h');
       cols(fixture)[0].dispatchEvent(new Event('mouseenter'));
-      (cols(fixture)[0].querySelector('[data-segment="inProgress"]') as HTMLElement).dispatchEvent(new Event('mouseenter'));
+      (cols(fixture)[0].querySelector('[data-segment="inProgress"]') as HTMLElement).dispatchEvent(
+        new Event('mouseenter'),
+      );
       fixture.detectChanges();
-      expect((fixture.nativeElement.querySelector('[data-testid="team-progress-project-chart"] [data-testid="bar-chart-headline"]') as HTMLElement).textContent!.replace(/\s+/g, ' ').trim()).toBe('Big · In progress700 h35% of 2,000 h allocated');
+      expect(
+        (
+          fixture.nativeElement.querySelector(
+            '[data-testid="team-progress-project-chart"] [data-testid="bar-chart-headline"]',
+          ) as HTMLElement
+        )
+          .textContent!.replace(/\s+/g, ' ')
+          .trim(),
+      ).toBe('Big · In progress700 h35% of 2,000 h allocated');
     });
 
     it('shows only the bars that fit and a "+N more" link that opens the dialog', async () => {
-      const many = Array.from({ length: 30 }, (_, i) => ({ id: `p${i}`, name: `Project ${i}`, h: hours(10 + i, 1, 0, 0) }));
+      const many = Array.from({ length: 30 }, (_, i) => ({
+        id: `p${i}`,
+        name: `Project ${i}`,
+        h: hours(10 + i, 1, 0, 0),
+      }));
       const fixture = await setup(projectsResponse(many));
       resize(fixture, 450, 852);
       const shown = cols(fixture).length;
@@ -802,7 +1252,11 @@ describe('TeamProgressCardComponent', () => {
       expect(shown).toBeLessThan(30);
       expect(text(fixture, 'team-progress-more')).toBe(`+${30 - shown} more`);
 
-      (fixture.nativeElement.querySelector('[data-testid="team-progress-more"]') as HTMLButtonElement).click();
+      (
+        fixture.nativeElement.querySelector(
+          '[data-testid="team-progress-more"]',
+        ) as HTMLButtonElement
+      ).click();
       fixture.detectChanges();
       expect(dialog(fixture).open()).toBe(true);
 
@@ -819,9 +1273,13 @@ describe('TeamProgressCardComponent', () => {
     it('navigates to the task board with a highlight on overdue task click', async () => {
       const fixture = await setup(sample());
       resize(fixture, 900, 690);
-      (fixture.nativeElement.querySelector('[data-testid="team-progress-overdue"] button') as HTMLButtonElement).click();
+      (
+        fixture.nativeElement.querySelector(
+          '[data-testid="team-progress-overdue"] button',
+        ) as HTMLButtonElement
+      ).click();
       expect(navigate).toHaveBeenCalledWith(['/work', 'p1', 'milestones', 'o1', 'board'], {
-        queryParams: { highlightTaskId: 't1' }
+        queryParams: { highlightTaskId: 't1' },
       });
     });
 
@@ -829,14 +1287,23 @@ describe('TeamProgressCardComponent', () => {
       it('is fetched only in the wide, tall, large and maximum views, once per data load', async () => {
         const fixture = await setup(sample());
         // 642 x 380 is medium without room for summary cards (they would bring the weekly card).
-        for (const [w, h] of [[315, 312], [424, 312], [642, 380]]) resize(fixture, w, h);
+        for (const [w, h] of [
+          [315, 312],
+          [424, 312],
+          [642, 380],
+        ])
+          resize(fixture, w, h);
         expect(getWeeklyCompletion).not.toHaveBeenCalled();
 
         resize(fixture, 424, 636);
         expect(getWeeklyCompletion).toHaveBeenCalledOnce();
         expect(getWeeklyCompletion).toHaveBeenCalledWith(10);
-        expect(text(fixture, 'team-progress-weekly')).toContain('Weekly completion · last 10 weeks');
-        expect(fixture.nativeElement.querySelectorAll('[data-testid="bar-chart-col"]').length).toBe(10);
+        expect(text(fixture, 'team-progress-weekly')).toContain(
+          'Weekly completion · last 10 weeks',
+        );
+        expect(fixture.nativeElement.querySelectorAll('[data-testid="bar-chart-col"]').length).toBe(
+          10,
+        );
 
         // Resizing between (and out of and back into) the weekly views never refetches.
         resize(fixture, 860, 636);
@@ -859,7 +1326,9 @@ describe('TeamProgressCardComponent', () => {
       it('reloads with a refresh', async () => {
         const { fixture, getLedProgress } = await setupWithApi(sample());
         resize(fixture, 424, 636);
-        (fixture.nativeElement.querySelector('[data-testid="popout-refresh"]') as HTMLButtonElement).click();
+        (
+          fixture.nativeElement.querySelector('[data-testid="popout-refresh"]') as HTMLButtonElement
+        ).click();
         await fixture.whenStable();
         fixture.detectChanges();
         expect(getLedProgress).toHaveBeenCalledTimes(2);
@@ -879,10 +1348,14 @@ describe('TeamProgressCardComponent', () => {
       });
 
       it('notes completed hours without a date', async () => {
-        getWeeklyCompletion = vi.fn(() => of(weeklyPayload({ undatedCompletedHours: 12.5, undatedCompletedTaskCount: 3 })));
+        getWeeklyCompletion = vi.fn(() =>
+          of(weeklyPayload({ undatedCompletedHours: 12.5, undatedCompletedTaskCount: 3 })),
+        );
         const fixture = await setup(sample());
         resize(fixture, 860, 636);
-        expect(text(fixture, 'team-progress-weekly-undated')).toBe('12.5 h completed without a date');
+        expect(text(fixture, 'team-progress-weekly-undated')).toBe(
+          '12.5 h completed without a date',
+        );
       });
 
       it('has no footnote when every completed task has a date', async () => {
@@ -912,7 +1385,8 @@ describe('TeamProgressCardComponent', () => {
 
       it('lets the wide band grow into the body when no lists show under it', async () => {
         const fixture = await setup(sample());
-        const hero = (): HTMLElement => fixture.nativeElement.querySelector('[data-testid="team-progress-wide-hero"]');
+        const hero = (): HTMLElement =>
+          fixture.nativeElement.querySelector('[data-testid="team-progress-wide-hero"]');
         resize(fixture, 1160, 312);
         expect(has(fixture, 'team-progress-project-chart')).toBe(false);
         expect(hero().classList.contains('tp-hero--grow')).toBe(true);
@@ -948,7 +1422,9 @@ describe('TeamProgressCardComponent', () => {
 
     it('opens from the header expand button', async () => {
       const fixture = await setup(response([module('o1', 'Payments', hours(200, 40, 30, 70))]));
-      (fixture.nativeElement.querySelector('[data-testid="popout-expand"]') as HTMLButtonElement).click();
+      (
+        fixture.nativeElement.querySelector('[data-testid="popout-expand"]') as HTMLButtonElement
+      ).click();
       fixture.detectChanges();
       expect(dialog(fixture).open()).toBe(true);
     });
@@ -960,7 +1436,11 @@ describe('TeamProgressCardComponent', () => {
       const fixture = await setup(response([module('o1', 'Payments', hours(200, 40, 30, 70))]));
       FakeResizeObserver.instances[0].trigger(450, 636);
       fixture.detectChanges();
-      (fixture.nativeElement.querySelector('[data-testid="team-progress-view-details"]') as HTMLButtonElement).click();
+      (
+        fixture.nativeElement.querySelector(
+          '[data-testid="team-progress-view-details"]',
+        ) as HTMLButtonElement
+      ).click();
       fixture.detectChanges();
       expect(dialog(fixture).open()).toBe(true);
 
@@ -971,28 +1451,45 @@ describe('TeamProgressCardComponent', () => {
 
     it('opens on a click anywhere on the card', async () => {
       const fixture = await setup(response([module('o1', 'Payments', hours(200, 40, 30, 70))]));
-      (fixture.nativeElement.querySelector('[data-testid="team-progress-legend"]') as HTMLElement).click();
+      (
+        fixture.nativeElement.querySelector('[data-testid="team-progress-legend"]') as HTMLElement
+      ).click();
       fixture.detectChanges();
       expect(dialog(fixture).open()).toBe(true);
     });
 
     it('does not open while there is no data', async () => {
       const fixture = await setup('error');
-      (fixture.nativeElement.querySelector('[data-testid="team-progress-card"]') as HTMLElement).click();
+      (
+        fixture.nativeElement.querySelector('[data-testid="team-progress-card"]') as HTMLElement
+      ).click();
       fixture.detectChanges();
       expect(dialog(fixture).open()).toBe(false);
     });
 
     it('refresh reloads without opening the dialog', async () => {
-      const { fixture, getLedProgress } = await setupWithApi(response([module('o1', 'Payments', hours(200, 40, 30, 70))]));
-      (fixture.nativeElement.querySelector('[data-testid="popout-refresh"]') as HTMLButtonElement).click();
+      const { fixture, getLedProgress } = await setupWithApi(
+        response([module('o1', 'Payments', hours(200, 40, 30, 70))]),
+      );
+      (
+        fixture.nativeElement.querySelector('[data-testid="popout-refresh"]') as HTMLButtonElement
+      ).click();
       fixture.detectChanges();
       expect(getLedProgress).toHaveBeenCalledTimes(2);
       expect(dialog(fixture).open()).toBe(false);
     });
   });
 
-  const EMPTY: LedWorkProgressResponse = { hours: hours(0, 0, 0, 0), projects: [], overdueTasks: [], overdueTotal: 0, modulesAtRisk: 0, overdueHours: 0, overdueUnestimatedTaskCount: 0, overdueByProject: [] };
+  const EMPTY: LedWorkProgressResponse = {
+    hours: hours(0, 0, 0, 0),
+    projects: [],
+    overdueTasks: [],
+    overdueTotal: 0,
+    modulesAtRisk: 0,
+    overdueHours: 0,
+    overdueUnestimatedTaskCount: 0,
+    overdueByProject: [],
+  };
 
   it('does not poll on a timer', async () => {
     vi.useFakeTimers();
@@ -1006,16 +1503,28 @@ describe('TeamProgressCardComponent', () => {
 
   it('refetches once when the tab becomes visible again', async () => {
     vi.useFakeTimers();
-    Object.defineProperty(document, 'visibilityState', { value: 'visible', configurable: true, writable: true });
+    Object.defineProperty(document, 'visibilityState', {
+      value: 'visible',
+      configurable: true,
+      writable: true,
+    });
     const { getLedProgress } = await setupWithApi(EMPTY);
     expect(getLedProgress).toHaveBeenCalledTimes(1);
 
-    Object.defineProperty(document, 'visibilityState', { value: 'hidden', configurable: true, writable: true });
+    Object.defineProperty(document, 'visibilityState', {
+      value: 'hidden',
+      configurable: true,
+      writable: true,
+    });
     document.dispatchEvent(new Event('visibilitychange'));
     await vi.advanceTimersByTimeAsync(120_000);
     expect(getLedProgress).toHaveBeenCalledTimes(1);
 
-    Object.defineProperty(document, 'visibilityState', { value: 'visible', configurable: true, writable: true });
+    Object.defineProperty(document, 'visibilityState', {
+      value: 'visible',
+      configurable: true,
+      writable: true,
+    });
     document.dispatchEvent(new Event('visibilitychange'));
     expect(getLedProgress).toHaveBeenCalledTimes(2);
 
@@ -1025,7 +1534,11 @@ describe('TeamProgressCardComponent', () => {
 
   it('removes the visibilitychange listener and clears the interval on destroy', async () => {
     vi.useFakeTimers();
-    Object.defineProperty(document, 'visibilityState', { value: 'visible', configurable: true, writable: true });
+    Object.defineProperty(document, 'visibilityState', {
+      value: 'visible',
+      configurable: true,
+      writable: true,
+    });
     const removeSpy = vi.spyOn(document, 'removeEventListener');
     const { fixture, getLedProgress } = await setupWithApi(EMPTY);
 
@@ -1037,8 +1550,13 @@ describe('TeamProgressCardComponent', () => {
   });
 
   describe('inside a dashboard frame', () => {
-    async function setupInFrame(widget: ReturnType<typeof fakeWidgetData>, result: LedWorkProgressResponse | 'error') {
-      const getLedProgress = vi.fn(() => (result === 'error' ? throwError(() => new Error('fail')) : of(result)));
+    async function setupInFrame(
+      widget: ReturnType<typeof fakeWidgetData>,
+      result: LedWorkProgressResponse | 'error',
+    ) {
+      const getLedProgress = vi.fn(() =>
+        result === 'error' ? throwError(() => new Error('fail')) : of(result),
+      );
       navigate = vi.fn();
       await TestBed.configureTestingModule({
         imports: [TeamProgressCardComponent],
@@ -1046,9 +1564,12 @@ describe('TeamProgressCardComponent', () => {
           MyTeamLedProgressStore,
           { provide: MyTeamLedProgressApiService, useValue: { getLedProgress } },
           { provide: Router, useValue: { navigate } },
-          { provide: TeamProgressDetailApiService, useValue: { getEmployees, getPeriodProgress, getWeeklyCompletion, getTimeProgress } },
-          widget.provider
-        ]
+          {
+            provide: TeamProgressDetailApiService,
+            useValue: { getEmployees, getPeriodProgress, getWeeklyCompletion, getTimeProgress },
+          },
+          widget.provider,
+        ],
       })
         .overrideComponent(TeamProgressCardComponent, STUB_DIALOG)
         .compileComponents();
@@ -1075,7 +1596,9 @@ describe('TeamProgressCardComponent', () => {
     });
 
     it('falls_back_to_own_api_outside_dashboard', async () => {
-      const { fixture, getLedProgress } = await setupWithApi(response([module('o1', 'Payments', hours(200, 40, 30, 70))]));
+      const { fixture, getLedProgress } = await setupWithApi(
+        response([module('o1', 'Payments', hours(200, 40, 30, 70))]),
+      );
       expect(getLedProgress).toHaveBeenCalledOnce();
       expect(text(fixture, 'team-progress-total')).toBe('200 h Allocated');
     });
@@ -1088,7 +1611,11 @@ describe('TeamProgressCardComponent', () => {
 
     it('reloads through the widget context when the tab becomes visible again and feeds the result into the store', async () => {
       vi.useFakeTimers();
-      Object.defineProperty(document, 'visibilityState', { value: 'visible', configurable: true, writable: true });
+      Object.defineProperty(document, 'visibilityState', {
+        value: 'visible',
+        configurable: true,
+        writable: true,
+      });
       const widget = fakeWidgetData('success', EMPTY);
       const { fixture, getLedProgress, store } = await setupInFrame(widget, EMPTY);
 
@@ -1106,7 +1633,11 @@ describe('TeamProgressCardComponent', () => {
 
     it('falls back to its own api when a context refresh fails', async () => {
       vi.useFakeTimers();
-      Object.defineProperty(document, 'visibilityState', { value: 'visible', configurable: true, writable: true });
+      Object.defineProperty(document, 'visibilityState', {
+        value: 'visible',
+        configurable: true,
+        writable: true,
+      });
       const widget = fakeWidgetData('success', EMPTY);
       const next = response([module('o3', 'Ledger', hours(10, 5, 0, 0))]);
       const { fixture, getLedProgress, store } = await setupInFrame(widget, next);
@@ -1122,7 +1653,8 @@ describe('TeamProgressCardComponent', () => {
   });
 
   describe('period switch', () => {
-    const payload = (): LedWorkProgressResponse => response([module('o1', 'Payments', hours(200, 40, 30, 70))]);
+    const payload = (): LedWorkProgressResponse =>
+      response([module('o1', 'Payments', hours(200, 40, 30, 70))]);
 
     // The card has no dropdown any more: the period comes from the popup (setPeriod is what its periodChange calls).
     function choose(fixture: ComponentFixture<TeamProgressCardComponent>, value: string): void {
@@ -1153,7 +1685,9 @@ describe('TeamProgressCardComponent', () => {
       expect(text(fixture, 'team-progress-legend-not-started-percent')).toBe('(50%)');
       expect(has(fixture, 'team-progress-legend-untasked')).toBe(false);
       expect(text(fixture, 'team-progress-completion')).toBe('25%');
-      expect(fixture.nativeElement.querySelectorAll('[data-testid="donut-segment"]').length).toBe(3);
+      expect(fixture.nativeElement.querySelectorAll('[data-testid="donut-segment"]').length).toBe(
+        3,
+      );
       expect(localStorage.getItem(TEAM_PROGRESS_PERIOD_STORAGE_KEY)).toBe('week');
     });
 
@@ -1180,8 +1714,12 @@ describe('TeamProgressCardComponent', () => {
     it('a refresh reloads led-progress and the selected period', async () => {
       const { fixture, getLedProgress } = await setupWithApi(payload());
       choose(fixture, 'week');
-      getPeriodProgress.mockReturnValue(of(periodPayload('week', { completedHours: 10, totalHours: 40 })));
-      (fixture.nativeElement.querySelector('[data-testid="popout-refresh"]') as HTMLButtonElement).click();
+      getPeriodProgress.mockReturnValue(
+        of(periodPayload('week', { completedHours: 10, totalHours: 40 })),
+      );
+      (
+        fixture.nativeElement.querySelector('[data-testid="popout-refresh"]') as HTMLButtonElement
+      ).click();
       await fixture.whenStable();
       fixture.detectChanges();
       fixture.detectChanges();
@@ -1196,7 +1734,12 @@ describe('TeamProgressCardComponent', () => {
       vi.stubGlobal('requestAnimationFrame', undefined);
       const fixture = await setup(payload());
       choose(fixture, 'month');
-      for (const [w, h] of [[650, 420], [900, 636], [1300, 852], [320, 420]]) {
+      for (const [w, h] of [
+        [650, 420],
+        [900, 636],
+        [1300, 852],
+        [320, 420],
+      ]) {
         FakeResizeObserver.instances[0].trigger(w, h);
         fixture.detectChanges();
       }
@@ -1204,7 +1747,17 @@ describe('TeamProgressCardComponent', () => {
     });
 
     it('says when nothing is due in the period', async () => {
-      getPeriodProgress = vi.fn(() => of(periodPayload('week', { completedHours: 0, inProgressHours: 0, notStartedHours: 0, totalHours: 0, taskCount: 0 })));
+      getPeriodProgress = vi.fn(() =>
+        of(
+          periodPayload('week', {
+            completedHours: 0,
+            inProgressHours: 0,
+            notStartedHours: 0,
+            totalHours: 0,
+            taskCount: 0,
+          }),
+        ),
+      );
       const fixture = await setup(payload());
       choose(fixture, 'week');
       expect(text(fixture, 'team-progress-period-empty')).toBe('No tasks due this week');
@@ -1218,7 +1771,11 @@ describe('TeamProgressCardComponent', () => {
       expect(text(fixture, 'team-progress-period-error')).toContain("Couldn't load this month");
 
       getPeriodProgress.mockReturnValue(of(periodPayload('month')));
-      (fixture.nativeElement.querySelector('[data-testid="team-progress-period-error"] button') as HTMLButtonElement).click();
+      (
+        fixture.nativeElement.querySelector(
+          '[data-testid="team-progress-period-error"] button',
+        ) as HTMLButtonElement
+      ).click();
       fixture.detectChanges();
       expect(text(fixture, 'team-progress-total')).toBe('20 h Due this month');
     });
@@ -1238,9 +1795,15 @@ describe('TeamProgressCardComponent', () => {
 
     it('works when storage throws', async () => {
       const throwing = {
-        getItem: () => { throw new Error('blocked'); },
-        setItem: () => { throw new Error('blocked'); },
-        removeItem: () => { throw new Error('blocked'); }
+        getItem: () => {
+          throw new Error('blocked');
+        },
+        setItem: () => {
+          throw new Error('blocked');
+        },
+        removeItem: () => {
+          throw new Error('blocked');
+        },
       };
       vi.stubGlobal('localStorage', throwing);
       const fixture = await setup(payload());
@@ -1260,24 +1823,45 @@ describe('TeamProgressCardComponent', () => {
       expect(fixture.componentInstance.period()).toBe('month');
       expect(getPeriodProgress).toHaveBeenLastCalledWith('month');
     });
-
   });
   describe('planned vs worked time', () => {
-    const payload = (): LedWorkProgressResponse => response([module('o1', 'Payments', hours(200, 40, 30, 70))]);
+    const payload = (): LedWorkProgressResponse =>
+      response([module('o1', 'Payments', hours(200, 40, 30, 70))]);
     const weekTime = ledTime({
-      period: 'week', plannedMinutes: 600, clockedMinutes: 540, scheduledMinutes: 360, outsideSlotMinutes: 60, noPlanMinutes: 120,
-      coveragePercent: 80, peopleWithUnscheduledWork: 2, previous: { plannedMinutes: 400, clockedMinutes: 300, coveragePercent: 74 },
-      workload: [workloadRow({ displayName: 'Ada', rank: 1, plannedMinutes: 600, utilizationPercent: 125, expectedMinutes: 480 })]
+      period: 'week',
+      plannedMinutes: 600,
+      clockedMinutes: 540,
+      scheduledMinutes: 360,
+      outsideSlotMinutes: 60,
+      noPlanMinutes: 120,
+      coveragePercent: 80,
+      peopleWithUnscheduledWork: 2,
+      previous: { plannedMinutes: 400, clockedMinutes: 300, coveragePercent: 74 },
+      workload: [
+        workloadRow({
+          displayName: 'Ada',
+          rank: 1,
+          plannedMinutes: 600,
+          utilizationPercent: 125,
+          expectedMinutes: 480,
+        }),
+      ],
     });
     const monthTime = ledTime({
-      period: 'month', plannedMinutes: 2400, coveragePercent: 50,
+      period: 'month',
+      plannedMinutes: 2400,
+      coveragePercent: 50,
       workload: [
         workloadRow({ displayName: 'Bob', rank: 1, plannedMinutes: 2000 }),
-        workloadRow({ displayName: 'Ada', rank: 2, plannedMinutes: 400 })
-      ]
+        workloadRow({ displayName: 'Ada', rank: 2, plannedMinutes: 400 }),
+      ],
     });
 
-    async function sized(width: number, height: number, time = (period: 'week' | 'month') => (period === 'week' ? weekTime : monthTime)) {
+    async function sized(
+      width: number,
+      height: number,
+      time = (period: 'week' | 'month') => (period === 'week' ? weekTime : monthTime),
+    ) {
       FakeResizeObserver.instances = [];
       vi.stubGlobal('ResizeObserver', FakeResizeObserver);
       vi.stubGlobal('requestAnimationFrame', undefined);
@@ -1290,8 +1874,10 @@ describe('TeamProgressCardComponent', () => {
 
     const gridRows = (n: number) => n * 96 + (n - 1) * 12;
 
-    const el = (fixture: ComponentFixture<TeamProgressCardComponent>, testId: string): HTMLElement | null =>
-      fixture.nativeElement.querySelector(`[data-testid="${testId}"]`);
+    const el = (
+      fixture: ComponentFixture<TeamProgressCardComponent>,
+      testId: string,
+    ): HTMLElement | null => fixture.nativeElement.querySelector(`[data-testid="${testId}"]`);
 
     function choose(fixture: ComponentFixture<TeamProgressCardComponent>, value: string): void {
       fixture.componentInstance.setPeriod(value as LedProgressPeriod);
@@ -1313,12 +1899,17 @@ describe('TeamProgressCardComponent', () => {
       expect(el(fixture, 'tpt-coverage')!.textContent!.trim()).toBe('80% covered');
       expect(el(fixture, 'tpt-chart')!.textContent).toContain('↑ 6 pp vs last week');
       expect(el(fixture, 'tpt-util')!.textContent!.trim()).toBe('125%');
-      expect(el(fixture, 'tpt-workload')!.getAttribute('title')).toBe('More workload is not better performance.');
+      expect(el(fixture, 'tpt-workload')!.getAttribute('title')).toBe(
+        'More workload is not better performance.',
+      );
     });
 
     it('Week to Month refetches the time figures and changes the ranking, not just the label', async () => {
       const fixture = await sized(1300, 1176);
-      const names = () => [...fixture.nativeElement.querySelectorAll('[data-testid="tpt-workload-row"] .tpt-name')].map((n: Element) => n.textContent);
+      const names = () =>
+        [
+          ...fixture.nativeElement.querySelectorAll('[data-testid="tpt-workload-row"] .tpt-name'),
+        ].map((n: Element) => n.textContent);
       expect(names()).toEqual(['Ada']);
 
       choose(fixture, 'month');
@@ -1339,7 +1930,11 @@ describe('TeamProgressCardComponent', () => {
 
     it('status tiles carry an icon badge on the right, with hours, label and %', async () => {
       const fixture = await sized(642, 420);
-      const tiles = [...fixture.nativeElement.querySelectorAll('[data-testid="team-progress-tiles"] .tp-status-tile')] as HTMLElement[];
+      const tiles = [
+        ...fixture.nativeElement.querySelectorAll(
+          '[data-testid="team-progress-tiles"] .tp-status-tile',
+        ),
+      ] as HTMLElement[];
       expect(tiles.length).toBeGreaterThan(0);
       for (const tile of tiles) {
         expect(tile.lastElementChild!.classList.contains('tp-status-tile-icon')).toBe(true);
@@ -1372,20 +1967,24 @@ describe('TeamProgressCardComponent', () => {
           ],
         }),
       );
-      const names = [...fixture.nativeElement.querySelectorAll('[data-testid="tpt-unscheduled-row"] .tpt-name')].map(
-        (n: Element) => n.textContent!.trim(),
-      );
+      const names = [
+        ...fixture.nativeElement.querySelectorAll('[data-testid="tpt-unscheduled-row"] .tpt-name'),
+      ].map((n: Element) => n.textContent!.trim());
       expect(names).toEqual(['Bob', 'Dan', 'Eve']);
       expect(el(fixture, 'tpt-callout')!.textContent).toContain('3h');
     });
 
     it('coverage is "—" when nothing is planned', async () => {
-      const fixture = await sized(1300, 1176, () => ledTime({ clockedMinutes: 90, noPlanMinutes: 90 }));
+      const fixture = await sized(1300, 1176, () =>
+        ledTime({ clockedMinutes: 90, noPlanMinutes: 90 }),
+      );
       expect(el(fixture, 'tpt-coverage')!.textContent!.trim()).toBe('— covered');
     });
 
     it('Planner off: the note replaces the band, clocked time still shown', async () => {
-      const fixture = await sized(1300, 1176, () => ledTime({ plannerEnabled: false, clockedMinutes: 120 }));
+      const fixture = await sized(1300, 1176, () =>
+        ledTime({ plannerEnabled: false, clockedMinutes: 120 }),
+      );
 
       expect(el(fixture, 'tpt-band')).toBeNull();
       expect(el(fixture, 'tpt-planner-off')!.textContent).toContain('2h clocked');

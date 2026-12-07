@@ -70,7 +70,11 @@
   background: var(--color-widget-shade-3);
 }
 .tpt-seg--noplan {
-  background: repeating-linear-gradient(135deg, var(--color-widget-shade-3) 0 4px, var(--color-widget-track) 4px 8px);
+  background: repeating-linear-gradient(
+    135deg,
+    var(--color-widget-shade-3) 0 4px,
+    var(--color-widget-track) 4px 8px
+  );
 }
 
 .tpt-marker {
@@ -105,7 +109,8 @@
   height: 84px;
   flex-direction: column;
   overflow: hidden;
-  border: 1px solid color-mix(in srgb, var(--color-widget-maroon) 25%, var(--color-widget-maroon-soft));
+  border: 1px solid
+    color-mix(in srgb, var(--color-widget-maroon) 25%, var(--color-widget-maroon-soft));
   border-radius: 0.625rem;
   background: var(--color-widget-maroon-soft);
   padding: 3px 0.75rem;

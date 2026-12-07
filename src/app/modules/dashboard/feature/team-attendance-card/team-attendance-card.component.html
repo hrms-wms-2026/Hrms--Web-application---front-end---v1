@@ -1,21 +1,31 @@
 <!-- The ‹ range ›: in the body above the donut, or in the header (plan().headRange). -->
-  <ng-template #rangeTpl>
-    <div class="ta-range">
-      <button type="button" class="ta-nav" aria-label="Previous period" data-testid="ta-prev" (click)="shift(-1, $event)">‹</button>
-      <span class="ta-range-label" data-testid="ta-range">{{ rangeLabel() }}</span>
-      <button
-        type="button"
-        class="ta-nav"
-        aria-label="Next period"
-        data-testid="ta-next"
-        [disabled]="store.data()?.isProvisional ?? false"
-        (click)="shift(1, $event)"
-      >›</button>
-      @if (store.data()?.isProvisional) {
-        <span class="ta-provisional">Today in progress</span>
-      }
-    </div>
-  </ng-template>
+<ng-template #rangeTpl>
+  <div class="ta-range">
+    <button
+      type="button"
+      class="ta-nav"
+      aria-label="Previous period"
+      data-testid="ta-prev"
+      (click)="shift(-1, $event)"
+    >
+      ‹
+    </button>
+    <span class="ta-range-label" data-testid="ta-range">{{ rangeLabel() }}</span>
+    <button
+      type="button"
+      class="ta-nav"
+      aria-label="Next period"
+      data-testid="ta-next"
+      [disabled]="store.data()?.isProvisional ?? false"
+      (click)="shift(1, $event)"
+    >
+      ›
+    </button>
+    @if (store.data()?.isProvisional) {
+      <span class="ta-provisional">Today in progress</span>
+    }
+  </div>
+</ng-template>
 
 <app-widget-card
   class="group block h-full"
@@ -36,17 +46,17 @@
         </div>
       }
       @if (view() === 'standard') {
-      <select
-        class="ta-period"
-        data-testid="ta-mode"
-        aria-label="Period"
-        [value]="data.mode"
-        appStopClickPropagation
-        (change)="onModeSelect($event)"
-      >
-        <option value="week" [selected]="data.mode === 'week'">Week</option>
-        <option value="month" [selected]="data.mode === 'month'">Month</option>
-      </select>
+        <select
+          class="ta-period"
+          data-testid="ta-mode"
+          aria-label="Period"
+          [value]="data.mode"
+          appStopClickPropagation
+          (change)="onModeSelect($event)"
+        >
+          <option value="week" [selected]="data.mode === 'week'">Week</option>
+          <option value="month" [selected]="data.mode === 'month'">Month</option>
+        </select>
       }
     }
     <app-popout-header-actions
@@ -60,7 +70,6 @@
   </div>
 
   @if (store.data(); as data) {
-
     <!-- One donut size (DASHBOARD_DONUT_PX) in every view; a view without room for it leaves it out. Its centre always
     reads today's attendance rate; the counts are in its key. -->
     <ng-template #donutTpl>
@@ -73,7 +82,9 @@
         [(active)]="hovered"
       >
         <p class="ta-donut-center" data-testid="ta-ring-center">
-          <span class="ta-donut-value ta-donut-value--rate" data-testid="ta-ring-rate">{{ percentText(data.todayRate) }}</span>
+          <span class="ta-donut-value ta-donut-value--rate" data-testid="ta-ring-rate">{{
+            percentText(data.todayRate)
+          }}</span>
           <span class="ta-donut-of">today</span>
         </p>
       </app-dashboard-donut>
@@ -111,7 +122,9 @@
           (shownCards)="shownCards.set($event)"
         >
           <p class="ta-donut-center">
-            <span class="ta-donut-value ta-donut-value--rate" data-testid="ta-today-rate">{{ percentText(data.todayRate) }}</span>
+            <span class="ta-donut-value ta-donut-value--rate" data-testid="ta-today-rate">{{
+              percentText(data.todayRate)
+            }}</span>
             <span class="ta-donut-of">today</span>
           </p>
         </app-dashboard-summary-strip>
@@ -119,7 +132,12 @@
       @default {
         <!-- xs (narrow) and standard: the donut keeps its place at the top; a taller card adds today's
         status tiles, then the period's trend chart, then the top of the employee ranking, below it. -->
-        <div class="ta-grow" [class.ta-grow--xs]="view() === 'xs'" data-testid="ta-layout" [attr.data-view]="view()">
+        <div
+          class="ta-grow"
+          [class.ta-grow--xs]="view() === 'xs'"
+          data-testid="ta-layout"
+          [attr.data-view]="view()"
+        >
           @if (view() === 'standard' && !plan().headRange) {
             <ng-container [ngTemplateOutlet]="rangeTpl" />
           }
@@ -143,14 +161,19 @@
                 <p class="ta-rate" data-testid="ta-today-rate">{{ percentText(data.todayRate) }}</p>
                 <p class="ta-caption">Attendance today</p>
                 @if (delta(); as d) {
-                  <p class="ta-delta" [class.ta-delta--down]="d.down" data-testid="ta-delta">{{ d.text }}</p>
+                  <p class="ta-delta" [class.ta-delta--down]="d.down" data-testid="ta-delta">
+                    {{ d.text }}
+                  </p>
                 }
               </div>
             }
             @if (plan().heroTrend) {
               <!-- Wide card: the trend fills the row between the rate and the legend. -->
               <div class="ta-hero-trend" data-testid="ta-trend">
-                <ng-container [ngTemplateOutlet]="chartTpl" [ngTemplateOutletContext]="{ compact: true }" />
+                <ng-container
+                  [ngTemplateOutlet]="chartTpl"
+                  [ngTemplateOutletContext]="{ compact: true }"
+                />
               </div>
             }
             @if (heroCards().length > 0) {
@@ -178,11 +201,25 @@
 
           @if (plan().tiles && rowCards().length > 0) {
             <!-- Taller views: summary cards of what the card is not already showing, in the tiles' place. -->
-            <app-dashboard-summary-row data-testid="ta-summary-row" [cards]="rowCards()" (cardOpened)="openSection($event)" (cardRetried)="retryAttention()" />
+            <app-dashboard-summary-row
+              data-testid="ta-summary-row"
+              [cards]="rowCards()"
+              (cardOpened)="openSection($event)"
+              (cardRetried)="retryAttention()"
+            />
           } @else if (plan().tiles) {
-            <ul class="ta-tiles" [class.ta-tiles--4]="plan().tileColumns === 4" aria-label="Today" data-testid="ta-tiles">
+            <ul
+              class="ta-tiles"
+              [class.ta-tiles--4]="plan().tileColumns === 4"
+              aria-label="Today"
+              data-testid="ta-tiles"
+            >
               @for (row of legend(); track row.key) {
-                <li class="ta-tile" [style.--tone]="row.color" [attr.data-testid]="'ta-tile-' + row.key">
+                <li
+                  class="ta-tile"
+                  [style.--tone]="row.color"
+                  [attr.data-testid]="'ta-tile-' + row.key"
+                >
                   <span class="ta-tile-count">{{ row.count }}</span>
                   <span class="ta-tile-label">{{ row.label }} · {{ row.percent }}%</span>
                 </li>
@@ -192,7 +229,10 @@
 
           @if (plan().trend) {
             <section class="ta-panel ta-trend-panel" data-testid="ta-trend">
-              <ng-container [ngTemplateOutlet]="chartTpl" [ngTemplateOutletContext]="{ compact: true }" />
+              <ng-container
+                [ngTemplateOutlet]="chartTpl"
+                [ngTemplateOutletContext]="{ compact: true }"
+              />
             </section>
           }
 
@@ -210,12 +250,21 @@
             <section class="ta-panel ta-ranking" data-testid="ta-ranking">
               <div class="ta-list-head">
                 <p class="ta-section-title">Employee ranking</p>
-                <button type="button" class="ta-link" data-testid="ta-view-all" (click)="openDetail($event)">View all ›</button>
+                <button
+                  type="button"
+                  class="ta-link"
+                  data-testid="ta-view-all"
+                  (click)="openDetail($event)"
+                >
+                  View all ›
+                </button>
               </div>
               @if (rankingError()) {
                 <p class="ta-row-empty">
                   Couldn't load the ranking.
-                  <button type="button" class="ta-link" (click)="retryRanking($event)">Try again</button>
+                  <button type="button" class="ta-link" (click)="retryRanking($event)">
+                    Try again
+                  </button>
                 </p>
               } @else if (ranking() === null) {
                 <p class="ta-row-empty" aria-busy="true">Loading…</p>
@@ -223,10 +272,20 @@
                 <ol>
                   @for (row of rankingShown(); track row.employeeId) {
                     <li class="ta-rank-row" data-testid="ta-rank-row">
-                      <span class="ta-rank" [class.ta-rank--top]="row.rank !== null && row.rank <= 3">{{ row.rank ?? '—' }}</span>
-                      <app-avatar size="sm" [avatarUrl]="avatarUrl(row.avatarFileId)" [userName]="row.name" />
+                      <span
+                        class="ta-rank"
+                        [class.ta-rank--top]="row.rank !== null && row.rank <= 3"
+                        >{{ row.rank ?? '—' }}</span
+                      >
+                      <app-avatar
+                        size="sm"
+                        [avatarUrl]="avatarUrl(row.avatarFileId)"
+                        [userName]="row.name"
+                      />
                       <span class="ta-row-name">{{ row.name }}</span>
-                      <span class="ta-rank-bar" aria-hidden="true"><span [style.width.%]="row.rate ?? 0"></span></span>
+                      <span class="ta-rank-bar" aria-hidden="true"
+                        ><span [style.width.%]="row.rate ?? 0"></span
+                      ></span>
                       <span class="ta-rank-rate">{{ percentText(row.rate) }}</span>
                     </li>
                   } @empty {
@@ -242,4 +301,8 @@
   }
 </app-widget-card>
 
-<app-team-attendance-detail-dialog [open]="detailOpen()" [focusSection]="detailSection()" (closed)="closeDetail()" />
+<app-team-attendance-detail-dialog
+  [open]="detailOpen()"
+  [focusSection]="detailSection()"
+  (closed)="closeDetail()"
+/>

@@ -29,27 +29,69 @@ function baseCommentApi(): Record<string, ReturnType<typeof vi.fn>> {
     editComment: vi.fn().mockReturnValue(of({})),
     deleteComment: vi.fn().mockReturnValue(of(undefined)),
     addReaction: vi.fn().mockReturnValue(of(undefined)),
-    removeReaction: vi.fn().mockReturnValue(of(undefined))
+    removeReaction: vi.fn().mockReturnValue(of(undefined)),
   };
 }
 
 const taskDto = {
-  id: 't1', objectiveId: 'o1', shortId: 'P-1', title: 'First', description: 'desc',
-  categoryId: 'c1', statusId: 's1', priority: 'high' as const, storyPoints: 2, dueDate: '2026-09-01',
-  estimatedHours: 4, completedHours: 0, progressPercent: 0, sprintId: null, assigneeEmployeeIds: ['e1'],
-  openClockSessionEmployeeId: null, openClockSessionClockInAt: null, totalLoggedMinutes: 0,
-  attachments: [{ fileId: 'f1', fileName: 'spec.pdf', fileSizeBytes: 2048, contentType: 'application/pdf' }],
-  createdAt: '2026-01-22T09:00:00Z'
+  id: 't1',
+  objectiveId: 'o1',
+  shortId: 'P-1',
+  title: 'First',
+  description: 'desc',
+  categoryId: 'c1',
+  statusId: 's1',
+  priority: 'high' as const,
+  storyPoints: 2,
+  dueDate: '2026-09-01',
+  estimatedHours: 4,
+  completedHours: 0,
+  progressPercent: 0,
+  sprintId: null,
+  assigneeEmployeeIds: ['e1'],
+  openClockSessionEmployeeId: null,
+  openClockSessionClockInAt: null,
+  totalLoggedMinutes: 0,
+  attachments: [
+    { fileId: 'f1', fileName: 'spec.pdf', fileSizeBytes: 2048, contentType: 'application/pdf' },
+  ],
+  createdAt: '2026-01-22T09:00:00Z',
 };
 
 function baseApi(): Record<string, ReturnType<typeof vi.fn>> {
   return {
     getTaskById: vi.fn().mockReturnValue(of(taskDto)),
-    getStatuses: vi.fn().mockReturnValue(of([
-      { id: 's1', name: 'To Do', displayOrder: 0, requiresApproval: false, approverId: null, marksTaskComplete: false, visibility: 'public' },
-      { id: 's2', name: 'Doing', displayOrder: 1, requiresApproval: false, approverId: null, marksTaskComplete: false, visibility: 'public' },
-      { id: 's3', name: 'Done', displayOrder: 2, requiresApproval: false, approverId: null, marksTaskComplete: true, visibility: 'public' }
-    ])),
+    getStatuses: vi.fn().mockReturnValue(
+      of([
+        {
+          id: 's1',
+          name: 'To Do',
+          displayOrder: 0,
+          requiresApproval: false,
+          approverId: null,
+          marksTaskComplete: false,
+          visibility: 'public',
+        },
+        {
+          id: 's2',
+          name: 'Doing',
+          displayOrder: 1,
+          requiresApproval: false,
+          approverId: null,
+          marksTaskComplete: false,
+          visibility: 'public',
+        },
+        {
+          id: 's3',
+          name: 'Done',
+          displayOrder: 2,
+          requiresApproval: false,
+          approverId: null,
+          marksTaskComplete: true,
+          visibility: 'public',
+        },
+      ]),
+    ),
     getCategories: vi.fn().mockReturnValue(of([{ id: 'c1', name: 'Feature', displayOrder: 0 }])),
     getTaskHistory: vi.fn().mockReturnValue(of([])),
     editTask: vi.fn().mockReturnValue(of(taskDto)),
@@ -59,11 +101,18 @@ function baseApi(): Record<string, ReturnType<typeof vi.fn>> {
     assignTask: vi.fn().mockReturnValue(of(undefined)),
     unassignTask: vi.fn().mockReturnValue(of(undefined)),
     moveTaskStatus: vi.fn().mockReturnValue(of(undefined)),
-    uploadPendingFile: vi.fn().mockReturnValue(of({ fileId: 'f1', originalFileName: 'a.png', fileSizeBytes: 100, contentType: 'image/png' })),
+    uploadPendingFile: vi.fn().mockReturnValue(
+      of({
+        fileId: 'f1',
+        originalFileName: 'a.png',
+        fileSizeBytes: 100,
+        contentType: 'image/png',
+      }),
+    ),
     deletePendingFile: vi.fn().mockReturnValue(of(undefined)),
     downloadFile: vi.fn().mockReturnValue(of(new Blob(['file'], { type: 'application/pdf' }))),
     getFileUrl: vi.fn((fileId: string) => `http://test/api/v1/work/tasks/files/${fileId}`),
-    getCurrentEmployee: vi.fn().mockReturnValue(of({ employeeId: 'e1' }))
+    getCurrentEmployee: vi.fn().mockReturnValue(of({ employeeId: 'e1' })),
   };
 }
 
@@ -71,16 +120,22 @@ const taskDraftApiStub = {
   get: vi.fn(),
   create: vi.fn(),
   update: vi.fn(),
-  remove: vi.fn()
+  remove: vi.fn(),
 };
 const draftsStoreStub = { load: vi.fn() };
 
 beforeEach(() => {
   taskDraftApiStub.get.mockReset();
-  taskDraftApiStub.create.mockReset().mockImplementation((projectId: string, title: string) =>
-    of({ id: 'd-new', projectId, title, payload: {}, updatedAt: '' }));
-  taskDraftApiStub.update.mockReset().mockImplementation((id: string, projectId: string, title: string) =>
-    of({ id, projectId, title, payload: {}, updatedAt: '' }));
+  taskDraftApiStub.create
+    .mockReset()
+    .mockImplementation((projectId: string, title: string) =>
+      of({ id: 'd-new', projectId, title, payload: {}, updatedAt: '' }),
+    );
+  taskDraftApiStub.update
+    .mockReset()
+    .mockImplementation((id: string, projectId: string, title: string) =>
+      of({ id, projectId, title, payload: {}, updatedAt: '' }),
+    );
   taskDraftApiStub.remove.mockReset().mockReturnValue(of(undefined));
   draftsStoreStub.load.mockReset();
 });
@@ -95,17 +150,21 @@ async function flush(fixture: ComponentFixture<unknown>): Promise<void> {
 describe('TaskFormModalComponent - edit mode', () => {
   let fixture: ComponentFixture<TaskFormModalComponent>;
   let api: Record<string, ReturnType<typeof vi.fn>>;
-  let milestones: ReturnType<typeof signal<{ objectiveId: string; title: string; isOwner: boolean; isEffectiveOwner: boolean }[]>>;
+  let milestones: ReturnType<
+    typeof signal<
+      { objectiveId: string; title: string; isOwner: boolean; isEffectiveOwner: boolean }[]
+    >
+  >;
   let members: { employeeId: string; name: string; avatarUrl: string | null }[];
 
   beforeEach(async () => {
     api = baseApi();
-    milestones = signal<{ objectiveId: string; title: string; isOwner: boolean; isEffectiveOwner: boolean }[]>(
-      [{ objectiveId: 'o1', title: 'Milestone 1', isOwner: true, isEffectiveOwner: true }]
-    );
+    milestones = signal<
+      { objectiveId: string; title: string; isOwner: boolean; isEffectiveOwner: boolean }[]
+    >([{ objectiveId: 'o1', title: 'Milestone 1', isOwner: true, isEffectiveOwner: true }]);
     members = [
       { employeeId: 'e1', name: 'Ann', avatarUrl: 'https://api.test/employees/e1/avatar' },
-      { employeeId: 'e2', name: 'Bob', avatarUrl: null }
+      { employeeId: 'e2', name: 'Bob', avatarUrl: null },
     ];
 
     await TestBed.configureTestingModule({
@@ -113,7 +172,10 @@ describe('TaskFormModalComponent - edit mode', () => {
       providers: [
         { provide: TaskApiService, useValue: api },
         { provide: TaskCommentApiService, useValue: baseCommentApi() },
-        { provide: ProjectApiService, useValue: { getMyMilestones: vi.fn().mockReturnValue(of([])) } },
+        {
+          provide: ProjectApiService,
+          useValue: { getMyMilestones: vi.fn().mockReturnValue(of([])) },
+        },
         { provide: SprintApiService, useValue: { getByProject: vi.fn().mockReturnValue(of([])) } },
         {
           provide: TaskBoardStore,
@@ -123,15 +185,23 @@ describe('TaskFormModalComponent - edit mode', () => {
             tasks: () => [
               { id: 't1', shortId: 'P-1', title: 'First', statusId: 's1' },
               { id: 't2', shortId: 'P-2', title: 'Second', statusId: 's2' },
-              { id: 't3', shortId: 'P-3', title: 'Third (done)', statusId: 's3' }
-            ]
-          }
+              { id: 't3', shortId: 'P-3', title: 'Third (done)', statusId: 's3' },
+            ],
+          },
         },
-        { provide: ProjectDetailStore, useValue: { milestones, loadProjectMembers: vi.fn().mockResolvedValue(undefined), projectMembers: () => members, project: () => null } },
+        {
+          provide: ProjectDetailStore,
+          useValue: {
+            milestones,
+            loadProjectMembers: vi.fn().mockResolvedValue(undefined),
+            projectMembers: () => members,
+            project: () => null,
+          },
+        },
         { provide: CurrentEmployeeStore, useValue: { id: signal('e1'), ensureLoaded: vi.fn() } },
         { provide: TaskDraftApiService, useValue: taskDraftApiStub },
-        { provide: DraftsStore, useValue: draftsStoreStub }
-      ]
+        { provide: DraftsStore, useValue: draftsStoreStub },
+      ],
     }).compileComponents();
 
     fixture = TestBed.createComponent(TaskFormModalComponent);
@@ -144,9 +214,17 @@ describe('TaskFormModalComponent - edit mode', () => {
 
   it('warns (without blocking) when the assignee cannot finish their work by the due date', async () => {
     const monitor = TestBed.inject(ProjectMonitorApiService);
-    const checkTask = vi.spyOn(monitor, 'checkTask').mockReturnValue(of({
-      warnings: [{ code: 'employee_deadline_overload', message: 'Ann has 30 h of work due by Oct 7 but only 24 h of working time.', employeeId: 'e1' }]
-    }));
+    const checkTask = vi.spyOn(monitor, 'checkTask').mockReturnValue(
+      of({
+        warnings: [
+          {
+            code: 'employee_deadline_overload',
+            message: 'Ann has 30 h of work due by Oct 7 but only 24 h of working time.',
+            employeeId: 'e1',
+          },
+        ],
+      }),
+    );
 
     fixture.componentInstance.dueDate.set('2026-10-07');
     fixture.componentInstance.estimatedHours.set(10);
@@ -155,10 +233,14 @@ describe('TaskFormModalComponent - edit mode', () => {
     await flush(fixture);
 
     expect(checkTask).toHaveBeenLastCalledWith('p1', {
-      taskId: 't1', assigneeEmployeeIds: ['e1'], dueDate: '2026-10-07', estimatedHours: 10
+      taskId: 't1',
+      assigneeEmployeeIds: ['e1'],
+      dueDate: '2026-10-07',
+      estimatedHours: 10,
     });
-    expect(fixture.nativeElement.querySelector('[data-testid="monitor-warnings"]').textContent)
-      .toContain('Ann has 30 h of work due by Oct 7');
+    expect(
+      fixture.nativeElement.querySelector('[data-testid="monitor-warnings"]').textContent,
+    ).toContain('Ann has 30 h of work due by Oct 7');
   });
 
   it('loads the task by its id input and seeds the form', () => {
@@ -182,9 +264,13 @@ describe('TaskFormModalComponent - edit mode', () => {
   });
 
   it('shows a plain description until the description section is clicked', async () => {
-    expect(fixture.componentInstance.descRte()?.contentEditor()?.nativeElement.textContent).toContain('desc');
+    expect(
+      fixture.componentInstance.descRte()?.contentEditor()?.nativeElement.textContent,
+    ).toContain('desc');
     expect(fixture.componentInstance.descRte()?.isReadOnlyMode()).toBe(true);
-    const toolbar = fixture.nativeElement.querySelector('[data-testid="task-description-section"] .tfm-editor__toolbar') as HTMLElement;
+    const toolbar = fixture.nativeElement.querySelector(
+      '[data-testid="task-description-section"] .tfm-editor__toolbar',
+    ) as HTMLElement;
     expect(getComputedStyle(toolbar).display).toBe('none');
 
     fixture.componentInstance.descRte()!.contentEditor()!.nativeElement.click();
@@ -193,7 +279,9 @@ describe('TaskFormModalComponent - edit mode', () => {
     expect(fixture.componentInstance.descRte()?.editorActive()).toBe(true);
     expect(fixture.componentInstance.descRte()?.isReadOnlyMode()).toBe(false);
     expect(getComputedStyle(toolbar).display).not.toBe('none');
-    expect(fixture.nativeElement.querySelector('app-rich-text-editor')?.classList).toContain('rte--borderless');
+    expect(fixture.nativeElement.querySelector('app-rich-text-editor')?.classList).toContain(
+      'rte--borderless',
+    );
   });
 
   it('keeps the rich-text editor mounted after focus moves so editing is not interrupted', async () => {
@@ -211,12 +299,17 @@ describe('TaskFormModalComponent - edit mode', () => {
   });
 
   it('preserves inline rich-text formatting while the toolbar is hidden', () => {
-    fixture.componentInstance.descRte()!.setHtml(
-      '<div><span style="color: red; font-style: italic; background-color: pink;">Formatted</span></div>'
-    );
+    fixture.componentInstance
+      .descRte()!
+      .setHtml(
+        '<div><span style="color: red; font-style: italic; background-color: pink;">Formatted</span></div>',
+      );
     fixture.detectChanges();
 
-    const formatted = fixture.componentInstance.descRte()!.contentEditor()!.nativeElement.querySelector('span') as HTMLElement;
+    const formatted = fixture.componentInstance
+      .descRte()!
+      .contentEditor()!
+      .nativeElement.querySelector('span') as HTMLElement;
 
     expect(getComputedStyle(formatted).color).toBe('rgb(255, 0, 0)');
     expect(getComputedStyle(formatted).fontStyle).toBe('italic');
@@ -233,7 +326,9 @@ describe('TaskFormModalComponent - edit mode', () => {
   it('renders the Activity section with All, Comments, History, and Work log tabs in edit mode', () => {
     fixture.detectChanges();
 
-    const activitySection = fixture.nativeElement.querySelector('[data-testid="task-activity-section"]');
+    const activitySection = fixture.nativeElement.querySelector(
+      '[data-testid="task-activity-section"]',
+    );
     expect(activitySection).not.toBeNull();
     expect(activitySection.textContent).toContain('Activity');
     expect(fixture.nativeElement.querySelector('[data-testid="tab-all"]')).not.toBeNull();
@@ -246,14 +341,18 @@ describe('TaskFormModalComponent - edit mode', () => {
     fixture.detectChanges();
 
     expect(fixture.componentInstance.activityTab()).toBe('comments');
-    const historyTab = fixture.nativeElement.querySelector('[data-testid="tab-history"]') as HTMLButtonElement;
+    const historyTab = fixture.nativeElement.querySelector(
+      '[data-testid="tab-history"]',
+    ) as HTMLButtonElement;
     historyTab.click();
     fixture.detectChanges();
 
     expect(fixture.componentInstance.activityTab()).toBe('history');
 
     expect(fixture.componentInstance.activitySortOrder()).toBe('desc');
-    const sortBtn = fixture.nativeElement.querySelector('[data-testid="sort-activity-btn"]') as HTMLButtonElement;
+    const sortBtn = fixture.nativeElement.querySelector(
+      '[data-testid="sort-activity-btn"]',
+    ) as HTMLButtonElement;
     sortBtn.click();
     fixture.detectChanges();
 
@@ -262,39 +361,57 @@ describe('TaskFormModalComponent - edit mode', () => {
 
   it('shows the module name as visible text next to the header module icon', () => {
     fixture.detectChanges();
-    const el = fixture.nativeElement.querySelector('[data-testid="header-module-name"]') as HTMLElement;
+    const el = fixture.nativeElement.querySelector(
+      '[data-testid="header-module-name"]',
+    ) as HTMLElement;
     expect(el.textContent?.trim()).toBe('Milestone 1');
   });
 
   it('updates the module name if milestones finishes loading after the modal already opened', () => {
     milestones.set([]);
     fixture.detectChanges();
-    expect((fixture.nativeElement.querySelector('[data-testid="header-module-name"]') as HTMLElement).textContent?.trim())
-      .toBe('Select milestone');
+    expect(
+      (
+        fixture.nativeElement.querySelector('[data-testid="header-module-name"]') as HTMLElement
+      ).textContent?.trim(),
+    ).toBe('Select milestone');
 
-    milestones.set([{ objectiveId: 'o1', title: 'Milestone 1', isOwner: true, isEffectiveOwner: true }]);
+    milestones.set([
+      { objectiveId: 'o1', title: 'Milestone 1', isOwner: true, isEffectiveOwner: true },
+    ]);
     fixture.detectChanges();
 
-    expect((fixture.nativeElement.querySelector('[data-testid="header-module-name"]') as HTMLElement).textContent?.trim())
-      .toBe('Milestone 1');
+    expect(
+      (
+        fixture.nativeElement.querySelector('[data-testid="header-module-name"]') as HTMLElement
+      ).textContent?.trim(),
+    ).toBe('Milestone 1');
   });
 
   it('shows the task creation date near the kebab menu', () => {
     fixture.detectChanges();
-    const el = fixture.nativeElement.querySelector('[data-testid="task-created-at"]') as HTMLElement;
+    const el = fixture.nativeElement.querySelector(
+      '[data-testid="task-created-at"]',
+    ) as HTMLElement;
     expect(el.textContent?.trim()).toBe('Created Jan 22');
   });
 
   it('shows the more-actions kebab menu with Duplicate and Delete', () => {
     fixture.detectChanges();
-    const moreBtn = fixture.nativeElement.querySelector('[data-testid="task-more-actions-button"]') as HTMLButtonElement;
+    const moreBtn = fixture.nativeElement.querySelector(
+      '[data-testid="task-more-actions-button"]',
+    ) as HTMLButtonElement;
     expect(moreBtn).not.toBeNull();
 
     moreBtn.click();
     fixture.detectChanges();
 
-    expect(fixture.nativeElement.querySelector('[data-testid="task-duplicate-action"]')).not.toBeNull();
-    expect(fixture.nativeElement.querySelector('[data-testid="task-delete-action"]')).not.toBeNull();
+    expect(
+      fixture.nativeElement.querySelector('[data-testid="task-duplicate-action"]'),
+    ).not.toBeNull();
+    expect(
+      fixture.nativeElement.querySelector('[data-testid="task-delete-action"]'),
+    ).not.toBeNull();
   });
 
   it('Delete action opens a confirm dialog; confirming calls deleteTask and emits saved + closed', async () => {
@@ -332,7 +449,9 @@ describe('TaskFormModalComponent - edit mode', () => {
   });
 
   it('Delete failure keeps the confirm dialog open and shows the error', async () => {
-    api['deleteTask'].mockReturnValue(throwError(() => ({ error: { detail: 'Only the owner can delete.' } })));
+    api['deleteTask'].mockReturnValue(
+      throwError(() => ({ error: { detail: 'Only the owner can delete.' } })),
+    );
     fixture.detectChanges();
 
     fixture.componentInstance.openDeleteConfirm();
@@ -345,7 +464,12 @@ describe('TaskFormModalComponent - edit mode', () => {
   it('scopes the Duplicate dialog module list to modules the caller owns', () => {
     milestones.set([
       { objectiveId: 'o1', title: 'Milestone 1', isOwner: true, isEffectiveOwner: true },
-      { objectiveId: 'o2', title: 'Module 2 (member only)', isOwner: false, isEffectiveOwner: false }
+      {
+        objectiveId: 'o2',
+        title: 'Module 2 (member only)',
+        isOwner: false,
+        isEffectiveOwner: false,
+      },
     ]);
     fixture.detectChanges();
 
@@ -353,7 +477,9 @@ describe('TaskFormModalComponent - edit mode', () => {
     fixture.detectChanges();
 
     expect(fixture.componentInstance.duplicateDialogOpen()).toBe(true);
-    expect(fixture.componentInstance.duplicateModuleOptions()).toEqual([{ objectiveId: 'o1', title: 'Milestone 1' }]);
+    expect(fixture.componentInstance.duplicateModuleOptions()).toEqual([
+      { objectiveId: 'o1', title: 'Milestone 1' },
+    ]);
   });
 
   it('confirming duplicate calls duplicateTask with the chosen options and emits saved + closed', async () => {
@@ -362,26 +488,40 @@ describe('TaskFormModalComponent - edit mode', () => {
     fixture.componentInstance.saved.subscribe(savedSpy);
 
     await fixture.componentInstance.onDuplicateConfirmed({
-      title: 'First (copy)', destinationObjectiveId: 'o1',
-      copyAttachments: true, copyAssignees: true, copyComments: false, copyDueDate: true
+      title: 'First (copy)',
+      destinationObjectiveId: 'o1',
+      copyAttachments: true,
+      copyAssignees: true,
+      copyComments: false,
+      copyDueDate: true,
     });
 
     expect(api['duplicateTask']).toHaveBeenCalledWith('t1', {
-      title: 'First (copy)', destinationObjectiveId: 'o1',
-      copyAttachments: true, copyAssignees: true, copyComments: false, copyDueDate: true
+      title: 'First (copy)',
+      destinationObjectiveId: 'o1',
+      copyAttachments: true,
+      copyAssignees: true,
+      copyComments: false,
+      copyDueDate: true,
     });
     expect(savedSpy).toHaveBeenCalled();
     expect(fixture.componentInstance.duplicateDialogOpen()).toBe(false);
   });
 
   it('Duplicate failure keeps the dialog open and shows the error', async () => {
-    api['duplicateTask'].mockReturnValue(throwError(() => ({ error: { detail: 'Not enough allocation left.' } })));
+    api['duplicateTask'].mockReturnValue(
+      throwError(() => ({ error: { detail: 'Not enough allocation left.' } })),
+    );
     fixture.detectChanges();
     fixture.componentInstance.openDuplicateDialog();
 
     await fixture.componentInstance.onDuplicateConfirmed({
-      title: 'Copy', destinationObjectiveId: 'o1',
-      copyAttachments: false, copyAssignees: false, copyComments: false, copyDueDate: false
+      title: 'Copy',
+      destinationObjectiveId: 'o1',
+      copyAttachments: false,
+      copyAssignees: false,
+      copyComments: false,
+      copyDueDate: false,
     });
 
     expect(fixture.componentInstance.duplicateDialogOpen()).toBe(true);
@@ -390,16 +530,22 @@ describe('TaskFormModalComponent - edit mode', () => {
 
   it('shows Convert to subtask for a top-level task but not for a subtask', () => {
     fixture.detectChanges();
-    const moreBtn = fixture.nativeElement.querySelector('[data-testid="task-more-actions-button"]') as HTMLButtonElement;
+    const moreBtn = fixture.nativeElement.querySelector(
+      '[data-testid="task-more-actions-button"]',
+    ) as HTMLButtonElement;
     moreBtn.click();
     fixture.detectChanges();
 
-    expect(fixture.nativeElement.querySelector('[data-testid="task-convert-to-subtask-action"]')).not.toBeNull();
+    expect(
+      fixture.nativeElement.querySelector('[data-testid="task-convert-to-subtask-action"]'),
+    ).not.toBeNull();
 
     fixture.componentInstance.task.update((t) => (t ? { ...t, parentTaskId: 'parent-1' } : t));
     fixture.detectChanges();
 
-    expect(fixture.nativeElement.querySelector('[data-testid="task-convert-to-subtask-action"]')).toBeNull();
+    expect(
+      fixture.nativeElement.querySelector('[data-testid="task-convert-to-subtask-action"]'),
+    ).toBeNull();
   });
 
   it('Convert to subtask candidates exclude the task itself and completed tasks', () => {
@@ -408,7 +554,9 @@ describe('TaskFormModalComponent - edit mode', () => {
     fixture.detectChanges();
 
     expect(fixture.componentInstance.convertToSubtaskDialogOpen()).toBe(true);
-    expect(fixture.componentInstance.convertToSubtaskCandidates()).toEqual([{ id: 't2', shortId: 'P-2', title: 'Second' }]);
+    expect(fixture.componentInstance.convertToSubtaskCandidates()).toEqual([
+      { id: 't2', shortId: 'P-2', title: 'Second' },
+    ]);
   });
 
   it('confirming convert-to-subtask calls convertToSubtask and emits saved + closed', async () => {
@@ -427,14 +575,18 @@ describe('TaskFormModalComponent - edit mode', () => {
   });
 
   it('Convert-to-subtask failure keeps the dialog open and shows the error', async () => {
-    api['convertToSubtask'].mockReturnValue(throwError(() => ({ error: { detail: "A subtask cannot itself have subtasks." } })));
+    api['convertToSubtask'].mockReturnValue(
+      throwError(() => ({ error: { detail: 'A subtask cannot itself have subtasks.' } })),
+    );
     fixture.detectChanges();
     fixture.componentInstance.openConvertToSubtaskDialog();
 
     await fixture.componentInstance.onConvertToSubtaskConfirmed({ newParentTaskId: 't2' });
 
     expect(fixture.componentInstance.convertToSubtaskDialogOpen()).toBe(true);
-    expect(fixture.componentInstance.convertToSubtaskError()).toBe('A subtask cannot itself have subtasks.');
+    expect(fixture.componentInstance.convertToSubtaskError()).toBe(
+      'A subtask cannot itself have subtasks.',
+    );
   });
 
   it('on Save Changes: moves status if changed, then edits the task (owner path)', async () => {
@@ -442,7 +594,10 @@ describe('TaskFormModalComponent - edit mode', () => {
     fixture.componentInstance.statusId.set('s2');
     await fixture.componentInstance.submit();
     expect(api['moveTaskStatus']).toHaveBeenCalledWith('t1', 's2');
-    expect(api['editTask']).toHaveBeenCalledWith('t1', expect.objectContaining({ title: 'Edited' }));
+    expect(api['editTask']).toHaveBeenCalledWith(
+      't1',
+      expect.objectContaining({ title: 'Edited' }),
+    );
   });
 
   it('emits saved and closed after a successful edit', async () => {
@@ -471,7 +626,9 @@ describe('TaskFormModalComponent - edit mode', () => {
   });
 
   it('renders the current assignee avatar image from the resolved avatarUrl', () => {
-    const img = fixture.nativeElement.querySelector('.tfm-avatar-circle .avatar__image') as HTMLImageElement;
+    const img = fixture.nativeElement.querySelector(
+      '.tfm-avatar-circle .avatar__image',
+    ) as HTMLImageElement;
     expect(img).toBeTruthy();
     expect(img.src).toBe('https://api.test/employees/e1/avatar');
   });
@@ -481,36 +638,50 @@ describe('TaskFormModalComponent - edit mode', () => {
     fixture.detectChanges();
 
     const rows = fixture.nativeElement.querySelectorAll('.tfm-popover__item');
-    const bobRow = Array.from(rows).find((el) => (el as HTMLElement).textContent?.includes('Bob')) as HTMLElement;
+    const bobRow = Array.from(rows).find((el) =>
+      (el as HTMLElement).textContent?.includes('Bob'),
+    ) as HTMLElement;
     expect(bobRow.querySelector('.avatar__fallback, .avatar__icon')).toBeTruthy();
     expect(bobRow.querySelector('.avatar__image')).toBeNull();
 
-    const annRow = Array.from(rows).find((el) => (el as HTMLElement).textContent?.includes('Ann')) as HTMLElement;
+    const annRow = Array.from(rows).find((el) =>
+      (el as HTMLElement).textContent?.includes('Ann'),
+    ) as HTMLElement;
     const annImg = annRow.querySelector('.avatar__image') as HTMLImageElement;
     expect(annImg.src).toBe('https://api.test/employees/e1/avatar');
   });
 
   it('edit by non-owner calls editTask (not an edit request) and shows the "sent for approval" info toast on 202', async () => {
-    milestones.set([{ objectiveId: 'o1', title: 'Milestone 1', isOwner: false, isEffectiveOwner: false }]);
+    milestones.set([
+      { objectiveId: 'o1', title: 'Milestone 1', isOwner: false, isEffectiveOwner: false },
+    ]);
     api['editTask'].mockReturnValue(of({ approvalRequestId: 'r1' }));
     const info = vi.spyOn(TestBed.inject(NotificationService), 'info');
     fixture.detectChanges();
     fixture.componentInstance.title.set('Edited');
     await fixture.componentInstance.submit();
-    expect(api['editTask']).toHaveBeenCalledWith('t1', expect.objectContaining({ title: 'Edited' }));
+    expect(api['editTask']).toHaveBeenCalledWith(
+      't1',
+      expect.objectContaining({ title: 'Edited' }),
+    );
     expect(info).toHaveBeenCalledWith('Task edit sent for approval.');
   });
 
   it('a member whose field edits go for approval still gets the reassignment applied', async () => {
     // Reassignment is its own, separately-permitted action: it applies even when the backend
     // answers the field edit with a 202 "sent for approval".
-    milestones.set([{ objectiveId: 'o1', title: 'Milestone 1', isOwner: true, isEffectiveOwner: false }]);
+    milestones.set([
+      { objectiveId: 'o1', title: 'Milestone 1', isOwner: true, isEffectiveOwner: false },
+    ]);
     api['editTask'].mockReturnValue(of({ approvalRequestId: 'r1' }));
     fixture.detectChanges();
     fixture.componentInstance.title.set('Edited');
     fixture.componentInstance.assigneeEmployeeId.set('e2');
     await fixture.componentInstance.submit();
-    expect(api['editTask']).toHaveBeenCalledWith('t1', expect.objectContaining({ title: 'Edited' }));
+    expect(api['editTask']).toHaveBeenCalledWith(
+      't1',
+      expect.objectContaining({ title: 'Edited' }),
+    );
     expect(api['unassignTask']).toHaveBeenCalledWith('t1', 'e1');
     expect(api['assignTask']).toHaveBeenCalledWith('t1', 'e2');
   });
@@ -523,7 +694,9 @@ describe('TaskFormModalComponent - edit mode', () => {
   });
 
   it('seeds attachedFiles from the loaded task and renders the Attachments card', () => {
-    expect(fixture.componentInstance.attachedFiles()).toEqual([{ fileId: 'f1', name: 'spec.pdf', sizeBytes: 2048 }]);
+    expect(fixture.componentInstance.attachedFiles()).toEqual([
+      { fileId: 'f1', name: 'spec.pdf', sizeBytes: 2048 },
+    ]);
     const pill = fixture.nativeElement.querySelector('.tal-pill');
     expect(pill.textContent).toContain('spec.pdf');
   });
@@ -532,7 +705,9 @@ describe('TaskFormModalComponent - edit mode', () => {
     const objectUrl = 'blob:task-attachment';
     const createObjectUrl = vi.spyOn(URL, 'createObjectURL').mockReturnValue(objectUrl);
     const revokeObjectUrl = vi.spyOn(URL, 'revokeObjectURL').mockImplementation(() => undefined);
-    const anchorClick = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => undefined);
+    const anchorClick = vi
+      .spyOn(HTMLAnchorElement.prototype, 'click')
+      .mockImplementation(() => undefined);
 
     (fixture.nativeElement.querySelector('.tal-pill-download') as HTMLButtonElement).click();
     await fixture.whenStable();
@@ -550,7 +725,10 @@ describe('TaskFormModalComponent - edit mode', () => {
   it('on Save Changes: includes the current attachedFiles ids in the edit payload', async () => {
     fixture.componentInstance.title.set('Edited');
     await fixture.componentInstance.submit();
-    expect(api['editTask']).toHaveBeenCalledWith('t1', expect.objectContaining({ attachmentFileIds: ['f1'] }));
+    expect(api['editTask']).toHaveBeenCalledWith(
+      't1',
+      expect.objectContaining({ attachmentFileIds: ['f1'] }),
+    );
   });
 
   it('loads sprints and allows selecting sprint in edit mode', async () => {
@@ -562,16 +740,19 @@ describe('TaskFormModalComponent - edit mode', () => {
     expect(fixture.componentInstance.sprintId()).toBe('spr-123');
 
     await fixture.componentInstance.submit();
-    expect(api['editTask']).toHaveBeenCalledWith('t1', expect.objectContaining({ sprintId: 'spr-123' }));
+    expect(api['editTask']).toHaveBeenCalledWith(
+      't1',
+      expect.objectContaining({ sprintId: 'spr-123' }),
+    );
   });
 });
 
 describe('TaskFormModalComponent - assignee display outside milestone scope', () => {
-  it('resolves the assignee name/avatar from the task\'s own identity when the assignee is missing from assignableMembers', async () => {
+  it("resolves the assignee name/avatar from the task's own identity when the assignee is missing from assignableMembers", async () => {
     const scopedOutTaskDto = {
       ...taskDto,
       assigneeEmployeeIds: ['e3'],
-      assignees: [{ employeeId: 'e3', name: 'Chandra Silva', avatarFileId: null, avatarUrl: null }]
+      assignees: [{ employeeId: 'e3', name: 'Chandra Silva', avatarFileId: null, avatarUrl: null }],
     };
     const api = { ...baseApi(), getTaskById: vi.fn().mockReturnValue(of(scopedOutTaskDto)) };
 
@@ -580,34 +761,42 @@ describe('TaskFormModalComponent - assignee display outside milestone scope', ()
       providers: [
         { provide: TaskApiService, useValue: api },
         { provide: TaskCommentApiService, useValue: baseCommentApi() },
-        { provide: ProjectApiService, useValue: { getMyMilestones: vi.fn().mockReturnValue(of([])) } },
+        {
+          provide: ProjectApiService,
+          useValue: { getMyMilestones: vi.fn().mockReturnValue(of([])) },
+        },
         { provide: SprintApiService, useValue: { getByProject: vi.fn().mockReturnValue(of([])) } },
-        { provide: TaskBoardStore, useValue: { createTask: vi.fn(), error: () => null, tasks: () => [] } },
+        {
+          provide: TaskBoardStore,
+          useValue: { createTask: vi.fn(), error: () => null, tasks: () => [] },
+        },
         {
           provide: ProjectDetailStore,
           useValue: {
             // The viewer's reachable milestones only surface e1/e2 - e3 (the actual assignee) is
             // outside that scope, mirroring an admin-assigned task a lower-permission viewer opens.
-            milestones: signal([{ objectiveId: 'o1', title: 'Milestone 1', isOwner: true, isEffectiveOwner: true }]),
+            milestones: signal([
+              { objectiveId: 'o1', title: 'Milestone 1', isOwner: true, isEffectiveOwner: true },
+            ]),
             loadProjectMembers: vi.fn().mockResolvedValue(undefined),
             projectMembers: () => [
               { employeeId: 'e1', name: 'Ann', avatarUrl: null },
-              { employeeId: 'e2', name: 'Bob', avatarUrl: null }
+              { employeeId: 'e2', name: 'Bob', avatarUrl: null },
             ],
             project: () => ({
               members: [
                 { employeeId: 'e1', displayName: 'Ann', avatarFileId: null },
                 { employeeId: 'e2', displayName: 'Bob', avatarFileId: null },
-                { employeeId: 'e3', displayName: 'Chandra Silva (roster)', avatarFileId: null }
+                { employeeId: 'e3', displayName: 'Chandra Silva (roster)', avatarFileId: null },
               ],
-              memberCount: 3
-            })
-          }
+              memberCount: 3,
+            }),
+          },
         },
         { provide: CurrentEmployeeStore, useValue: { id: signal('e1'), ensureLoaded: vi.fn() } },
         { provide: TaskDraftApiService, useValue: taskDraftApiStub },
-        { provide: DraftsStore, useValue: draftsStoreStub }
-      ]
+        { provide: DraftsStore, useValue: draftsStoreStub },
+      ],
     }).compileComponents();
 
     const fixture = TestBed.createComponent(TaskFormModalComponent);
@@ -629,8 +818,17 @@ describe('TaskFormModalComponent - create mode', () => {
   let api: Record<string, ReturnType<typeof vi.fn>>;
   let createTask: ReturnType<typeof vi.fn>;
 
-  async function build(opts: { module?: string; sprint?: string; isOwner?: boolean; draftId?: string; allowMeeting?: boolean;
-    categories?: unknown[]; prefill?: unknown } = {}): Promise<void> {
+  async function build(
+    opts: {
+      module?: string;
+      sprint?: string;
+      isOwner?: boolean;
+      draftId?: string;
+      allowMeeting?: boolean;
+      categories?: unknown[];
+      prefill?: unknown;
+    } = {},
+  ): Promise<void> {
     api = baseApi();
     if (opts.categories) api['getCategories'] = vi.fn().mockReturnValue(of(opts.categories));
     createTask = vi.fn().mockResolvedValue({ id: 't-new', objectiveId: 'o1' });
@@ -641,18 +839,53 @@ describe('TaskFormModalComponent - create mode', () => {
         provideHttpClient(),
         provideHttpClientTesting(),
         { provide: TaskApiService, useValue: api },
-        { provide: ProjectApiService, useValue: {
-          getMyMilestones: vi.fn().mockReturnValue(of([{ objectiveId: 'o1', title: 'Mod 1', isOwner: opts.isOwner ?? true }]))
-        } },
-        { provide: SprintApiService, useValue: { getByProject: vi.fn().mockReturnValue(of([
-          { id: 'sp1', projectId: 'p1', name: 'Sprint 1', startDate: '2026-09-01', endDate: '2026-09-14', status: 'active', completedAt: null, achievedAt: null, canManage: true }
-        ])) } },
-        { provide: TaskBoardStore, useValue: { createTask, createSubtask: vi.fn().mockResolvedValue({}), error: () => null } },
-        { provide: ProjectDetailStore, useValue: { milestones: signal([]), loadProjectMembers: vi.fn().mockResolvedValue(undefined), projectMembers: () => [], project: () => null } },
+        {
+          provide: ProjectApiService,
+          useValue: {
+            getMyMilestones: vi
+              .fn()
+              .mockReturnValue(
+                of([{ objectiveId: 'o1', title: 'Mod 1', isOwner: opts.isOwner ?? true }]),
+              ),
+          },
+        },
+        {
+          provide: SprintApiService,
+          useValue: {
+            getByProject: vi.fn().mockReturnValue(
+              of([
+                {
+                  id: 'sp1',
+                  projectId: 'p1',
+                  name: 'Sprint 1',
+                  startDate: '2026-09-01',
+                  endDate: '2026-09-14',
+                  status: 'active',
+                  completedAt: null,
+                  achievedAt: null,
+                  canManage: true,
+                },
+              ]),
+            ),
+          },
+        },
+        {
+          provide: TaskBoardStore,
+          useValue: { createTask, createSubtask: vi.fn().mockResolvedValue({}), error: () => null },
+        },
+        {
+          provide: ProjectDetailStore,
+          useValue: {
+            milestones: signal([]),
+            loadProjectMembers: vi.fn().mockResolvedValue(undefined),
+            projectMembers: () => [],
+            project: () => null,
+          },
+        },
         { provide: CurrentEmployeeStore, useValue: { id: signal('e1'), ensureLoaded: vi.fn() } },
         { provide: TaskDraftApiService, useValue: taskDraftApiStub },
-        { provide: DraftsStore, useValue: draftsStoreStub }
-      ]
+        { provide: DraftsStore, useValue: draftsStoreStub },
+      ],
     }).compileComponents();
 
     fixture = TestBed.createComponent(TaskFormModalComponent);
@@ -670,13 +903,29 @@ describe('TaskFormModalComponent - create mode', () => {
   it('fills title, category, priority, estimate, due and assignee from prefill (Planner create popover)', async () => {
     await build({
       module: 'o1',
-      categories: [{ id: 'c1', name: 'task', displayOrder: 0 }, { id: 'c2', name: 'bug', displayOrder: 1 }],
-      prefill: { title: 'Fix login bug', categoryId: 'c2', priority: 'high', estimatedHours: 8, dueDate: '2026-11-20', assigneeEmployeeId: 'e1' },
+      categories: [
+        { id: 'c1', name: 'task', displayOrder: 0 },
+        { id: 'c2', name: 'bug', displayOrder: 1 },
+      ],
+      prefill: {
+        title: 'Fix login bug',
+        categoryId: 'c2',
+        priority: 'high',
+        estimatedHours: 8,
+        dueDate: '2026-11-20',
+        assigneeEmployeeId: 'e1',
+      },
     });
     const form = fixture.componentInstance;
 
-    expect([form.title(), form.categoryId(), form.priority(), form.estimatedHours(), form.dueDate(), form.assigneeEmployeeId()])
-      .toEqual(['Fix login bug', 'c2', 'high', 8, '2026-11-20', 'e1']);
+    expect([
+      form.title(),
+      form.categoryId(),
+      form.priority(),
+      form.estimatedHours(),
+      form.dueDate(),
+      form.assigneeEmployeeId(),
+    ]).toEqual(['Fix login bug', 'c2', 'high', 8, '2026-11-20', 'e1']);
     expect(form.selectedObjectiveId()).toBe('o1');
   });
 
@@ -685,7 +934,8 @@ describe('TaskFormModalComponent - create mode', () => {
       { id: 'c-meeting', name: 'meeting', displayOrder: 0, systemKey: 'meeting' },
       { id: 'c-task', name: 'task', displayOrder: 1 },
     ];
-    const el = (testId: string) => fixture.nativeElement.querySelector(`[data-testid="${testId}"]`) as HTMLElement | null;
+    const el = (testId: string) =>
+      fixture.nativeElement.querySelector(`[data-testid="${testId}"]`) as HTMLElement | null;
 
     it('never opens on "meeting", even when it is the first category', async () => {
       await build({ allowMeeting: true, categories });
@@ -705,7 +955,9 @@ describe('TaskFormModalComponent - create mode', () => {
       expect(meeting.componentInstance.placement()).toEqual({ projectId: 'p1', objectiveId: 'o1' });
       expect(meeting.componentInstance.form.controls.title.value).toBe('Sprint review');
       // The meeting form brings its own Cancel and Create; the task footer steps aside.
-      expect((fixture.nativeElement.querySelector('.tfm__foot') as HTMLElement).style.display).toBe('none');
+      expect((fixture.nativeElement.querySelector('.tfm__foot') as HTMLElement).style.display).toBe(
+        'none',
+      );
       expect(el('add-subtask-button')).toBeNull();
 
       fixture.componentInstance.categoryId.set('c-task');
@@ -721,7 +973,9 @@ describe('TaskFormModalComponent - create mode', () => {
 
     it('is not offered once the server says meetings are off', async () => {
       await build({ allowMeeting: true, categories });
-      TestBed.inject(MeetingsAvailabilityService).noteError(new HttpErrorResponse({ status: 503, error: { code: 'meetings_disabled' } }));
+      TestBed.inject(MeetingsAvailabilityService).noteError(
+        new HttpErrorResponse({ status: 503, error: { code: 'meetings_disabled' } }),
+      );
       expect(fixture.componentInstance.pickableCategories().map((c) => c.id)).toEqual(['c-task']);
     });
 
@@ -731,7 +985,12 @@ describe('TaskFormModalComponent - create mode', () => {
       const closed = vi.fn();
       fixture.componentInstance.meetingCreated.subscribe(created);
       fixture.componentInstance.closed.subscribe(closed);
-      const event = { outcome: 'created', seriesId: 's1', occurrenceTaskId: 'm1', originalStart: '2026-11-02T03:30:00Z' };
+      const event = {
+        outcome: 'created',
+        seriesId: 's1',
+        occurrenceTaskId: 'm1',
+        originalStart: '2026-11-02T03:30:00Z',
+      };
 
       fixture.componentInstance.onMeetingCreated(event as never);
 
@@ -747,13 +1006,26 @@ describe('TaskFormModalComponent - create mode', () => {
   });
 
   const savedDraft = {
-    id: 'd1', projectId: 'p1', title: 'Saved title', updatedAt: '',
+    id: 'd1',
+    projectId: 'p1',
+    title: 'Saved title',
+    updatedAt: '',
     payload: {
-      version: 1, description: '<p>hi</p>', objectiveId: 'o1', sprintId: '', categoryId: 'c1', statusId: '',
-      priority: 'high', dueDate: '2026-10-01', estimatedHours: 3, storyPoints: null, assigneeEmployeeId: '',
+      version: 1,
+      description: '<p>hi</p>',
+      objectiveId: 'o1',
+      sprintId: '',
+      categoryId: 'c1',
+      statusId: '',
+      priority: 'high',
+      dueDate: '2026-10-01',
+      estimatedHours: 3,
+      storyPoints: null,
+      assigneeEmployeeId: '',
       subtasks: [{ id: 's1', title: 'Sub' }],
-      attachments: [{ fileId: 'f1', name: 'x.pdf', sizeBytes: 10 }], attachmentFileIds: ['f1']
-    }
+      attachments: [{ fileId: 'f1', name: 'x.pdf', sizeBytes: 10 }],
+      attachmentFileIds: ['f1'],
+    },
   };
   const settle = () => new Promise<void>((resolve) => setTimeout(resolve));
 
@@ -782,7 +1054,11 @@ describe('TaskFormModalComponent - create mode', () => {
     unsaved.choose('save');
     await settle();
 
-    expect(taskDraftApiStub.create).toHaveBeenCalledWith('p1', 'Fix login', expect.objectContaining({ version: 1 }));
+    expect(taskDraftApiStub.create).toHaveBeenCalledWith(
+      'p1',
+      'Fix login',
+      expect.objectContaining({ version: 1 }),
+    );
     expect(draftsStoreStub.load).toHaveBeenCalled();
     expect(closedSpy).toHaveBeenCalled();
   });
@@ -868,7 +1144,10 @@ describe('TaskFormModalComponent - create mode', () => {
     await fixture.componentInstance.submitCreateWithAction('create_and_close');
     await settle();
 
-    expect(createTask).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({ sourceMeetingOccurrenceId: 'occ-1' }));
+    expect(createTask).toHaveBeenCalledWith(
+      expect.anything(),
+      expect.objectContaining({ sourceMeetingOccurrenceId: 'occ-1' }),
+    );
   });
 
   it('an ordinary create sends no source occurrence', async () => {
@@ -891,7 +1170,11 @@ describe('TaskFormModalComponent - create mode', () => {
 
     expect(createTask).toHaveBeenCalled();
     expect(taskDraftApiStub.update).toHaveBeenCalledWith(
-      'd1', 'p1', 'Saved title', expect.objectContaining({ attachments: [], attachmentFileIds: [] }));
+      'd1',
+      'p1',
+      'Saved title',
+      expect.objectContaining({ attachments: [], attachmentFileIds: [] }),
+    );
     expect(taskDraftApiStub.remove).toHaveBeenCalledWith('d1');
   });
 
@@ -902,7 +1185,9 @@ describe('TaskFormModalComponent - create mode', () => {
 
     expect(editor.isReadOnlyMode()).toBe(true);
     expect(getComputedStyle(toolbar).display).toBe('none');
-    expect(fixture.nativeElement.querySelector('app-rich-text-editor')?.classList).toContain('rte--borderless');
+    expect(fixture.nativeElement.querySelector('app-rich-text-editor')?.classList).toContain(
+      'rte--borderless',
+    );
 
     editor.contentEditor()!.nativeElement.click();
     fixture.detectChanges();
@@ -955,7 +1240,10 @@ describe('TaskFormModalComponent - create mode', () => {
     fixture.componentInstance.sprintId.set('');
     fixture.componentInstance.setPriority('medium');
     await fixture.componentInstance.submit();
-    expect(createTask).toHaveBeenCalledWith('o1', expect.objectContaining({ title: 'New task', sprintId: null }));
+    expect(createTask).toHaveBeenCalledWith(
+      'o1',
+      expect.objectContaining({ title: 'New task', sprintId: null }),
+    );
     expect(fixture.componentInstance.errors()['sprintId']).toBeFalsy();
   });
 
@@ -1046,7 +1334,10 @@ describe('TaskFormModalComponent - create mode', () => {
 
     await fixture.componentInstance.submitCreateWithAction('create_and_add_another');
 
-    expect(createTask).toHaveBeenCalledWith('o1', expect.objectContaining({ title: 'First quick task' }));
+    expect(createTask).toHaveBeenCalledWith(
+      'o1',
+      expect.objectContaining({ title: 'First quick task' }),
+    );
     expect(createdSpy).toHaveBeenCalledWith('t-new');
     expect(closedSpy).not.toHaveBeenCalled();
     expect(fixture.componentInstance.title()).toBe('');
@@ -1070,7 +1361,9 @@ describe('TaskFormModalComponent - create mode', () => {
     vi.setSystemTime(new Date('2026-08-01T09:00:00'));
     try {
       await build();
-      const chipBtn = fixture.nativeElement.querySelector('[data-testid="tfm-due-date-chip"]') as HTMLButtonElement | null;
+      const chipBtn = fixture.nativeElement.querySelector(
+        '[data-testid="tfm-due-date-chip"]',
+      ) as HTMLButtonElement | null;
       expect(chipBtn).toBeTruthy();
       expect(chipBtn?.classList.contains('tfm-chip')).toBe(true);
       expect(chipBtn?.querySelector('.tfm-chip-label')?.textContent?.trim()).toBe('Due date');
@@ -1087,14 +1380,18 @@ describe('TaskFormModalComponent - create mode', () => {
     await build();
     expect(fixture.componentInstance.showMoreFields()).toBe(true);
 
-    const toggleBtn = fixture.nativeElement.querySelector('.tfm-more-toggle') as HTMLButtonElement | null;
+    const toggleBtn = fixture.nativeElement.querySelector(
+      '.tfm-more-toggle',
+    ) as HTMLButtonElement | null;
     expect(toggleBtn).toBeTruthy();
 
     toggleBtn?.click();
     fixture.detectChanges();
     expect(fixture.componentInstance.showMoreFields()).toBe(false);
 
-    const actionBtn = fixture.nativeElement.querySelector('.tfm-more-action') as HTMLButtonElement | null;
+    const actionBtn = fixture.nativeElement.querySelector(
+      '.tfm-more-action',
+    ) as HTMLButtonElement | null;
     expect(actionBtn?.textContent?.trim()).toBe('Show');
 
     actionBtn?.click();
@@ -1110,7 +1407,9 @@ describe('TaskFormModalComponent - create mode', () => {
     await fixture.componentInstance.onFilesSelected({ target: input } as unknown as Event);
 
     expect(api['uploadPendingFile']).toHaveBeenCalledWith(file, 'task_attachment');
-    expect(fixture.componentInstance.attachedFiles()).toEqual([{ fileId: 'f1', name: 'a.png', sizeBytes: 100 }]);
+    expect(fixture.componentInstance.attachedFiles()).toEqual([
+      { fileId: 'f1', name: 'a.png', sizeBytes: 100 },
+    ]);
   });
 
   it('removeAttachedFile deletes the pending upload and drops the pill', async () => {
@@ -1131,7 +1430,10 @@ describe('TaskFormModalComponent - create mode', () => {
     fixture.componentInstance.setPriority('medium');
     await fixture.componentInstance.submitCreateWithAction('create_and_close');
 
-    expect(createTask).toHaveBeenCalledWith('o1', expect.objectContaining({ attachmentFileIds: ['f1'] }));
+    expect(createTask).toHaveBeenCalledWith(
+      'o1',
+      expect.objectContaining({ attachmentFileIds: ['f1'] }),
+    );
   });
 
   it('onBackdrop cleans up any still-pending attachments', async () => {
@@ -1192,16 +1494,16 @@ describe('TaskFormModalComponent - subtasks section', () => {
           assigneeEmployeeIds: ['e1'],
           parentTaskId: 't1',
           subtaskTotalCount: 0,
-          subtaskCompletedCount: 0
-        }
-      ]
+          subtaskCompletedCount: 0,
+        },
+      ],
     });
     boardStore = {
       createTask: vi.fn(),
       error: () => null,
       subtasksByParentId: vi.fn().mockImplementation(() => subtasksSignal()),
       loadSubtasks: vi.fn().mockResolvedValue(undefined),
-      createSubtask: vi.fn().mockResolvedValue({ id: 'sub-2', title: 'New Sub' })
+      createSubtask: vi.fn().mockResolvedValue({ id: 'sub-2', title: 'New Sub' }),
     };
 
     await TestBed.configureTestingModule({
@@ -1209,14 +1511,25 @@ describe('TaskFormModalComponent - subtasks section', () => {
       providers: [
         { provide: TaskApiService, useValue: api },
         { provide: TaskCommentApiService, useValue: baseCommentApi() },
-        { provide: ProjectApiService, useValue: { getMyMilestones: vi.fn().mockReturnValue(of([])) } },
+        {
+          provide: ProjectApiService,
+          useValue: { getMyMilestones: vi.fn().mockReturnValue(of([])) },
+        },
         { provide: SprintApiService, useValue: { getByProject: vi.fn().mockReturnValue(of([])) } },
         { provide: TaskBoardStore, useValue: boardStore },
-        { provide: ProjectDetailStore, useValue: { milestones: signal([{ objectiveId: 'o1', isOwner: true, isEffectiveOwner: true }]), loadProjectMembers: vi.fn().mockResolvedValue(undefined), projectMembers: () => [{ employeeId: 'e1', name: 'Ann', avatarUrl: null }], project: () => null } },
+        {
+          provide: ProjectDetailStore,
+          useValue: {
+            milestones: signal([{ objectiveId: 'o1', isOwner: true, isEffectiveOwner: true }]),
+            loadProjectMembers: vi.fn().mockResolvedValue(undefined),
+            projectMembers: () => [{ employeeId: 'e1', name: 'Ann', avatarUrl: null }],
+            project: () => null,
+          },
+        },
         { provide: CurrentEmployeeStore, useValue: { id: signal('e1'), ensureLoaded: vi.fn() } },
         { provide: TaskDraftApiService, useValue: taskDraftApiStub },
-        { provide: DraftsStore, useValue: draftsStoreStub }
-      ]
+        { provide: DraftsStore, useValue: draftsStoreStub },
+      ],
     }).compileComponents();
 
     fixture = TestBed.createComponent(TaskFormModalComponent);
@@ -1240,19 +1553,25 @@ describe('TaskFormModalComponent - subtasks section', () => {
 
   it('allows opening and cancelling subtask add form', () => {
     expect(fixture.nativeElement.querySelector('[data-testid="subtask-add-title"]')).toBeNull();
-    (fixture.nativeElement.querySelector('[data-testid="add-subtask-button"]') as HTMLButtonElement).click();
+    (
+      fixture.nativeElement.querySelector('[data-testid="add-subtask-button"]') as HTMLButtonElement
+    ).click();
     fixture.detectChanges();
 
     expect(fixture.nativeElement.querySelector('[data-testid="subtask-add-title"]')).not.toBeNull();
 
-    (fixture.nativeElement.querySelector('[data-testid="subtask-add-cancel"]') as HTMLButtonElement).click();
+    (
+      fixture.nativeElement.querySelector('[data-testid="subtask-add-cancel"]') as HTMLButtonElement
+    ).click();
     fixture.detectChanges();
 
     expect(fixture.nativeElement.querySelector('[data-testid="subtask-add-title"]')).toBeNull();
   });
 
   it('creates a new subtask via boardStore.createSubtask and inherits parent module', async () => {
-    (fixture.nativeElement.querySelector('[data-testid="add-subtask-button"]') as HTMLButtonElement).click();
+    (
+      fixture.nativeElement.querySelector('[data-testid="add-subtask-button"]') as HTMLButtonElement
+    ).click();
     fixture.detectChanges();
 
     expect(fixture.componentInstance.newSubtaskModuleId()).toBe('o1');
@@ -1264,26 +1583,33 @@ describe('TaskFormModalComponent - subtasks section', () => {
 
     await fixture.componentInstance.saveNewSubtask('t1');
 
-    expect(boardStore.createSubtask).toHaveBeenCalledWith('t1', expect.objectContaining({
-      title: 'Fresh subtask',
-      dueDate: '2026-10-01',
-      assigneeEmployeeId: 'e1',
-      objectiveId: 'o1',
-      categoryId: 'c1'
-    }));
+    expect(boardStore.createSubtask).toHaveBeenCalledWith(
+      't1',
+      expect.objectContaining({
+        title: 'Fresh subtask',
+        dueDate: '2026-10-01',
+        assigneeEmployeeId: 'e1',
+        objectiveId: 'o1',
+        categoryId: 'c1',
+      }),
+    );
     expect(fixture.componentInstance.addingSubtask()).toBe(false);
   });
 
   it('allows changing subtask module via module popover without showing module text in row', async () => {
     fixture.componentInstance.modules.set([
       { objectiveId: 'o1', title: 'Milestone One', isOwner: true },
-      { objectiveId: 'o2', title: 'Milestone Two', isOwner: false }
+      { objectiveId: 'o2', title: 'Milestone Two', isOwner: false },
     ]);
-    (fixture.nativeElement.querySelector('[data-testid="add-subtask-button"]') as HTMLButtonElement).click();
+    (
+      fixture.nativeElement.querySelector('[data-testid="add-subtask-button"]') as HTMLButtonElement
+    ).click();
     fixture.detectChanges();
 
     // Verify module button exists and displays icon only (no module name text in row)
-    const moduleBtn = fixture.nativeElement.querySelector('[data-testid="subtask-add-module-button"]') as HTMLButtonElement;
+    const moduleBtn = fixture.nativeElement.querySelector(
+      '[data-testid="subtask-add-module-button"]',
+    ) as HTMLButtonElement;
     expect(moduleBtn).not.toBeNull();
     expect(moduleBtn.textContent?.trim()).toBe('');
 
@@ -1304,11 +1630,14 @@ describe('TaskFormModalComponent - subtasks section', () => {
     fixture.componentInstance.newSubtaskTitle.set('Changed milestone subtask');
     await fixture.componentInstance.saveNewSubtask('t1');
 
-    expect(boardStore.createSubtask).toHaveBeenCalledWith('t1', expect.objectContaining({
-      title: 'Changed milestone subtask',
-      objectiveId: 'o2',
-      categoryId: 'c1'
-    }));
+    expect(boardStore.createSubtask).toHaveBeenCalledWith(
+      't1',
+      expect.objectContaining({
+        title: 'Changed milestone subtask',
+        objectiveId: 'o2',
+        categoryId: 'c1',
+      }),
+    );
   });
 
   it('does not render subtasks table when 0 subtasks exist and not adding', async () => {
@@ -1331,7 +1660,7 @@ describe('TaskFormModalComponent - subtasks section', () => {
       id: 'sub-1',
       shortId: 'P-1.1',
       title: 'Subtask 1',
-      parentTaskId: 't1'
+      parentTaskId: 't1',
     };
     api['getTaskById'].mockImplementation((id: string) => {
       if (id === 'sub-1') return of(subTaskDto);
@@ -1341,7 +1670,9 @@ describe('TaskFormModalComponent - subtasks section', () => {
     const selectedSpy = vi.fn();
     fixture.componentInstance.taskSelected.subscribe(selectedSpy);
 
-    const subtaskRow = fixture.nativeElement.querySelector('[data-testid="subtask-row-sub-1"]') as HTMLElement;
+    const subtaskRow = fixture.nativeElement.querySelector(
+      '[data-testid="subtask-row-sub-1"]',
+    ) as HTMLElement;
     expect(subtaskRow).not.toBeNull();
     subtaskRow.click();
     await flush(fixture);
@@ -1352,7 +1683,9 @@ describe('TaskFormModalComponent - subtasks section', () => {
     expect(api['getTaskById']).toHaveBeenCalledWith('sub-1');
 
     // Breadcrumb should show parent task link
-    const parentBreadcrumb = fixture.nativeElement.querySelector('[data-testid="breadcrumb-parent-task"]') as HTMLButtonElement;
+    const parentBreadcrumb = fixture.nativeElement.querySelector(
+      '[data-testid="breadcrumb-parent-task"]',
+    ) as HTMLButtonElement;
     expect(parentBreadcrumb).not.toBeNull();
     expect(parentBreadcrumb.textContent).toContain('P-1');
 
@@ -1374,7 +1707,7 @@ describe('TaskFormModalComponent - subtasks section', () => {
       id: 'sub-1',
       shortId: 'P-1.1',
       title: 'Subtask 1',
-      parentTaskId: 't1'
+      parentTaskId: 't1',
     };
     api['getTaskById'].mockImplementation((id: string) => {
       if (id === 'sub-1') return of(subTaskDto);
@@ -1390,7 +1723,10 @@ describe('TaskFormModalComponent - subtasks section', () => {
     await fixture.componentInstance.submit();
 
     expect(api['moveTaskStatus']).toHaveBeenCalledWith('sub-1', 's2');
-    expect(api['editTask']).toHaveBeenCalledWith('sub-1', expect.objectContaining({ title: 'Subtask 1 Edited' }));
+    expect(api['editTask']).toHaveBeenCalledWith(
+      'sub-1',
+      expect.objectContaining({ title: 'Subtask 1 Edited' }),
+    );
   });
 
   it('does not render table head when no subtasks exist, but allows adding subtasks', () => {
@@ -1401,7 +1737,9 @@ describe('TaskFormModalComponent - subtasks section', () => {
     expect(fixture.nativeElement.querySelector('.tfm-subtasks-section')).toBeNull();
     expect(fixture.nativeElement.querySelector('.tfm-subtask-table-head')).toBeNull();
 
-    const addSubtaskBtn = fixture.nativeElement.querySelector('[data-testid="add-subtask-button"]') as HTMLButtonElement;
+    const addSubtaskBtn = fixture.nativeElement.querySelector(
+      '[data-testid="add-subtask-button"]',
+    ) as HTMLButtonElement;
     expect(addSubtaskBtn).not.toBeNull();
 
     addSubtaskBtn.click();
@@ -1438,7 +1776,9 @@ describe('TaskFormModalComponent - subtasks section', () => {
     expect(fixture.componentInstance.displayedSubtasks().length).toBe(0);
 
     // Open add subtask
-    (fixture.nativeElement.querySelector('[data-testid="add-subtask-button"]') as HTMLButtonElement).click();
+    (
+      fixture.nativeElement.querySelector('[data-testid="add-subtask-button"]') as HTMLButtonElement
+    ).click();
     fixture.detectChanges();
 
     expect(fixture.nativeElement.querySelector('.tfm-subtask-inline-create')).not.toBeNull();
@@ -1469,20 +1809,27 @@ describe('TaskFormModalComponent - subtasks section', () => {
     expect(statusCol).not.toBeNull();
     expect(statusCol.textContent).toContain('Status');
 
-    const statusBtn = fixture.nativeElement.querySelector('[data-testid="subtask-status-sub-1"]') as HTMLButtonElement;
+    const statusBtn = fixture.nativeElement.querySelector(
+      '[data-testid="subtask-status-sub-1"]',
+    ) as HTMLButtonElement;
     expect(statusBtn).not.toBeNull();
     expect(statusBtn.textContent).toContain('To Do');
   });
 
   it('allows opening assignee popover and changing subtask assignee', async () => {
     const subtask = fixture.componentInstance.subtasks()[0];
-    const assigneeBtn = fixture.nativeElement.querySelector('[data-testid="subtask-assignee-sub-1"]') as HTMLButtonElement;
+    const assigneeBtn = fixture.nativeElement.querySelector(
+      '[data-testid="subtask-assignee-sub-1"]',
+    ) as HTMLButtonElement;
     expect(assigneeBtn).not.toBeNull();
 
     // Click to open popover
     assigneeBtn.click();
     fixture.detectChanges();
-    expect(fixture.componentInstance.activeSubtaskPopover()).toEqual({ id: 'sub-1', type: 'assignee' });
+    expect(fixture.componentInstance.activeSubtaskPopover()).toEqual({
+      id: 'sub-1',
+      type: 'assignee',
+    });
 
     // Change assignee to Ann ('e1') -> no change since already 'e1'
     await fixture.componentInstance.changeSubtaskAssignee(subtask, 'e1');
@@ -1497,30 +1844,43 @@ describe('TaskFormModalComponent - subtasks section', () => {
 
   it('allows opening priority popover and changing subtask priority', async () => {
     const subtask = fixture.componentInstance.subtasks()[0];
-    const priorityBtn = fixture.nativeElement.querySelector('[data-testid="subtask-priority-sub-1"]') as HTMLButtonElement;
+    const priorityBtn = fixture.nativeElement.querySelector(
+      '[data-testid="subtask-priority-sub-1"]',
+    ) as HTMLButtonElement;
     expect(priorityBtn).not.toBeNull();
 
     // Click to open popover
     priorityBtn.click();
     fixture.detectChanges();
-    expect(fixture.componentInstance.activeSubtaskPopover()).toEqual({ id: 'sub-1', type: 'priority' });
+    expect(fixture.componentInstance.activeSubtaskPopover()).toEqual({
+      id: 'sub-1',
+      type: 'priority',
+    });
 
     // Change priority to critical
     await fixture.componentInstance.changeSubtaskPriority(subtask, 'critical');
-    expect(api['editTask']).toHaveBeenCalledWith('sub-1', expect.objectContaining({ priority: 'critical', title: 'Subtask 1' }));
+    expect(api['editTask']).toHaveBeenCalledWith(
+      'sub-1',
+      expect.objectContaining({ priority: 'critical', title: 'Subtask 1' }),
+    );
     expect(boardStore.loadSubtasks).toHaveBeenCalledWith('t1');
     expect(fixture.componentInstance.activeSubtaskPopover()).toBeNull();
   });
 
   it('allows opening status popover and changing subtask status', async () => {
     const subtask = fixture.componentInstance.subtasks()[0];
-    const statusBtn = fixture.nativeElement.querySelector('[data-testid="subtask-status-sub-1"]') as HTMLButtonElement;
+    const statusBtn = fixture.nativeElement.querySelector(
+      '[data-testid="subtask-status-sub-1"]',
+    ) as HTMLButtonElement;
     expect(statusBtn).not.toBeNull();
 
     // Click to open popover
     statusBtn.click();
     fixture.detectChanges();
-    expect(fixture.componentInstance.activeSubtaskPopover()).toEqual({ id: 'sub-1', type: 'status' });
+    expect(fixture.componentInstance.activeSubtaskPopover()).toEqual({
+      id: 'sub-1',
+      type: 'status',
+    });
 
     // Change status to s2
     await fixture.componentInstance.changeSubtaskStatus(subtask, 's2');
@@ -1551,11 +1911,13 @@ describe('TaskFormModalComponent - subtasks section', () => {
   it('renders header work item type button and allows changing category via popover', () => {
     fixture.componentInstance.categories.set([
       { id: 'c1', name: 'Feature', displayOrder: 0 },
-      { id: 'c2', name: 'Bug', displayOrder: 1 }
+      { id: 'c2', name: 'Bug', displayOrder: 1 },
     ]);
     fixture.detectChanges();
 
-    const workItemBtn = fixture.nativeElement.querySelector('[data-testid="header-work-item-type-button"]') as HTMLButtonElement;
+    const workItemBtn = fixture.nativeElement.querySelector(
+      '[data-testid="header-work-item-type-button"]',
+    ) as HTMLButtonElement;
     expect(workItemBtn).not.toBeNull();
     expect(workItemBtn.textContent).toContain('Feature');
 
@@ -1573,7 +1935,9 @@ describe('TaskFormModalComponent - subtasks section', () => {
   });
 
   it('renders header module button and allows changing module via popover', () => {
-    const moduleBtn = fixture.nativeElement.querySelector('[data-testid="header-module-button"]') as HTMLButtonElement;
+    const moduleBtn = fixture.nativeElement.querySelector(
+      '[data-testid="header-module-button"]',
+    ) as HTMLButtonElement;
     expect(moduleBtn).not.toBeNull();
 
     // Clicking it opens headerModule popover
@@ -1605,12 +1969,14 @@ describe('TaskFormModalComponent - subtasks section', () => {
   it('renders tag button in subtask creation row and allows selecting category via popover', () => {
     fixture.componentInstance.categories.set([
       { id: 'c1', name: 'Task', displayOrder: 0 },
-      { id: 'c2', name: 'Bug', displayOrder: 1 }
+      { id: 'c2', name: 'Bug', displayOrder: 1 },
     ]);
     fixture.componentInstance.startAddSubtask();
     fixture.detectChanges();
 
-    const tagBtn = fixture.nativeElement.querySelector('[data-testid="subtask-add-tag-button"]') as HTMLButtonElement;
+    const tagBtn = fixture.nativeElement.querySelector(
+      '[data-testid="subtask-add-tag-button"]',
+    ) as HTMLButtonElement;
     expect(tagBtn).not.toBeNull();
 
     // Click to open category popover
@@ -1629,7 +1995,9 @@ describe('TaskFormModalComponent - subtasks section', () => {
     fixture.componentInstance.startAddSubtask();
     fixture.detectChanges();
 
-    const dateBtn = fixture.nativeElement.querySelector('[data-testid="subtask-add-date-button"]') as HTMLButtonElement;
+    const dateBtn = fixture.nativeElement.querySelector(
+      '[data-testid="subtask-add-date-button"]',
+    ) as HTMLButtonElement;
     expect(dateBtn).not.toBeNull();
     // Initially has icon and no label text
     expect(dateBtn.querySelector('span')).toBeNull();
@@ -1651,5 +2019,3 @@ describe('TaskFormModalComponent - subtasks section', () => {
     expect(dateLabel!.textContent?.trim()).toBe('Sep 17');
   });
 });
-
-

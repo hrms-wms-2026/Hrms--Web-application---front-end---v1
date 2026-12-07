@@ -7,19 +7,40 @@ describe('ProjectCardComponent', () => {
   let fixture: ComponentFixture<ProjectCardComponent>;
 
   const baseProject: Project = {
-    id: 'p1', name: 'Website Revamp', identifier: 'WEB', categoryId: 'cat1', description: null, leadId: 'u1',
-    startDate: '2026-08-01', targetDate: '2026-12-01', color: null, isActive: true,
-    allocatedHours: 40, completedHours: 10, isLead: false, isAchieved: false, achievedAt: null, updatedAt: null,
-    logoFileId: null, labels: [], members: [], memberCount: 0
+    id: 'p1',
+    name: 'Website Revamp',
+    identifier: 'WEB',
+    categoryId: 'cat1',
+    description: null,
+    leadId: 'u1',
+    startDate: '2026-08-01',
+    targetDate: '2026-12-01',
+    color: null,
+    isActive: true,
+    allocatedHours: 40,
+    completedHours: 10,
+    isLead: false,
+    isAchieved: false,
+    achievedAt: null,
+    updatedAt: null,
+    logoFileId: null,
+    labels: [],
+    members: [],
+    memberCount: 0,
   };
 
   beforeEach(() => {
     TestBed.configureTestingModule({
       imports: [ProjectCardComponent],
-      providers: [{
-        provide: ProjectApiService,
-        useValue: { getLogoUrl: (id: string, fileId: string) => `https://api.test/work/projects/${id}/logo?v=${fileId}` }
-      }]
+      providers: [
+        {
+          provide: ProjectApiService,
+          useValue: {
+            getLogoUrl: (id: string, fileId: string) =>
+              `https://api.test/work/projects/${id}/logo?v=${fileId}`,
+          },
+        },
+      ],
     });
     fixture = TestBed.createComponent(ProjectCardComponent);
   });
@@ -49,19 +70,28 @@ describe('ProjectCardComponent', () => {
     fixture.detectChanges();
     let viewed = false;
     fixture.componentInstance.viewed.subscribe(() => (viewed = true));
-    (fixture.nativeElement.querySelector('[data-testid="view-button"] button') as HTMLButtonElement).click();
+    (
+      fixture.nativeElement.querySelector('[data-testid="view-button"] button') as HTMLButtonElement
+    ).click();
     expect(viewed).toBe(true);
   });
 
   it('emits viewed/settingsRequested on button press', () => {
     fixture.componentRef.setInput('project', { ...baseProject, isLead: true });
     fixture.detectChanges();
-    let viewed = false, settings = false;
+    let viewed = false,
+      settings = false;
     fixture.componentInstance.viewed.subscribe(() => (viewed = true));
     fixture.componentInstance.settingsRequested.subscribe(() => (settings = true));
 
-    (fixture.nativeElement.querySelector('[data-testid="view-button"] button') as HTMLButtonElement).click();
-    (fixture.nativeElement.querySelector('[data-testid="settings-button"] button') as HTMLButtonElement).click();
+    (
+      fixture.nativeElement.querySelector('[data-testid="view-button"] button') as HTMLButtonElement
+    ).click();
+    (
+      fixture.nativeElement.querySelector(
+        '[data-testid="settings-button"] button',
+      ) as HTMLButtonElement
+    ).click();
 
     expect(viewed).toBe(true);
     expect(settings).toBe(true);
@@ -71,7 +101,9 @@ describe('ProjectCardComponent', () => {
     fixture.componentRef.setInput('project', { ...baseProject, logoFileId: 'file-1' });
     fixture.detectChanges();
 
-    const img = fixture.nativeElement.querySelector('[data-testid="project-logo"]') as HTMLImageElement | null;
+    const img = fixture.nativeElement.querySelector(
+      '[data-testid="project-logo"]',
+    ) as HTMLImageElement | null;
     expect(img).not.toBeNull();
     expect(img!.src).toBe('https://api.test/work/projects/p1/logo?v=file-1');
     expect(fixture.nativeElement.querySelector('[data-testid="fallback-banner"]')).toBeNull();
@@ -89,7 +121,9 @@ describe('ProjectCardComponent', () => {
     fixture.componentRef.setInput('project', { ...baseProject, color: '#EF4444' });
     fixture.detectChanges();
 
-    const banner = fixture.nativeElement.querySelector('[data-testid="fallback-banner"]') as HTMLElement;
+    const banner = fixture.nativeElement.querySelector(
+      '[data-testid="fallback-banner"]',
+    ) as HTMLElement;
     expect(banner.style.getPropertyValue('--banner-color').trim()).toBe('#EF4444');
   });
 
@@ -97,7 +131,9 @@ describe('ProjectCardComponent', () => {
     fixture.componentRef.setInput('project', { ...baseProject, color: null });
     fixture.detectChanges();
 
-    const banner = fixture.nativeElement.querySelector('[data-testid="fallback-banner"]') as HTMLElement;
+    const banner = fixture.nativeElement.querySelector(
+      '[data-testid="fallback-banner"]',
+    ) as HTMLElement;
     expect(banner.style.getPropertyValue('--banner-color').trim()).toBe('#3B82F6');
   });
 
@@ -119,9 +155,14 @@ describe('ProjectCardComponent', () => {
     vi.useFakeTimers();
     vi.setSystemTime(new Date('2026-08-13T12:00:00Z'));
     try {
-      fixture.componentRef.setInput('project', { ...baseProject, updatedAt: '2026-08-08T12:00:00Z' });
+      fixture.componentRef.setInput('project', {
+        ...baseProject,
+        updatedAt: '2026-08-08T12:00:00Z',
+      });
       fixture.detectChanges();
-      expect(fixture.nativeElement.querySelector('[data-testid="updated-at"]').textContent.trim()).toBe('Updated 5 days ago');
+      expect(
+        fixture.nativeElement.querySelector('[data-testid="updated-at"]').textContent.trim(),
+      ).toBe('Updated 5 days ago');
     } finally {
       vi.useRealTimers();
     }
@@ -134,23 +175,38 @@ describe('ProjectCardComponent', () => {
   });
 
   it('shows the description when set', () => {
-    fixture.componentRef.setInput('project', { ...baseProject, description: 'Rebuild the marketing site' });
+    fixture.componentRef.setInput('project', {
+      ...baseProject,
+      description: 'Rebuild the marketing site',
+    });
     fixture.detectChanges();
-    expect(fixture.nativeElement.querySelector('[data-testid="description"]').textContent.trim()).toBe('Rebuild the marketing site');
+    expect(
+      fixture.nativeElement.querySelector('[data-testid="description"]').textContent.trim(),
+    ).toBe('Rebuild the marketing site');
   });
 
   it('truncates the description with line-clamp when collapsed', () => {
-    fixture.componentRef.setInput('project', { ...baseProject, description: 'Rebuild the marketing site' });
+    fixture.componentRef.setInput('project', {
+      ...baseProject,
+      description: 'Rebuild the marketing site',
+    });
     fixture.componentRef.setInput('expanded', false);
     fixture.detectChanges();
-    expect(fixture.nativeElement.querySelector('[data-testid="description"]').className).toContain('line-clamp-2');
+    expect(fixture.nativeElement.querySelector('[data-testid="description"]').className).toContain(
+      'line-clamp-2',
+    );
   });
 
   it('does not truncate the description when expanded', () => {
-    fixture.componentRef.setInput('project', { ...baseProject, description: 'Rebuild the marketing site' });
+    fixture.componentRef.setInput('project', {
+      ...baseProject,
+      description: 'Rebuild the marketing site',
+    });
     fixture.componentRef.setInput('expanded', true);
     fixture.detectChanges();
-    expect(fixture.nativeElement.querySelector('[data-testid="description"]').className).not.toContain('line-clamp-2');
+    expect(
+      fixture.nativeElement.querySelector('[data-testid="description"]').className,
+    ).not.toContain('line-clamp-2');
   });
 
   it('hides the description block when there is no description', () => {
@@ -162,7 +218,10 @@ describe('ProjectCardComponent', () => {
   it('renders a tag chip per label', () => {
     fixture.componentRef.setInput('project', {
       ...baseProject,
-      labels: [{ id: 'l1', name: 'Marketing', color: '#F59E0B' }, { id: 'l2', name: 'Personal', color: '#8B5CF6' }]
+      labels: [
+        { id: 'l1', name: 'Marketing', color: '#F59E0B' },
+        { id: 'l2', name: 'Personal', color: '#8B5CF6' },
+      ],
     });
     fixture.detectChanges();
     const chips = fixture.nativeElement.querySelectorAll('[data-testid="tag-chip"]');
@@ -179,7 +238,9 @@ describe('ProjectCardComponent', () => {
 
   it('renders the avatar stack when there are members', () => {
     fixture.componentRef.setInput('project', {
-      ...baseProject, members: [{ employeeId: 'u2', displayName: 'Arun Kumar' }], memberCount: 1
+      ...baseProject,
+      members: [{ employeeId: 'u2', displayName: 'Arun Kumar' }],
+      memberCount: 1,
     });
     fixture.detectChanges();
     expect(fixture.nativeElement.querySelector('app-avatar-stack')).not.toBeNull();
@@ -212,7 +273,9 @@ describe('ProjectCardComponent', () => {
     let toggled = 0;
     fixture.componentInstance.toggleExpandRequested.subscribe(() => toggled++);
 
-    (fixture.nativeElement.querySelector('[data-testid="expand-toggle"]') as HTMLButtonElement).click();
+    (
+      fixture.nativeElement.querySelector('[data-testid="expand-toggle"]') as HTMLButtonElement
+    ).click();
 
     expect(toggled).toBe(1);
   });
@@ -223,8 +286,14 @@ describe('ProjectCardComponent', () => {
     let toggled = 0;
     fixture.componentInstance.toggleExpandRequested.subscribe(() => toggled++);
 
-    (fixture.nativeElement.querySelector('[data-testid="view-button"] button') as HTMLButtonElement).click();
-    (fixture.nativeElement.querySelector('[data-testid="settings-button"] button') as HTMLButtonElement).click();
+    (
+      fixture.nativeElement.querySelector('[data-testid="view-button"] button') as HTMLButtonElement
+    ).click();
+    (
+      fixture.nativeElement.querySelector(
+        '[data-testid="settings-button"] button',
+      ) as HTMLButtonElement
+    ).click();
 
     expect(toggled).toBe(0);
   });

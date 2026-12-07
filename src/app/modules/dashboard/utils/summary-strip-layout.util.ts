@@ -15,7 +15,7 @@ export const SUMMARY_STRIP_PX = {
   cardMin: 220,
   /** Card padding left and right: the host width minus this is the body. */
   chrome: 32,
-  maxCards: 4
+  maxCards: 4,
 } as const;
 
 /** How far past a threshold the width must move before the plan changes back. */
@@ -41,7 +41,8 @@ function classify(hostWidth: number, available: number, stackedFits: boolean): S
   const p = SUMMARY_STRIP_PX;
   const body = hostWidth - p.chrome;
   const keyNeeds = p.donut + p.gap + p.keyMin;
-  if (body < keyNeeds) return stackedFits && body >= p.donut + p.gap + p.keyStackedMin ? STACKED : NOTHING;
+  if (body < keyNeeds)
+    return stackedFits && body >= p.donut + p.gap + p.keyStackedMin ? STACKED : NOTHING;
   const fit = Math.floor((body - keyNeeds) / (p.gap + p.cardMin));
   return { key: true, cards: Math.max(0, Math.min(fit, p.maxCards, available)) };
 }
@@ -57,12 +58,14 @@ export function planSummaryStrip(
   hostWidth: number,
   available: number,
   previous: SummaryStripPlan | null = null,
-  stackedFits = false
+  stackedFits = false,
 ): SummaryStripPlan {
   if (!(hostWidth > 0)) return previous ?? NOTHING;
   const next = classify(hostWidth, available, stackedFits);
   if (!previous || same(next, previous)) return next;
   const h = SUMMARY_STRIP_HYSTERESIS;
-  const kept = [hostWidth - h, hostWidth + h].some((w) => same(classify(w, available, stackedFits), previous));
+  const kept = [hostWidth - h, hostWidth + h].some((w) =>
+    same(classify(w, available, stackedFits), previous),
+  );
   return kept ? previous : next;
 }

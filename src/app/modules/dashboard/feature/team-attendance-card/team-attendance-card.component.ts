@@ -1,24 +1,53 @@
-import { ChangeDetectionStrategy, Component, DestroyRef, OnInit, computed, effect, inject, signal, untracked } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  DestroyRef,
+  OnInit,
+  computed,
+  effect,
+  inject,
+  signal,
+  untracked,
+} from '@angular/core';
 import { Subscription } from 'rxjs';
 import { NgTemplateOutlet } from '@angular/common';
 import { buildFileUrl } from '../../../../shared/data-access/file-api.service';
 import { AvatarComponent } from '../../../../shared/ui/avatar/avatar.component';
 import { PopoutHeaderActionsComponent } from '../../../../shared/ui/popout-header-actions/popout-header-actions.component';
-import { WidgetCardComponent, WidgetState } from '../../../../shared/ui/widget-card/widget-card.component';
+import {
+  WidgetCardComponent,
+  WidgetState,
+} from '../../../../shared/ui/widget-card/widget-card.component';
 import { TeamAttendanceApiService } from '../../data-access/team-attendance-api.service';
-import { TeamAttendanceBucket, TeamAttendanceEmployeeRow, TeamAttendanceSummaryResponse } from '../../models/team-attendance.model';
+import {
+  TeamAttendanceBucket,
+  TeamAttendanceEmployeeRow,
+  TeamAttendanceSummaryResponse,
+} from '../../models/team-attendance.model';
 import { TeamAttendanceStore } from '../../state/team-attendance.store';
 import { AttendanceDayChartComponent } from '../../ui/attendance-day-chart/attendance-day-chart.component';
 import { DonutArc, donutArcs } from '../../../../shared/ui/charts/utils/status-donut.util';
 import { TeamAttendanceDetailDialogComponent } from '../team-attendance-detail-dialog/team-attendance-detail-dialog.component';
-import { TEAM_ATTENDANCE_COLORS, TEAM_ATTENDANCE_LABELS, teamAttendanceDelta, teamAttendanceRangeLabel } from '../../utils/team-attendance-format.util';
+import {
+  TEAM_ATTENDANCE_COLORS,
+  TEAM_ATTENDANCE_LABELS,
+  teamAttendanceDelta,
+  teamAttendanceRangeLabel,
+} from '../../utils/team-attendance-format.util';
 import { dashboardDonutPx } from '../../../../shared/ui/charts/utils/dashboard-donut.util';
-import { DashboardDonutComponent, DashboardDonutSlice } from '../../../../shared/ui/charts/dashboard-donut/dashboard-donut.component';
+import {
+  DashboardDonutComponent,
+  DashboardDonutSlice,
+} from '../../../../shared/ui/charts/dashboard-donut/dashboard-donut.component';
 import { DonutKeyComponent } from '../../../../shared/ui/charts/dashboard-donut/donut-key.component';
 import { DashboardSummaryStripComponent } from '../../ui/dashboard-summary-strip/dashboard-summary-strip.component';
 import { DashboardSummaryRowComponent } from '../../ui/dashboard-summary-row/dashboard-summary-row.component';
 import { summaryRowCount, withSummaryRow } from '../../utils/summary-row.util';
-import { SUMMARY_CARD_ROWS, teamAttendanceExtraCards, teamAttendanceSummaryCards } from '../../utils/team-attendance-summary-cards.util';
+import {
+  SUMMARY_CARD_ROWS,
+  teamAttendanceExtraCards,
+  teamAttendanceSummaryCards,
+} from '../../utils/team-attendance-summary-cards.util';
 import { SummaryCardModel } from '../../models/summary-card.model';
 import {
   EMPTY_TEAM_ATTENDANCE_PLAN,
@@ -28,7 +57,7 @@ import {
   TeamAttendancePlan,
   TeamAttendanceView,
   planTeamAttendanceLayout,
-  resolveTeamAttendanceView
+  resolveTeamAttendanceView,
 } from '../../utils/team-attendance-layout.util';
 import { injectWidgetDataFeed } from '../../widgets/widget-data-feed';
 import { StopClickPropagationDirective } from '../../../../shared/directives/stop-click-propagation.directive';
@@ -62,14 +91,20 @@ function shownAttendanceCards(plan: TeamAttendancePlan): ReadonlySet<string> {
 
 /** The hero row's summary card (plan.heroCard): the first card, in the widget's order, of a section the view is not
  * already showing (usually the attendance rate). */
-function heroAttendanceCard(plan: TeamAttendancePlan, cards: readonly SummaryCardModel[]): SummaryCardModel | null {
+function heroAttendanceCard(
+  plan: TeamAttendancePlan,
+  cards: readonly SummaryCardModel[],
+): SummaryCardModel | null {
   if (!plan.heroCard) return null;
   const shown = shownAttendanceCards(plan);
   return cards.find((c) => !shown.has(c.id)) ?? null;
 }
 
 /** Everything a view shows: its own sections plus the hero card, so the cards row never repeats one. */
-function shownWithHeroCard(plan: TeamAttendancePlan, cards: readonly SummaryCardModel[]): ReadonlySet<string> {
+function shownWithHeroCard(
+  plan: TeamAttendancePlan,
+  cards: readonly SummaryCardModel[],
+): ReadonlySet<string> {
   const hero = heroAttendanceCard(plan, cards);
   const shown = new Set(shownAttendanceCards(plan));
   if (hero) shown.add(hero.id);
@@ -95,25 +130,30 @@ function samePlan(a: TeamAttendancePlan, b: TeamAttendancePlan): boolean {
 @Component({
   selector: 'app-team-attendance-card',
   standalone: true,
-  imports: [StopClickPropagationDirective, DashboardDonutComponent, DonutKeyComponent, DashboardSummaryStripComponent, DashboardSummaryRowComponent,
+  imports: [
+    StopClickPropagationDirective,
+    DashboardDonutComponent,
+    DonutKeyComponent,
+    DashboardSummaryStripComponent,
+    DashboardSummaryRowComponent,
     NgTemplateOutlet,
     WidgetCardComponent,
     PopoutHeaderActionsComponent,
     AvatarComponent,
     AttendanceDayChartComponent,
-    TeamAttendanceDetailDialogComponent
+    TeamAttendanceDetailDialogComponent,
   ],
   templateUrl: './team-attendance-card.component.html',
   styleUrl: './team-attendance-card.component.css',
   host: { class: 'block h-full' },
-  changeDetection: ChangeDetectionStrategy.OnPush
+  changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class TeamAttendanceCardComponent implements OnInit {
   protected readonly store = inject(TeamAttendanceStore);
   private readonly feed = injectWidgetDataFeed<TeamAttendanceSummaryResponse>({
     apply: (data) => this.store.seed(data),
     fetch: () => this.store.load(),
-    refreshing: () => this.store.markLoading()
+    refreshing: () => this.store.markLoading(),
   });
   private readonly destroyRef = inject(DestroyRef);
   private readonly hostSize = injectHostSize();
@@ -140,20 +180,25 @@ export class TeamAttendanceCardComponent implements OnInit {
       cards,
       (plan) => shownWithHeroCard(plan, cards),
       // Three of its four cards can be off-screen at once (the rate card is the trend), so a wide row takes three.
-      summaryRowCount(size.width - TEAM_ATTENDANCE_CARD_CHROME.width, 3)
+      summaryRowCount(size.width - TEAM_ATTENDANCE_CARD_CHROME.width, 3),
     );
   });
   readonly plan = computed<TeamAttendancePlan>(() => this.layout().plan, { equal: samePlan });
   /** Taller views: the summary cards in the tiles' place (empty: the tiles). */
   protected readonly rowCards = computed(() => this.layout().cards);
   /** standard, not wide: the summary card in the hero row between the rate and the legend (null: none). */
-  protected readonly heroCard = computed(() => heroAttendanceCard(this.plan(), this.summaryCards()));
+  protected readonly heroCard = computed(() =>
+    heroAttendanceCard(this.plan(), this.summaryCards()),
+  );
   /** Short of the ranking, a second row of the period's details (late arrivals, absent days, best and worst day). */
   protected readonly extraCards = computed<SummaryCardModel[]>(() => {
     const data = this.store.data();
     const size = this.size();
     if (!data || !size || !this.plan().extraRow) return [];
-    return teamAttendanceExtraCards(data).slice(0, summaryRowCount(size.width - TEAM_ATTENDANCE_CARD_CHROME.width, 3));
+    return teamAttendanceExtraCards(data).slice(
+      0,
+      summaryRowCount(size.width - TEAM_ATTENDANCE_CARD_CHROME.width, 3),
+    );
   });
   /** The hero card as a one-card row (the row gives it the shared 140px card height). */
   protected readonly heroCards = computed(() => {
@@ -163,7 +208,9 @@ export class TeamAttendanceCardComponent implements OnInit {
   /** Whether the hero or the row shows the attention card. A plain boolean, so the ranking effect below re-runs only
    * when that changes, not on every new card list (a failed load would otherwise retry forever). */
   private readonly attentionInRow = computed(
-    () => this.heroCard()?.id === 'att-attention' || this.rowCards().some((c) => c.id === 'att-attention')
+    () =>
+      this.heroCard()?.id === 'att-attention' ||
+      this.rowCards().some((c) => c.id === 'att-attention'),
   );
   /** standard: whether today's status legend fits beside the donut and the rate. */
   readonly heroLegend = signal(false);
@@ -183,7 +230,9 @@ export class TeamAttendanceCardComponent implements OnInit {
 
   protected readonly summaryCards = computed<SummaryCardModel[]>(() => {
     const data = this.store.data();
-    return data ? teamAttendanceSummaryCards(data, { rows: this.attention(), error: this.attentionError() }) : [];
+    return data
+      ? teamAttendanceSummaryCards(data, { rows: this.attention(), error: this.attentionError() })
+      : [];
   });
 
   /** The top of the employee ranking (best rate first), loaded only while the card is tall enough to show it. */
@@ -191,7 +240,9 @@ export class TeamAttendanceCardComponent implements OnInit {
   protected readonly rankingError = signal(false);
   private rankingKey = '';
   private rankingSub: Subscription | null = null;
-  protected readonly rankingShown = computed(() => (this.ranking() ?? []).slice(0, this.plan().rankingRows));
+  protected readonly rankingShown = computed(() =>
+    (this.ranking() ?? []).slice(0, this.plan().rankingRows),
+  );
 
   /** Full size, or the mini size in the 2x2 view. */
   protected readonly donutPx = computed(() => dashboardDonutPx(this.view()));
@@ -220,17 +271,42 @@ export class TeamAttendanceCardComponent implements OnInit {
     const data = this.store.data();
     if (!data) return [];
     const c = data.todayCounts;
-    const share = (n: number) => (data.eligibleToday > 0 ? Math.round((n * 100) / data.eligibleToday) : 0);
+    const share = (n: number) =>
+      data.eligibleToday > 0 ? Math.round((n * 100) / data.eligibleToday) : 0;
     return [
-      { key: 'present', label: 'Present', count: c.present, percent: share(c.present), color: TEAM_ATTENDANCE_COLORS.present },
-      { key: 'absent', label: 'Absent', count: c.absent, percent: share(c.absent), color: TEAM_ATTENDANCE_COLORS.absent },
-      { key: 'late', label: 'Late', count: c.late, percent: share(c.late), color: TEAM_ATTENDANCE_COLORS.late },
-      { key: 'leave', label: 'On leave', count: c.onLeave, percent: share(c.onLeave), color: TEAM_ATTENDANCE_COLORS.leave }
+      {
+        key: 'present',
+        label: 'Present',
+        count: c.present,
+        percent: share(c.present),
+        color: TEAM_ATTENDANCE_COLORS.present,
+      },
+      {
+        key: 'absent',
+        label: 'Absent',
+        count: c.absent,
+        percent: share(c.absent),
+        color: TEAM_ATTENDANCE_COLORS.absent,
+      },
+      {
+        key: 'late',
+        label: 'Late',
+        count: c.late,
+        percent: share(c.late),
+        color: TEAM_ATTENDANCE_COLORS.late,
+      },
+      {
+        key: 'leave',
+        label: 'On leave',
+        count: c.onLeave,
+        percent: share(c.onLeave),
+        color: TEAM_ATTENDANCE_COLORS.leave,
+      },
     ];
   });
 
   protected readonly donut = computed<DonutArc[]>(() =>
-    donutArcs(this.donutSlices().map((s) => ({ key: s.key, count: s.value, color: s.color })))
+    donutArcs(this.donutSlices().map((s) => ({ key: s.key, count: s.value, color: s.color }))),
   );
 
   /** The slice the donut lights (hovered there or on a legend row). */
@@ -238,7 +314,13 @@ export class TeamAttendanceCardComponent implements OnInit {
 
   /** The legend's statuses as donut-key rows: count, and share of everyone expected today. */
   protected readonly keySlices = computed<DashboardDonutSlice[]>(() =>
-    this.legend().map((row) => ({ key: row.key, label: row.label, value: row.count, percentText: `${row.percent}%`, color: row.color }))
+    this.legend().map((row) => ({
+      key: row.key,
+      label: row.label,
+      value: row.count,
+      percentText: `${row.percent}%`,
+      color: row.color,
+    })),
   );
 
   /** The ring: present, late, absent, on leave, then the people not in yet. */
@@ -246,26 +328,36 @@ export class TeamAttendanceCardComponent implements OnInit {
     const data = this.store.data();
     if (!data) return [];
     const c = data.todayCounts;
-    const share = (n: number): string => `${data.eligibleToday > 0 ? Math.round((n * 100) / data.eligibleToday) : 0}%`;
-    const slice = (key: string, label: string, value: number, color: string): DashboardDonutSlice =>
-      ({ key, label, value, percentText: share(value), color });
+    const share = (n: number): string =>
+      `${data.eligibleToday > 0 ? Math.round((n * 100) / data.eligibleToday) : 0}%`;
+    const slice = (
+      key: string,
+      label: string,
+      value: number,
+      color: string,
+    ): DashboardDonutSlice => ({ key, label, value, percentText: share(value), color });
     return [
       slice('present', 'Present', c.present, TEAM_ATTENDANCE_COLORS.present),
       slice('late', 'Late', c.late, TEAM_ATTENDANCE_COLORS.late),
       slice('absent', 'Absent', c.absent, TEAM_ATTENDANCE_COLORS.absent),
       slice('leave', 'On leave', c.onLeave, TEAM_ATTENDANCE_COLORS.leave),
-      slice('pending', 'Not in yet', c.pending, TEAM_ATTENDANCE_COLORS.pending)
+      slice('pending', 'Not in yet', c.pending, TEAM_ATTENDANCE_COLORS.pending),
     ];
   });
 
-  protected readonly donutLabel = computed(() =>
-    `Today: ${this.legend().map((r) => `${r.count} ${r.label.toLowerCase()}`).join(', ')}` +
-    (this.store.data()?.todayCounts.pending ? `, ${this.store.data()?.todayCounts.pending} not in yet` : '')
+  protected readonly donutLabel = computed(
+    () =>
+      `Today: ${this.legend()
+        .map((r) => `${r.count} ${r.label.toLowerCase()}`)
+        .join(', ')}` +
+      (this.store.data()?.todayCounts.pending
+        ? `, ${this.store.data()?.todayCounts.pending} not in yet`
+        : ''),
   );
 
   /** True when no day of the period had anyone expected: the chart would be empty. */
   protected readonly noWorkingDays = computed(() =>
-    (this.store.data()?.trend ?? []).every((p) => p.present + p.late + p.absent + p.onLeave === 0)
+    (this.store.data()?.trend ?? []).every((p) => p.present + p.late + p.absent + p.onLeave === 0),
   );
 
   constructor() {
@@ -330,14 +422,21 @@ export class TeamAttendanceCardComponent implements OnInit {
     this.rankingSub?.unsubscribe();
     this.rankingError.set(false);
     this.rankingSub = this.api
-      .getEmployees({ mode, anchor, departmentId, page: 1, pageSize: TEAM_ATTENDANCE_MAX_RANKING_ROWS, sort: 'rate' })
+      .getEmployees({
+        mode,
+        anchor,
+        departmentId,
+        page: 1,
+        pageSize: TEAM_ATTENDANCE_MAX_RANKING_ROWS,
+        sort: 'rate',
+      })
       .subscribe({
         next: (page) => this.ranking.set(page.items),
         error: () => {
           this.ranking.set(null);
           this.rankingError.set(true);
           this.rankingKey = '';
-        }
+        },
       });
   }
 
@@ -357,14 +456,21 @@ export class TeamAttendanceCardComponent implements OnInit {
     if (scope !== this.attentionScope) this.attention.set(null);
     this.attentionScope = scope;
     this.attentionSub = this.api
-      .getEmployees({ mode, anchor, departmentId, page: 1, pageSize: SUMMARY_CARD_ROWS, sort: 'attention' })
+      .getEmployees({
+        mode,
+        anchor,
+        departmentId,
+        page: 1,
+        pageSize: SUMMARY_CARD_ROWS,
+        sort: 'attention',
+      })
       .subscribe({
         next: (page) => this.attention.set(page.items),
         error: () => {
           this.attention.set(null);
           this.attentionError.set(true);
           this.attentionKey = '';
-        }
+        },
       });
   }
 
@@ -402,11 +508,17 @@ export class TeamAttendanceCardComponent implements OnInit {
   }
 
   private applySize(size: { width: number; height: number }): void {
-    const view = resolveTeamAttendanceView(size.width, size.height, this.measured ? this.view() : null);
+    const view = resolveTeamAttendanceView(
+      size.width,
+      size.height,
+      this.measured ? this.view() : null,
+    );
     if (size.width > 0 && size.height > 0) this.measured = true;
     if (view !== this.view()) this.view.set(view);
     this.size.set({ width: size.width, height: size.height });
-    this.heroLegend.set(size.width - TEAM_ATTENDANCE_CARD_CHROME.width >= TEAM_ATTENDANCE_HERO_LEGEND_WIDTH_PX);
+    this.heroLegend.set(
+      size.width - TEAM_ATTENDANCE_CARD_CHROME.width >= TEAM_ATTENDANCE_HERO_LEGEND_WIDTH_PX,
+    );
   }
 
   private onVisibilityChange(): void {

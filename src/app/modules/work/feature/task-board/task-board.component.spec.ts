@@ -21,8 +21,8 @@ describe('TaskBoardComponent', () => {
     return {
       snapshot: {
         paramMap: { get: (key: string) => (key === 'id' ? 'project-1' : null) },
-        queryParamMap: { get: (key: string) => key === 'taskId' ? taskId : null }
-      }
+        queryParamMap: { get: (key: string) => (key === 'taskId' ? taskId : null) },
+      },
     };
   }
 
@@ -35,14 +35,14 @@ describe('TaskBoardComponent', () => {
       loading: () => false,
       error: () => null,
       moveTask: vi.fn(),
-      statuses: () => []
+      statuses: () => [],
     };
     const projectStoreStub = {
       milestones: () => [{ objectiveId: 'milestone-1', title: 'Milestone One', isOwner: true }],
       getMilestoneDetail: vi.fn().mockResolvedValue(null),
       loadMyMilestones: vi.fn().mockResolvedValue(undefined),
       loadProjectMembers: vi.fn().mockResolvedValue(undefined),
-      projectMembers: () => []
+      projectMembers: () => [],
     };
 
     TestBed.configureTestingModule({
@@ -51,15 +51,21 @@ describe('TaskBoardComponent', () => {
         { provide: TaskBoardStore, useValue: storeStub },
         { provide: ProjectDetailStore, useValue: projectStoreStub },
         { provide: SprintApiService, useValue: { getByProject: vi.fn().mockReturnValue(of([])) } },
-        { provide: TaskApiService, useValue: { assignTask: vi.fn(), getCategories: vi.fn().mockReturnValue(of([])) } },
+        {
+          provide: TaskApiService,
+          useValue: { assignTask: vi.fn(), getCategories: vi.fn().mockReturnValue(of([])) },
+        },
         {
           provide: EmployeeDirectoryStore,
-          useValue: { get: vi.fn().mockReturnValue(undefined), ensureLoaded: vi.fn().mockResolvedValue(undefined) }
+          useValue: {
+            get: vi.fn().mockReturnValue(undefined),
+            ensureLoaded: vi.fn().mockResolvedValue(undefined),
+          },
         },
         { provide: ActivatedRoute, useValue: routeStub() },
         { provide: Router, useValue: { navigate: vi.fn() } },
-        { provide: MeetingApiService, useValue: { list: vi.fn().mockReturnValue(of([])) } }
-      ]
+        { provide: MeetingApiService, useValue: { list: vi.fn().mockReturnValue(of([])) } },
+      ],
     });
 
     const fixture = TestBed.createComponent(TaskBoardComponent);
@@ -71,21 +77,37 @@ describe('TaskBoardComponent', () => {
 
   it('opens the task detail modal when a shared task link supplies taskId', () => {
     const storeStub = {
-      loadBoard: vi.fn().mockResolvedValue(undefined), columnsWithTasks: () => [], tasks: () => [],
-      loading: () => false, error: () => null, moveTask: vi.fn(), statuses: () => []
+      loadBoard: vi.fn().mockResolvedValue(undefined),
+      columnsWithTasks: () => [],
+      tasks: () => [],
+      loading: () => false,
+      error: () => null,
+      moveTask: vi.fn(),
+      statuses: () => [],
     };
     TestBed.configureTestingModule({
       imports: [TaskBoardComponent],
       providers: [
         { provide: TaskBoardStore, useValue: storeStub },
-        { provide: ProjectDetailStore, useValue: { milestones: () => [], loadProjectMembers: vi.fn().mockResolvedValue(undefined), projectMembers: () => [], project: () => null } },
+        {
+          provide: ProjectDetailStore,
+          useValue: {
+            milestones: () => [],
+            loadProjectMembers: vi.fn().mockResolvedValue(undefined),
+            projectMembers: () => [],
+            project: () => null,
+          },
+        },
         { provide: SprintApiService, useValue: { getByProject: vi.fn().mockReturnValue(of([])) } },
         { provide: TaskApiService, useValue: { getCategories: vi.fn().mockReturnValue(of([])) } },
-        { provide: EmployeeDirectoryStore, useValue: { get: vi.fn(), ensureLoaded: vi.fn().mockResolvedValue(undefined) } },
+        {
+          provide: EmployeeDirectoryStore,
+          useValue: { get: vi.fn(), ensureLoaded: vi.fn().mockResolvedValue(undefined) },
+        },
         { provide: ActivatedRoute, useValue: routeStub('shared-task-1') },
         { provide: Router, useValue: { navigate: vi.fn() } },
-        { provide: MeetingApiService, useValue: { list: vi.fn().mockReturnValue(of([])) } }
-      ]
+        { provide: MeetingApiService, useValue: { list: vi.fn().mockReturnValue(of([])) } },
+      ],
     });
 
     const fixture = TestBed.createComponent(TaskBoardComponent);
@@ -103,12 +125,32 @@ describe('TaskBoardComponent', () => {
 
   it('shows all tasks by default and only filters by sprint when explicitly selected', async () => {
     const status = {
-      id: 's-1', name: 'To Do', displayOrder: 0, requiresApproval: false, marksTaskComplete: false, visibility: 'public'
+      id: 's-1',
+      name: 'To Do',
+      displayOrder: 0,
+      requiresApproval: false,
+      marksTaskComplete: false,
+      visibility: 'public',
     };
     const inSprint = {
-      id: 't-in', objectiveId: 'milestone-1', shortId: 'PRJ-1', title: 'In sprint', description: null,
-      categoryId: 'task' as const, statusId: 's-1', priority: 'medium' as const, storyPoints: null,
-      dueDate: null, estimatedHours: 5, completedHours: 0, progressPercent: 0, sprintId: 'sp-active', assigneeEmployeeIds: [], openClockSessionEmployeeId: null, openClockSessionClockInAt: null, totalLoggedMinutes: 0
+      id: 't-in',
+      objectiveId: 'milestone-1',
+      shortId: 'PRJ-1',
+      title: 'In sprint',
+      description: null,
+      categoryId: 'task' as const,
+      statusId: 's-1',
+      priority: 'medium' as const,
+      storyPoints: null,
+      dueDate: null,
+      estimatedHours: 5,
+      completedHours: 0,
+      progressPercent: 0,
+      sprintId: 'sp-active',
+      assigneeEmployeeIds: [],
+      openClockSessionEmployeeId: null,
+      openClockSessionClockInAt: null,
+      totalLoggedMinutes: 0,
     };
     const outSprint = { ...inSprint, id: 't-out', title: 'Out of sprint', sprintId: 'sp-other' };
     const loadBoard = vi.fn().mockResolvedValue(undefined);
@@ -119,7 +161,7 @@ describe('TaskBoardComponent', () => {
       loading: () => false,
       error: () => null,
       moveTask: vi.fn(),
-      statuses: () => []
+      statuses: () => [],
     };
 
     TestBed.configureTestingModule({
@@ -129,37 +171,49 @@ describe('TaskBoardComponent', () => {
         {
           provide: ProjectDetailStore,
           useValue: {
-            milestones: () => [{ objectiveId: 'milestone-1', title: 'Milestone One', isOwner: true }],
+            milestones: () => [
+              { objectiveId: 'milestone-1', title: 'Milestone One', isOwner: true },
+            ],
             getMilestoneDetail: vi.fn().mockResolvedValue(null),
             loadMyMilestones: vi.fn().mockResolvedValue(undefined),
             loadProjectMembers: vi.fn().mockResolvedValue(undefined),
-            projectMembers: () => []
-          }
+            projectMembers: () => [],
+          },
         },
         {
           provide: SprintApiService,
           useValue: {
-            getByProject: vi.fn().mockReturnValue(of([{
-              id: 'sp-active',
-              objectiveId: 'milestone-1',
-              name: 'Sprint 1',
-              startDate: '2026-09-01',
-              endDate: '2026-09-14',
-              status: 'active',
-              completedAt: null,
-              achievedAt: null
-            }]))
-          }
+            getByProject: vi.fn().mockReturnValue(
+              of([
+                {
+                  id: 'sp-active',
+                  objectiveId: 'milestone-1',
+                  name: 'Sprint 1',
+                  startDate: '2026-09-01',
+                  endDate: '2026-09-14',
+                  status: 'active',
+                  completedAt: null,
+                  achievedAt: null,
+                },
+              ]),
+            ),
+          },
         },
-        { provide: TaskApiService, useValue: { assignTask: vi.fn(), getCategories: vi.fn().mockReturnValue(of([])) } },
+        {
+          provide: TaskApiService,
+          useValue: { assignTask: vi.fn(), getCategories: vi.fn().mockReturnValue(of([])) },
+        },
         {
           provide: EmployeeDirectoryStore,
-          useValue: { get: vi.fn().mockReturnValue(undefined), ensureLoaded: vi.fn().mockResolvedValue(undefined) }
+          useValue: {
+            get: vi.fn().mockReturnValue(undefined),
+            ensureLoaded: vi.fn().mockResolvedValue(undefined),
+          },
         },
         { provide: ActivatedRoute, useValue: routeStub() },
         { provide: Router, useValue: { navigate: vi.fn() } },
-        { provide: MeetingApiService, useValue: { list: vi.fn().mockReturnValue(of([])) } }
-      ]
+        { provide: MeetingApiService, useValue: { list: vi.fn().mockReturnValue(of([])) } },
+      ],
     });
 
     const fixture = TestBed.createComponent(TaskBoardComponent);
@@ -169,29 +223,58 @@ describe('TaskBoardComponent', () => {
 
     // Sprints are not auto-selected; all tasks are shown by default
     let columns = (
-      fixture.componentInstance as unknown as { columnsWithTasks: () => { tasks: { id: string }[] }[] }
+      fixture.componentInstance as unknown as {
+        columnsWithTasks: () => { tasks: { id: string }[] }[];
+      }
     ).columnsWithTasks();
     let taskIds = columns.flatMap((c) => c.tasks.map((t) => t.id));
     expect(taskIds).toEqual(['t-in', 't-out']);
 
     // When the user explicitly selects a sprint, only tasks in that sprint are shown
-    (fixture.componentInstance as unknown as { onFilterFieldChanged: (e: { key: string; values: string[] }) => void })
-      .onFilterFieldChanged({ key: 'sprint', values: ['sp-active'] });
+    (
+      fixture.componentInstance as unknown as {
+        onFilterFieldChanged: (e: { key: string; values: string[] }) => void;
+      }
+    ).onFilterFieldChanged({ key: 'sprint', values: ['sp-active'] });
     fixture.detectChanges();
 
     columns = (
-      fixture.componentInstance as unknown as { columnsWithTasks: () => { tasks: { id: string }[] }[] }
+      fixture.componentInstance as unknown as {
+        columnsWithTasks: () => { tasks: { id: string }[] }[];
+      }
     ).columnsWithTasks();
     taskIds = columns.flatMap((c) => c.tasks.map((t) => t.id));
     expect(taskIds).toEqual(['t-in']);
   });
 
   it('hides tasks in a Draft sprint under "All sprints", but shows them when that sprint is explicitly selected', async () => {
-    const status = { id: 's-1', name: 'To Do', displayOrder: 0, requiresApproval: false, marksTaskComplete: false, visibility: 'public' };
+    const status = {
+      id: 's-1',
+      name: 'To Do',
+      displayOrder: 0,
+      requiresApproval: false,
+      marksTaskComplete: false,
+      visibility: 'public',
+    };
     const inDraftSprint = {
-      id: 't-draft', objectiveId: 'milestone-1', shortId: 'PRJ-1', title: 'In draft sprint', description: null,
-      categoryId: 'task' as const, statusId: 's-1', priority: 'medium' as const, storyPoints: null,
-      dueDate: null, estimatedHours: 5, completedHours: 0, progressPercent: 0, sprintId: 'sp-draft', assigneeEmployeeIds: [], openClockSessionEmployeeId: null, openClockSessionClockInAt: null, totalLoggedMinutes: 0
+      id: 't-draft',
+      objectiveId: 'milestone-1',
+      shortId: 'PRJ-1',
+      title: 'In draft sprint',
+      description: null,
+      categoryId: 'task' as const,
+      statusId: 's-1',
+      priority: 'medium' as const,
+      storyPoints: null,
+      dueDate: null,
+      estimatedHours: 5,
+      completedHours: 0,
+      progressPercent: 0,
+      sprintId: 'sp-draft',
+      assigneeEmployeeIds: [],
+      openClockSessionEmployeeId: null,
+      openClockSessionClockInAt: null,
+      totalLoggedMinutes: 0,
     };
     const noSprint = { ...inDraftSprint, id: 't-none', title: 'No sprint', sprintId: null };
     const loadBoard = vi.fn().mockResolvedValue(undefined);
@@ -202,7 +285,7 @@ describe('TaskBoardComponent', () => {
       loading: () => false,
       error: () => null,
       moveTask: vi.fn(),
-      statuses: () => []
+      statuses: () => [],
     };
 
     TestBed.configureTestingModule({
@@ -212,37 +295,49 @@ describe('TaskBoardComponent', () => {
         {
           provide: ProjectDetailStore,
           useValue: {
-            milestones: () => [{ objectiveId: 'milestone-1', title: 'Milestone One', isOwner: true }],
+            milestones: () => [
+              { objectiveId: 'milestone-1', title: 'Milestone One', isOwner: true },
+            ],
             getMilestoneDetail: vi.fn().mockResolvedValue(null),
             loadMyMilestones: vi.fn().mockResolvedValue(undefined),
             loadProjectMembers: vi.fn().mockResolvedValue(undefined),
-            projectMembers: () => []
-          }
+            projectMembers: () => [],
+          },
         },
         {
           provide: SprintApiService,
           useValue: {
-            getByProject: vi.fn().mockReturnValue(of([{
-              id: 'sp-draft',
-              objectiveId: 'milestone-1',
-              name: 'Sprint 2',
-              startDate: null,
-              endDate: null,
-              status: 'draft',
-              completedAt: null,
-              achievedAt: null
-            }]))
-          }
+            getByProject: vi.fn().mockReturnValue(
+              of([
+                {
+                  id: 'sp-draft',
+                  objectiveId: 'milestone-1',
+                  name: 'Sprint 2',
+                  startDate: null,
+                  endDate: null,
+                  status: 'draft',
+                  completedAt: null,
+                  achievedAt: null,
+                },
+              ]),
+            ),
+          },
         },
-        { provide: TaskApiService, useValue: { assignTask: vi.fn(), getCategories: vi.fn().mockReturnValue(of([])) } },
+        {
+          provide: TaskApiService,
+          useValue: { assignTask: vi.fn(), getCategories: vi.fn().mockReturnValue(of([])) },
+        },
         {
           provide: EmployeeDirectoryStore,
-          useValue: { get: vi.fn().mockReturnValue(undefined), ensureLoaded: vi.fn().mockResolvedValue(undefined) }
+          useValue: {
+            get: vi.fn().mockReturnValue(undefined),
+            ensureLoaded: vi.fn().mockResolvedValue(undefined),
+          },
         },
         { provide: ActivatedRoute, useValue: routeStub() },
         { provide: Router, useValue: { navigate: vi.fn() } },
-        { provide: MeetingApiService, useValue: { list: vi.fn().mockReturnValue(of([])) } }
-      ]
+        { provide: MeetingApiService, useValue: { list: vi.fn().mockReturnValue(of([])) } },
+      ],
     });
 
     const fixture = TestBed.createComponent(TaskBoardComponent);
@@ -252,58 +347,127 @@ describe('TaskBoardComponent', () => {
 
     // Under the default 'All sprints' filter, the Draft-sprint task is hidden; the sprint-less task stays visible
     let columns = (
-      fixture.componentInstance as unknown as { columnsWithTasks: () => { tasks: { id: string }[] }[] }
+      fixture.componentInstance as unknown as {
+        columnsWithTasks: () => { tasks: { id: string }[] }[];
+      }
     ).columnsWithTasks();
     let taskIds = columns.flatMap((c) => c.tasks.map((t) => t.id));
     expect(taskIds).toEqual(['t-none']);
 
     // Explicitly selecting the Draft sprint still shows its task
-    (fixture.componentInstance as unknown as { onFilterFieldChanged: (e: { key: string; values: string[] }) => void })
-      .onFilterFieldChanged({ key: 'sprint', values: ['sp-draft'] });
+    (
+      fixture.componentInstance as unknown as {
+        onFilterFieldChanged: (e: { key: string; values: string[] }) => void;
+      }
+    ).onFilterFieldChanged({ key: 'sprint', values: ['sp-draft'] });
     fixture.detectChanges();
 
     columns = (
-      fixture.componentInstance as unknown as { columnsWithTasks: () => { tasks: { id: string }[] }[] }
+      fixture.componentInstance as unknown as {
+        columnsWithTasks: () => { tasks: { id: string }[] }[];
+      }
     ).columnsWithTasks();
     taskIds = columns.flatMap((c) => c.tasks.map((t) => t.id));
     expect(taskIds).toEqual(['t-draft']);
   });
 
   it('filters the board by the selected assignees, and shows all when the filter is empty', async () => {
-    const status = { id: 's-1', name: 'To Do', displayOrder: 0, requiresApproval: false, marksTaskComplete: false, visibility: 'public' };
-    const base = {
-      objectiveId: 'milestone-1', shortId: 'PRJ', title: 'T', description: null, categoryId: 'task' as const,
-      statusId: 's-1', priority: 'medium' as const, storyPoints: null, dueDate: null, estimatedHours: 5,
-      completedHours: 0, progressPercent: 0, sprintId: null, openClockSessionEmployeeId: null,
-      openClockSessionClockInAt: null, totalLoggedMinutes: 0, subtaskAssigneeEmployeeIds: [] as string[]
+    const status = {
+      id: 's-1',
+      name: 'To Do',
+      displayOrder: 0,
+      requiresApproval: false,
+      marksTaskComplete: false,
+      visibility: 'public',
     };
-    const t1 = { ...base, id: 't1', shortId: 'PRJ-1', title: 'Alpha task', assigneeEmployeeIds: ['emp-a'] };
-    const t2 = { ...base, id: 't2', shortId: 'PRJ-2', title: 'Beta task', assigneeEmployeeIds: ['emp-b'] };
-    const t3 = { ...base, id: 't3', shortId: 'PRJ-3', title: 'Gamma task', assigneeEmployeeIds: [] };
-    const t4 = { ...base, id: 't4', shortId: 'PRJ-4', title: 'Delta task', assigneeEmployeeIds: [], subtaskAssigneeEmployeeIds: ['emp-a'] };
+    const base = {
+      objectiveId: 'milestone-1',
+      shortId: 'PRJ',
+      title: 'T',
+      description: null,
+      categoryId: 'task' as const,
+      statusId: 's-1',
+      priority: 'medium' as const,
+      storyPoints: null,
+      dueDate: null,
+      estimatedHours: 5,
+      completedHours: 0,
+      progressPercent: 0,
+      sprintId: null,
+      openClockSessionEmployeeId: null,
+      openClockSessionClockInAt: null,
+      totalLoggedMinutes: 0,
+      subtaskAssigneeEmployeeIds: [] as string[],
+    };
+    const t1 = {
+      ...base,
+      id: 't1',
+      shortId: 'PRJ-1',
+      title: 'Alpha task',
+      assigneeEmployeeIds: ['emp-a'],
+    };
+    const t2 = {
+      ...base,
+      id: 't2',
+      shortId: 'PRJ-2',
+      title: 'Beta task',
+      assigneeEmployeeIds: ['emp-b'],
+    };
+    const t3 = {
+      ...base,
+      id: 't3',
+      shortId: 'PRJ-3',
+      title: 'Gamma task',
+      assigneeEmployeeIds: [],
+    };
+    const t4 = {
+      ...base,
+      id: 't4',
+      shortId: 'PRJ-4',
+      title: 'Delta task',
+      assigneeEmployeeIds: [],
+      subtaskAssigneeEmployeeIds: ['emp-a'],
+    };
     const storeStub = {
       loadBoard: vi.fn().mockResolvedValue(undefined),
       columnsWithTasks: () => [{ status, tasks: [t1, t2, t3, t4] }],
       tasks: () => [t1, t2, t3, t4],
-      loading: () => false, error: () => null, moveTask: vi.fn(), statuses: () => []
+      loading: () => false,
+      error: () => null,
+      moveTask: vi.fn(),
+      statuses: () => [],
     };
 
     TestBed.configureTestingModule({
       imports: [TaskBoardComponent],
       providers: [
         { provide: TaskBoardStore, useValue: storeStub },
-        { provide: ProjectDetailStore, useValue: {
-          milestones: () => [{ objectiveId: 'milestone-1', title: 'M', isOwner: true }],
-          getMilestoneDetail: vi.fn().mockResolvedValue(null), loadMyMilestones: vi.fn().mockResolvedValue(undefined),
-          loadProjectMembers: vi.fn().mockResolvedValue(undefined), projectMembers: () => []
-        }},
+        {
+          provide: ProjectDetailStore,
+          useValue: {
+            milestones: () => [{ objectiveId: 'milestone-1', title: 'M', isOwner: true }],
+            getMilestoneDetail: vi.fn().mockResolvedValue(null),
+            loadMyMilestones: vi.fn().mockResolvedValue(undefined),
+            loadProjectMembers: vi.fn().mockResolvedValue(undefined),
+            projectMembers: () => [],
+          },
+        },
         { provide: SprintApiService, useValue: { getByProject: vi.fn().mockReturnValue(of([])) } },
-        { provide: TaskApiService, useValue: { assignTask: vi.fn(), getCategories: vi.fn().mockReturnValue(of([])) } },
-        { provide: EmployeeDirectoryStore, useValue: { get: vi.fn().mockReturnValue(undefined), ensureLoaded: vi.fn().mockResolvedValue(undefined) } },
+        {
+          provide: TaskApiService,
+          useValue: { assignTask: vi.fn(), getCategories: vi.fn().mockReturnValue(of([])) },
+        },
+        {
+          provide: EmployeeDirectoryStore,
+          useValue: {
+            get: vi.fn().mockReturnValue(undefined),
+            ensureLoaded: vi.fn().mockResolvedValue(undefined),
+          },
+        },
         { provide: ActivatedRoute, useValue: routeStub() },
         { provide: Router, useValue: { navigate: vi.fn() } },
-        { provide: MeetingApiService, useValue: { list: vi.fn().mockReturnValue(of([])) } }
-      ]
+        { provide: MeetingApiService, useValue: { list: vi.fn().mockReturnValue(of([])) } },
+      ],
     });
 
     const fixture = TestBed.createComponent(TaskBoardComponent);
@@ -320,11 +484,19 @@ describe('TaskBoardComponent', () => {
     fixture.detectChanges();
     // t4 isn't directly assigned to emp-a, but a subtask of it is - it should still surface
     // under the filter since subtasks aren't independent board cards.
-    expect(instance.columnsWithTasks().flatMap((c) => c.tasks.map((t) => t.id))).toEqual(['t1', 't4']);
+    expect(instance.columnsWithTasks().flatMap((c) => c.tasks.map((t) => t.id))).toEqual([
+      't1',
+      't4',
+    ]);
 
     instance.setAssigneeFilter([]);
     fixture.detectChanges();
-    expect(instance.columnsWithTasks().flatMap((c) => c.tasks.map((t) => t.id))).toEqual(['t1', 't2', 't3', 't4']);
+    expect(instance.columnsWithTasks().flatMap((c) => c.tasks.map((t) => t.id))).toEqual([
+      't1',
+      't2',
+      't3',
+      't4',
+    ]);
 
     instance.onSearchChanged('beta');
     expect(instance.columnsWithTasks().flatMap((c) => c.tasks.map((t) => t.id))).toEqual(['t2']);
@@ -335,12 +507,29 @@ describe('TaskBoardComponent', () => {
 
   it('sprint filter "Individual task" shows only tasks with no sprint assigned', async () => {
     const status = {
-      id: 's-1', name: 'To Do', displayOrder: 0, requiresApproval: false, marksTaskComplete: false, visibility: 'public'
+      id: 's-1',
+      name: 'To Do',
+      displayOrder: 0,
+      requiresApproval: false,
+      marksTaskComplete: false,
+      visibility: 'public',
     };
     const base = {
-      objectiveId: 'milestone-1', shortId: 'PRJ-1', description: null,
-      categoryId: 'task' as const, statusId: 's-1', priority: 'medium' as const, storyPoints: null,
-      dueDate: null, estimatedHours: 5, completedHours: 0, progressPercent: 0, assigneeEmployeeIds: [], openClockSessionEmployeeId: null, openClockSessionClockInAt: null, totalLoggedMinutes: 0
+      objectiveId: 'milestone-1',
+      shortId: 'PRJ-1',
+      description: null,
+      categoryId: 'task' as const,
+      statusId: 's-1',
+      priority: 'medium' as const,
+      storyPoints: null,
+      dueDate: null,
+      estimatedHours: 5,
+      completedHours: 0,
+      progressPercent: 0,
+      assigneeEmployeeIds: [],
+      openClockSessionEmployeeId: null,
+      openClockSessionClockInAt: null,
+      totalLoggedMinutes: 0,
     };
     const individualTask = { ...base, id: 't-individual', title: 'Individual', sprintId: null };
     const sprintTask = { ...base, id: 't-sprint', title: 'In sprint', sprintId: 'sp-active' };
@@ -351,7 +540,7 @@ describe('TaskBoardComponent', () => {
       loading: () => false,
       error: () => null,
       moveTask: vi.fn(),
-      statuses: () => []
+      statuses: () => [],
     };
 
     TestBed.configureTestingModule({
@@ -361,31 +550,50 @@ describe('TaskBoardComponent', () => {
         {
           provide: ProjectDetailStore,
           useValue: {
-            milestones: () => [{ objectiveId: 'milestone-1', title: 'Milestone One', isOwner: true }],
+            milestones: () => [
+              { objectiveId: 'milestone-1', title: 'Milestone One', isOwner: true },
+            ],
             getMilestoneDetail: vi.fn().mockResolvedValue(null),
             loadMyMilestones: vi.fn().mockResolvedValue(undefined),
             loadProjectMembers: vi.fn().mockResolvedValue(undefined),
-            projectMembers: () => []
-          }
+            projectMembers: () => [],
+          },
         },
         {
           provide: SprintApiService,
           useValue: {
-            getByProject: vi.fn().mockReturnValue(of([{
-              id: 'sp-active', projectId: 'p-1', name: 'Sprint 1',
-              startDate: '2026-09-01', endDate: '2026-09-14', status: 'active', completedAt: null, achievedAt: null, canManage: true
-            }]))
-          }
+            getByProject: vi.fn().mockReturnValue(
+              of([
+                {
+                  id: 'sp-active',
+                  projectId: 'p-1',
+                  name: 'Sprint 1',
+                  startDate: '2026-09-01',
+                  endDate: '2026-09-14',
+                  status: 'active',
+                  completedAt: null,
+                  achievedAt: null,
+                  canManage: true,
+                },
+              ]),
+            ),
+          },
         },
-        { provide: TaskApiService, useValue: { assignTask: vi.fn(), getCategories: vi.fn().mockReturnValue(of([])) } },
+        {
+          provide: TaskApiService,
+          useValue: { assignTask: vi.fn(), getCategories: vi.fn().mockReturnValue(of([])) },
+        },
         {
           provide: EmployeeDirectoryStore,
-          useValue: { get: vi.fn().mockReturnValue(undefined), ensureLoaded: vi.fn().mockResolvedValue(undefined) }
+          useValue: {
+            get: vi.fn().mockReturnValue(undefined),
+            ensureLoaded: vi.fn().mockResolvedValue(undefined),
+          },
         },
         { provide: ActivatedRoute, useValue: routeStub() },
         { provide: Router, useValue: { navigate: vi.fn() } },
-        { provide: MeetingApiService, useValue: { list: vi.fn().mockReturnValue(of([])) } }
-      ]
+        { provide: MeetingApiService, useValue: { list: vi.fn().mockReturnValue(of([])) } },
+      ],
     });
 
     const fixture = TestBed.createComponent(TaskBoardComponent);
@@ -413,7 +621,7 @@ describe('TaskBoardComponent', () => {
       loading: () => false,
       error: () => null,
       moveTask: vi.fn(),
-      statuses: () => []
+      statuses: () => [],
     };
     const loadProjectMembers = vi.fn().mockResolvedValue(undefined);
 
@@ -424,22 +632,27 @@ describe('TaskBoardComponent', () => {
         {
           provide: ProjectDetailStore,
           useValue: {
-            milestones: () => [{ objectiveId: 'milestone-1', title: 'Milestone One', isOwner: true }],
+            milestones: () => [
+              { objectiveId: 'milestone-1', title: 'Milestone One', isOwner: true },
+            ],
             getMilestoneDetail: vi.fn().mockResolvedValue(null),
             loadMyMilestones: vi.fn().mockResolvedValue(undefined),
             loadProjectMembers,
             projectMembers: () => [
               { employeeId: 'emp-1', name: 'Nevi Peiris', pending: false, isHead: false },
-              { employeeId: 'emp-2', name: null, pending: false, isHead: false }
-            ]
-          }
+              { employeeId: 'emp-2', name: null, pending: false, isHead: false },
+            ],
+          },
         },
         { provide: SprintApiService, useValue: { getByProject: vi.fn().mockReturnValue(of([])) } },
-        { provide: TaskApiService, useValue: { assignTask: vi.fn(), getCategories: vi.fn().mockReturnValue(of([])) } },
+        {
+          provide: TaskApiService,
+          useValue: { assignTask: vi.fn(), getCategories: vi.fn().mockReturnValue(of([])) },
+        },
         { provide: ActivatedRoute, useValue: routeStub() },
         { provide: Router, useValue: { navigate: vi.fn() } },
-        { provide: MeetingApiService, useValue: { list: vi.fn().mockReturnValue(of([])) } }
-      ]
+        { provide: MeetingApiService, useValue: { list: vi.fn().mockReturnValue(of([])) } },
+      ],
     });
 
     const fixture = TestBed.createComponent(TaskBoardComponent);
@@ -448,10 +661,14 @@ describe('TaskBoardComponent', () => {
     await fixture.whenStable();
 
     expect(loadProjectMembers).toHaveBeenCalledWith('project-1');
-    const members = (fixture.componentInstance as unknown as { assignableMembers: () => { employeeId: string; name: string; avatarUrl: string | null }[] }).assignableMembers();
+    const members = (
+      fixture.componentInstance as unknown as {
+        assignableMembers: () => { employeeId: string; name: string; avatarUrl: string | null }[];
+      }
+    ).assignableMembers();
     expect(members).toEqual([
       { employeeId: 'emp-1', name: 'Nevi Peiris', avatarUrl: null },
-      { employeeId: 'emp-2', name: 'Unknown employee', avatarUrl: null }
+      { employeeId: 'emp-2', name: 'Unknown employee', avatarUrl: null },
     ]);
   });
 
@@ -463,7 +680,7 @@ describe('TaskBoardComponent', () => {
       loading: () => false,
       error: () => null,
       moveTask: vi.fn(),
-      statuses: () => []
+      statuses: () => [],
     };
     const loadProjectMembers = vi.fn().mockResolvedValue(undefined);
 
@@ -474,29 +691,36 @@ describe('TaskBoardComponent', () => {
         {
           provide: ProjectDetailStore,
           useValue: {
-            milestones: () => [{ objectiveId: 'milestone-1', title: 'Milestone One', isOwner: true }],
+            milestones: () => [
+              { objectiveId: 'milestone-1', title: 'Milestone One', isOwner: true },
+            ],
             getMilestoneDetail: vi.fn().mockResolvedValue(null),
             loadMyMilestones: vi.fn().mockResolvedValue(undefined),
             loadProjectMembers,
             // Only one milestone-scoped member reachable by the current viewer.
-            projectMembers: () => [{ employeeId: 'emp-1', name: 'Nevi Peiris', pending: false, isHead: false }],
+            projectMembers: () => [
+              { employeeId: 'emp-1', name: 'Nevi Peiris', pending: false, isHead: false },
+            ],
             // The project as a whole has more members than the viewer's reachable milestones.
             project: () => ({
               members: [
                 { employeeId: 'emp-1', displayName: 'Nevi Peiris', avatarFileId: null },
                 { employeeId: 'emp-2', displayName: 'Kasun Ranasinghe', avatarFileId: null },
-                { employeeId: 'emp-3', displayName: 'Sithara Nimal', avatarFileId: null }
+                { employeeId: 'emp-3', displayName: 'Sithara Nimal', avatarFileId: null },
               ],
-              memberCount: 3
-            })
-          }
+              memberCount: 3,
+            }),
+          },
         },
         { provide: SprintApiService, useValue: { getByProject: vi.fn().mockReturnValue(of([])) } },
-        { provide: TaskApiService, useValue: { assignTask: vi.fn(), getCategories: vi.fn().mockReturnValue(of([])) } },
+        {
+          provide: TaskApiService,
+          useValue: { assignTask: vi.fn(), getCategories: vi.fn().mockReturnValue(of([])) },
+        },
         { provide: ActivatedRoute, useValue: routeStub() },
         { provide: Router, useValue: { navigate: vi.fn() } },
-        { provide: MeetingApiService, useValue: { list: vi.fn().mockReturnValue(of([])) } }
-      ]
+        { provide: MeetingApiService, useValue: { list: vi.fn().mockReturnValue(of([])) } },
+      ],
     });
 
     const fixture = TestBed.createComponent(TaskBoardComponent);
@@ -513,7 +737,7 @@ describe('TaskBoardComponent', () => {
     expect(instance.projectRosterMembers()).toEqual([
       { employeeId: 'emp-1', name: 'Nevi Peiris', avatarUrl: null },
       { employeeId: 'emp-2', name: 'Kasun Ranasinghe', avatarUrl: null },
-      { employeeId: 'emp-3', name: 'Sithara Nimal', avatarUrl: null }
+      { employeeId: 'emp-3', name: 'Sithara Nimal', avatarUrl: null },
     ]);
   });
 
@@ -527,14 +751,20 @@ describe('TaskBoardComponent', () => {
           shortId: 'HWPORTAL-10',
           title: 'A task',
           assigneeEmployeeIds: ['emp-1'],
-          assignees: [{ employeeId: 'emp-1', name: 'Nevi Peiris', avatarUrl: 'https://files.example.test/nevi.png' }]
-        }
+          assignees: [
+            {
+              employeeId: 'emp-1',
+              name: 'Nevi Peiris',
+              avatarUrl: 'https://files.example.test/nevi.png',
+            },
+          ],
+        },
       ],
       subtasksByParentId: () => ({}),
       loading: () => false,
       error: () => null,
       moveTask: vi.fn(),
-      statuses: () => []
+      statuses: () => [],
     };
 
     TestBed.configureTestingModule({
@@ -549,25 +779,36 @@ describe('TaskBoardComponent', () => {
             loadMyMilestones: vi.fn().mockResolvedValue(undefined),
             loadProjectMembers: vi.fn().mockResolvedValue(undefined),
             projectMembers: () => [
-              { employeeId: 'emp-1', name: 'Nevi Peiris', pending: false, isHead: false }
-            ]
-          }
+              { employeeId: 'emp-1', name: 'Nevi Peiris', pending: false, isHead: false },
+            ],
+          },
         },
         { provide: SprintApiService, useValue: { getByProject: vi.fn().mockReturnValue(of([])) } },
-        { provide: TaskApiService, useValue: { assignTask: vi.fn(), getCategories: vi.fn().mockReturnValue(of([])) } },
+        {
+          provide: TaskApiService,
+          useValue: { assignTask: vi.fn(), getCategories: vi.fn().mockReturnValue(of([])) },
+        },
         { provide: ActivatedRoute, useValue: routeStub() },
         { provide: Router, useValue: { navigate: vi.fn() } },
-        { provide: MeetingApiService, useValue: { list: vi.fn().mockReturnValue(of([])) } }
-      ]
+        { provide: MeetingApiService, useValue: { list: vi.fn().mockReturnValue(of([])) } },
+      ],
     });
 
     const fixture = TestBed.createComponent(TaskBoardComponent);
     fixture.detectChanges();
     await fixture.whenStable();
 
-    const members = (fixture.componentInstance as unknown as { assignableMembers: () => { employeeId: string; name: string; avatarUrl: string | null }[] }).assignableMembers();
+    const members = (
+      fixture.componentInstance as unknown as {
+        assignableMembers: () => { employeeId: string; name: string; avatarUrl: string | null }[];
+      }
+    ).assignableMembers();
     expect(members).toEqual([
-      { employeeId: 'emp-1', name: 'Nevi Peiris', avatarUrl: 'https://files.example.test/nevi.png' }
+      {
+        employeeId: 'emp-1',
+        name: 'Nevi Peiris',
+        avatarUrl: 'https://files.example.test/nevi.png',
+      },
     ]);
   });
 
@@ -582,14 +823,14 @@ describe('TaskBoardComponent', () => {
       loading: () => false,
       error: () => errorValues[errorIndex],
       moveTask: vi.fn(),
-      statuses: () => []
+      statuses: () => [],
     };
     const projectStoreStub = {
       milestones: () => [{ objectiveId: 'milestone-1', title: 'Milestone One', isOwner: true }],
       getMilestoneDetail: vi.fn().mockResolvedValue(null),
       loadMyMilestones: vi.fn().mockResolvedValue(undefined),
       loadProjectMembers: vi.fn().mockResolvedValue(undefined),
-      projectMembers: () => []
+      projectMembers: () => [],
     };
 
     TestBed.configureTestingModule({
@@ -598,15 +839,21 @@ describe('TaskBoardComponent', () => {
         { provide: TaskBoardStore, useValue: storeStub },
         { provide: ProjectDetailStore, useValue: projectStoreStub },
         { provide: SprintApiService, useValue: { getByProject: vi.fn().mockReturnValue(of([])) } },
-        { provide: TaskApiService, useValue: { assignTask: vi.fn(), getCategories: vi.fn().mockReturnValue(of([])) } },
+        {
+          provide: TaskApiService,
+          useValue: { assignTask: vi.fn(), getCategories: vi.fn().mockReturnValue(of([])) },
+        },
         {
           provide: EmployeeDirectoryStore,
-          useValue: { get: vi.fn().mockReturnValue(undefined), ensureLoaded: vi.fn().mockResolvedValue(undefined) }
+          useValue: {
+            get: vi.fn().mockReturnValue(undefined),
+            ensureLoaded: vi.fn().mockResolvedValue(undefined),
+          },
         },
         { provide: ActivatedRoute, useValue: routeStub() },
         { provide: Router, useValue: { navigate: vi.fn() } },
-        { provide: MeetingApiService, useValue: { list: vi.fn().mockReturnValue(of([])) } }
-      ]
+        { provide: MeetingApiService, useValue: { list: vi.fn().mockReturnValue(of([])) } },
+      ],
     });
 
     const fixture = TestBed.createComponent(TaskBoardComponent);
@@ -633,7 +880,7 @@ describe('TaskBoardComponent', () => {
       loading: () => false,
       error: () => null,
       moveTask: vi.fn(),
-      statuses: () => []
+      statuses: () => [],
     };
 
     TestBed.configureTestingModule({
@@ -643,20 +890,31 @@ describe('TaskBoardComponent', () => {
         {
           provide: ProjectDetailStore,
           useValue: {
-            milestones: () => [{ objectiveId: 'milestone-1', title: 'Milestone One', isOwner: true }],
+            milestones: () => [
+              { objectiveId: 'milestone-1', title: 'Milestone One', isOwner: true },
+            ],
             getMilestoneDetail: vi.fn().mockResolvedValue(null),
             loadMyMilestones: vi.fn().mockResolvedValue(undefined),
             loadProjectMembers: vi.fn().mockResolvedValue(undefined),
-            projectMembers: () => []
-          }
+            projectMembers: () => [],
+          },
         },
         { provide: SprintApiService, useValue: { getByProject: vi.fn().mockReturnValue(of([])) } },
-        { provide: TaskApiService, useValue: { assignTask: vi.fn(), getCategories: vi.fn().mockReturnValue(of([])) } },
-        { provide: EmployeeDirectoryStore, useValue: { get: vi.fn().mockReturnValue(undefined), ensureLoaded: vi.fn().mockResolvedValue(undefined) } },
+        {
+          provide: TaskApiService,
+          useValue: { assignTask: vi.fn(), getCategories: vi.fn().mockReturnValue(of([])) },
+        },
+        {
+          provide: EmployeeDirectoryStore,
+          useValue: {
+            get: vi.fn().mockReturnValue(undefined),
+            ensureLoaded: vi.fn().mockResolvedValue(undefined),
+          },
+        },
         { provide: ActivatedRoute, useValue: routeStub() },
         { provide: Router, useValue: { navigate: vi.fn() } },
-        { provide: MeetingApiService, useValue: { list: vi.fn().mockReturnValue(of([])) } }
-      ]
+        { provide: MeetingApiService, useValue: { list: vi.fn().mockReturnValue(of([])) } },
+      ],
     });
 
     const fixture = TestBed.createComponent(TaskBoardComponent);
@@ -693,12 +951,12 @@ describe('TaskBoardComponent', () => {
       loading: () => false,
       error: () => null,
       moveTask: vi.fn(),
-      statuses: () => []
+      statuses: () => [],
     };
     const taskApiStub = {
       assignTask: vi.fn().mockReturnValue(of(undefined)),
       moveTaskStatus: vi.fn().mockReturnValue(of(undefined)),
-      getCategories: vi.fn().mockReturnValue(of([]))
+      getCategories: vi.fn().mockReturnValue(of([])),
     };
 
     TestBed.configureTestingModule({
@@ -708,20 +966,28 @@ describe('TaskBoardComponent', () => {
         {
           provide: ProjectDetailStore,
           useValue: {
-            milestones: () => [{ objectiveId: 'milestone-1', title: 'Milestone One', isOwner: true }],
+            milestones: () => [
+              { objectiveId: 'milestone-1', title: 'Milestone One', isOwner: true },
+            ],
             getMilestoneDetail: vi.fn().mockResolvedValue(null),
             loadMyMilestones: vi.fn().mockResolvedValue(undefined),
             loadProjectMembers: vi.fn().mockResolvedValue(undefined),
-            projectMembers: () => []
-          }
+            projectMembers: () => [],
+          },
         },
         { provide: SprintApiService, useValue: { getByProject: vi.fn().mockReturnValue(of([])) } },
         { provide: TaskApiService, useValue: taskApiStub },
-        { provide: EmployeeDirectoryStore, useValue: { get: vi.fn().mockReturnValue(undefined), ensureLoaded: vi.fn().mockResolvedValue(undefined) } },
+        {
+          provide: EmployeeDirectoryStore,
+          useValue: {
+            get: vi.fn().mockReturnValue(undefined),
+            ensureLoaded: vi.fn().mockResolvedValue(undefined),
+          },
+        },
         { provide: ActivatedRoute, useValue: routeStub() },
         { provide: Router, useValue: { navigate: vi.fn() } },
-        { provide: MeetingApiService, useValue: { list: vi.fn().mockReturnValue(of([])) } }
-      ]
+        { provide: MeetingApiService, useValue: { list: vi.fn().mockReturnValue(of([])) } },
+      ],
     });
 
     const fixture = TestBed.createComponent(TaskBoardComponent);
@@ -737,15 +1003,18 @@ describe('TaskBoardComponent', () => {
       objectiveId: 'milestone-1',
       categoryId: 'cat-1',
       storyPoints: 8,
-      resolve: resolveSpy
+      resolve: resolveSpy,
     });
 
-    expect(createTask).toHaveBeenCalledWith('milestone-1', expect.objectContaining({
-      title: 'Quick Task 1',
-      priority: 'high',
-      categoryId: 'cat-1',
-      storyPoints: 8
-    }));
+    expect(createTask).toHaveBeenCalledWith(
+      'milestone-1',
+      expect.objectContaining({
+        title: 'Quick Task 1',
+        priority: 'high',
+        categoryId: 'cat-1',
+        storyPoints: 8,
+      }),
+    );
     expect(taskApiStub.assignTask).toHaveBeenCalledWith('t-new', 'emp-1');
     expect(taskApiStub.moveTaskStatus).toHaveBeenCalledWith('t-new', 's-custom');
     expect(resolveSpy).toHaveBeenCalledWith(true);
@@ -761,12 +1030,12 @@ describe('TaskBoardComponent', () => {
       loading: () => false,
       error: () => null,
       moveTask: vi.fn(),
-      statuses: () => []
+      statuses: () => [],
     };
     const taskApiStub = {
       assignTask: vi.fn().mockReturnValue(of(undefined)),
       moveTaskStatus: vi.fn().mockReturnValue(of(undefined)),
-      getCategories: vi.fn().mockReturnValue(of([]))
+      getCategories: vi.fn().mockReturnValue(of([])),
     };
     const notifications = { info: vi.fn(), success: vi.fn(), warning: vi.fn(), error: vi.fn() };
 
@@ -777,21 +1046,29 @@ describe('TaskBoardComponent', () => {
         {
           provide: ProjectDetailStore,
           useValue: {
-            milestones: () => [{ objectiveId: 'milestone-1', title: 'Milestone One', isOwner: false }],
+            milestones: () => [
+              { objectiveId: 'milestone-1', title: 'Milestone One', isOwner: false },
+            ],
             getMilestoneDetail: vi.fn().mockResolvedValue(null),
             loadMyMilestones: vi.fn().mockResolvedValue(undefined),
             loadProjectMembers: vi.fn().mockResolvedValue(undefined),
-            projectMembers: () => []
-          }
+            projectMembers: () => [],
+          },
         },
         { provide: SprintApiService, useValue: { getByProject: vi.fn().mockReturnValue(of([])) } },
         { provide: TaskApiService, useValue: taskApiStub },
         { provide: NotificationService, useValue: notifications },
-        { provide: EmployeeDirectoryStore, useValue: { get: vi.fn().mockReturnValue(undefined), ensureLoaded: vi.fn().mockResolvedValue(undefined) } },
+        {
+          provide: EmployeeDirectoryStore,
+          useValue: {
+            get: vi.fn().mockReturnValue(undefined),
+            ensureLoaded: vi.fn().mockResolvedValue(undefined),
+          },
+        },
         { provide: ActivatedRoute, useValue: routeStub() },
         { provide: Router, useValue: { navigate: vi.fn() } },
-        { provide: MeetingApiService, useValue: { list: vi.fn().mockReturnValue(of([])) } }
-      ]
+        { provide: MeetingApiService, useValue: { list: vi.fn().mockReturnValue(of([])) } },
+      ],
     });
 
     const fixture = TestBed.createComponent(TaskBoardComponent);
@@ -800,11 +1077,19 @@ describe('TaskBoardComponent', () => {
 
     const resolveSpy = vi.fn();
     await fixture.componentInstance.onQuickTaskCreated({
-      title: 'Member task', statusId: 's-custom', priority: 'high', assigneeId: 'emp-1',
-      objectiveId: 'milestone-1', categoryId: 'cat-1', resolve: resolveSpy
+      title: 'Member task',
+      statusId: 's-custom',
+      priority: 'high',
+      assigneeId: 'emp-1',
+      objectiveId: 'milestone-1',
+      categoryId: 'cat-1',
+      resolve: resolveSpy,
     });
 
-    expect(createTask).toHaveBeenCalledWith('milestone-1', expect.objectContaining({ title: 'Member task' }));
+    expect(createTask).toHaveBeenCalledWith(
+      'milestone-1',
+      expect.objectContaining({ title: 'Member task' }),
+    );
     expect(notifications.info).toHaveBeenCalledWith('Task sent for approval.');
     expect(taskApiStub.assignTask).not.toHaveBeenCalled();
     expect(taskApiStub.moveTaskStatus).not.toHaveBeenCalled();
@@ -813,7 +1098,12 @@ describe('TaskBoardComponent', () => {
 
   it('opens BoardStructureEditorComponent when editStatusesClicked is emitted from column', async () => {
     const status = {
-      id: 's-1', name: 'To Do', displayOrder: 0, requiresApproval: false, marksTaskComplete: false, visibility: 'public'
+      id: 's-1',
+      name: 'To Do',
+      displayOrder: 0,
+      requiresApproval: false,
+      marksTaskComplete: false,
+      visibility: 'public',
     };
     const storeStub = {
       loadBoard: vi.fn().mockResolvedValue(undefined),
@@ -822,7 +1112,7 @@ describe('TaskBoardComponent', () => {
       loading: () => false,
       error: () => null,
       moveTask: vi.fn(),
-      statuses: () => [status]
+      statuses: () => [status],
     };
 
     TestBed.configureTestingModule({
@@ -832,20 +1122,35 @@ describe('TaskBoardComponent', () => {
         {
           provide: ProjectDetailStore,
           useValue: {
-            milestones: () => [{ objectiveId: 'milestone-1', title: 'Milestone One', isOwner: true }],
+            milestones: () => [
+              { objectiveId: 'milestone-1', title: 'Milestone One', isOwner: true },
+            ],
             getMilestoneDetail: vi.fn().mockResolvedValue(null),
             loadMyMilestones: vi.fn().mockResolvedValue(undefined),
             loadProjectMembers: vi.fn().mockResolvedValue(undefined),
-            projectMembers: () => []
-          }
+            projectMembers: () => [],
+          },
         },
         { provide: SprintApiService, useValue: { getByProject: vi.fn().mockReturnValue(of([])) } },
-        { provide: TaskApiService, useValue: { getStatuses: vi.fn().mockReturnValue(of([])), assignTask: vi.fn(), getCategories: vi.fn().mockReturnValue(of([])) } },
-        { provide: EmployeeDirectoryStore, useValue: { get: vi.fn().mockReturnValue(undefined), ensureLoaded: vi.fn().mockResolvedValue(undefined) } },
+        {
+          provide: TaskApiService,
+          useValue: {
+            getStatuses: vi.fn().mockReturnValue(of([])),
+            assignTask: vi.fn(),
+            getCategories: vi.fn().mockReturnValue(of([])),
+          },
+        },
+        {
+          provide: EmployeeDirectoryStore,
+          useValue: {
+            get: vi.fn().mockReturnValue(undefined),
+            ensureLoaded: vi.fn().mockResolvedValue(undefined),
+          },
+        },
         { provide: ActivatedRoute, useValue: routeStub() },
         { provide: Router, useValue: { navigate: vi.fn() } },
-        { provide: MeetingApiService, useValue: { list: vi.fn().mockReturnValue(of([])) } }
-      ]
+        { provide: MeetingApiService, useValue: { list: vi.fn().mockReturnValue(of([])) } },
+      ],
     });
 
     const fixture = TestBed.createComponent(TaskBoardComponent);
@@ -863,7 +1168,6 @@ describe('TaskBoardComponent', () => {
   });
 });
 
-
 describe('TaskBoardComponent - new meeting', () => {
   it('has no New meeting button; the work item form offers the "meeting" category instead', async () => {
     TestBed.configureTestingModule({
@@ -873,22 +1177,45 @@ describe('TaskBoardComponent - new meeting', () => {
         provideHttpClientTesting(),
         {
           provide: TaskBoardStore,
-          useValue: { loadBoard: vi.fn().mockResolvedValue(undefined), columnsWithTasks: () => [], tasks: () => [], loading: () => false,
-            error: () => null, moveTask: vi.fn(), statuses: () => [] }
+          useValue: {
+            loadBoard: vi.fn().mockResolvedValue(undefined),
+            columnsWithTasks: () => [],
+            tasks: () => [],
+            loading: () => false,
+            error: () => null,
+            moveTask: vi.fn(),
+            statuses: () => [],
+          },
         },
         {
           provide: ProjectDetailStore,
-          useValue: { milestones: () => [{ objectiveId: 'milestone-1', title: 'Milestone One', isOwner: true }],
-            project: () => ({ id: 'project-1', systemPurpose: null }), getMilestoneDetail: vi.fn().mockResolvedValue(null), loadMyMilestones: vi.fn().mockResolvedValue(undefined),
-            loadProjectMembers: vi.fn().mockResolvedValue(undefined), projectMembers: () => [] }
+          useValue: {
+            milestones: () => [
+              { objectiveId: 'milestone-1', title: 'Milestone One', isOwner: true },
+            ],
+            project: () => ({ id: 'project-1', systemPurpose: null }),
+            getMilestoneDetail: vi.fn().mockResolvedValue(null),
+            loadMyMilestones: vi.fn().mockResolvedValue(undefined),
+            loadProjectMembers: vi.fn().mockResolvedValue(undefined),
+            projectMembers: () => [],
+          },
         },
         { provide: SprintApiService, useValue: { getByProject: vi.fn().mockReturnValue(of([])) } },
-        { provide: TaskApiService, useValue: { assignTask: vi.fn(), getCategories: vi.fn().mockReturnValue(of([])) } },
-        { provide: EmployeeDirectoryStore, useValue: { get: vi.fn().mockReturnValue(undefined), ensureLoaded: vi.fn().mockResolvedValue(undefined) } },
+        {
+          provide: TaskApiService,
+          useValue: { assignTask: vi.fn(), getCategories: vi.fn().mockReturnValue(of([])) },
+        },
+        {
+          provide: EmployeeDirectoryStore,
+          useValue: {
+            get: vi.fn().mockReturnValue(undefined),
+            ensureLoaded: vi.fn().mockResolvedValue(undefined),
+          },
+        },
         { provide: ActivatedRoute, useValue: routeStub() },
         { provide: Router, useValue: { navigate: vi.fn() } },
-        { provide: MeetingApiService, useValue: { list: vi.fn().mockReturnValue(of([])) } }
-      ]
+        { provide: MeetingApiService, useValue: { list: vi.fn().mockReturnValue(of([])) } },
+      ],
     });
     const fixture = TestBed.createComponent(TaskBoardComponent);
     fixture.detectChanges();
@@ -899,26 +1226,69 @@ describe('TaskBoardComponent - new meeting', () => {
     const toolbar = TestBed.inject(WorkPageToolbarStore).template()!.createEmbeddedView(null);
     toolbar.detectChanges();
     const labels = toolbar.rootNodes
-      .flatMap((node: Node) => (node instanceof HTMLElement ? Array.from(node.querySelectorAll('button')) : []))
+      .flatMap((node: Node) =>
+        node instanceof HTMLElement ? Array.from(node.querySelectorAll('button')) : [],
+      )
       .map((b: HTMLButtonElement) => b.textContent?.trim());
     expect(labels).toContain('Create work item');
     expect(labels).not.toContain('New meeting');
-    expect(fixture.debugElement.query(By.css('app-task-form-modal')).componentInstance.allowMeeting()).toBe(true);
+    expect(
+      fixture.debugElement.query(By.css('app-task-form-modal')).componentInstance.allowMeeting(),
+    ).toBe(true);
   });
 
   function routeStub() {
-    return { snapshot: { paramMap: { get: (key: string) => (key === 'id' ? 'project-1' : null) }, queryParamMap: { get: () => null } } };
+    return {
+      snapshot: {
+        paramMap: { get: (key: string) => (key === 'id' ? 'project-1' : null) },
+        queryParamMap: { get: () => null },
+      },
+    };
   }
 });
 
 describe('TaskBoardComponent - meetings', () => {
-  const todo = { id: 'todo', name: 'To Do', displayOrder: 1, requiresApproval: false, marksTaskComplete: false, visibility: 'public' as const, category: 'not_started' as const, color: '' };
-  const doing = { ...todo, id: 'doing', name: 'In Process', displayOrder: 2, category: 'active' as const };
-  const done = { ...todo, id: 'done', name: 'Done', displayOrder: 3, marksTaskComplete: true, category: 'done' as const };
+  const todo = {
+    id: 'todo',
+    name: 'To Do',
+    displayOrder: 1,
+    requiresApproval: false,
+    marksTaskComplete: false,
+    visibility: 'public' as const,
+    category: 'not_started' as const,
+    color: '',
+  };
+  const doing = {
+    ...todo,
+    id: 'doing',
+    name: 'In Process',
+    displayOrder: 2,
+    category: 'active' as const,
+  };
+  const done = {
+    ...todo,
+    id: 'done',
+    name: 'Done',
+    displayOrder: 3,
+    marksTaskComplete: true,
+    category: 'done' as const,
+  };
   const meeting = (over: Record<string, unknown>) => ({
-    taskId: 'm1', shortId: 'P-M1', seriesId: 's1', originalStart: '2026-11-02T03:30:00Z', startAt: '2026-11-02T03:30:00Z',
-    endAt: '2026-11-02T04:00:00Z', isAllDay: false, title: 'Standup', status: 'scheduled', isPrivate: false,
-    projectId: 'project-1', objectiveId: 'milestone-1', myRole: 'attendee', myResponse: 'accepted', ...over
+    taskId: 'm1',
+    shortId: 'P-M1',
+    seriesId: 's1',
+    originalStart: '2026-11-02T03:30:00Z',
+    startAt: '2026-11-02T03:30:00Z',
+    endAt: '2026-11-02T04:00:00Z',
+    isAllDay: false,
+    title: 'Standup',
+    status: 'scheduled',
+    isPrivate: false,
+    projectId: 'project-1',
+    objectiveId: 'milestone-1',
+    myRole: 'attendee',
+    myResponse: 'accepted',
+    ...over,
   });
 
   async function build(items: unknown[]) {
@@ -928,23 +1298,55 @@ describe('TaskBoardComponent - meetings', () => {
       providers: [
         {
           provide: TaskBoardStore,
-          useValue: { loadBoard: vi.fn().mockResolvedValue(undefined),
-            columnsWithTasks: () => [{ status: todo, tasks: [] }, { status: doing, tasks: [] }, { status: done, tasks: [] }],
-            tasks: () => [], loading: () => false, error: () => null, moveTask: vi.fn(), statuses: () => [todo, doing, done] }
+          useValue: {
+            loadBoard: vi.fn().mockResolvedValue(undefined),
+            columnsWithTasks: () => [
+              { status: todo, tasks: [] },
+              { status: doing, tasks: [] },
+              { status: done, tasks: [] },
+            ],
+            tasks: () => [],
+            loading: () => false,
+            error: () => null,
+            moveTask: vi.fn(),
+            statuses: () => [todo, doing, done],
+          },
         },
         {
           provide: ProjectDetailStore,
-          useValue: { milestones: () => [], project: () => ({ id: 'project-1', systemPurpose: null }),
-            getMilestoneDetail: vi.fn().mockResolvedValue(null), loadMyMilestones: vi.fn().mockResolvedValue(undefined),
-            loadProjectMembers: vi.fn().mockResolvedValue(undefined), projectMembers: () => [] }
+          useValue: {
+            milestones: () => [],
+            project: () => ({ id: 'project-1', systemPurpose: null }),
+            getMilestoneDetail: vi.fn().mockResolvedValue(null),
+            loadMyMilestones: vi.fn().mockResolvedValue(undefined),
+            loadProjectMembers: vi.fn().mockResolvedValue(undefined),
+            projectMembers: () => [],
+          },
         },
         { provide: SprintApiService, useValue: { getByProject: vi.fn().mockReturnValue(of([])) } },
-        { provide: TaskApiService, useValue: { assignTask: vi.fn(), getCategories: vi.fn().mockReturnValue(of([])) } },
-        { provide: EmployeeDirectoryStore, useValue: { get: vi.fn().mockReturnValue(undefined), ensureLoaded: vi.fn().mockResolvedValue(undefined) } },
-        { provide: ActivatedRoute, useValue: { snapshot: { paramMap: { get: (k: string) => (k === 'id' ? 'project-1' : null) }, queryParamMap: { get: () => null } } } },
+        {
+          provide: TaskApiService,
+          useValue: { assignTask: vi.fn(), getCategories: vi.fn().mockReturnValue(of([])) },
+        },
+        {
+          provide: EmployeeDirectoryStore,
+          useValue: {
+            get: vi.fn().mockReturnValue(undefined),
+            ensureLoaded: vi.fn().mockResolvedValue(undefined),
+          },
+        },
+        {
+          provide: ActivatedRoute,
+          useValue: {
+            snapshot: {
+              paramMap: { get: (k: string) => (k === 'id' ? 'project-1' : null) },
+              queryParamMap: { get: () => null },
+            },
+          },
+        },
         { provide: Router, useValue: { navigate: vi.fn() } },
-        { provide: MeetingApiService, useValue: { list } }
-      ]
+        { provide: MeetingApiService, useValue: { list } },
+      ],
     });
     const fixture = TestBed.createComponent(TaskBoardComponent);
     fixture.detectChanges();
@@ -956,7 +1358,9 @@ describe('TaskBoardComponent - meetings', () => {
   const meetingIdsIn = (fixture: { nativeElement: HTMLElement }, columnId: string) =>
     Array.from(fixture.nativeElement.querySelectorAll('app-task-board-column'))
       .filter((col) => (col as HTMLElement).querySelector(`[id="${columnId}"]`))
-      .flatMap((col) => Array.from((col as HTMLElement).querySelectorAll('[data-testid="meeting-card-shortid"]')))
+      .flatMap((col) =>
+        Array.from((col as HTMLElement).querySelectorAll('[data-testid="meeting-card-shortid"]')),
+      )
       .map((el) => el.textContent?.trim());
 
   afterEach(() => vi.useRealTimers());
@@ -965,11 +1369,27 @@ describe('TaskBoardComponent - meetings', () => {
     vi.useFakeTimers({ toFake: ['Date'] });
     vi.setSystemTime(new Date('2026-11-02T10:00:00Z'));
     const { fixture, list } = await build([
-      meeting({ taskId: 'a', shortId: 'P-M1', startAt: '2026-11-02T12:00:00Z', endAt: '2026-11-02T13:00:00Z' }),
+      meeting({
+        taskId: 'a',
+        shortId: 'P-M1',
+        startAt: '2026-11-02T12:00:00Z',
+        endAt: '2026-11-02T13:00:00Z',
+      }),
       // The list said scheduled, but it has started: the clock wins.
-      meeting({ taskId: 'b', shortId: 'P-M2', startAt: '2026-11-02T09:30:00Z', endAt: '2026-11-02T10:30:00Z' }),
-      meeting({ taskId: 'c', shortId: 'P-M3', startAt: '2026-11-02T08:00:00Z', endAt: '2026-11-02T09:00:00Z', status: 'completed' }),
-      meeting({ taskId: 'd', shortId: 'P-M4', status: 'cancelled' })
+      meeting({
+        taskId: 'b',
+        shortId: 'P-M2',
+        startAt: '2026-11-02T09:30:00Z',
+        endAt: '2026-11-02T10:30:00Z',
+      }),
+      meeting({
+        taskId: 'c',
+        shortId: 'P-M3',
+        startAt: '2026-11-02T08:00:00Z',
+        endAt: '2026-11-02T09:00:00Z',
+        status: 'completed',
+      }),
+      meeting({ taskId: 'd', shortId: 'P-M4', status: 'cancelled' }),
     ]);
 
     expect(list).toHaveBeenCalledWith(expect.any(String), expect.any(String), 'project-1');
@@ -977,7 +1397,9 @@ describe('TaskBoardComponent - meetings', () => {
     expect(meetingIdsIn(fixture, 'todo')).toEqual(['P-M1']);
     expect(meetingIdsIn(fixture, 'doing')).toEqual(['P-M2']);
     expect(meetingIdsIn(fixture, 'done')).toEqual(['P-M3']);
-    const cards: HTMLElement[] = Array.from(fixture.nativeElement.querySelectorAll('app-meeting-card'));
+    const cards: HTMLElement[] = Array.from(
+      fixture.nativeElement.querySelectorAll('app-meeting-card'),
+    );
     expect(cards.length).toBe(3);
     for (const card of cards) {
       expect(card.closest('.cdk-drag, [cdkdrag], .cdk-drop-list, [cdkdroplist]')).toBeNull();
@@ -985,7 +1407,14 @@ describe('TaskBoardComponent - meetings', () => {
   });
 
   it('applies the search and module filters to meetings, and hides them under filters a meeting has no value for', async () => {
-    const { fixture } = await build([meeting({ shortId: 'P-M1', title: 'Standup', startAt: '2099-01-01T09:00:00Z', endAt: '2099-01-01T10:00:00Z' })]);
+    const { fixture } = await build([
+      meeting({
+        shortId: 'P-M1',
+        title: 'Standup',
+        startAt: '2099-01-01T09:00:00Z',
+        endAt: '2099-01-01T10:00:00Z',
+      }),
+    ]);
     const board = fixture.componentInstance as unknown as {
       onSearchChanged(term: string): void;
       onFilterFieldChanged(e: { key: string; values: string[] }): void;

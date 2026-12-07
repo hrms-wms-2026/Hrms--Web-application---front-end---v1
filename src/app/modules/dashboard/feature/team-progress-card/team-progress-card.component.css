@@ -501,10 +501,26 @@
 }
 
 /* KPI tiles: the mild theme card, no border, a thin shadow; a bad (rose) tile keeps the card and shows a maroon value. */
-.tone-green, .tone-blue, .tone-amber, .tone-gray, .tone-rose { background: var(--color-widget-summary); border-color: transparent; box-shadow: var(--shadow-widget-tile); }
-.tone-green .tp-tone-text, .tone-blue .tp-tone-text, .tone-amber .tp-tone-text { color: var(--color-widget-shade-1); }
-.tone-gray .tp-tone-text { color: var(--color-widget-shade-1); }
-.tone-rose .tp-tone-text { color: var(--color-widget-maroon); }
+.tone-green,
+.tone-blue,
+.tone-amber,
+.tone-gray,
+.tone-rose {
+  background: var(--color-widget-summary);
+  border-color: transparent;
+  box-shadow: var(--shadow-widget-tile);
+}
+.tone-green .tp-tone-text,
+.tone-blue .tp-tone-text,
+.tone-amber .tp-tone-text {
+  color: var(--color-widget-shade-1);
+}
+.tone-gray .tp-tone-text {
+  color: var(--color-widget-shade-1);
+}
+.tone-rose .tp-tone-text {
+  color: var(--color-widget-maroon);
+}
 
 /* ---- Panels (lists, weekly chart, top members) ---- */
 .tp-panels {

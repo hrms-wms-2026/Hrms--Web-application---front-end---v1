@@ -25,11 +25,18 @@ export const WIDGET = {
   /** Text on a solid shade1 or maroon chip (white in light mode, dark in dark mode). */
   onSolid: 'var(--color-widget-on-solid)',
   /** Text on a light shade fill (shade2b and lighter): dark in both modes. */
-  onLight: 'var(--color-widget-on-light)'
+  onLight: 'var(--color-widget-on-light)',
 } as const;
 
 /** Lightness order, darkest first: shade1, shade2, shade2b, shade3, shade3b, shade4. */
-export const WIDGET_RAMP: readonly string[] = [WIDGET.shade1, WIDGET.shade2, WIDGET.shade2b, WIDGET.shade3, WIDGET.shade3b, WIDGET.shade4];
+export const WIDGET_RAMP: readonly string[] = [
+  WIDGET.shade1,
+  WIDGET.shade2,
+  WIDGET.shade2b,
+  WIDGET.shade3,
+  WIDGET.shade3b,
+  WIDGET.shade4,
+];
 
 /** Ramp indexes per count, spread from shade1 to shade4. n=4 uses the four main shades. */
 const RAMP_PICKS: Readonly<Record<number, readonly number[]>> = {
@@ -38,7 +45,7 @@ const RAMP_PICKS: Readonly<Record<number, readonly number[]>> = {
   3: [0, 3, 5],
   4: [0, 1, 3, 5],
   5: [0, 1, 2, 3, 5],
-  6: [0, 1, 2, 3, 4, 5]
+  6: [0, 1, 2, 3, 4, 5],
 };
 
 /** Picks `n` ramp entries spread evenly from shade1 to shade4 (n ≤ 6; larger n cycles the full ramp). */
@@ -61,7 +68,9 @@ export function widgetShadeFor(key: string): string {
 
 /** Readable text on a shade fill, e.g. initials on a project swatch. */
 export function widgetInkOn(shade: string): string {
-  return shade === WIDGET.shade1 || shade === WIDGET.shade2 || shade === WIDGET.maroon ? WIDGET.onSolid : WIDGET.onLight;
+  return shade === WIDGET.shade1 || shade === WIDGET.shade2 || shade === WIDGET.maroon
+    ? WIDGET.onSolid
+    : WIDGET.onLight;
 }
 
 const WIDGET_VALUES = new Set<string>(Object.values(WIDGET));

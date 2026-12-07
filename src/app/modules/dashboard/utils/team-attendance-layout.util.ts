@@ -1,4 +1,7 @@
-import { DASHBOARD_DONUT_LEGEND_ROW_PX, DASHBOARD_DONUT_PX } from '../../../shared/ui/charts/utils/dashboard-donut.util';
+import {
+  DASHBOARD_DONUT_LEGEND_ROW_PX,
+  DASHBOARD_DONUT_PX,
+} from '../../../shared/ui/charts/utils/dashboard-donut.util';
 
 /** How the Team attendance card lays itself out at its rendered size. The detail dialog is the popup. */
 export type TeamAttendanceView = 'mini' | 'xs' | 'standard';
@@ -12,7 +15,7 @@ export const TEAM_ATTENDANCE_BREAKPOINTS = {
   minHeight: 260,
   /** Below this width there is no room for the donut beside today's rate, so a card with height
    * shows the xs view: the donut over the rate, like Team Progress at the same size. */
-  xsWidth: 330
+  xsWidth: 330,
 } as const;
 
 /** How far past a threshold the size must move before the view changes back. */
@@ -29,7 +32,7 @@ export function classifyTeamAttendanceSize(width: number, height: number): TeamA
 export function resolveTeamAttendanceView(
   width: number,
   height: number,
-  previous: TeamAttendanceView | null = null
+  previous: TeamAttendanceView | null = null,
 ): TeamAttendanceView {
   if (!(width > 0) || !(height > 0)) return previous ?? 'standard';
   const next = classifyTeamAttendanceSize(width, height);
@@ -69,7 +72,7 @@ export const TEAM_ATTENDANCE_SECTION_PX = {
    * Budgeting less clipped the last row. */
   rankingHead: 36,
   /** One ranked employee. */
-  rankingRow: 40
+  rankingRow: 40,
 } as const;
 
 /** Body width from which the wrapped xs legend puts two statuses on a line (Present and Absent side by side). */
@@ -118,7 +121,19 @@ export interface TeamAttendancePlan {
   extraRow: boolean;
 }
 
-export const EMPTY_TEAM_ATTENDANCE_PLAN: TeamAttendancePlan = { heroTrend: false, headRange: false, heroCard: false, legend: false, legendWrap: false, figure: false, tiles: false, tileColumns: 4, trend: false, rankingRows: 0, extraRow: false };
+export const EMPTY_TEAM_ATTENDANCE_PLAN: TeamAttendancePlan = {
+  heroTrend: false,
+  headRange: false,
+  heroCard: false,
+  legend: false,
+  legendWrap: false,
+  figure: false,
+  tiles: false,
+  tileColumns: 4,
+  trend: false,
+  rankingRows: 0,
+  extraRow: false,
+};
 
 /** The sections a plan adds under the hero, to compare two plans of one size. */
 function sectionCount(plan: TeamAttendancePlan): number {
@@ -133,14 +148,20 @@ function sectionCount(plan: TeamAttendancePlan): number {
 }
 
 /** `rowPx` replaces the status tile row's height (one row, any width): a taller view's summary-cards row. */
-export function planTeamAttendanceLayout(view: TeamAttendanceView, width: number, height: number, rowPx?: number): TeamAttendancePlan {
+export function planTeamAttendanceLayout(
+  view: TeamAttendanceView,
+  width: number,
+  height: number,
+  rowPx?: number,
+): TeamAttendancePlan {
   if (view === 'mini' || !(width > 0) || !(height > 0)) return EMPTY_TEAM_ATTENDANCE_PLAN;
   const bodyWidth = width - TEAM_ATTENDANCE_CARD_CHROME.width;
   const heroTrend = view === 'standard' && bodyWidth >= HERO_TREND_WIDTH_PX;
   // A wide standard card (heroTrend) always shows the ‹ range › in its header. A narrower one keeps it above the
   // donut unless moving it up (where the header has room) is what lets the next section fit: the status tiles at
   // 3 rows, the summary-cards row at 4. Otherwise the 36px would only become empty space at the bottom.
-  if (view !== 'standard' || heroTrend) return planSections(view, bodyWidth, height, heroTrend, heroTrend, rowPx);
+  if (view !== 'standard' || heroTrend)
+    return planSections(view, bodyWidth, height, heroTrend, heroTrend, rowPx);
   const inBody = planSections(view, bodyWidth, height, false, false, rowPx);
   if (bodyWidth < HEAD_RANGE_WIDTH_PX) return inBody;
   const inHead = planSections(view, bodyWidth, height, false, true, rowPx);
@@ -153,18 +174,20 @@ function planSections(
   height: number,
   heroTrend: boolean,
   headRange: boolean,
-  rowPx?: number
+  rowPx?: number,
 ): TeamAttendancePlan {
   const s = TEAM_ATTENDANCE_SECTION_PX;
   // xs: the donut, then its legend (it stands in for the status tiles) like every widget at this size. With the
   // ‹ range › in the header the body starts with the donut.
-  const base = view === 'xs' || headRange ? DASHBOARD_DONUT_PX : s.range + s.gap + DASHBOARD_DONUT_PX;
+  const base =
+    view === 'xs' || headRange ? DASHBOARD_DONUT_PX : s.range + s.gap + DASHBOARD_DONUT_PX;
   let rest = height - TEAM_ATTENDANCE_CARD_CHROME.height - base;
 
   const tileColumns: 2 | 4 = bodyWidth >= TILES_ONE_ROW_WIDTH_PX ? 4 : 2;
   const tilesPx = s.gap + (rowPx ?? (tileColumns === 4 ? s.tileRow : s.tileRow * 2 + 8));
   // The hero row is as tall as the donut, so a summary card beside it costs no height.
-  const heroCard = view === 'standard' && !heroTrend && bodyWidth >= TEAM_ATTENDANCE_HERO_CARD_WIDTH_PX;
+  const heroCard =
+    view === 'standard' && !heroTrend && bodyWidth >= TEAM_ATTENDANCE_HERO_CARD_WIDTH_PX;
   const plan: TeamAttendancePlan = {
     heroTrend,
     headRange,
@@ -176,7 +199,7 @@ function planSections(
     tileColumns,
     trend: false,
     rankingRows: 0,
-    extraRow: false
+    extraRow: false,
   };
   if (view === 'xs') {
     if (rest >= s.gap + s.xsLegend) {
@@ -184,7 +207,8 @@ function planSections(
       rest -= s.gap + s.xsLegend;
     } else {
       // Too short for a row per status: the same key, its statuses side by side.
-      const wrapPx = bodyWidth >= XS_WRAP_TWO_LINES_WIDTH_PX ? s.xsWrapLegend : s.xsWrapLegendNarrow;
+      const wrapPx =
+        bodyWidth >= XS_WRAP_TWO_LINES_WIDTH_PX ? s.xsWrapLegend : s.xsWrapLegendNarrow;
       if (rest >= s.gap + wrapPx) {
         plan.legend = true;
         plan.legendWrap = true;
@@ -202,7 +226,8 @@ function planSections(
 
   // Beside the donut the trend costs no height; otherwise it comes before the ranking.
   // Short of the next section, a summary-cards view (rowPx) fills what is left with a second, shorter cards row.
-  const extraRowFits = (): boolean => view === 'standard' && rowPx !== undefined && rest >= s.gap + s.extraRow;
+  const extraRowFits = (): boolean =>
+    view === 'standard' && rowPx !== undefined && rest >= s.gap + s.extraRow;
   if (!heroTrend) {
     if (rest < s.gap + s.trend) {
       plan.extraRow = extraRowFits();

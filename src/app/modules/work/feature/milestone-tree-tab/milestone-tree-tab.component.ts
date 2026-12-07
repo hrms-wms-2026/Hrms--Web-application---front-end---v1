@@ -3,24 +3,49 @@ import { MeetingOccurrenceDrawerComponent } from '../../meetings/feature/meeting
 import { MeetingListItem } from '../../meetings/models/meeting.models';
 import { meetingListWindow } from '../../meetings/utils/meeting-time';
 import { visibleMeetings } from '../../meetings/utils/meeting-board';
-import { AfterViewInit, Component, OnDestroy, TemplateRef, computed, effect, inject, signal, untracked, viewChild } from '@angular/core';
+import {
+  AfterViewInit,
+  Component,
+  OnDestroy,
+  TemplateRef,
+  computed,
+  effect,
+  inject,
+  signal,
+  untracked,
+  viewChild,
+} from '@angular/core';
 import { CurrentEmployeeStore } from '../../state/current-employee.store';
 
 import { ActivatedRoute } from '@angular/router';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { firstValueFrom } from 'rxjs';
 import { ProjectDetailStore } from '../../state/project-detail.store';
-import { MilestoneTreeNodeComponent, TreeExpandCommand } from '../../ui/milestone-tree-node/milestone-tree-node.component';
+import {
+  MilestoneTreeNodeComponent,
+  TreeExpandCommand,
+} from '../../ui/milestone-tree-node/milestone-tree-node.component';
 import { WorkDropdownOption } from '../../ui/work-dropdown/work-dropdown.component';
-import { HIGHLIGHT_SWATCHES, FilterBarComponent, FilterFieldConfig } from '../../../../shared/ui/filter-bar/filter-bar.component';
+import {
+  HIGHLIGHT_SWATCHES,
+  FilterBarComponent,
+  FilterFieldConfig,
+} from '../../../../shared/ui/filter-bar/filter-bar.component';
 import { TaskApiService } from '../../data-access/task-api.service';
-import { collectNodes, computeTreeHighlight, hasActiveHighlight } from '../../utils/tree-highlight.utils';
+import {
+  collectNodes,
+  computeTreeHighlight,
+  hasActiveHighlight,
+} from '../../utils/tree-highlight.utils';
 import { TaskFormModalComponent } from '../../ui/task-form-modal/task-form-modal.component';
 import { TreeExplanationPanelComponent } from '../../ui/tree-explanation-panel/tree-explanation-panel.component';
 import { AllocationRequestModalComponent } from '../../ui/allocation-request-modal/allocation-request-modal.component';
 import { SubModuleFormComponent } from '../../ui/sub-module-form/sub-module-form.component';
 import { MemberManagementPopupComponent } from '../../ui/member-management-popup/member-management-popup.component';
-import { SprintFormComponent, SprintFormModuleOption } from '../../ui/sprint-form/sprint-form.component';
+import {
+  SprintFormComponent,
+  SprintFormModuleOption,
+} from '../../ui/sprint-form/sprint-form.component';
 import { WorkApprovalsApiService } from '../../data-access/work-approvals-api.service';
 import { EmployeeDirectoryStore } from '../../state/employee-directory.store';
 import { SprintCompleteDialogComponent } from '../../ui/sprint-complete-dialog/sprint-complete-dialog.component';
@@ -32,64 +57,85 @@ import { WorkGraphNode } from '../../../people/models/work-graph.model';
 import { ConfirmModalComponent } from '../../../../shared/ui/confirm-modal/confirm-modal.component';
 import { MilestoneTreeNode, ObjectiveDetail } from '../../models/milestone.model';
 import { EditObjectiveRequestDto, CreateObjectiveRequestDto } from '../../models/dto/milestone.dto';
-import { findTreeNode, isLeafObjective, collectObjectiveOptions, moduleStructureKey } from '../../utils/project.mapper';
+import {
+  findTreeNode,
+  isLeafObjective,
+  collectObjectiveOptions,
+  moduleStructureKey,
+} from '../../utils/project.mapper';
 import { Sprint, SprintStatus } from '../../models/sprint.model';
 import { NotificationService } from '../../../../core/services/notification.service';
 import { ProjectMonitorStore } from '../../state/project-monitor.store';
 import { WorkPageToolbarStore } from '../../state/work-page-toolbar.store';
 import { ButtonComponent } from '../../../../shared/ui/button/button.component';
-import { TaskAssigneeAvatarFilterComponent, TaskAssigneeAvatarMember } from '../../ui/task-assignee-avatar-filter/task-assignee-avatar-filter.component';
+import {
+  TaskAssigneeAvatarFilterComponent,
+  TaskAssigneeAvatarMember,
+} from '../../ui/task-assignee-avatar-filter/task-assignee-avatar-filter.component';
 import { FileApiService } from '../../../../shared/data-access/file-api.service';
 
 const ACTIVE_STATUS_OPTIONS: readonly WorkDropdownOption[] = [
   { value: 'active', label: 'Active' },
   { value: 'inactive', label: 'Inactive' },
-  { value: 'achieved', label: 'Achieved' }
+  { value: 'achieved', label: 'Achieved' },
 ];
 const DUE_DATE_OPTIONS: readonly WorkDropdownOption[] = [
   { value: 'overdue', label: 'Overdue' },
   { value: 'due7', label: 'Due in 7 days' },
   { value: 'due30', label: 'Due in 30 days' },
-  { value: 'none', label: 'No due date' }
+  { value: 'none', label: 'No due date' },
 ];
 const DURATION_OPTIONS: readonly WorkDropdownOption[] = [
   { value: 'lt2w', label: 'Under 2 weeks' },
   { value: '2w1m', label: '2 weeks - 1 month' },
   { value: '1m3m', label: '1 - 3 months' },
-  { value: 'gt3m', label: 'Over 3 months' }
+  { value: 'gt3m', label: 'Over 3 months' },
 ];
 const ITEM_TYPE_OPTIONS: readonly WorkDropdownOption[] = [
   { value: 'objective', label: 'Milestone' },
   { value: 'sprint', label: 'Sprint' },
-  { value: 'task', label: 'Task' }
+  { value: 'task', label: 'Task' },
 ];
 const PRIORITY_OPTIONS: readonly WorkDropdownOption[] = [
   { value: 'low', label: 'Low' },
   { value: 'medium', label: 'Medium' },
   { value: 'high', label: 'High' },
-  { value: 'critical', label: 'Critical' }
+  { value: 'critical', label: 'Critical' },
 ];
 const PROGRESS_OPTIONS: readonly WorkDropdownOption[] = [
   { value: '0', label: 'Not started (0%)' },
   { value: '1-50', label: '1 - 50%' },
   { value: '51-99', label: '51 - 99%' },
-  { value: '100', label: 'Done (100%)' }
+  { value: '100', label: 'Done (100%)' },
 ];
 
 @Component({
   selector: 'app-milestone-tree-tab',
   standalone: true,
   imports: [
-    MilestoneTreeNodeComponent, FilterBarComponent, TreeExplanationPanelComponent, SubModuleFormComponent,
-    MemberManagementPopupComponent, SprintFormComponent, SprintCompleteDialogComponent, TaskFormModalComponent,
-    LoaderComponent, ErrorStateComponent, EmptyStateComponent, ConfirmModalComponent, ButtonComponent, MeetingOccurrenceDrawerComponent,
-    TaskAssigneeAvatarFilterComponent, AllocationRequestModalComponent, ProjectNetworkViewComponent
+    MilestoneTreeNodeComponent,
+    FilterBarComponent,
+    TreeExplanationPanelComponent,
+    SubModuleFormComponent,
+    MemberManagementPopupComponent,
+    SprintFormComponent,
+    SprintCompleteDialogComponent,
+    TaskFormModalComponent,
+    LoaderComponent,
+    ErrorStateComponent,
+    EmptyStateComponent,
+    ConfirmModalComponent,
+    ButtonComponent,
+    MeetingOccurrenceDrawerComponent,
+    TaskAssigneeAvatarFilterComponent,
+    AllocationRequestModalComponent,
+    ProjectNetworkViewComponent,
   ],
-  templateUrl: './milestone-tree-tab.component.html'
+  templateUrl: './milestone-tree-tab.component.html',
 })
 export class MilestoneTreeTabComponent implements AfterViewInit, OnDestroy {
   readonly store = inject(ProjectDetailStore);
-    private readonly route = inject(ActivatedRoute);
+  private readonly route = inject(ActivatedRoute);
   protected readonly currentEmployee = inject(CurrentEmployeeStore);
   private readonly approvalsApi = inject(WorkApprovalsApiService);
   private readonly directory = inject(EmployeeDirectoryStore);
@@ -113,7 +159,9 @@ export class MilestoneTreeTabComponent implements AfterViewInit, OnDestroy {
   protected readonly projectId = signal('');
   private readonly meetingApi = inject(MeetingApiService);
   /** The project's meetings in the board/tree window (past day to 7 days ahead), by module id. */
-  protected readonly meetingsByModule = signal<ReadonlyMap<string, readonly MeetingListItem[]>>(new Map());
+  protected readonly meetingsByModule = signal<ReadonlyMap<string, readonly MeetingListItem[]>>(
+    new Map(),
+  );
   protected readonly openMeeting = signal<{ seriesId: string; originalStart: string } | null>(null);
 
   protected loadMeetings(): void {
@@ -138,8 +186,10 @@ export class MilestoneTreeTabComponent implements AfterViewInit, OnDestroy {
     (this.store.project()?.members ?? []).map((member) => ({
       employeeId: member.employeeId,
       name: member.displayName,
-      avatarUrl: member.avatarFileId ? this.fileApi?.getFileUrl(member.avatarFileId) ?? null : null
-    }))
+      avatarUrl: member.avatarFileId
+        ? (this.fileApi?.getFileUrl(member.avatarFileId) ?? null)
+        : null,
+    })),
   );
   private loadedProjectId: string | null = null;
   private loadedMembersForProjectId: string | null = null;
@@ -170,29 +220,84 @@ export class MilestoneTreeTabComponent implements AfterViewInit, OnDestroy {
 
   readonly filterFields = computed<FilterFieldConfig[]>(() => {
     const tree = this.store.selectedSubtree();
-    const modules = tree ? collectObjectiveOptions(tree).map((o) => ({ value: o.id, label: o.title })) : [];
-    const sprints = tree ? collectNodes(tree, (n) => n.kind === 'sprint').map((n) => ({ value: n.id, label: n.title })) : [];
+    const modules = tree
+      ? collectObjectiveOptions(tree).map((o) => ({ value: o.id, label: o.title }))
+      : [];
+    const sprints = tree
+      ? collectNodes(tree, (n) => n.kind === 'sprint').map((n) => ({ value: n.id, label: n.title }))
+      : [];
     const sprintOptions = [...new Map(sprints.map((s) => [s.value, s])).values()];
     const people = this.assignableMembers().map((m) => ({ value: m.employeeId, label: m.name }));
     return [
       { key: 'module', label: 'Milestone', icon: 'module', kind: 'multi', options: modules },
       { key: 'owner', label: 'Owner', icon: 'people', kind: 'multi', options: people },
-      { key: 'activeStatus', label: 'Active', icon: 'status', kind: 'multi', options: ACTIVE_STATUS_OPTIONS },
-      { key: 'dueDate', label: 'Due date', icon: 'calendar', kind: 'multi', options: DUE_DATE_OPTIONS },
-      { key: 'duration', label: 'Duration', icon: 'calendar', kind: 'multi', options: DURATION_OPTIONS },
-      { key: 'itemType', label: 'Item type', icon: 'category', kind: 'multi', options: ITEM_TYPE_OPTIONS },
+      {
+        key: 'activeStatus',
+        label: 'Active',
+        icon: 'status',
+        kind: 'multi',
+        options: ACTIVE_STATUS_OPTIONS,
+      },
+      {
+        key: 'dueDate',
+        label: 'Due date',
+        icon: 'calendar',
+        kind: 'multi',
+        options: DUE_DATE_OPTIONS,
+      },
+      {
+        key: 'duration',
+        label: 'Duration',
+        icon: 'calendar',
+        kind: 'multi',
+        options: DURATION_OPTIONS,
+      },
+      {
+        key: 'itemType',
+        label: 'Item type',
+        icon: 'category',
+        kind: 'multi',
+        options: ITEM_TYPE_OPTIONS,
+      },
       { key: 'sprint', label: 'Sprint', icon: 'sprint', kind: 'multi', options: sprintOptions },
-      { key: 'taskStatus', label: 'Task status', icon: 'status', kind: 'multi', options: this.taskStatusOptions() },
-      { key: 'priority', label: 'Priority', icon: 'priority', kind: 'multi', options: PRIORITY_OPTIONS },
-      { key: 'category', label: 'Category', icon: 'category', kind: 'multi', options: this.categoryOptions() },
-      { key: 'progress', label: 'Progress', icon: 'status', kind: 'multi', options: PROGRESS_OPTIONS }
+      {
+        key: 'taskStatus',
+        label: 'Task status',
+        icon: 'status',
+        kind: 'multi',
+        options: this.taskStatusOptions(),
+      },
+      {
+        key: 'priority',
+        label: 'Priority',
+        icon: 'priority',
+        kind: 'multi',
+        options: PRIORITY_OPTIONS,
+      },
+      {
+        key: 'category',
+        label: 'Category',
+        icon: 'category',
+        kind: 'multi',
+        options: this.categoryOptions(),
+      },
+      {
+        key: 'progress',
+        label: 'Progress',
+        icon: 'status',
+        kind: 'multi',
+        options: PROGRESS_OPTIONS,
+      },
     ];
   });
 
   readonly searchTerm = signal('');
   readonly searchExpanded = signal(false);
   // Search is just one more highlight criterion (title contains), ANDed with the filter bar.
-  private readonly highlightValues = computed(() => ({ ...this.filterValues(), search: [this.searchTerm()] }));
+  private readonly highlightValues = computed(() => ({
+    ...this.filterValues(),
+    search: [this.searchTerm()],
+  }));
   readonly highlightActive = computed(() => hasActiveHighlight(this.highlightValues()));
   readonly highlight = computed(() => {
     const tree = this.renderedTree();
@@ -287,10 +392,12 @@ export class MilestoneTreeTabComponent implements AfterViewInit, OnDestroy {
       // outside the viewer's reporting chain. Same fix as TaskBoardComponent's employeeNames/directory
       // pre-warm - see project_hrms_board_backlog_project_wide memory, bug #5.
       await this.directory.ensureLoaded(members.map((member) => member.employeeId));
-      this.assignableMembers.set(members.map((member) => ({
-        employeeId: member.employeeId,
-        name: member.name ?? 'Unknown employee'
-      })));
+      this.assignableMembers.set(
+        members.map((member) => ({
+          employeeId: member.employeeId,
+          name: member.name ?? 'Unknown employee',
+        })),
+      );
     } catch {
       this.assignableMembers.set([]);
     }
@@ -331,17 +438,25 @@ export class MilestoneTreeTabComponent implements AfterViewInit, OnDestroy {
   private async loadWholeTree(): Promise<void> {
     const tree = this.store.selectedSubtree();
     if (!tree) return;
-    await Promise.all(collectNodes(tree, isLeafObjective).map((leaf) => this.store.loadSprintsAndTasksForLeaf(leaf.id)));
+    await Promise.all(
+      collectNodes(tree, isLeafObjective).map((leaf) =>
+        this.store.loadSprintsAndTasksForLeaf(leaf.id),
+      ),
+    );
     const loaded = this.store.selectedSubtree();
     if (!loaded) return;
-    await Promise.all(collectNodes(loaded, (n) => n.kind === 'sprint').map((sprint) => this.store.loadTasksForSprint(sprint.id)));
+    await Promise.all(
+      collectNodes(loaded, (n) => n.kind === 'sprint').map((sprint) =>
+        this.store.loadTasksForSprint(sprint.id),
+      ),
+    );
   }
 
   private async loadFilterOptions(projectId: string): Promise<void> {
     try {
       const [statuses, categories] = await Promise.all([
         firstValueFrom(this.taskApi.getStatuses(projectId)),
-        firstValueFrom(this.taskApi.getCategories(projectId))
+        firstValueFrom(this.taskApi.getCategories(projectId)),
       ]);
       this.taskStatusOptions.set(statuses.map((s) => ({ value: s.id, label: s.name })));
       this.categoryOptions.set(categories.map((c) => ({ value: c.id, label: c.name })));
@@ -392,7 +507,8 @@ export class MilestoneTreeTabComponent implements AfterViewInit, OnDestroy {
     this.currentProjectId = projectId;
     if (!options?.force && this.loadedProjectId === projectId && this.store.selectedSubtree()) {
       const tree = this.store.selectedSubtree();
-      if (tree && !findTreeNode(tree, this.selectedNodeId() ?? '')) this.selectedNodeId.set(tree.id);
+      if (tree && !findTreeNode(tree, this.selectedNodeId() ?? ''))
+        this.selectedNodeId.set(tree.id);
       return;
     }
     // Project monitor alerts (red marks) are advisory; load them alongside the tree without waiting.
@@ -422,7 +538,7 @@ export class MilestoneTreeTabComponent implements AfterViewInit, OnDestroy {
     this.createAssetWarning.set(null);
   }
 
-onExpandLeafRequested(node: MilestoneTreeNode): void {
+  onExpandLeafRequested(node: MilestoneTreeNode): void {
     if (isLeafObjective(node)) {
       void this.store.loadSprintsAndTasksForLeaf(node.id);
     } else if (node.kind === 'sprint') {
@@ -487,11 +603,13 @@ onExpandLeafRequested(node: MilestoneTreeNode): void {
     const objectiveId = node.kind === 'sprint' ? (node.parentObjectiveId ?? '') : node.id;
     const tree = this.store.selectedSubtree();
     const moduleNode = tree ? findTreeNode(tree, objectiveId) : null;
-    return [{
-      objectiveId,
-      title: moduleNode?.title ?? node.title,
-      isEffectiveOwner: (moduleNode?.isOwner ?? node.isOwner) ?? false
-    }];
+    return [
+      {
+        objectiveId,
+        title: moduleNode?.title ?? node.title,
+        isEffectiveOwner: moduleNode?.isOwner ?? node.isOwner ?? false,
+      },
+    ];
   }
 
   // `sprintFormModules`/`sprintFromNode` build a NEW array/object every call, so binding
@@ -527,7 +645,7 @@ onExpandLeafRequested(node: MilestoneTreeNode): void {
       status: (node.status as SprintStatus) ?? 'active',
       completedAt: null,
       achievedAt: null,
-      canManage: node.isOwner ?? false
+      canManage: node.isOwner ?? false,
     };
   }
 
@@ -573,7 +691,10 @@ onExpandLeafRequested(node: MilestoneTreeNode): void {
     this.editSprintNode.set(null);
   }
 
-  async onCreateModalCreated(event: { payload: CreateObjectiveRequestDto; assetFiles: readonly File[] }): Promise<void> {
+  async onCreateModalCreated(event: {
+    payload: CreateObjectiveRequestDto;
+    assetFiles: readonly File[];
+  }): Promise<void> {
     this.createModalSubmitting.set(true);
     const result = await this.store.createSubModule(event.payload);
     let failedFileCount = 0;
@@ -593,14 +714,18 @@ onExpandLeafRequested(node: MilestoneTreeNode): void {
         // modal is closing right now — use the non-modal-scoped signal instead so the
         // warning is actually visible, and doesn't leak into a later, unrelated dialog.
         this.createAssetWarning.set(
-          `"${event.payload.title}" was created, but ${failedFileCount} file(s) failed to upload — open Milestone settings on it to retry.`
+          `"${event.payload.title}" was created, but ${failedFileCount} file(s) failed to upload — open Milestone settings on it to retry.`,
         );
       }
       await this.loadTree({ force: true });
     }
   }
 
-  async onSettingsSaved(event: { fields: EditObjectiveRequestDto; achievedChanged: boolean; achieved: boolean }): Promise<void> {
+  async onSettingsSaved(event: {
+    fields: EditObjectiveRequestDto;
+    achievedChanged: boolean;
+    achieved: boolean;
+  }): Promise<void> {
     const node = this.selectedNode();
     if (!node) return;
     this.settingsSubmitting.set(true);
@@ -722,9 +847,12 @@ onExpandLeafRequested(node: MilestoneTreeNode): void {
     const node = this.selectedNode();
     if (!node) return;
     const result = await this.store.addObjectiveMember(node.id, employeeId);
-    if (!result.success) this.notificationService.error(this.store.milestoneActionError() ?? 'Failed to add member.');
-    else if (result.pending) this.notificationService.info('Member add sent to the parent module owner for approval.');
-    else if (!result.alreadyMember) this.notificationService.success('Invitation sent to their Inbox.');
+    if (!result.success)
+      this.notificationService.error(this.store.milestoneActionError() ?? 'Failed to add member.');
+    else if (result.pending)
+      this.notificationService.info('Member add sent to the parent module owner for approval.');
+    else if (!result.alreadyMember)
+      this.notificationService.success('Invitation sent to their Inbox.');
     await this.store.loadObjectiveMembers(node.id);
   }
 
@@ -732,8 +860,12 @@ onExpandLeafRequested(node: MilestoneTreeNode): void {
     const node = this.selectedNode();
     if (!node) return;
     const result = await this.store.removeObjectiveMember(node.id, employeeId);
-    if (!result.success) this.notificationService.error(this.store.milestoneActionError() ?? 'Failed to remove member.');
-    else if (result.pending) this.notificationService.info('Member removal sent to the parent module owner for approval.');
+    if (!result.success)
+      this.notificationService.error(
+        this.store.milestoneActionError() ?? 'Failed to remove member.',
+      );
+    else if (result.pending)
+      this.notificationService.info('Member removal sent to the parent module owner for approval.');
     else this.notificationService.success('Member removed.');
     await this.store.loadObjectiveMembers(node.id);
   }
@@ -742,9 +874,16 @@ onExpandLeafRequested(node: MilestoneTreeNode): void {
     const node = this.selectedNode();
     if (!node) return;
     const result = await this.store.transferObjectiveHead(node.id, employeeId);
-    if (!result.success) this.notificationService.error(this.store.milestoneActionError() ?? 'Failed to transfer ownership.');
-    else if (result.viaInvitation) this.notificationService.success('Owner invitation sent to their Inbox.');
-    else if (!result.applied) this.notificationService.info('Ownership transfer sent to the parent module owner for approval.');
+    if (!result.success)
+      this.notificationService.error(
+        this.store.milestoneActionError() ?? 'Failed to transfer ownership.',
+      );
+    else if (result.viaInvitation)
+      this.notificationService.success('Owner invitation sent to their Inbox.');
+    else if (!result.applied)
+      this.notificationService.info(
+        'Ownership transfer sent to the parent module owner for approval.',
+      );
     else {
       this.notificationService.success('Module owner changed.');
       // Ownership changed: the tree's owner column and isOwner flags must follow.

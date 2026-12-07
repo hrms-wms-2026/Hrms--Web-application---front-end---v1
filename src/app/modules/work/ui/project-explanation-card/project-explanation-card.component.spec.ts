@@ -6,16 +6,32 @@ describe('ProjectExplanationCardComponent', () => {
   let fixture: ComponentFixture<ProjectExplanationCardComponent>;
 
   const project: Project = {
-    id: 'p1', name: 'Website Revamp', identifier: 'WEB', categoryId: 'cat1',
-    description: 'Rebuild the marketing site.', leadId: 'lead-1',
-    startDate: '2026-08-01', targetDate: '2026-12-01', color: null, isActive: true,
-    allocatedHours: 40, completedHours: 10, isLead: true, isAchieved: false, achievedAt: null, updatedAt: null,
-    logoFileId: null, labels: [],
-    members: [{ employeeId: 'u2', displayName: 'Ada Lovelace', avatarFileId: null }], memberCount: 1
+    id: 'p1',
+    name: 'Website Revamp',
+    identifier: 'WEB',
+    categoryId: 'cat1',
+    description: 'Rebuild the marketing site.',
+    leadId: 'lead-1',
+    startDate: '2026-08-01',
+    targetDate: '2026-12-01',
+    color: null,
+    isActive: true,
+    allocatedHours: 40,
+    completedHours: 10,
+    isLead: true,
+    isAchieved: false,
+    achievedAt: null,
+    updatedAt: null,
+    logoFileId: null,
+    labels: [],
+    members: [{ employeeId: 'u2', displayName: 'Ada Lovelace', avatarFileId: null }],
+    memberCount: 1,
   };
 
   beforeEach(async () => {
-    await TestBed.configureTestingModule({ imports: [ProjectExplanationCardComponent] }).compileComponents();
+    await TestBed.configureTestingModule({
+      imports: [ProjectExplanationCardComponent],
+    }).compileComponents();
     fixture = TestBed.createComponent(ProjectExplanationCardComponent);
   });
 
@@ -55,22 +71,32 @@ describe('ProjectExplanationCardComponent', () => {
     fixture.componentRef.setInput('project', project);
     fixture.detectChanges();
     let viewed = false;
-    fixture.componentInstance.viewed.subscribe(() => { viewed = true; });
-    (fixture.nativeElement.querySelector('[data-testid="view-button"] button') as HTMLButtonElement).click();
+    fixture.componentInstance.viewed.subscribe(() => {
+      viewed = true;
+    });
+    (
+      fixture.nativeElement.querySelector('[data-testid="view-button"] button') as HTMLButtonElement
+    ).click();
     expect(viewed).toBe(true);
   });
 
   it('shows the project logo when one is set, from the same URL as the project cards', () => {
     fixture.componentRef.setInput('project', { ...project, logoFileId: 'logo-9' });
     fixture.detectChanges();
-    const img = fixture.nativeElement.querySelector('[data-testid="project-details-logo"]') as HTMLImageElement;
+    const img = fixture.nativeElement.querySelector(
+      '[data-testid="project-details-logo"]',
+    ) as HTMLImageElement;
     expect(img.getAttribute('src')).toContain('/work/projects/' + project.id + '/logo?v=logo-9');
   });
 
   it('falls back to the initial when there is no logo or it fails to load', () => {
     fixture.componentRef.setInput('project', { ...project, logoFileId: 'logo-9' });
     fixture.detectChanges();
-    (fixture.nativeElement.querySelector('[data-testid="project-details-logo"]') as HTMLImageElement).dispatchEvent(new Event('error'));
+    (
+      fixture.nativeElement.querySelector(
+        '[data-testid="project-details-logo"]',
+      ) as HTMLImageElement
+    ).dispatchEvent(new Event('error'));
     fixture.detectChanges();
     expect(fixture.nativeElement.querySelector('[data-testid="project-details-logo"]')).toBeNull();
     expect(fixture.nativeElement.textContent).toContain(project.name.charAt(0).toUpperCase());
