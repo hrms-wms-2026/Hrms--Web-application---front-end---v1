@@ -13,12 +13,19 @@ describe('RichTextEditorComponent', () => {
 
   beforeEach(async () => {
     api = {
-      uploadPendingFile: vi.fn().mockReturnValue(of({ fileId: 'f1', originalFileName: 'a.png', fileSizeBytes: 100, contentType: 'image/png' })),
-      getFileUrl: vi.fn((fileId: string) => `http://test/api/v1/work/tasks/files/${fileId}`)
+      uploadPendingFile: vi.fn().mockReturnValue(
+        of({
+          fileId: 'f1',
+          originalFileName: 'a.png',
+          fileSizeBytes: 100,
+          contentType: 'image/png',
+        }),
+      ),
+      getFileUrl: vi.fn((fileId: string) => `http://test/api/v1/work/tasks/files/${fileId}`),
     };
     await TestBed.configureTestingModule({
       imports: [RichTextEditorComponent],
-      providers: [{ provide: TaskApiService, useValue: api }]
+      providers: [{ provide: TaskApiService, useValue: api }],
     }).compileComponents();
 
     fixture = TestBed.createComponent(RichTextEditorComponent);
@@ -66,7 +73,9 @@ describe('RichTextEditorComponent', () => {
       expect(fixture.nativeElement.querySelector('[data-testid="char-counter"]')).toBeNull();
 
       typeText('12345678');
-      expect(fixture.nativeElement.querySelector('[data-testid="char-counter"]')?.textContent?.trim()).toBe('8 / 10');
+      expect(
+        fixture.nativeElement.querySelector('[data-testid="char-counter"]')?.textContent?.trim(),
+      ).toBe('8 / 10');
     });
 
     it('blocks typing that would go past the limit but allows what fits', () => {
@@ -85,7 +94,9 @@ describe('RichTextEditorComponent', () => {
       comp.setHtml('<div>12345678901</div>');
       fixture.detectChanges();
       expect(comp.overLimit()).toBe(true);
-      expect(fixture.nativeElement.querySelector('[data-testid="char-counter"]')?.textContent).toContain('1 character over the limit');
+      expect(
+        fixture.nativeElement.querySelector('[data-testid="char-counter"]')?.textContent,
+      ).toContain('1 character over the limit');
     });
   });
 
@@ -151,7 +162,9 @@ describe('RichTextEditorComponent', () => {
 
   it('uploads inline images with the host-provided purpose', async () => {
     fixture.componentRef.setInput('imageUploadPurpose', 'comment_description_image');
-    (document as unknown as { execCommand: () => boolean }).execCommand = vi.fn().mockReturnValue(true);
+    (document as unknown as { execCommand: () => boolean }).execCommand = vi
+      .fn()
+      .mockReturnValue(true);
     const file = new File(['x'], 'shot.png', { type: 'image/png' });
     const input = document.createElement('input');
     Object.defineProperty(input, 'files', { value: [file], configurable: true });
@@ -162,7 +175,7 @@ describe('RichTextEditorComponent', () => {
   });
 
   it('applyTextColor runs execCommand foreColor and syncs description', async () => {
-        // jsdom does not implement document.execCommand, so vi.spyOn (which requires the property to
+    // jsdom does not implement document.execCommand, so vi.spyOn (which requires the property to
     // already exist) cannot be used here - stub it directly instead.
     const execSpy = vi.fn().mockReturnValue(true);
     (document as unknown as { execCommand: typeof execSpy }).execCommand = execSpy;
@@ -172,14 +185,14 @@ describe('RichTextEditorComponent', () => {
   });
 
   it('applyHighlight runs execCommand hiliteColor', async () => {
-        const execSpy = vi.fn().mockReturnValue(true);
+    const execSpy = vi.fn().mockReturnValue(true);
     (document as unknown as { execCommand: typeof execSpy }).execCommand = execSpy;
     comp.applyHighlight('#fff3bf');
     expect(execSpy).toHaveBeenCalledWith('hiliteColor', false, '#fff3bf');
   });
 
   it('insertImage uploads the file and inserts an <img> at the saved selection', async () => {
-        const execSpy = vi.fn().mockReturnValue(true);
+    const execSpy = vi.fn().mockReturnValue(true);
     (document as unknown as { execCommand: typeof execSpy }).execCommand = execSpy;
     const file = new File(['x'], 'shot.png', { type: 'image/png' });
     const input = document.createElement('input');
@@ -188,11 +201,15 @@ describe('RichTextEditorComponent', () => {
     await comp.onImageFileSelected({ target: input } as unknown as Event);
 
     expect(api['uploadPendingFile']).toHaveBeenCalledWith(file, 'task_description_image');
-    expect(execSpy).toHaveBeenCalledWith('insertImage', false, expect.stringContaining('/tasks/files/f1'));
+    expect(execSpy).toHaveBeenCalledWith(
+      'insertImage',
+      false,
+      expect.stringContaining('/tasks/files/f1'),
+    );
   });
 
   it('a failed image upload does not touch the editor and surfaces an error', async () => {
-        api['uploadPendingFile'] = vi.fn().mockReturnValue(throwError(() => new Error('boom')));
+    api['uploadPendingFile'] = vi.fn().mockReturnValue(throwError(() => new Error('boom')));
     const execSpy = vi.fn().mockReturnValue(true);
     (document as unknown as { execCommand: typeof execSpy }).execCommand = execSpy;
     const file = new File(['x'], 'shot.png', { type: 'image/png' });
@@ -458,7 +475,12 @@ describe('RichTextEditorComponent', () => {
     expect(undoEvent.defaultPrevented).toBe(true);
     expect(editor.textContent).toBe('Before');
 
-    const redoEvent = new KeyboardEvent('keydown', { key: 'z', ctrlKey: true, shiftKey: true, cancelable: true });
+    const redoEvent = new KeyboardEvent('keydown', {
+      key: 'z',
+      ctrlKey: true,
+      shiftKey: true,
+      cancelable: true,
+    });
     comp.onEditorKeydown(redoEvent);
     expect(redoEvent.defaultPrevented).toBe(true);
     expect(editor.textContent).toBe('After');
@@ -678,7 +700,8 @@ describe('RichTextEditorComponent', () => {
     const editor = comp.contentEditor()?.nativeElement;
     if (!editor) return;
 
-    editor.innerHTML = '<div><a href="https://angular.io" class="tfm-preview-link">Angular</a></div>';
+    editor.innerHTML =
+      '<div><a href="https://angular.io" class="tfm-preview-link">Angular</a></div>';
     comp.normalizeBlockLines(editor);
 
     const a = editor.querySelector('a') as HTMLAnchorElement;
@@ -703,7 +726,8 @@ describe('RichTextEditorComponent', () => {
     const editor = comp.contentEditor()?.nativeElement;
     if (!editor) return;
 
-    editor.innerHTML = '<div><a href="https://angular.io" class="tfm-preview-link">Angular</a></div>';
+    editor.innerHTML =
+      '<div><a href="https://angular.io" class="tfm-preview-link">Angular</a></div>';
     comp.normalizeBlockLines(editor);
 
     const a = editor.querySelector('a') as HTMLAnchorElement;
@@ -744,17 +768,18 @@ describe('RichTextEditorComponent', () => {
     range.setStart(textNode, 5);
     range.collapse(true);
 
-    range.getBoundingClientRect = () => ({
-      top: 730,
-      bottom: 750,
-      left: 100,
-      right: 100,
-      width: 0,
-      height: 20,
-      x: 100,
-      y: 730,
-      toJSON: () => {}
-    } as DOMRect);
+    range.getBoundingClientRect = () =>
+      ({
+        top: 730,
+        bottom: 750,
+        left: 100,
+        right: 100,
+        width: 0,
+        height: 20,
+        x: 100,
+        y: 730,
+        toJSON: () => {},
+      }) as DOMRect;
 
     comp.updateSlashMenuPosition(range);
 
@@ -772,7 +797,7 @@ describe('RichTextEditorComponent', () => {
       bottom: 42,
       left: 20,
       openUpward: true,
-      maxHeight: 280
+      maxHeight: 280,
     });
     comp.showSlashMenu.set(true);
     comp.slashQuery.set('');
@@ -808,7 +833,9 @@ describe('RichTextEditorComponent', () => {
 
       const enter = new KeyboardEvent('keydown', { key: 'Enter', cancelable: true });
       comp.onEditorKeydown(enter);
-      comp.onEditorKeydown(new KeyboardEvent('keydown', { key: 'Enter', shiftKey: true, cancelable: true }));
+      comp.onEditorKeydown(
+        new KeyboardEvent('keydown', { key: 'Enter', shiftKey: true, cancelable: true }),
+      );
 
       expect(enter.defaultPrevented).toBe(true);
       expect(submits).toHaveLength(1);
@@ -821,7 +848,9 @@ describe('RichTextEditorComponent', () => {
       comp.onEditorKeydown(new KeyboardEvent('keydown', { key: 'Enter', cancelable: true }));
 
       fixture.componentRef.setInput('submitOnEnter', true);
-      fixture.componentRef.setInput('extraSlashCommands', [{ id: 'approve', label: 'Approve', category: 'ACTIONS' }]);
+      fixture.componentRef.setInput('extraSlashCommands', [
+        { id: 'approve', label: 'Approve', category: 'ACTIONS' },
+      ]);
       comp.showSlashMenu.set(true);
       comp.slashQuery.set('appr');
       comp.onEditorKeydown(new KeyboardEvent('keydown', { key: 'Enter', cancelable: true }));
@@ -833,7 +862,7 @@ describe('RichTextEditorComponent', () => {
   describe('host slash commands', () => {
     const actions = [
       { id: 'approve', label: 'Approve', category: 'ACTIONS', icon: '✓' },
-      { id: 'reject', label: 'Reject', category: 'ACTIONS', icon: '✕' }
+      { id: 'reject', label: 'Reject', category: 'ACTIONS', icon: '✕' },
     ];
 
     it('lists host commands ahead of the formatting commands', () => {
@@ -861,7 +890,9 @@ describe('RichTextEditorComponent', () => {
 
       expect(picked).toEqual(['approve']);
       expect(editor.textContent).toBe('hi ');
-      const formattingCalls = execSpy.mock.calls.filter(([cmd]) => cmd !== 'defaultParagraphSeparator');
+      const formattingCalls = execSpy.mock.calls.filter(
+        ([cmd]) => cmd !== 'defaultParagraphSeparator',
+      );
       expect(formattingCalls).toEqual([]);
     });
   });
@@ -869,7 +900,7 @@ describe('RichTextEditorComponent', () => {
   describe('@mentions', () => {
     const people = [
       { id: 'e1', name: 'Priya Raj', avatarUrl: null },
-      { id: 'e2', name: 'Kajan Siva', avatarUrl: null }
+      { id: 'e2', name: 'Kajan Siva', avatarUrl: null },
     ];
 
     it('does not open the mention menu when mentions are not enabled', () => {
@@ -931,7 +962,8 @@ describe('RichTextEditorComponent', () => {
       comp.mentionsChange.subscribe((ids) => mentions.push(ids));
       const editor = comp.contentEditor()!.nativeElement;
 
-      editor.innerHTML = '<div><span class="mention" data-employee-id="e1">@Priya Raj</span> and <span class="mention" data-employee-id="e1">@Priya Raj</span></div>';
+      editor.innerHTML =
+        '<div><span class="mention" data-employee-id="e1">@Priya Raj</span> and <span class="mention" data-employee-id="e1">@Priya Raj</span></div>';
       comp.onEditorInput();
       expect(mentions.at(-1)).toEqual(['e1']);
 
@@ -944,7 +976,13 @@ describe('RichTextEditorComponent', () => {
       fixture.componentRef.setInput('mentionCandidates', people);
       fixture.componentRef.setInput('allowAddAndTag', true);
       fixture.componentRef.setInput('mentionSearch', (q: string) =>
-        of([{ id: 'e1', name: 'Priya Raj', avatarUrl: null }, { id: 'e9', name: 'Priyanka New', avatarUrl: null }].filter((p) => p.name.toLowerCase().startsWith(q))));
+        of(
+          [
+            { id: 'e1', name: 'Priya Raj', avatarUrl: null },
+            { id: 'e9', name: 'Priyanka New', avatarUrl: null },
+          ].filter((p) => p.name.toLowerCase().startsWith(q)),
+        ),
+      );
       const added: string[] = [];
       comp.addAndTag.subscribe((c) => added.push(c.id));
       placeCaret('<div>@pri</div>', 4);
@@ -960,7 +998,9 @@ describe('RichTextEditorComponent', () => {
     it('insertMention after add-and-tag places the span where the "@query" was typed', async () => {
       fixture.componentRef.setInput('mentionCandidates', people);
       fixture.componentRef.setInput('allowAddAndTag', true);
-      fixture.componentRef.setInput('mentionSearch', () => of([{ id: 'e9', name: 'Priyanka New', avatarUrl: null }]));
+      fixture.componentRef.setInput('mentionSearch', () =>
+        of([{ id: 'e9', name: 'Priyanka New', avatarUrl: null }]),
+      );
       const editor = placeCaret('<div>hi @pri</div>', 7);
       comp.onEditorInput();
       await fixture.whenStable();
@@ -970,6 +1010,90 @@ describe('RichTextEditorComponent', () => {
 
       expect(editor.querySelector('span.mention')?.getAttribute('data-employee-id')).toBe('e9');
       expect(editor.textContent?.startsWith('hi @Priyanka New')).toBe(true);
+    });
+  });
+
+  describe('pasted and dropped files', () => {
+    let attached: File[][];
+    let execSpy: ReturnType<typeof vi.fn>;
+    const png = (): File => new File(['x'], 'shot.png', { type: 'image/png' });
+    const pdf = (): File => new File(['x'], 'doc.pdf', { type: 'application/pdf' });
+
+    function transferEvent(type: 'paste' | 'drop', files: File[]): Event {
+      const event = new Event(type, { cancelable: true, bubbles: true });
+      Object.defineProperty(event, type === 'paste' ? 'clipboardData' : 'dataTransfer', {
+        value: { files },
+      });
+      return event;
+    }
+
+    async function dispatch(type: 'paste' | 'drop', files: File[]): Promise<Event> {
+      const event = transferEvent(type, files);
+      comp.contentEditor()!.nativeElement.dispatchEvent(event);
+      await new Promise((resolve) => setTimeout(resolve));
+      return event;
+    }
+
+    beforeEach(() => {
+      attached = [];
+      comp.filesAttached.subscribe((files) => attached.push(files));
+      execSpy = vi.fn().mockReturnValue(true);
+      (document as unknown as { execCommand: typeof execSpy }).execCommand = execSpy;
+      fixture.componentRef.setInput('activateOnClick', false);
+      fixture.detectChanges();
+    });
+
+    it('uploads a pasted image and inserts its file URL instead of letting the browser inline it', async () => {
+      const file = png();
+      const event = await dispatch('paste', [file]);
+
+      expect(event.defaultPrevented).toBe(true);
+      expect(api['uploadPendingFile']).toHaveBeenCalledWith(file, 'task_description_image');
+      expect(execSpy).toHaveBeenCalledWith(
+        'insertImage',
+        false,
+        'http://test/api/v1/work/tasks/files/f1',
+      );
+      expect(attached).toEqual([]);
+    });
+
+    it('sends pasted files to filesAttached when the host prefers attachments (chat)', async () => {
+      fixture.componentRef.setInput('pasteFilesAsAttachments', true);
+      fixture.detectChanges();
+      const image = png();
+      const event = await dispatch('paste', [image]);
+
+      expect(event.defaultPrevented).toBe(true);
+      expect(attached).toEqual([[image]]);
+      expect(api['uploadPendingFile']).not.toHaveBeenCalled();
+    });
+
+    it('drops non-image files as attachments and images inline', async () => {
+      const image = png();
+      const doc = pdf();
+      const event = await dispatch('drop', [image, doc]);
+
+      expect(event.defaultPrevented).toBe(true);
+      expect(attached).toEqual([[doc]]);
+      expect(api['uploadPendingFile']).toHaveBeenCalledWith(image, 'task_description_image');
+    });
+
+    it('blocks a pasted image where neither images nor attachments are allowed', async () => {
+      fixture.componentRef.setInput('allowImages', false);
+      fixture.componentRef.setInput('allowAttachments', false);
+      fixture.detectChanges();
+      const event = await dispatch('paste', [png()]);
+
+      expect(event.defaultPrevented).toBe(true);
+      expect(attached).toEqual([]);
+      expect(api['uploadPendingFile']).not.toHaveBeenCalled();
+    });
+
+    it('leaves a plain-text paste to the browser', async () => {
+      const event = await dispatch('paste', []);
+
+      expect(event.defaultPrevented).toBe(false);
+      expect(api['uploadPendingFile']).not.toHaveBeenCalled();
     });
   });
 });
