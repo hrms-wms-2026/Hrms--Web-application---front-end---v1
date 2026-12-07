@@ -2,14 +2,23 @@ import { Component, HostListener, inject, input, output, signal, viewChild } fro
 import { Observable, firstValueFrom } from 'rxjs';
 import { TaskApiService } from '../../../modules/work/data-access/task-api.service';
 import { EmojiPickerComponent } from '../../../modules/work/ui/emoji-picker/emoji-picker.component';
-import { TaskAttachmentListComponent, AttachmentPill } from '../../../modules/work/ui/task-attachment-list/task-attachment-list.component';
-import { HostSlashCommand, MentionCandidate, RichTextEditorComponent } from '../rich-text-editor/rich-text-editor.component';
+import {
+  TaskAttachmentListComponent,
+  AttachmentPill,
+} from '../../../modules/work/ui/task-attachment-list/task-attachment-list.component';
+import {
+  HostSlashCommand,
+  MentionCandidate,
+  RichTextEditorComponent,
+} from '../rich-text-editor/rich-text-editor.component';
 import { toSafeErrorMessage } from '../../../core/services/error-handler.service';
 import { TEXT_LIMITS } from '../../constants/text-limits';
 
 /** A host's own upload for composer attachments (e.g. chat files), with optional count and size limits. */
 export interface ComposerUploader {
-  upload(file: File): Observable<{ fileId: string; originalFileName: string; fileSizeBytes: number }>;
+  upload(
+    file: File,
+  ): Observable<{ fileId: string; originalFileName: string; fileSizeBytes: number }>;
   maxFiles?: number;
   maxBytes?: number;
   /** File types the server takes (an <input accept> value), so the picker offers only those. */
@@ -22,7 +31,15 @@ export interface ComposerUploader {
   imports: [EmojiPickerComponent, TaskAttachmentListComponent, RichTextEditorComponent],
   template: `
     @if (collapsible() && !isExpanded()) {
-      <div class="cc-collapsed-box" (click)="expand()" role="button" tabindex="0" (keydown.enter)="expand()" (keydown.space)="expand()" aria-label="Add a comment">
+      <div
+        class="cc-collapsed-box"
+        (click)="expand()"
+        role="button"
+        tabindex="0"
+        (keydown.enter)="expand()"
+        (keydown.space)="expand()"
+        aria-label="Add a comment"
+      >
         <div class="cc-collapsed-placeholder">{{ placeholder() }}</div>
       </div>
       @if (showProTip()) {
@@ -40,6 +57,7 @@ export interface ComposerUploader {
           ariaLabel="Comment"
           imageUploadPurpose="comment_description_image"
           [allowAttachments]="attachments()"
+          [pasteFilesAsAttachments]="variant() === 'chat'"
           [extraSlashCommands]="extraSlashCommands()"
           [mentionCandidates]="mentionCandidates()"
           [allowAddAndTag]="allowAddAndTag()"
@@ -55,8 +73,12 @@ export interface ComposerUploader {
         />
 
         @if (attachments()) {
-          <app-task-attachment-list [files]="attachedFiles()" [showAttachAction]="variant() !== 'chat'"
-            (fileSelected)="onFilesSelected($event)" (removed)="removeAttachedFile($event)" />
+          <app-task-attachment-list
+            [files]="attachedFiles()"
+            [showAttachAction]="variant() !== 'chat'"
+            (fileSelected)="onFilesSelected($event)"
+            (removed)="removeAttachedFile($event)"
+          />
         }
 
         @if (uploadError()) {
@@ -68,24 +90,58 @@ export interface ComposerUploader {
           <div class="cc-chat__bar">
             @if (attachments()) {
               <label class="cc-chat__icon-btn" title="Attach files" data-testid="composer-attach">
-                <input type="file" multiple class="cc-chat__file" aria-label="Attach files" [attr.accept]="uploader()?.accept ?? null"
-                  (change)="onChatFiles($event)" />
+                <input
+                  type="file"
+                  multiple
+                  class="cc-chat__file"
+                  aria-label="Attach files"
+                  [attr.accept]="uploader()?.accept ?? null"
+                  (change)="onChatFiles($event)"
+                />
                 <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>
               </label>
             }
             <div class="cc-chat__emoji">
               <!-- mousedown is cancelled so the caret stays in the message while picking. -->
-              <button type="button" class="cc-chat__icon-btn" data-testid="composer-emoji" title="Emoji" aria-label="Insert emoji"
-                aria-haspopup="dialog" [attr.aria-expanded]="emojiOpen()" (mousedown)="$event.preventDefault()" (click)="emojiOpen.set(!emojiOpen())">
-                <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" /><path d="M8.5 14.5a4 4 0 0 0 7 0" /><path d="M9 9.5h.01M15 9.5h.01" /></svg>
+              <button
+                type="button"
+                class="cc-chat__icon-btn"
+                data-testid="composer-emoji"
+                title="Emoji"
+                aria-label="Insert emoji"
+                aria-haspopup="dialog"
+                [attr.aria-expanded]="emojiOpen()"
+                (mousedown)="$event.preventDefault()"
+                (click)="emojiOpen.set(!emojiOpen())"
+              >
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                  <circle cx="12" cy="12" r="9" />
+                  <path d="M8.5 14.5a4 4 0 0 0 7 0" />
+                  <path d="M9 9.5h.01M15 9.5h.01" />
+                </svg>
               </button>
               @if (emojiOpen()) {
-                <div class="cc-chat__backdrop" aria-hidden="true" (click)="emojiOpen.set(false)"></div>
-                <app-emoji-picker class="cc-chat__emoji-panel" data-testid="composer-emoji-picker" (emojiSelected)="insertEmoji($event)" />
+                <div
+                  class="cc-chat__backdrop"
+                  aria-hidden="true"
+                  (click)="emojiOpen.set(false)"
+                ></div>
+                <app-emoji-picker
+                  class="cc-chat__emoji-panel"
+                  data-testid="composer-emoji-picker"
+                  (emojiSelected)="insertEmoji($event)"
+                />
               }
             </div>
-            <button type="button" class="cc-chat__send" data-testid="composer-send" [disabled]="isEditorEmpty()"
-              [attr.aria-label]="submitLabel()" [title]="submitLabel()" (click)="submit()">
+            <button
+              type="button"
+              class="cc-chat__send"
+              data-testid="composer-send"
+              [disabled]="isEditorEmpty()"
+              [attr.aria-label]="submitLabel()"
+              [title]="submitLabel()"
+              (click)="submit()"
+            >
               <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7" /></svg>
             </button>
           </div>
@@ -94,80 +150,221 @@ export interface ComposerUploader {
             @if (showCancel()) {
               <button type="button" class="cc-cancel-btn" (click)="cancel()">Cancel</button>
             }
-            <button type="button" class="cc-submit-btn" [disabled]="isEditorEmpty()" (click)="submit()">{{ submitLabel() }}</button>
+            <button
+              type="button"
+              class="cc-submit-btn"
+              [disabled]="isEditorEmpty()"
+              (click)="submit()"
+            >
+              {{ submitLabel() }}
+            </button>
           </div>
         }
       </div>
     }
   `,
-  styles: [`
-    .cc-collapsed-box {
-      border: 1px solid var(--color-border);
-      border-radius: 8px;
-      background: var(--color-surface);
-      padding: 12px 14px;
-      cursor: text;
-      transition: border-color 0.15s ease, box-shadow 0.15s ease;
-    }
-    .cc-collapsed-box:hover {
-      border-color: color-mix(in srgb, var(--color-accent) 40%, var(--color-border));
-    }
-    .cc-collapsed-placeholder {
-      color: var(--color-text-secondary);
-      font-size: 14px;
-      user-select: none;
-    }
-    .cc-protip {
-      margin-top: 8px;
-      font-size: 12px;
-      color: var(--color-text-secondary);
-      display: flex;
-      align-items: center;
-      gap: 5px;
-    }
-    .cc-kbd {
-      display: inline-block;
-      padding: 1px 5px;
-      font-size: 11px;
-      font-family: inherit;
-      font-weight: 600;
-      line-height: 1.2;
-      color: var(--color-text-primary);
-      background-color: var(--color-surface-secondary);
-      border: 1px solid var(--color-border);
-      border-radius: 3px;
-      box-shadow: var(--shadow-card);
-    }
-    .cc-expanded-wrap { display: flex; flex-direction: column; gap: 8px; }
-    /* Chat variant: one rounded box - the message on top, attach and send below (no formatting toolbar; / still works). */
-    .cc-chat { gap: 4px; padding: 6px 8px; border: 1px solid var(--color-border); border-radius: 22px; background: var(--color-surface); box-shadow: var(--shadow-card); cursor: text; transition: border-color 150ms ease, box-shadow 150ms ease; }
-    .cc-chat:focus-within { border-color: color-mix(in srgb, var(--color-accent) 45%, var(--color-border)); box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-accent) 12%, transparent); }
-    .cc-chat ::ng-deep .tfm-editor__toolbar { display: none; }
-    /* app-rich-text-editor in the selectors outranks the editor's own borderless/compact host rules. */
-    .cc-chat ::ng-deep app-rich-text-editor.rte--borderless .tfm-editor,
-    .cc-chat ::ng-deep app-rich-text-editor.rte--borderless .tfm-editor:focus-within { border: 0; }
-    .cc-chat ::ng-deep app-rich-text-editor.rte--borderless.rte--compact .tfm-editor .tfm-editor__content { min-height: 24px; max-height: 200px; overflow-y: auto; padding: 8px 8px 4px; }
-    .cc-chat .cc-error { margin: 0 8px; }
-    .cc-chat__bar { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
-    .cc-chat__icon-btn, .cc-chat__send { display: inline-flex; width: 32px; height: 32px; flex: 0 0 auto; align-items: center; justify-content: center; border: 0; border-radius: 999px; cursor: pointer; transition: background-color 150ms ease, opacity 150ms ease; }
-    .cc-chat__icon-btn { position: relative; background: transparent; color: var(--color-text-primary); }
-    .cc-chat__icon-btn:hover { background: var(--color-surface-secondary); }
-    .cc-chat__icon-btn:focus-within, .cc-chat__send:focus-visible { outline: 2px solid var(--color-focus-ring); outline-offset: 2px; }
-    .cc-chat__emoji { position: relative; display: inline-flex; }
-    .cc-chat__backdrop { position: fixed; inset: 0; z-index: 40; }
-    .cc-chat__emoji-panel { position: absolute; bottom: calc(100% + 8px); left: 0; z-index: 41; }
-    .cc-chat__file { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
-    .cc-chat__send { margin-left: auto; background: var(--color-accent); color: var(--color-accent-contrast, #fff); }
-    .cc-chat__send:hover:not(:disabled) { filter: brightness(.95); }
-    .cc-chat__send:disabled { opacity: .4; cursor: not-allowed; }
-    .cc-chat__icon-btn svg, .cc-chat__send svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
-    .cc-error { color: var(--color-danger-text); font-size: 12px; margin-top: 4px; }
-    .cc-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 8px; }
-    .cc-cancel-btn { border: 1px solid var(--color-border); background: var(--color-surface); border-radius: 6px; padding: 4px 12px; font-size: 13px; font-weight: 500; cursor: pointer; color: var(--color-text-primary); }
-    .cc-cancel-btn:hover { background: var(--color-surface-secondary); }
-    .cc-submit-btn { border: 0; background: var(--color-accent); color: var(--color-accent-contrast); border-radius: 6px; padding: 4px 14px; font-size: 13px; font-weight: 500; cursor: pointer; }
-    .cc-submit-btn:disabled { opacity: 0.5; cursor: not-allowed; }
-  `]
+  styles: [
+    `
+      .cc-collapsed-box {
+        border: 1px solid var(--color-border);
+        border-radius: 8px;
+        background: var(--color-surface);
+        padding: 12px 14px;
+        cursor: text;
+        transition:
+          border-color 0.15s ease,
+          box-shadow 0.15s ease;
+      }
+      .cc-collapsed-box:hover {
+        border-color: color-mix(in srgb, var(--color-accent) 40%, var(--color-border));
+      }
+      .cc-collapsed-placeholder {
+        color: var(--color-text-secondary);
+        font-size: 14px;
+        user-select: none;
+      }
+      .cc-protip {
+        margin-top: 8px;
+        font-size: 12px;
+        color: var(--color-text-secondary);
+        display: flex;
+        align-items: center;
+        gap: 5px;
+      }
+      .cc-kbd {
+        display: inline-block;
+        padding: 1px 5px;
+        font-size: 11px;
+        font-family: inherit;
+        font-weight: 600;
+        line-height: 1.2;
+        color: var(--color-text-primary);
+        background-color: var(--color-surface-secondary);
+        border: 1px solid var(--color-border);
+        border-radius: 3px;
+        box-shadow: var(--shadow-card);
+      }
+      .cc-expanded-wrap {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+      }
+      /* Chat variant: one rounded box - the message on top, attach and send below (no formatting toolbar; / still works). */
+      .cc-chat {
+        gap: 4px;
+        padding: 6px 8px;
+        border: 1px solid var(--color-border);
+        border-radius: 22px;
+        background: var(--color-surface);
+        box-shadow: var(--shadow-card);
+        cursor: text;
+        transition:
+          border-color 150ms ease,
+          box-shadow 150ms ease;
+      }
+      .cc-chat:focus-within {
+        border-color: color-mix(in srgb, var(--color-accent) 45%, var(--color-border));
+        box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-accent) 12%, transparent);
+      }
+      .cc-chat ::ng-deep .tfm-editor__toolbar {
+        display: none;
+      }
+      /* app-rich-text-editor in the selectors outranks the editor's own borderless/compact host rules. */
+      .cc-chat ::ng-deep app-rich-text-editor.rte--borderless .tfm-editor,
+      .cc-chat ::ng-deep app-rich-text-editor.rte--borderless .tfm-editor:focus-within {
+        border: 0;
+      }
+      .cc-chat
+        ::ng-deep
+        app-rich-text-editor.rte--borderless.rte--compact
+        .tfm-editor
+        .tfm-editor__content {
+        min-height: 24px;
+        max-height: 200px;
+        overflow-y: auto;
+        padding: 8px 8px 4px;
+      }
+      .cc-chat .cc-error {
+        margin: 0 8px;
+      }
+      .cc-chat__bar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+      }
+      .cc-chat__icon-btn,
+      .cc-chat__send {
+        display: inline-flex;
+        width: 32px;
+        height: 32px;
+        flex: 0 0 auto;
+        align-items: center;
+        justify-content: center;
+        border: 0;
+        border-radius: 999px;
+        cursor: pointer;
+        transition:
+          background-color 150ms ease,
+          opacity 150ms ease;
+      }
+      .cc-chat__icon-btn {
+        position: relative;
+        background: transparent;
+        color: var(--color-text-primary);
+      }
+      .cc-chat__icon-btn:hover {
+        background: var(--color-surface-secondary);
+      }
+      .cc-chat__icon-btn:focus-within,
+      .cc-chat__send:focus-visible {
+        outline: 2px solid var(--color-focus-ring);
+        outline-offset: 2px;
+      }
+      .cc-chat__emoji {
+        position: relative;
+        display: inline-flex;
+      }
+      .cc-chat__backdrop {
+        position: fixed;
+        inset: 0;
+        z-index: 40;
+      }
+      .cc-chat__emoji-panel {
+        position: absolute;
+        bottom: calc(100% + 8px);
+        left: 0;
+        z-index: 41;
+      }
+      .cc-chat__file {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        opacity: 0;
+        pointer-events: none;
+      }
+      .cc-chat__send {
+        margin-left: auto;
+        background: var(--color-accent);
+        color: var(--color-accent-contrast, #fff);
+      }
+      .cc-chat__send:hover:not(:disabled) {
+        filter: brightness(0.95);
+      }
+      .cc-chat__send:disabled {
+        opacity: 0.4;
+        cursor: not-allowed;
+      }
+      .cc-chat__icon-btn svg,
+      .cc-chat__send svg {
+        width: 20px;
+        height: 20px;
+        fill: none;
+        stroke: currentColor;
+        stroke-width: 2;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+      }
+      .cc-error {
+        color: var(--color-danger-text);
+        font-size: 12px;
+        margin-top: 4px;
+      }
+      .cc-actions {
+        display: flex;
+        justify-content: flex-end;
+        gap: 8px;
+        margin-top: 8px;
+      }
+      .cc-cancel-btn {
+        border: 1px solid var(--color-border);
+        background: var(--color-surface);
+        border-radius: 6px;
+        padding: 4px 12px;
+        font-size: 13px;
+        font-weight: 500;
+        cursor: pointer;
+        color: var(--color-text-primary);
+      }
+      .cc-cancel-btn:hover {
+        background: var(--color-surface-secondary);
+      }
+      .cc-submit-btn {
+        border: 0;
+        background: var(--color-accent);
+        color: var(--color-accent-contrast);
+        border-radius: 6px;
+        padding: 4px 14px;
+        font-size: 13px;
+        font-weight: 500;
+        cursor: pointer;
+      }
+      .cc-submit-btn:disabled {
+        opacity: 0.5;
+        cursor: not-allowed;
+      }
+    `,
+  ],
 })
 export class CommentComposerComponent {
   /** Limit on the visible text; a counter appears near it. null turns it off. */
@@ -216,7 +413,11 @@ export class CommentComposerComponent {
 
   isEditorEmpty(): boolean {
     const html = this.editorHtml();
-    const hasText = html.replace(/<[^>]*>/g, '').replace(/&nbsp;/g, ' ').trim().length > 0;
+    const hasText =
+      html
+        .replace(/<[^>]*>/g, '')
+        .replace(/&nbsp;/g, ' ')
+        .trim().length > 0;
     return !hasText && !/<(img|hr)[\s>/]/i.test(html) && this.attachedFiles().length === 0;
   }
 
@@ -228,8 +429,17 @@ export class CommentComposerComponent {
     }
     for (const file of Array.from(files)) {
       try {
-        const uploaded = await firstValueFrom(this.taskApi.uploadPendingFile(file, 'comment_attachment'));
-        this.attachedFiles.update(current => [...current, { fileId: uploaded.fileId, name: uploaded.originalFileName, sizeBytes: uploaded.fileSizeBytes }]);
+        const uploaded = await firstValueFrom(
+          this.taskApi.uploadPendingFile(file, 'comment_attachment'),
+        );
+        this.attachedFiles.update((current) => [
+          ...current,
+          {
+            fileId: uploaded.fileId,
+            name: uploaded.originalFileName,
+            sizeBytes: uploaded.fileSizeBytes,
+          },
+        ]);
       } catch {
         this.uploadError.set(`Could not attach "${file.name}". Try again.`);
       }
@@ -244,7 +454,7 @@ export class CommentComposerComponent {
   }
 
   removeAttachedFile(fileId: string): void {
-    this.attachedFiles.update(current => current.filter(f => f.fileId !== fileId));
+    this.attachedFiles.update((current) => current.filter((f) => f.fileId !== fileId));
     // Host uploads are only linked when the message is sent; there is no pending task file to delete.
     if (!this.uploader()) firstValueFrom(this.taskApi.deletePendingFile(fileId)).catch(() => {});
   }
@@ -262,9 +472,18 @@ export class CommentComposerComponent {
       }
       try {
         const uploaded = await firstValueFrom(uploader.upload(file));
-        this.attachedFiles.update(current => [...current, { fileId: uploaded.fileId, name: uploaded.originalFileName, sizeBytes: uploaded.fileSizeBytes }]);
+        this.attachedFiles.update((current) => [
+          ...current,
+          {
+            fileId: uploaded.fileId,
+            name: uploaded.originalFileName,
+            sizeBytes: uploaded.fileSizeBytes,
+          },
+        ]);
       } catch (err) {
-        this.uploadError.set(toSafeErrorMessage(err,`Could not attach "${file.name}". Try again.`));
+        this.uploadError.set(
+          toSafeErrorMessage(err, `Could not attach "${file.name}". Try again.`),
+        );
       }
     }
   }
@@ -290,7 +509,11 @@ export class CommentComposerComponent {
 
   submit(): void {
     if (this.isEditorEmpty()) return;
-    this.submitted.emit({ content: this.editorHtml(), attachmentFileIds: this.attachedFiles().map(f => f.fileId), mentions: this.mentions() });
+    this.submitted.emit({
+      content: this.editorHtml(),
+      attachmentFileIds: this.attachedFiles().map((f) => f.fileId),
+      mentions: this.mentions(),
+    });
     this.resetEditor();
     if (this.collapsible()) {
       this.isExpanded.set(false);
