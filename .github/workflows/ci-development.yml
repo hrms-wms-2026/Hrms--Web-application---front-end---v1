@@ -128,11 +128,6 @@ jobs:
         run: npm audit --omit=dev --audit-level="$AUDIT_LEVEL"
       - name: npm registry signatures
         run: npm ci --no-audit --no-fund --ignore-scripts && npm audit signatures
-      - name: Dependency review (new packages in this PR)
-        if: github.event_name == 'pull_request'
-        uses: actions/dependency-review-action@v4
-        with:
-          fail-on-severity: high
       - name: Secret scan (gitleaks)
         env:
           EVENT: ${{ github.event_name }}
@@ -149,3 +144,10 @@ jobs:
           fi
           docker run --rm -v "$PWD:/repo" -w /repo zricethezav/gitleaks:v8.24.3 \
             git /repo --log-opts="$RANGE" --redact --no-banner --exit-code 1
+      # Needs the repository's Dependency graph (Settings > Code security). Turn it on, then set the
+      # repository variable DEPENDENCY_REVIEW=true to enable this step. npm audit above covers the rest.
+      - name: Dependency review (new packages in this PR)
+        if: github.event_name == 'pull_request' && vars.DEPENDENCY_REVIEW == 'true'
+        uses: actions/dependency-review-action@v4
+        with:
+          fail-on-severity: high
