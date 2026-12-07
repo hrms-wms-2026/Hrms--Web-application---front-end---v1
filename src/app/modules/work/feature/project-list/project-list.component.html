@@ -15,17 +15,33 @@
           (categoriesChanged)="onCategoryFilterChanged($event)"
           (achievedFilterChanged)="onAchievedFilterChanged($event)"
         />
-        <app-button variant="primary" (pressed)="openCreateModal()">+ Create project</app-button>
+        @if (canCreateProject()) {
+          <app-button
+            variant="primary"
+            data-testid="create-project-btn"
+            (pressed)="openCreateModal()"
+            >+ Create project</app-button
+          >
+        }
       </div>
     </div>
   </header>
 
   <ng-template #kpiStrip>
-    <app-project-kpi-strip [projects]="store.filteredProjects()" [filter]="kpiFilter()" (filterChange)="kpiFilter.set($event)" />
+    <app-project-kpi-strip
+      [projects]="store.filteredProjects()"
+      [filter]="kpiFilter()"
+      (filterChange)="kpiFilter.set($event)"
+    />
   </ng-template>
 
   <!-- Card and table views: the KPI strip runs across the page. The list view keeps it above the rows, beside the details. -->
-  @if (viewMode() !== 'list' && !store.loading() && !store.error() && store.filteredProjects().length > 0) {
+  @if (
+    viewMode() !== 'list' &&
+    !store.loading() &&
+    !store.error() &&
+    store.filteredProjects().length > 0
+  ) {
     <div class="mb-4"><ng-container [ngTemplateOutlet]="kpiStrip" /></div>
   }
 
@@ -33,14 +49,41 @@
     @if (store.loading()) {
       <app-loader label="Loading projects…" />
     } @else if (store.error()) {
-      <app-error-state [message]="store.error()!" [retryable]="true" (retry)="store.loadProjects()" />
-    } @else if (store.filteredProjects().length === 0 && !(viewMode() === 'table' && hasHeaderFilter())) {
-      <app-empty-state title="No projects yet" description="Create your first project to get started.">
-        <app-button variant="primary" (pressed)="openCreateModal()">+ Create project</app-button>
-      </app-empty-state>
+      <app-error-state
+        [message]="store.error()!"
+        [retryable]="true"
+        (retry)="store.loadProjects()"
+      />
+    } @else if (
+      store.filteredProjects().length === 0 && !(viewMode() === 'table' && hasHeaderFilter())
+    ) {
+      @if (canCreateProject()) {
+        <app-empty-state
+          title="No projects yet"
+          description="Create your first project to get started."
+        >
+          <app-button
+            variant="primary"
+            data-testid="empty-create-project-btn"
+            (pressed)="openCreateModal()"
+            >+ Create project</app-button
+          >
+        </app-empty-state>
+      } @else {
+        <app-empty-state
+          title="No projects yet"
+          description="Projects you are added to will appear here."
+        />
+      }
     } @else if (visibleProjects().length === 0 && viewMode() === 'card') {
-      <app-empty-state title="No projects here" description="No project matches this status right now." data-testid="project-kpi-empty">
-        <app-button variant="secondary" (pressed)="kpiFilter.set('all')">Show all projects</app-button>
+      <app-empty-state
+        title="No projects here"
+        description="No project matches this status right now."
+        data-testid="project-kpi-empty"
+      >
+        <app-button variant="secondary" (pressed)="kpiFilter.set('all')"
+          >Show all projects</app-button
+        >
       </app-empty-state>
     } @else {
       <!-- TABLE VIEW -->
@@ -64,28 +107,39 @@
 
       <!-- LIST VIEW (Split Master-Detail) -->
       @else if (viewMode() === 'list') {
-        <div class="grid h-full grid-cols-1 gap-5 lg:grid-cols-[minmax(0,1fr)_28rem] lg:items-start">
+        <div
+          class="grid h-full grid-cols-1 gap-5 lg:grid-cols-[minmax(0,1fr)_28rem] lg:items-start"
+        >
           <div class="flex flex-col gap-4 lg:h-full lg:min-h-0">
             <ng-container [ngTemplateOutlet]="kpiStrip" />
-          <div class="flex flex-col gap-3 lg:min-h-0 lg:flex-1 lg:overflow-y-auto lg:pr-1" data-testid="project-list">
-            @if (visibleProjects().length === 0) {
-              <app-empty-state title="No projects here" description="No project matches this status right now." data-testid="project-kpi-empty">
-                <app-button variant="secondary" (pressed)="kpiFilter.set('all')">Show all projects</app-button>
-              </app-empty-state>
-            }
-            @for (project of visibleProjects(); track project.id) {
-              <app-project-list-row
-                [project]="project"
-                [categoryName]="categoryNames().get(project.categoryId) ?? ''"
-                [selected]="selectedProject()?.id === project.id"
-                (selectedChange)="onSelectProject(project)"
-                (viewed)="onView(project)"
-                (settingsRequested)="onProjectSettingsRequested(project)"
-                (achieveRequested)="onAchieve(project)"
-                (deleteRequested)="openDeleteConfirm(project)"
-              />
-            }
-          </div>
+            <div
+              class="flex flex-col gap-3 lg:min-h-0 lg:flex-1 lg:overflow-y-auto lg:pr-1"
+              data-testid="project-list"
+            >
+              @if (visibleProjects().length === 0) {
+                <app-empty-state
+                  title="No projects here"
+                  description="No project matches this status right now."
+                  data-testid="project-kpi-empty"
+                >
+                  <app-button variant="secondary" (pressed)="kpiFilter.set('all')"
+                    >Show all projects</app-button
+                  >
+                </app-empty-state>
+              }
+              @for (project of visibleProjects(); track project.id) {
+                <app-project-list-row
+                  [project]="project"
+                  [categoryName]="categoryNames().get(project.categoryId) ?? ''"
+                  [selected]="selectedProject()?.id === project.id"
+                  (selectedChange)="onSelectProject(project)"
+                  (viewed)="onView(project)"
+                  (settingsRequested)="onProjectSettingsRequested(project)"
+                  (achieveRequested)="onAchieve(project)"
+                  (deleteRequested)="openDeleteConfirm(project)"
+                />
+              }
+            </div>
           </div>
           @if (selectedProject(); as selected) {
             <div class="lg:h-full lg:min-h-0">
@@ -104,7 +158,10 @@
       <!-- CARD VIEW (Grid) -->
       @else if (viewMode() === 'card') {
         <div class="h-full overflow-y-auto pb-4 scroll-fade">
-          <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4" data-testid="project-grid">
+          <div
+            class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4"
+            data-testid="project-grid"
+          >
             @for (project of visibleProjects(); track project.id) {
               <app-project-card
                 [project]="project"
