@@ -732,7 +732,7 @@ describe('MilestoneTreeTabComponent', () => {
 
     await fixture.componentInstance.onAddMemberRequested('e9');
 
-    expect(info).toHaveBeenCalledWith('Member add sent for approval.');
+    expect(info).toHaveBeenCalledWith('Member add sent to the parent module owner for approval.');
   });
 
   it('does not show a toast when a member add is applied immediately', async () => {
@@ -759,7 +759,7 @@ describe('MilestoneTreeTabComponent', () => {
 
     await fixture.componentInstance.onRemoveMemberRequested('e9');
 
-    expect(info).toHaveBeenCalledWith('Member removal sent for approval.');
+    expect(info).toHaveBeenCalledWith('Member removal sent to the parent module owner for approval.');
   });
 
   it('calls store.transferObjectiveHead when the popup requests a leader transfer', async () => {
@@ -772,6 +772,37 @@ describe('MilestoneTreeTabComponent', () => {
     await fixture.componentInstance.onTransferRequested('e9');
 
     expect(storeStub.transferObjectiveHead).toHaveBeenCalledWith('o1', 'e9');
+  });
+
+  it.each([
+    [{ success: true, applied: false, viaInvitation: true }, 'success', 'Owner invitation sent to their Inbox.'],
+    [{ success: true, applied: false, viaInvitation: false }, 'info', 'Ownership transfer sent to the parent module owner for approval.'],
+    [{ success: true, applied: true, viaInvitation: false }, 'success', 'Module owner changed.'],
+    [{ success: false, applied: false, viaInvitation: false }, 'error', 'Failed to transfer ownership.']
+  ] as const)('a transfer outcome %o shows a %s toast', async (outcome, kind, message) => {
+    setup('o1');
+    fixture.detectChanges();
+    (fixture.nativeElement.querySelectorAll('[data-testid="tree-row"]')[0] as HTMLElement).click();
+    fixture.detectChanges();
+    storeStub.transferObjectiveHead.mockResolvedValue(outcome);
+    const toast = vi.spyOn(TestBed.inject(NotificationService), kind);
+
+    await fixture.componentInstance.onTransferRequested('e9');
+
+    expect(toast).toHaveBeenCalledWith(message);
+  });
+
+  it('a failed member add shows an error toast', async () => {
+    setup('o1');
+    fixture.detectChanges();
+    (fixture.nativeElement.querySelectorAll('[data-testid="tree-row"]')[0] as HTMLElement).click();
+    fixture.detectChanges();
+    storeStub.addObjectiveMember.mockResolvedValue({ success: false, alreadyMember: false, applied: false, pending: false });
+    const error = vi.spyOn(TestBed.inject(NotificationService), 'error');
+
+    await fixture.componentInstance.onAddMemberRequested('e9');
+
+    expect(error).toHaveBeenCalled();
   });
 
   it('calls acceptObjectiveInvitation and reloads members when the popup accepts my invitation', async () => {

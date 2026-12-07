@@ -722,7 +722,9 @@ onExpandLeafRequested(node: MilestoneTreeNode): void {
     const node = this.selectedNode();
     if (!node) return;
     const result = await this.store.addObjectiveMember(node.id, employeeId);
-    if (result.pending) this.notificationService.info('Member add sent for approval.');
+    if (!result.success) this.notificationService.error(this.store.milestoneActionError() ?? 'Failed to add member.');
+    else if (result.pending) this.notificationService.info('Member add sent to the parent module owner for approval.');
+    else if (!result.alreadyMember) this.notificationService.success('Invitation sent to their Inbox.');
     await this.store.loadObjectiveMembers(node.id);
   }
 
@@ -730,14 +732,24 @@ onExpandLeafRequested(node: MilestoneTreeNode): void {
     const node = this.selectedNode();
     if (!node) return;
     const result = await this.store.removeObjectiveMember(node.id, employeeId);
-    if (result.pending) this.notificationService.info('Member removal sent for approval.');
+    if (!result.success) this.notificationService.error(this.store.milestoneActionError() ?? 'Failed to remove member.');
+    else if (result.pending) this.notificationService.info('Member removal sent to the parent module owner for approval.');
+    else this.notificationService.success('Member removed.');
     await this.store.loadObjectiveMembers(node.id);
   }
 
   async onTransferRequested(employeeId: string): Promise<void> {
     const node = this.selectedNode();
     if (!node) return;
-    await this.store.transferObjectiveHead(node.id, employeeId);
+    const result = await this.store.transferObjectiveHead(node.id, employeeId);
+    if (!result.success) this.notificationService.error(this.store.milestoneActionError() ?? 'Failed to transfer ownership.');
+    else if (result.viaInvitation) this.notificationService.success('Owner invitation sent to their Inbox.');
+    else if (!result.applied) this.notificationService.info('Ownership transfer sent to the parent module owner for approval.');
+    else {
+      this.notificationService.success('Module owner changed.');
+      // Ownership changed: the tree's owner column and isOwner flags must follow.
+      await this.loadTree({ force: true });
+    }
     await this.store.loadObjectiveMembers(node.id);
   }
 
