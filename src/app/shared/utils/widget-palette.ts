@@ -20,6 +20,8 @@ export const WIDGET = {
   maroonSoft: 'var(--color-widget-maroon-soft)',
   mild: 'var(--color-widget-mild)',
   mildLine: 'var(--color-widget-mild-line)',
+  /** Summary card / KPI tile background: a step lighter than the widget card (dark mode: a step above it). */
+  summary: 'var(--color-widget-summary)',
   /** Text on a solid shade1 or maroon chip (white in light mode, dark in dark mode). */
   onSolid: 'var(--color-widget-on-solid)',
   /** Text on a light shade fill (shade2b and lighter): dark in both modes. */

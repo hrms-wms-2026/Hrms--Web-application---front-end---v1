@@ -98,7 +98,8 @@
   border-radius: 9999px;
 }
 
-/* The unscheduled-work panel: 84px (TEAM_PROGRESS_TIME_PX.callout) = 6px padding, an 18px title, three 20px rows. */
+/* The unscheduled-work panel: 84px (TEAM_PROGRESS_TIME_PX.callout) = 2px border, 6px padding, a 16px title and three
+   20px rows. Nothing in it shrinks, so rows never squeeze into each other. */
 .tpt-callout {
   display: flex;
   height: 84px;
@@ -110,18 +111,27 @@
   padding: 3px 0.75rem;
 }
 
+.tpt-callout > * {
+  flex: none;
+}
+
 .tpt-callout-title {
-  height: 18px;
+  height: 16px;
+  overflow: hidden;
   font-size: 0.75rem;
   font-weight: 600;
-  line-height: 18px;
+  line-height: 16px;
+  white-space: nowrap;
+  text-overflow: ellipsis;
   color: var(--color-widget-maroon);
 }
 
 .tpt-unscheduled-row {
   display: grid;
   height: 20px;
-  grid-template-columns: minmax(0, 1fr) minmax(3rem, 8rem) 3rem;
+  grid-template-columns: minmax(0, 1fr) minmax(3rem, 8rem) 3.25rem;
+  line-height: 20px;
+  white-space: nowrap;
   align-items: center;
   gap: 0.5rem;
   font-size: 0.75rem;

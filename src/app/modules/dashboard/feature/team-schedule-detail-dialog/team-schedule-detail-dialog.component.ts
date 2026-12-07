@@ -16,6 +16,7 @@ import { buildFileUrl } from '../../../../shared/data-access/file-api.service';
 import { AvatarComponent } from '../../../../shared/ui/avatar/avatar.component';
 import { KpiTile, KpiTilesComponent } from '../../../../shared/ui/kpi-tiles/kpi-tiles.component';
 import { ModalComponent } from '../../../../shared/ui/modal/modal.component';
+import { SelectComponent } from '../../../../shared/ui/select/select.component';
 import { downloadCsv, toCsv } from '../../../../shared/utils/csv.util';
 import {
   TeamScheduleItem,
@@ -147,6 +148,7 @@ const MAX_AXIS_LABELS = 7;
     KpiTilesComponent,
     AvatarComponent,
     PlannedActualWeekChartComponent,
+    SelectComponent,
   ],
   templateUrl: './team-schedule-detail-dialog.component.html',
   styleUrl: './team-schedule-detail-dialog.component.css',
@@ -554,10 +556,6 @@ export class TeamScheduleDetailDialogComponent {
 
   setSearch(text: string): void {
     this.search.set(text);
-  }
-
-  protected onStatusSelect(event: Event): void {
-    this.setStatus((event.target as HTMLSelectElement).value as ScheduleStatusFilter);
   }
 
   protected onSearchInput(event: Event): void {

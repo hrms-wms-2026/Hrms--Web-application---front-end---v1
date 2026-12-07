@@ -179,7 +179,7 @@ describe('ProjectCardComponent', () => {
 
   it('renders the avatar stack when there are members', () => {
     fixture.componentRef.setInput('project', {
-      ...baseProject, members: [{ userId: 'u2', displayName: 'Arun Kumar' }], memberCount: 1
+      ...baseProject, members: [{ employeeId: 'u2', displayName: 'Arun Kumar' }], memberCount: 1
     });
     fixture.detectChanges();
     expect(fixture.nativeElement.querySelector('app-avatar-stack')).not.toBeNull();
@@ -192,7 +192,7 @@ describe('ProjectCardComponent', () => {
   });
 
   it('shows the full member name list only when expanded', () => {
-    const members = [{ userId: 'u2', displayName: 'Arun Kumar' }];
+    const members = [{ employeeId: 'u2', displayName: 'Arun Kumar' }];
     fixture.componentRef.setInput('project', { ...baseProject, members, memberCount: 1 });
 
     fixture.componentRef.setInput('expanded', false);

@@ -68,16 +68,16 @@
         </div>
       </div>
       <div class="tsd-toolbar__group">
-        <select
+        <app-select
           class="tsd-select"
-          aria-label="Status"
+          size="sm"
+          ariaLabel="Status"
           data-testid="tsd-status"
-          (change)="onStatusSelect($event)"
-        >
-          @for (f of filters; track f.value) {
-            <option [value]="f.value" [selected]="status() === f.value">{{ f.label }}</option>
-          }
-        </select>
+          [searchable]="false"
+          [options]="filters"
+          [value]="status()"
+          (valueChange)="setStatus($any($event))"
+        />
         <input
           class="tsd-search"
           type="search"

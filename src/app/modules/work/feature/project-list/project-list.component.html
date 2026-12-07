@@ -125,6 +125,8 @@
   scope="project"
   [open]="membersModalOpen()"
   [projectMembers]="projectMemberPopupItems()"
+  [ownerId]="selectedProject()?.leadId ?? null"
+  [objectiveName]="selectedProject()?.name ?? null"
   [canManage]="selectedProject()?.isLead ?? false"
   (addRequested)="onAddProjectMember($event)"
   (closed)="membersModalOpen.set(false)"

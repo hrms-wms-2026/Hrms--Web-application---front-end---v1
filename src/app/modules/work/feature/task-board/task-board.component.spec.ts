@@ -483,9 +483,9 @@ describe('TaskBoardComponent', () => {
             // The project as a whole has more members than the viewer's reachable milestones.
             project: () => ({
               members: [
-                { userId: 'emp-1', displayName: 'Nevi Peiris', avatarFileId: null },
-                { userId: 'emp-2', displayName: 'Kasun Ranasinghe', avatarFileId: null },
-                { userId: 'emp-3', displayName: 'Sithara Nimal', avatarFileId: null }
+                { employeeId: 'emp-1', displayName: 'Nevi Peiris', avatarFileId: null },
+                { employeeId: 'emp-2', displayName: 'Kasun Ranasinghe', avatarFileId: null },
+                { employeeId: 'emp-3', displayName: 'Sithara Nimal', avatarFileId: null }
               ],
               memberCount: 3
             })

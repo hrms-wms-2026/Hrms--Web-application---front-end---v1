@@ -16,7 +16,7 @@
     role="group"
     data-testid="summary-card"
     [attr.aria-label]="card().title"
-    [style.background]="widget.mild"
+    [style.background]="widget.summary"
     [style.--sc-border]="'transparent'"
   >
     <ng-container [ngTemplateOutlet]="headTpl" />
@@ -32,7 +32,7 @@
   data-testid="summary-card"
   [class.sc--on]="revealed()"
   [style.--sc-tone]="card().tone"
-  [style.background]="widget.mild"
+  [style.background]="widget.summary"
   [style.--sc-border]="'transparent'"
   [attr.aria-label]="ariaLabel()"
   (click)="open($event)"

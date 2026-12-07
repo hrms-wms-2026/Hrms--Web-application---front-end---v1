@@ -596,9 +596,9 @@ describe('TaskFormModalComponent - assignee display outside milestone scope', ()
             ],
             project: () => ({
               members: [
-                { userId: 'e1', displayName: 'Ann', avatarFileId: null },
-                { userId: 'e2', displayName: 'Bob', avatarFileId: null },
-                { userId: 'e3', displayName: 'Chandra Silva (roster)', avatarFileId: null }
+                { employeeId: 'e1', displayName: 'Ann', avatarFileId: null },
+                { employeeId: 'e2', displayName: 'Bob', avatarFileId: null },
+                { employeeId: 'e3', displayName: 'Chandra Silva (roster)', avatarFileId: null }
               ],
               memberCount: 3
             })

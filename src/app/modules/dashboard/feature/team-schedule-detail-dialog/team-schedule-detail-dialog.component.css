@@ -451,7 +451,9 @@ td.tsd-workload-col {
   background: var(--color-accent-solid);
   color: var(--color-text-on-solid);
 }
-.tsd-select,
+.tsd-select {
+  width: 150px;
+}
 .tsd-search {
   height: 30px;
   border: 1px solid var(--color-border);

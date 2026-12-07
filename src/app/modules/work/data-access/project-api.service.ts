@@ -1,4 +1,5 @@
 import { HttpClient, HttpParams, HttpResponse } from '@angular/common/http';
+import { toHttpParams } from '../../../shared/data-access/api-params';
 import { Injectable, inject } from '@angular/core';
 import { Observable, map, switchMap } from 'rxjs';
 import { environment } from '../../../../environments/environment';
@@ -89,7 +90,7 @@ export class ProjectApiService {
   /** Everyone who can be added to a project (all active employees), by name; '' = everyone. Unlike
    *  GET /employees this is not limited to the people the caller manages, and not paged at 50. */
   searchMemberCandidates(search: string): Observable<readonly PersonPickerOption[]> {
-    const params = search ? new HttpParams().set('search', search) : undefined;
+    const params = toHttpParams({ search });
     return this.http.get<readonly ProjectMemberCandidateDto[]>(`${this.base}/member-candidates`, { params }).pipe(
       map((people) => people.map((p) => ({ id: p.employeeId, name: p.name, avatarFileId: p.avatarFileId }))));
   }
