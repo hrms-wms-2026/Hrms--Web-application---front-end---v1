@@ -80,7 +80,7 @@ describe('PersonalInfoFormComponent', () => {
     expect(fixture.componentInstance.form.controls.phone.value).toBe('+94771234567');
     expect(fixture.componentInstance.form.controls.phone.valid).toBe(true);
     expect(fixture.componentInstance.hasChanges()).toBe(false);
-    expect(fixture.nativeElement.querySelector('.phone-cc__text').textContent.trim()).toBe('LK +94');
+    expect(fixture.nativeElement.querySelector('.phone-cc__text').textContent.trim()).toBe('+94');
   });
 
   it('shows the length error at once for a stored phone with too many digits', async () => {

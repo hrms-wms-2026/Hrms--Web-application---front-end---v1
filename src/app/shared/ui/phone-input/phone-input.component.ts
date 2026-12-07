@@ -45,7 +45,7 @@ import { nextUniqueId } from '../../utils/unique-id';
       >
         <span class="ui-field__addon phone-cc">
           <span class="phone-cc__text" aria-hidden="true"
-            >{{ country().iso }} +{{ country().dial }}</span
+            >+{{ country().dial }}</span
           >
           <svg
             class="phone-cc__chevron"
@@ -111,8 +111,9 @@ import { nextUniqueId } from '../../utils/unique-id';
     `
       .phone-cc {
         position: relative;
-        gap: 0.25rem;
-        min-width: 5.5rem;
+        gap: 0.125rem;
+        min-width: 0;
+        padding: 0 0.5rem 0 0.75rem;
       }
       .phone-cc__chevron {
         width: 14px;

@@ -27,14 +27,14 @@ describe('PhoneInputComponent', () => {
 
   it('starts on the default country with its calling code', () => {
     setup('');
-    expect(code()).toBe('LK +94');
+    expect(code()).toBe('+94');
     setup('', 'IN');
-    expect(code()).toBe('IN +91');
+    expect(code()).toBe('+91');
   });
 
   it('shows a stored number without its calling code', () => {
     setup('+919876543210');
-    expect(code()).toBe('IN +91');
+    expect(code()).toBe('+91');
     expect(field().value).toBe('9876543210');
   });
 
@@ -54,14 +54,14 @@ describe('PhoneInputComponent', () => {
     select().value = 'IN';
     select().dispatchEvent(new Event('change'));
     fixture.detectChanges();
-    expect(code()).toBe('IN +91');
+    expect(code()).toBe('+91');
     expect(emitted.at(-1)).toBe('+91771234567');
   });
 
   it('takes the country from a pasted international number', () => {
     setup('');
     type('+91 98765 43210');
-    expect(code()).toBe('IN +91');
+    expect(code()).toBe('+91');
     expect(emitted.at(-1)).toBe('+919876543210');
   });
 
@@ -70,7 +70,7 @@ describe('PhoneInputComponent', () => {
     type('');
     fixture.componentRef.setInput('value', '');
     fixture.detectChanges();
-    expect(code()).toBe('IN +91');
+    expect(code()).toBe('+91');
     expect(emitted.at(-1)).toBe('');
   });
 });
