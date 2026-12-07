@@ -4,7 +4,10 @@ import { SummaryCardBody, SummaryCardModel } from '../../models/summary-card.mod
 import { WIDGET } from '../../../../shared/utils/widget-palette';
 import { DashboardSummaryCardComponent } from './dashboard-summary-card.component';
 
-const card = (body: SummaryCardBody | null, extra: Partial<SummaryCardModel> = {}): SummaryCardModel => ({
+const card = (
+  body: SummaryCardBody | null,
+  extra: Partial<SummaryCardModel> = {},
+): SummaryCardModel => ({
   id: 'att-rate',
   title: 'Attendance rate',
   icon: 'calendar-check',
@@ -12,14 +15,14 @@ const card = (body: SummaryCardBody | null, extra: Partial<SummaryCardModel> = {
   section: 'trend',
   state: 'ready',
   body,
-  ...extra
+  ...extra,
 });
 
 const spark: SummaryCardBody = {
   kind: 'spark',
   figure: '96%',
   delta: { text: '+2.0 pp', good: true, suffix: 'vs last week' },
-  points: [88, null, 96]
+  points: [88, null, 96],
 };
 
 describe('DashboardSummaryCardComponent', () => {
@@ -49,20 +52,32 @@ describe('DashboardSummaryCardComponent', () => {
     expect(q(el, 'summary-figure')?.textContent?.trim()).toBe('96%');
     expect(q(el, 'summary-delta')?.textContent).toContain('+2.0 pp');
     expect(q(el, 'summary-delta')?.textContent).toContain('vs last week');
-    expect(q(el, 'summary-card')?.getAttribute('aria-label')).toBe('Attendance rate: 96%. Open details');
+    expect(q(el, 'summary-card')?.getAttribute('aria-label')).toBe(
+      'Attendance rate: 96%. Open details',
+    );
   });
 
-  it('is the mild theme card, whatever its tone, with the figure in the darkest shade', () => {
+  it('is the summary card colour (a step lighter than the widget), whatever its tone, with the figure in the darkest shade', () => {
     const { el } = setup(card(spark, { tone: WIDGET.shade3 }));
     const root = q(el, 'summary-card') as HTMLElement;
-    expect(root.style.background).toBe('var(--color-widget-mild)');
+    expect(root.style.background).toBe('var(--color-widget-summary)');
     expect(root.style.getPropertyValue('--sc-border')).toBe('transparent');
-    expect((el.querySelector('.sc-icon') as HTMLElement).style.color).toBe('var(--color-widget-shade-1)');
+    expect((el.querySelector('.sc-icon') as HTMLElement).style.color).toBe(
+      'var(--color-widget-shade-1)',
+    );
   });
 
   it('a maroon chip is the solid maroon alert chip; any other chip is the mild chip', () => {
     const rows = [
-      { id: 'a', name: 'Ravi K', avatarFileId: null, chips: [{ text: '2 absent', tone: WIDGET.maroon }, { text: '3 late', tone: WIDGET.shade3 }] }
+      {
+        id: 'a',
+        name: 'Ravi K',
+        avatarFileId: null,
+        chips: [
+          { text: '2 absent', tone: WIDGET.maroon },
+          { text: '3 late', tone: WIDGET.shade3 },
+        ],
+      },
     ];
     const { el } = setup(card({ kind: 'rank', count: null, countLabel: '', rows, empty: '' }));
     const [bad, other] = Array.from(el.querySelectorAll('.sc-chip')) as HTMLElement[];
@@ -87,14 +102,29 @@ describe('DashboardSummaryCardComponent', () => {
 
   it('shows one row per ranked person, or the empty line', () => {
     const rows = [
-      { id: 'a', name: 'Ravi K', avatarFileId: null, chips: [{ text: '3 late', tone: WIDGET.shade3 }] },
-      { id: 'b', name: 'Anu S', avatarFileId: null, chips: [] }
+      {
+        id: 'a',
+        name: 'Ravi K',
+        avatarFileId: null,
+        chips: [{ text: '3 late', tone: WIDGET.shade3 }],
+      },
+      { id: 'b', name: 'Anu S', avatarFileId: null, chips: [] },
     ];
-    const { el } = setup(card({ kind: 'rank', count: null, countLabel: '', rows, empty: 'No one needs attention' }));
+    const { el } = setup(
+      card({ kind: 'rank', count: null, countLabel: '', rows, empty: 'No one needs attention' }),
+    );
     expect(el.querySelectorAll('[data-testid="summary-rank-row"]').length).toBe(2);
     expect(el.textContent).toContain('3 late');
 
-    const empty = setup(card({ kind: 'rank', count: null, countLabel: '', rows: [], empty: 'No one needs attention' }));
+    const empty = setup(
+      card({
+        kind: 'rank',
+        count: null,
+        countLabel: '',
+        rows: [],
+        empty: 'No one needs attention',
+      }),
+    );
     expect(empty.el.querySelectorAll('[data-testid="summary-rank-row"]').length).toBe(0);
     expect(empty.el.textContent).toContain('No one needs attention');
   });
@@ -102,13 +132,44 @@ describe('DashboardSummaryCardComponent', () => {
   it('renders every other kind', () => {
     const bodies: SummaryCardBody[] = [
       { kind: 'bars', figure: '312 h', delta: null, values: [1, 2, 3] },
-      { kind: 'pair', figure: '92%', delta: null, pairs: [[8, 7], [8, 6]], legend: ['Planned', 'Actual'] },
+      {
+        kind: 'pair',
+        figure: '92%',
+        delta: null,
+        pairs: [
+          [8, 7],
+          [8, 6],
+        ],
+        legend: ['Planned', 'Actual'],
+      },
       { kind: 'meter', figure: '78%', delta: null, percent: 78, caption: '156 / 200 h planned' },
-      { kind: 'hbars', headline: 'Overall 94%', rows: [{ label: 'Sales', percent: 88, tone: WIDGET.shade3 }] },
-      { kind: 'people', count: '3', countLabel: 'people', rows: [{ id: 'p', name: 'Priya N', avatarFileId: null, chip: 'Design' }], empty: 'No one' },
-      { kind: 'chips', count: '25', countLabel: 'people', items: [{ label: 'Working', value: 15, tone: WIDGET.shade1 }] }
+      {
+        kind: 'hbars',
+        headline: 'Overall 94%',
+        rows: [{ label: 'Sales', percent: 88, tone: WIDGET.shade3 }],
+      },
+      {
+        kind: 'people',
+        count: '3',
+        countLabel: 'people',
+        rows: [{ id: 'p', name: 'Priya N', avatarFileId: null, chip: 'Design' }],
+        empty: 'No one',
+      },
+      {
+        kind: 'chips',
+        count: '25',
+        countLabel: 'people',
+        items: [{ label: 'Working', value: 15, tone: WIDGET.shade1 }],
+      },
     ];
-    const expected = ['summary-bar', 'summary-pair', 'summary-meter', 'summary-hbar', 'summary-person', 'summary-chip'];
+    const expected = [
+      'summary-bar',
+      'summary-pair',
+      'summary-meter',
+      'summary-hbar',
+      'summary-person',
+      'summary-chip',
+    ];
     bodies.forEach((body, i) => {
       const { el } = setup(card(body));
       expect(el.querySelector(`[data-testid="${expected[i]}"]`), expected[i]).not.toBeNull();
@@ -118,12 +179,16 @@ describe('DashboardSummaryCardComponent', () => {
 
   it('puts a ranking or people count in the header so the rows fit a 2-row card', () => {
     const rows = [{ id: 'a', name: 'Ravi K', avatarFileId: null, chips: [] }];
-    const { el } = setup(card({ kind: 'rank', count: '64', countLabel: 'overdue', rows, empty: '' }));
+    const { el } = setup(
+      card({ kind: 'rank', count: '64', countLabel: 'overdue', rows, empty: '' }),
+    );
     const count = q(el, 'summary-count');
     expect(count?.closest('.sc-head')).not.toBeNull();
     expect(count?.textContent?.replace(/\s+/g, ' ').trim()).toBe('64 overdue');
 
-    const people = setup(card({ kind: 'people', count: '3', countLabel: 'people', rows: [], empty: 'No one' }));
+    const people = setup(
+      card({ kind: 'people', count: '3', countLabel: 'people', rows: [], empty: 'No one' }),
+    );
     expect(q(people.el, 'summary-count')?.closest('.sc-head')).not.toBeNull();
   });
 

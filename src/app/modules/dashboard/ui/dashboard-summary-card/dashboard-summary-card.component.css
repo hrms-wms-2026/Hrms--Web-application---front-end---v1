@@ -1,4 +1,4 @@
-/* Summary card (design 2026-11-07, monochrome 2026-11-12). The mild theme card: --color-widget-mild background,
+/* Summary card (design 2026-11-07, monochrome 2026-11-12). The mild theme card: --color-widget-summary background (a step lighter than the widget),
    no border but a thin --shadow-widget-tile lift, figure in the darkest theme shade. Charts inside use the card's tone. */
 :host {
   height: 100%;

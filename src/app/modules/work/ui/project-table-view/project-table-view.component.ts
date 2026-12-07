@@ -6,7 +6,14 @@ import { AvatarStackComponent } from '../../../../shared/ui/avatar-stack/avatar-
 import { ProgressBarComponent } from '../../../../shared/ui/progress-bar/progress-bar.component';
 import { PopoverComponent } from '../../../../shared/ui/popover/popover.component';
 import { FileApiService } from '../../../../shared/data-access/file-api.service';
-import { DataTableCellDirective, DataTableColumn, DataTableComponent, DataTableColumnFilters, DataTableFilterValues, withColumnFilters } from '../../../../shared/ui/data-table/data-table.component';
+import {
+  DataTableCellDirective,
+  DataTableColumn,
+  DataTableComponent,
+  DataTableColumnFilters,
+  DataTableFilterValues,
+  withColumnFilters,
+} from '../../../../shared/ui/data-table/data-table.component';
 
 type SortField = 'name' | 'targetDate' | 'progress' | 'hours';
 type SortOrder = 'asc' | 'desc';
@@ -19,7 +26,7 @@ type SortOrder = 'asc' | 'desc';
     DataTableCellDirective,
     AvatarStackComponent,
     ProgressBarComponent,
-    PopoverComponent
+    PopoverComponent,
   ],
   template: `
     <app-data-table
@@ -52,10 +59,14 @@ type SortOrder = 'asc' | 'desc';
 
           <div class="min-w-0">
             <div class="flex items-center gap-2">
-              <span class="font-semibold text-[var(--color-text-primary)] group-hover:text-[var(--color-accent)] transition-colors truncate">
+              <span
+                class="font-semibold text-[var(--color-text-primary)] group-hover:text-[var(--color-accent)] transition-colors truncate"
+              >
                 {{ project.name }}
               </span>
-              <span class="inline-flex items-center rounded-md px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wider bg-[var(--color-surface-secondary)] text-[var(--color-text-secondary)] border border-[var(--color-border)]">
+              <span
+                class="inline-flex items-center rounded-md px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wider bg-[var(--color-surface-secondary)] text-[var(--color-text-secondary)] border border-[var(--color-border)]"
+              >
                 {{ project.identifier }}
               </span>
             </div>
@@ -68,7 +79,9 @@ type SortOrder = 'asc' | 'desc';
         </div>
       </ng-template>
       <ng-template appDataTableCell="category" let-project>
-        <span class="inline-flex items-center rounded-md px-2 py-0.5 font-medium bg-[var(--color-surface-secondary)] text-[var(--color-text-secondary)]">
+        <span
+          class="inline-flex items-center rounded-md px-2 py-0.5 font-medium bg-[var(--color-surface-secondary)] text-[var(--color-text-secondary)]"
+        >
           {{ getCategoryName(project.categoryId) }}
         </span>
       </ng-template>
@@ -80,9 +93,11 @@ type SortOrder = 'asc' | 'desc';
           @if (getDeadline(project.targetDate); as deadline) {
             <span
               class="inline-flex items-center text-[10px] font-semibold w-fit px-1.5 py-0.25 rounded-md"
-              [class]="deadline.overdue
-                ? 'bg-[var(--color-danger-subtle)] text-[var(--color-danger-text)] border border-[var(--color-danger-subtle)]'
-                : 'text-[var(--color-text-secondary)]'"
+              [class]="
+                deadline.overdue
+                  ? 'bg-[var(--color-danger-subtle)] text-[var(--color-danger-text)] border border-[var(--color-danger-subtle)]'
+                  : 'text-[var(--color-text-secondary)]'
+              "
             >
               {{ deadline.label }}
             </span>
@@ -92,7 +107,9 @@ type SortOrder = 'asc' | 'desc';
       <ng-template appDataTableCell="progress" let-project>
         <div class="flex flex-col gap-1.5">
           <div class="flex items-center justify-between text-xs">
-            <span class="font-semibold text-[var(--color-text-primary)]">{{ calculateProgress(project) }}%</span>
+            <span class="font-semibold text-[var(--color-text-primary)]"
+              >{{ calculateProgress(project) }}%</span
+            >
             <span class="text-[11px] text-[var(--color-text-secondary)] font-mono">
               {{ project.completedHours }}h / {{ project.allocatedHours }}h
             </span>
@@ -102,7 +119,9 @@ type SortOrder = 'asc' | 'desc';
       </ng-template>
       <ng-template appDataTableCell="owner" let-project>
         <div class="flex items-center gap-2">
-          <div class="h-6 w-6 rounded-full bg-[var(--color-accent-subtle)] text-[var(--color-accent)] flex items-center justify-center font-bold text-[10px]">
+          <div
+            class="h-6 w-6 rounded-full bg-[var(--color-accent-subtle)] text-[var(--color-accent)] flex items-center justify-center font-bold text-[10px]"
+          >
             {{ project.isLead ? 'YOU' : 'LD' }}
           </div>
           <span class="text-xs font-medium text-[var(--color-text-primary)]">
@@ -125,19 +144,27 @@ type SortOrder = 'asc' | 'desc';
       <ng-template appDataTableCell="status" let-project>
         <span
           class="inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-semibold"
-          [class]="project.isAchieved
-            ? 'bg-[var(--color-cat-violet-subtle)] text-[var(--color-cat-violet)] border border-[var(--color-cat-violet-subtle)]'
-            : 'bg-[var(--color-success-subtle)] text-[var(--color-success-text)] border border-[var(--color-success-subtle)]'"
+          [class]="
+            project.isAchieved
+              ? 'bg-[var(--color-cat-violet-subtle)] text-[var(--color-cat-violet)] border border-[var(--color-cat-violet-subtle)]'
+              : 'bg-[var(--color-success-subtle)] text-[var(--color-success-text)] border border-[var(--color-success-subtle)]'
+          "
         >
           <span
             class="h-1.5 w-1.5 rounded-full"
-            [class]="project.isAchieved ? 'bg-[var(--color-cat-violet)]' : 'bg-[var(--color-success)]'"
+            [class]="
+              project.isAchieved ? 'bg-[var(--color-cat-violet)]' : 'bg-[var(--color-success)]'
+            "
           ></span>
           {{ project.isAchieved ? 'Archived' : 'Active' }}
         </span>
       </ng-template>
       <ng-template appDataTableCell="actions" let-project>
-        <app-popover [open]="openMenuProjectId() === project.id" align="right" (closed)="openMenuProjectId.set(null)">
+        <app-popover
+          [open]="openMenuProjectId() === project.id"
+          align="right"
+          (closed)="openMenuProjectId.set(null)"
+        >
           <button
             popover-trigger
             type="button"
@@ -151,13 +178,22 @@ type SortOrder = 'asc' | 'desc';
               <circle cx="12" cy="19" r="2" />
             </svg>
           </button>
-          <div popover-panel class="flex flex-col py-1 min-w-[160px] bg-[var(--color-surface)] border border-[var(--color-border)] rounded-lg shadow-lg">
+          <div
+            popover-panel
+            class="flex flex-col py-1 min-w-[160px] bg-[var(--color-surface)] border border-[var(--color-border)] rounded-lg shadow-lg"
+          >
             <button
               type="button"
               class="flex items-center gap-2 px-3 py-1.5 text-xs text-left text-[var(--color-text-primary)] hover:bg-[var(--color-surface-secondary)] cursor-pointer"
               (click)="onOpenView(project)"
             >
-              <svg class="h-3.5 w-3.5 text-[var(--color-text-secondary)]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <svg
+                class="h-3.5 w-3.5 text-[var(--color-text-secondary)]"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+              >
                 <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6" />
                 <polyline points="15 3 21 3 21 9" />
                 <line x1="10" y1="14" x2="21" y2="3" />
@@ -171,9 +207,17 @@ type SortOrder = 'asc' | 'desc';
                 class="flex items-center gap-2 px-3 py-1.5 text-xs text-left text-[var(--color-text-primary)] hover:bg-[var(--color-surface-secondary)] cursor-pointer"
                 (click)="onOpenSettings(project)"
               >
-                <svg class="h-3.5 w-3.5 text-[var(--color-text-secondary)]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <svg
+                  class="h-3.5 w-3.5 text-[var(--color-text-secondary)]"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2"
+                >
                   <circle cx="12" cy="12" r="3" />
-                  <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z" />
+                  <path
+                    d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"
+                  />
                 </svg>
                 <span>Settings</span>
               </button>
@@ -183,7 +227,13 @@ type SortOrder = 'asc' | 'desc';
                 class="flex items-center gap-2 px-3 py-1.5 text-xs text-left text-[var(--color-text-primary)] hover:bg-[var(--color-surface-secondary)] cursor-pointer"
                 (click)="onOpenMembers(project)"
               >
-                <svg class="h-3.5 w-3.5 text-[var(--color-text-secondary)]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <svg
+                  class="h-3.5 w-3.5 text-[var(--color-text-secondary)]"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2"
+                >
                   <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" />
                   <circle cx="9" cy="7" r="4" />
                   <path d="M23 21v-2a4 4 0 0 0-3-3.87" />
@@ -197,7 +247,13 @@ type SortOrder = 'asc' | 'desc';
                 class="flex items-center gap-2 px-3 py-1.5 text-xs text-left text-[var(--color-text-primary)] hover:bg-[var(--color-surface-secondary)] cursor-pointer"
                 (click)="onToggleAchieve(project)"
               >
-                <svg class="h-3.5 w-3.5 text-[var(--color-text-secondary)]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <svg
+                  class="h-3.5 w-3.5 text-[var(--color-text-secondary)]"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2"
+                >
                   <polyline points="21 8 21 21 3 21 3 8" />
                   <rect x="1" y="3" width="22" height="5" />
                   <line x1="10" y1="12" x2="14" y2="12" />
@@ -212,9 +268,17 @@ type SortOrder = 'asc' | 'desc';
                 class="flex items-center gap-2 px-3 py-1.5 text-xs text-left text-[var(--color-danger-text)] hover:bg-[var(--color-danger-subtle)] cursor-pointer"
                 (click)="onDelete(project)"
               >
-                <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <svg
+                  class="h-3.5 w-3.5"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2"
+                >
                   <polyline points="3 6 5 6 21 6" />
-                  <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" />
+                  <path
+                    d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"
+                  />
                 </svg>
                 <span>Delete project</span>
               </button>
@@ -223,7 +287,7 @@ type SortOrder = 'asc' | 'desc';
         </app-popover>
       </ng-template>
     </app-data-table>
-  `
+  `,
 })
 export class ProjectTableViewComponent {
   private readonly fileApi = inject(FileApiService);
@@ -234,7 +298,9 @@ export class ProjectTableViewComponent {
   columnFilters = input<DataTableColumnFilters>({});
   filterValues = input<DataTableFilterValues>({});
   filterChanged = output<{ key: string; values: string[] }>();
-  protected readonly tableColumns = computed(() => withColumnFilters(this.columns, this.columnFilters()));
+  protected readonly tableColumns = computed(() =>
+    withColumnFilters(this.columns, this.columnFilters()),
+  );
 
   rowSelected = output<Project>();
   viewRequested = output<Project>();
@@ -255,7 +321,14 @@ export class ProjectTableViewComponent {
     { key: 'owner', label: 'Owner' },
     { key: 'team', label: 'Team', overflowVisible: true },
     { key: 'status', label: 'Status' },
-    { key: 'actions', label: 'Actions', hideLabel: true, interactive: true, shrink: true, align: 'end' }
+    {
+      key: 'actions',
+      label: 'Actions',
+      hideLabel: true,
+      interactive: true,
+      shrink: true,
+      align: 'end',
+    },
   ];
   protected readonly trackById = (project: Project): string => project.id;
   protected readonly rowTestId = (): string => 'project-table-row';
@@ -311,7 +384,8 @@ export class ProjectTableViewComponent {
   avatarStackMembersFor(project: Project) {
     return project.members.map((member) => ({
       ...member,
-      avatarUrl: member.avatarFileId ? this.fileApi.getFileUrl(member.avatarFileId) : null
+      id: member.employeeId,
+      avatarUrl: member.avatarFileId ? this.fileApi.getFileUrl(member.avatarFileId) : null,
     }));
   }
 

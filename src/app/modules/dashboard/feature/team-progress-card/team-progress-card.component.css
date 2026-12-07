@@ -501,10 +501,26 @@
 }
 
 /* KPI tiles: the mild theme card, no border, a thin shadow; a bad (rose) tile keeps the card and shows a maroon value. */
-.tone-green, .tone-blue, .tone-amber, .tone-gray, .tone-rose { background: var(--color-widget-mild); border-color: transparent; box-shadow: var(--shadow-widget-tile); }
-.tone-green .tp-tone-text, .tone-blue .tp-tone-text, .tone-amber .tp-tone-text { color: var(--color-widget-shade-1); }
-.tone-gray .tp-tone-text { color: var(--color-widget-shade-1); }
-.tone-rose .tp-tone-text { color: var(--color-widget-maroon); }
+.tone-green,
+.tone-blue,
+.tone-amber,
+.tone-gray,
+.tone-rose {
+  background: var(--color-widget-summary);
+  border-color: transparent;
+  box-shadow: var(--shadow-widget-tile);
+}
+.tone-green .tp-tone-text,
+.tone-blue .tp-tone-text,
+.tone-amber .tp-tone-text {
+  color: var(--color-widget-shade-1);
+}
+.tone-gray .tp-tone-text {
+  color: var(--color-widget-shade-1);
+}
+.tone-rose .tp-tone-text {
+  color: var(--color-widget-maroon);
+}
 
 /* ---- Panels (lists, weekly chart, top members) ---- */
 .tp-panels {
@@ -584,8 +600,10 @@
 }
 
 /* The project chart fills its panel under the heading. */
+/* The least height the project chart stays readable at (a 98px plot): TEAM_PROGRESS_LIST_BAND_MIN_PX budgets it, and
+   the layout leaves the band out rather than let it be cut off. */
 .tp-panel--chart {
-  min-height: 9.5rem;
+  min-height: 150px;
 }
 
 .tp-project-chart {
@@ -595,6 +613,37 @@
 
 .tp-panels--fixed .tp-weekly {
   height: auto;
+}
+
+/* With no lists under it, the weekly chart / top members row takes the rest of the body instead of leaving a gap:
+   196px is its least height, so the layout plan still holds. */
+.tp-panels--fill {
+  height: auto;
+  min-height: 196px;
+  flex: 1 1 196px;
+}
+
+/* Tall: the weekly chart's slot keeps its line and 196px, and grows when nothing is planned under it. */
+.tp-weekly-slot {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+}
+
+.tp-weekly-slot--fill {
+  min-height: 196px;
+  flex: 1 1 196px;
+}
+
+.tp-weekly-slot > .tp-weekly {
+  border-top: 1px solid var(--color-border);
+  padding-top: 0.75rem;
+}
+
+.tp-weekly-slot--fill > .tp-weekly {
+  height: auto;
+  min-height: 196px;
+  flex: 1 1 196px;
 }
 
 .tp-weekly-chart {

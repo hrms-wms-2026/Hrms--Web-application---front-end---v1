@@ -16,6 +16,7 @@ import { buildFileUrl } from '../../../../shared/data-access/file-api.service';
 import { AvatarComponent } from '../../../../shared/ui/avatar/avatar.component';
 import { KpiTile, KpiTilesComponent } from '../../../../shared/ui/kpi-tiles/kpi-tiles.component';
 import { ModalComponent } from '../../../../shared/ui/modal/modal.component';
+import { SelectComponent } from '../../../../shared/ui/select/select.component';
 import { downloadCsv, toCsv } from '../../../../shared/utils/csv.util';
 import {
   TeamScheduleItem,
@@ -99,7 +100,8 @@ export type ScheduleMode = 'day' | 'week';
 
 /** Summary-card sections that live in the week view. */
 const WEEK_SECTIONS: ReadonlySet<string> = new Set(['coverage', 'planned-actual']);
-export type ScheduleStatusFilter = 'all' | 'working' | 'in_meeting' | 'on_break' | 'on_leave' | 'unscheduled';
+export type ScheduleStatusFilter =
+  'all' | 'working' | 'in_meeting' | 'on_break' | 'on_leave' | 'unscheduled';
 
 export const SCHEDULE_STATUS_FILTERS: { value: ScheduleStatusFilter; label: string }[] = [
   { value: 'all', label: 'All status' },
@@ -147,6 +149,7 @@ const MAX_AXIS_LABELS = 7;
     KpiTilesComponent,
     AvatarComponent,
     PlannedActualWeekChartComponent,
+    SelectComponent,
   ],
   templateUrl: './team-schedule-detail-dialog.component.html',
   styleUrl: './team-schedule-detail-dialog.component.css',
@@ -173,7 +176,9 @@ export class TeamScheduleDetailDialogComponent {
 
   protected readonly isToday = computed(() => this.store.date() === null);
   protected readonly isCurrentWeek = computed(() => this.weekStore.weekStart() === null);
-  protected readonly atLatest = computed(() => (this.mode() === 'day' ? this.isToday() : this.isCurrentWeek()));
+  protected readonly atLatest = computed(() =>
+    this.mode() === 'day' ? this.isToday() : this.isCurrentWeek(),
+  );
 
   protected readonly dateLabel = computed(() => {
     if (this.mode() === 'week') {
@@ -224,11 +229,45 @@ export class TeamScheduleDetailDialogComponent {
     const h = scheduleHours(data.members);
     const of = (n: number) => formatPercent(n, h.total);
     return [
-      { label: 'Planned hours', value: minutesText(h.total), icon: 'clipboard-list', tone: 'accent', testId: 'tsd-tile-total' },
-      { label: 'Completed hours', value: minutesText(h.completed), hint: of(h.completed), icon: 'check-circle', tone: 'success', testId: 'tsd-tile-completed' },
-      { label: 'In progress', value: minutesText(h.inProgress), hint: of(h.inProgress), icon: 'clock', tone: 'accent', testId: 'tsd-tile-progress' },
-      { label: 'Pending', value: minutesText(h.pending), hint: of(h.pending), icon: 'layers', tone: 'warning', testId: 'tsd-tile-pending' },
-      { label: 'Meeting hours', value: minutesText(h.meetings), hint: of(h.meetings), icon: 'users', tone: 'neutral', testId: 'tsd-tile-meetings' },
+      {
+        label: 'Planned hours',
+        value: minutesText(h.total),
+        icon: 'clipboard-list',
+        tone: 'accent',
+        testId: 'tsd-tile-total',
+      },
+      {
+        label: 'Completed hours',
+        value: minutesText(h.completed),
+        hint: of(h.completed),
+        icon: 'check-circle',
+        tone: 'success',
+        testId: 'tsd-tile-completed',
+      },
+      {
+        label: 'In progress',
+        value: minutesText(h.inProgress),
+        hint: of(h.inProgress),
+        icon: 'clock',
+        tone: 'accent',
+        testId: 'tsd-tile-progress',
+      },
+      {
+        label: 'Pending',
+        value: minutesText(h.pending),
+        hint: of(h.pending),
+        icon: 'layers',
+        tone: 'warning',
+        testId: 'tsd-tile-pending',
+      },
+      {
+        label: 'Meeting hours',
+        value: minutesText(h.meetings),
+        hint: of(h.meetings),
+        icon: 'users',
+        tone: 'neutral',
+        testId: 'tsd-tile-meetings',
+      },
     ];
   });
 
@@ -253,7 +292,9 @@ export class TeamScheduleDetailDialogComponent {
     const search = this.search().trim().toLowerCase();
     const status = this.status();
     return (this.store.data()?.members ?? []).filter(
-      (m) => this.matchesStatus(m, status) && (search === '' || m.displayName.toLowerCase().includes(search)),
+      (m) =>
+        this.matchesStatus(m, status) &&
+        (search === '' || m.displayName.toLowerCase().includes(search)),
     );
   });
 
@@ -270,7 +311,10 @@ export class TeamScheduleDetailDialogComponent {
   protected readonly nowLeft = computed(() => {
     if (!this.isToday() || !this.store.data()) return null;
     const t = this.now();
-    return spanPosition(t.toISOString(), new Date(t.getTime() + 1).toISOString(), this.span())?.left ?? null;
+    return (
+      spanPosition(t.toISOString(), new Date(t.getTime() + 1).toISOString(), this.span())?.left ??
+      null
+    );
   });
   /** The "2:05 PM" badge over the now line. */
   protected readonly nowText = computed(() =>
@@ -295,15 +339,22 @@ export class TeamScheduleDetailDialogComponent {
       const percent = capacity ? Math.round((loadMinutes(m) * 100) / capacity) : null;
       return {
         member: m,
-        text: percent === null ? minutesText(loadMinutes(m)) : `${percent}% · ${minutesText(loadMinutes(m))}`,
+        text:
+          percent === null
+            ? minutesText(loadMinutes(m))
+            : `${percent}% · ${minutesText(loadMinutes(m))}`,
         share: loadPercent(m) ?? (loadMinutes(m) * 100) / max,
         over: isOverCapacity(m),
         color: loadColor(m),
       };
     });
   });
-  protected readonly tablePage = computed(() => listPage(this.dayMembers(), this.pages().table, SCHEDULE_LIST_PAGE_SIZE));
-  protected readonly rankingPage = computed(() => listPage(this.dayMembers(), this.pages().ranking, SCHEDULE_LIST_PAGE_SIZE));
+  protected readonly tablePage = computed(() =>
+    listPage(this.dayMembers(), this.pages().table, SCHEDULE_LIST_PAGE_SIZE),
+  );
+  protected readonly rankingPage = computed(() =>
+    listPage(this.dayMembers(), this.pages().ranking, SCHEDULE_LIST_PAGE_SIZE),
+  );
   /** The ranking's planned-vs-actual double bar per person: planned over actual (in plan / outside slot / no plan),
       both against the page's largest of planned and actual, so overtime never draws past its track. */
   protected readonly rankBars = computed(() => {
@@ -327,14 +378,21 @@ export class TeamScheduleDetailDialogComponent {
   // ---- Week ----
 
   private readonly dayByEmployee = computed(
-    () => new Map<string, TeamScheduleMember | undefined>((this.store.data()?.members ?? []).map((m) => [m.employeeId, m])),
+    () =>
+      new Map<string, TeamScheduleMember | undefined>(
+        (this.store.data()?.members ?? []).map((m) => [m.employeeId, m]),
+      ),
   );
 
   /** Week ranking (2026-11-05): by coverage, highest first, over everyone whatever the filter; no coverage = unranked. */
   protected readonly weekRanks = computed(() => {
     const ranked = (this.weekStore.data()?.members ?? [])
       .filter((w) => w.coveragePercent !== null)
-      .sort((a, b) => (b.coveragePercent ?? 0) - (a.coveragePercent ?? 0) || a.displayName.localeCompare(b.displayName));
+      .sort(
+        (a, b) =>
+          (b.coveragePercent ?? 0) - (a.coveragePercent ?? 0) ||
+          a.displayName.localeCompare(b.displayName),
+      );
     return new Map<string, number | undefined>(ranked.map((w, i) => [w.employeeId, i + 1]));
   });
 
@@ -347,22 +405,29 @@ export class TeamScheduleDetailDialogComponent {
     const status = this.status();
     const ranks = this.weekRanks();
     const order = (w: TeamWeekMember) => ranks.get(w.employeeId) ?? Number.MAX_SAFE_INTEGER;
-    return (this.weekStore.data()?.members ?? []).filter((w) => {
-      if (search !== '' && !w.displayName.toLowerCase().includes(search)) return false;
-      if (status === 'all') return true;
-      if (status === 'unscheduled') return w.unscheduledMinutes > 0;
-      // Presence is today's: the week table follows the same person's status today.
-      const today = this.dayByEmployee().get(w.employeeId);
-      return today !== undefined && this.matchesStatus(today, status);
-    }).sort((a, b) => order(a) - order(b));
+    return (this.weekStore.data()?.members ?? [])
+      .filter((w) => {
+        if (search !== '' && !w.displayName.toLowerCase().includes(search)) return false;
+        if (status === 'all') return true;
+        if (status === 'unscheduled') return w.unscheduledMinutes > 0;
+        // Presence is today's: the week table follows the same person's status today.
+        const today = this.dayByEmployee().get(w.employeeId);
+        return today !== undefined && this.matchesStatus(today, status);
+      })
+      .sort((a, b) => order(a) - order(b));
   });
 
-  protected readonly weekPage = computed(() => listPage(this.weekMembers(), this.pages().week, SCHEDULE_LIST_PAGE_SIZE));
+  protected readonly weekPage = computed(() =>
+    listPage(this.weekMembers(), this.pages().week, SCHEDULE_LIST_PAGE_SIZE),
+  );
 
   /** The week's planned-vs-actual double bar: planned over actual (in plan / unscheduled), against the page's largest. */
   protected readonly weekBars = computed(() => {
     const rows = this.weekPage().items;
-    const scale = Math.max(1, ...rows.map((w) => Math.max(w.plannedMinutes, w.scheduledMinutes + w.unscheduledMinutes)));
+    const scale = Math.max(
+      1,
+      ...rows.map((w) => Math.max(w.plannedMinutes, w.scheduledMinutes + w.unscheduledMinutes)),
+    );
     const bars: Record<string, RankBar | undefined> = {};
     for (const w of rows) {
       bars[w.employeeId] = {
@@ -415,7 +480,9 @@ export class TeamScheduleDetailDialogComponent {
     return week ? toWeekChartDays(week, this.store.today()) : null;
   });
 
-  protected readonly weekClocked = computed(() => this.weekStore.data()?.totals.clockedMinutes ?? 0);
+  protected readonly weekClocked = computed(
+    () => this.weekStore.data()?.totals.clockedMinutes ?? 0,
+  );
 
   // ---- Helpers ----
 
@@ -518,7 +585,6 @@ export class TeamScheduleDetailDialogComponent {
     return diffText(actual - planned);
   }
 
-
   protected reason(m: TeamScheduleMember): string {
     return notRankedText(m.notRankedReason);
   }
@@ -538,14 +604,14 @@ export class TeamScheduleDetailDialogComponent {
     return state ? PRESENCE_COLORS[state] : null;
   }
 
-
   protected avatarUrl(m: { avatarFileId: string | null }): string | null {
     return m.avatarFileId ? buildFileUrl(m.avatarFileId) : null;
   }
 
   setMode(mode: ScheduleMode): void {
     this.mode.set(mode);
-    if (mode === 'week' && !this.weekStore.data() && !this.weekStore.loading()) this.weekStore.load(null);
+    if (mode === 'week' && !this.weekStore.data() && !this.weekStore.loading())
+      this.weekStore.load(null);
   }
 
   setStatus(status: ScheduleStatusFilter): void {
@@ -554,10 +620,6 @@ export class TeamScheduleDetailDialogComponent {
 
   setSearch(text: string): void {
     this.search.set(text);
-  }
-
-  protected onStatusSelect(event: Event): void {
-    this.setStatus((event.target as HTMLSelectElement).value as ScheduleStatusFilter);
   }
 
   protected onSearchInput(event: Event): void {
@@ -618,7 +680,14 @@ export class TeamScheduleDetailDialogComponent {
   private exportWeekCsv(): void {
     const week = this.weekStore.data();
     if (!week) return;
-    const header = ['Name', 'Planned min', 'Actual min', 'In plan min', 'Unscheduled min', 'Coverage %'];
+    const header = [
+      'Name',
+      'Planned min',
+      'Actual min',
+      'In plan min',
+      'Unscheduled min',
+      'Coverage %',
+    ];
     const lines = this.weekMembers().map((m) => [
       m.displayName,
       week.plannerEnabled ? String(m.plannedMinutes) : '',

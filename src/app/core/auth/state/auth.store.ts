@@ -15,6 +15,7 @@ import {
 } from '../models/dto/workspace-selection.dto';
 import { EMPLOYEE_ONBOARDING_PURPOSE } from '../models/dto/invitation-preview.dto';
 import { clearSingleHostTenant } from '../utils/single-host-tenant';
+import { clearUserScopedStorage } from '../utils/user-scoped-storage';
 import { toCurrentUserViewModel } from '../utils/auth.mapper';
 import { safeServerDetail } from '../../services/error-handler.service';
 
@@ -342,6 +343,7 @@ export const AuthStore = signalStore(
           return false;
         } finally {
           clearSingleHostTenant();
+          clearUserScopedStorage();
           patchState(store, initialState);
         }
       },

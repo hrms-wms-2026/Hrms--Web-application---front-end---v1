@@ -1,10 +1,13 @@
-# Asks HRMS-Backend-v1's "Deploy to App Service" workflow to rebuild and deploy when main changes here.
+# Asks HRMS-Backend-v1's "Deploy to App Service" workflow to rebuild and deploy when main changes here,
+# but only after the "Release gate" workflow has passed for that push to main.
 # Needs secret BACKEND_DISPATCH_TOKEN: a fine-grained token with Contents: read and write on HRMS-Backend-v1 only.
 # Setup guide: ops/appservice/deploy-pipeline-setup.md in HRMS-Backend-v1.
 name: Trigger App Service deploy
 
 on:
-  push:
+  workflow_run:
+    workflows: [Release gate]
+    types: [completed]
     branches: [main]
   workflow_dispatch:
 
@@ -12,6 +15,10 @@ permissions: {}
 
 jobs:
   dispatch:
+    # A push to main whose release gate passed (a PR run into main does not count), or a manual run.
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push')
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
@@ -19,7 +26,7 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.BACKEND_DISPATCH_TOKEN }}
           SOURCE: ${{ github.repository }}
-          SHA: ${{ github.sha }}
+          SHA: ${{ github.event.workflow_run.head_sha || github.sha }}
         run: |
           if [ -z "$GH_TOKEN" ]; then
             echo "::error::Missing secret BACKEND_DISPATCH_TOKEN (see ops/appservice/deploy-pipeline-setup.md in HRMS-Backend-v1)"
