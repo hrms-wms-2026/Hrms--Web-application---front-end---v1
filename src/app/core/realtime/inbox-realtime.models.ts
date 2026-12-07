@@ -105,5 +105,16 @@ export interface InboxChangedEvent {
   item: RealtimeItemRef;
 }
 
-/** The signed-in user's notifications changed (new, read or removed): refresh the bell's unread count. */
-export type NotificationsChangedEvent = Record<string, never>;
+/**
+ * A bell notification was created for the signed-in user (sent after it is saved): refresh the unread count.
+ * Carries the new notification so a popup can show it without another request.
+ */
+export interface NotificationsChangedEvent {
+  id: string;
+  title: string;
+  body: string;
+  eventKey: string;
+  relatedEntityType: string | null;
+  relatedEntityId: string | null;
+  createdAt: string;
+}

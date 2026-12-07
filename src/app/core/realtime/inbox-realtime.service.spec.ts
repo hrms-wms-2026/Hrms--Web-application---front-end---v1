@@ -125,14 +125,23 @@ describe('InboxRealtimeService', () => {
     });
   });
 
-  it('re-emits notificationsChanged so the bell can refresh its count', async () => {
+  it('re-emits notificationsChanged with the new notification so the bell can refresh its count', async () => {
     await connect();
     const changed = vi.fn();
     service.notificationsChanged$.subscribe(changed);
+    const created = {
+      id: 'n-1',
+      title: 'Approval needed',
+      body: 'Bala asked',
+      eventKey: 'work_approval_requested',
+      relatedEntityType: 'work_approval_request',
+      relatedEntityId: 'r-1',
+      createdAt: '2026-12-07T09:30:00Z',
+    };
 
-    hub.handlers.get('notificationsChanged')!({});
+    hub.handlers.get('notificationsChanged')!(created);
 
-    expect(changed).toHaveBeenCalledWith({});
+    expect(changed).toHaveBeenCalledWith(created);
   });
 
   it('re-emits hub events on the matching streams', async () => {

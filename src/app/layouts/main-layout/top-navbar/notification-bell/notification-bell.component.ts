@@ -12,6 +12,11 @@ import { NotificationItem } from '../../../../core/services/notification-api.ser
 import { NotificationNavigationService } from '../../../../core/services/notification-navigation.service';
 import { PopoverComponent } from '../../../../shared/ui/popover/popover.component';
 import { WorkApprovalsApiService } from '../../../../modules/work/data-access/work-approvals-api.service';
+
+/** Unread-count poll while the live connection is down: the only way new notifications show up. */
+export const BELL_POLL_OFFLINE_MS = 60_000;
+/** While connected the hub pushes notificationsChanged, so the poll is only a safety net. */
+export const BELL_POLL_LIVE_MS = 5 * 60_000;
 import {
   NotificationDecisionState,
   NotificationDropdownComponent,
@@ -109,12 +114,14 @@ export class NotificationBellComponent implements OnDestroy {
   private readonly clock = inject(ClockService);
   private readonly realtime = inject(InboxRealtimeService);
   private stopPoll: (() => void) | null = null;
+  private pollPeriodMs = 0;
 
   constructor() {
     effect(() => {
       const unlocked = tenantWorkspaceReady(this.authStore, this.permissionService, this.trayPresence);
+      const live = this.realtime.connected();
       untracked(() => {
-        if (unlocked) this.startPolling();
+        if (unlocked) this.startPolling(live ? BELL_POLL_LIVE_MS : BELL_POLL_OFFLINE_MS);
         else this.stopPolling();
       });
     });
@@ -130,17 +137,21 @@ export class NotificationBellComponent implements OnDestroy {
     this.stopPolling();
   }
 
-  private startPolling(): void {
-    if (this.stopPoll) return;
-    void this.store.refreshUnreadCount();
-    // Every minute while the tab is visible, and once when it is visible again. Task 11 slows this down to a
-    // fallback once the backend pushes notificationsChanged.
-    this.stopPoll = this.clock.poll(() => void this.store.refreshUnreadCount(), 60_000);
+  /** Polls while the tab is visible (and once when it is visible again); only the period changes with the connection. */
+  private startPolling(periodMs: number): void {
+    if (this.stopPoll && this.pollPeriodMs === periodMs) return;
+    const alreadyPolling = this.stopPoll !== null;
+    this.stopPolling();
+    // A period switch is not a new reason to fetch: a reconnect already refreshes through reconnected$.
+    if (!alreadyPolling) void this.store.refreshUnreadCount();
+    this.pollPeriodMs = periodMs;
+    this.stopPoll = this.clock.poll(() => void this.store.refreshUnreadCount(), periodMs);
   }
 
   private stopPolling(): void {
     this.stopPoll?.();
     this.stopPoll = null;
+    this.pollPeriodMs = 0;
   }
 
   toggle(): void {

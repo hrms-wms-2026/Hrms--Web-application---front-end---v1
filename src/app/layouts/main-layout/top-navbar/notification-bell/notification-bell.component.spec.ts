@@ -6,7 +6,8 @@ import { vi } from 'vitest';
 import { AuthStore } from '../../../../core/auth/state/auth.store';
 import { PermissionService } from '../../../../core/auth/state/permission.service';
 import { InboxRealtimeService } from '../../../../core/realtime/inbox-realtime.service';
-import { NotificationBellComponent } from './notification-bell.component';
+import { NotificationsChangedEvent } from '../../../../core/realtime/inbox-realtime.models';
+import { BELL_POLL_LIVE_MS, BELL_POLL_OFFLINE_MS, NotificationBellComponent } from './notification-bell.component';
 import { NotificationsStore } from '../../../../core/state/notifications.store';
 import { TrayPresenceStore } from '../../../../core/tray-presence/state/tray-presence.store';
 import { TaskApiService } from '../../../../modules/work/data-access/task-api.service';
@@ -14,7 +15,7 @@ import { WorkApprovalsApiService } from '../../../../modules/work/data-access/wo
 
 describe('NotificationBellComponent', () => {
   const realtime = {
-    notificationsChanged$: new Subject<Record<string, never>>(),
+    notificationsChanged$: new Subject<NotificationsChangedEvent>(),
     reconnected$: new Subject<void>(),
     connected: signal(true),
   };
@@ -43,6 +44,18 @@ describe('NotificationBellComponent', () => {
     return { fixture, storeStub };
   }
 
+  const created: NotificationsChangedEvent = {
+    id: 'n-1',
+    title: 'Approval needed',
+    body: 'Bala asked about "Q4 plan"',
+    eventKey: 'work_approval_requested',
+    relatedEntityType: 'work_approval_request',
+    relatedEntityId: 'r-1',
+    createdAt: '2026-12-07T09:30:00Z',
+  };
+
+  afterEach(() => realtime.connected.set(true));
+
   it('does not poll the unread count while the tab is hidden, and refreshes once when it is back', () => {
     vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval'] });
     try {
@@ -50,12 +63,12 @@ describe('NotificationBellComponent', () => {
       const calls = () => storeStub.refreshUnreadCount.mock.calls.length;
       const atStart = calls();
 
-      vi.advanceTimersByTime(60_000);
+      vi.advanceTimersByTime(BELL_POLL_LIVE_MS);
       expect(calls()).toBe(atStart + 1);
 
       Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => 'hidden' });
       document.dispatchEvent(new Event('visibilitychange'));
-      vi.advanceTimersByTime(5 * 60_000);
+      vi.advanceTimersByTime(2 * BELL_POLL_LIVE_MS);
       expect(calls()).toBe(atStart + 1);
 
       Reflect.deleteProperty(document, 'visibilityState');
@@ -67,10 +80,31 @@ describe('NotificationBellComponent', () => {
     }
   });
 
+  it('polls only as a slow safety net while the hub is connected, and every minute while it is down', () => {
+    vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval'] });
+    try {
+      const { fixture, storeStub } = setupBell();
+      const calls = () => storeStub.refreshUnreadCount.mock.calls.length;
+      const atStart = calls();
+
+      vi.advanceTimersByTime(BELL_POLL_OFFLINE_MS);
+      expect(calls()).toBe(atStart);
+
+      realtime.connected.set(false);
+      fixture.detectChanges();
+      // Switching the period is not itself a refresh.
+      expect(calls()).toBe(atStart);
+      vi.advanceTimersByTime(BELL_POLL_OFFLINE_MS);
+      expect(calls()).toBe(atStart + 1);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it('refreshes the unread count as soon as the hub says notifications changed, and after a reconnect', () => {
     const { storeStub } = setupBell();
     const before = storeStub.refreshUnreadCount.mock.calls.length;
-    realtime.notificationsChanged$.next({});
+    realtime.notificationsChanged$.next(created);
     realtime.reconnected$.next();
     expect(storeStub.refreshUnreadCount.mock.calls.length).toBe(before + 2);
   });
