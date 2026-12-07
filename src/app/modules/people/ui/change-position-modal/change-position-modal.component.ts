@@ -140,8 +140,18 @@ export class ChangePositionModalComponent {
       return;
     }
 
-    this.peopleApi.getActiveHolders(this.legalEntityId(), positionId).subscribe({
+    // The manager is someone holding the position the new position reports to,
+    // never a peer holding the new position itself.
+    const reportsToPositionId = this.positions().find((p) => p.id === positionId)?.reportsToPositionId;
+    if (!reportsToPositionId) {
+      return;
+    }
+
+    this.peopleApi.getActiveHolders(this.legalEntityId(), reportsToPositionId).subscribe({
       next: (holders: readonly ActiveHolder[]) => {
+        if (this.selectedPositionId() !== positionId) {
+          return;
+        }
         this.activeHolders.set(holders);
         if (holders.length === 1) {
           this.selectedReportsToEmployeeId.set(holders[0].employeeId);

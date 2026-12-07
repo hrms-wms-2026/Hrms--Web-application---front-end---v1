@@ -233,6 +233,60 @@
   pointer-events: none;
 }
 
+/* A figure over the bar ("1h"); inside the bar's top, in the on-solid colour, when the bar nearly fills the track. */
+.bc-value {
+  position: absolute;
+  right: 0;
+  left: 0;
+  margin-bottom: 0.125rem;
+  font-size: 0.6875rem;
+  font-weight: 700;
+  line-height: 0.875rem;
+  color: var(--color-widget-shade-1);
+  text-align: center;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+  pointer-events: none;
+}
+
+.bc-value--inside {
+  margin-bottom: 0;
+  transform: translateY(calc(100% + 0.125rem));
+  color: var(--color-widget-on-solid);
+}
+
+/* Dashed lines at the axis ticks, behind the tracks (the label row is 1rem under them, as for the axis). */
+.bc-grid {
+  position: absolute;
+  inset: 0 0 1rem;
+  pointer-events: none;
+}
+
+.bc-grid > span {
+  position: absolute;
+  right: 0;
+  left: 0;
+  height: 0;
+  border-top: 1px dashed color-mix(in srgb, var(--color-text-secondary) 40%, transparent);
+}
+
+.bc-grid > span:nth-child(1) {
+  top: 0;
+}
+
+.bc-grid > span:nth-child(2) {
+  top: 50%;
+}
+
+.bc-grid > span:nth-child(3) {
+  bottom: 0;
+}
+
+/* Columns paint over the gridlines. */
+.bc-grid ~ .bc-col {
+  position: relative;
+}
+
 /* A small count at the top of the track (people on leave). */
 .bc-badge {
   position: absolute;

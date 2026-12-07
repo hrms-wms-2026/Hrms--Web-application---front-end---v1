@@ -34,13 +34,13 @@
 .lpw-errors app-button{display:inline-block;margin-top:.5rem}
 .lpw-hint,.lpw-subhead{margin:0 0 .85rem;color:var(--color-text-secondary);font-size:.8rem;line-height:1.45}
 .lpw-subhead{margin:1.35rem 0 .7rem;color:var(--color-text-primary);font-size:.85rem;font-weight:650}
-.lpw-subhead em{font-style:normal;color:var(--color-danger)}
+.lpw-subhead em{font-style:normal;color:var(--color-danger-text)}
 .lpw-subhead span{margin-left:.35rem;color:var(--color-text-secondary);font-weight:500;font-size:.72rem}
 .lpw-fields{display:grid;gap:1rem;margin-bottom:1rem}
 .lpw-fields label>.ui-input,.lpw-blackout label>.ui-input,.lpw-rule label>.ui-input{flex:1 0 100%}
 /* Label text, "*" and "Optional" share one line; the control wraps below at full width. */
 .lpw-fields label,.lpw-rule label,.lpw-blackout label{display:flex;flex-wrap:wrap;align-items:baseline;gap:.3rem .3rem;color:var(--color-text-secondary);font-size:.73rem;font-weight:650}
-.lpw-fields label em{font-style:normal;color:var(--color-danger)}
+.lpw-fields label em{font-style:normal;color:var(--color-danger-text)}
 .lpw-fields label>span,.lpw-blackout label>span,.lpw-rule label>span{color:var(--color-text-secondary);font-size:.64rem;font-weight:500}
 
 .lpw-two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.75rem}
@@ -48,7 +48,7 @@
 .lpw-rule{padding:.9rem;border:1px solid var(--color-border);border-radius:10px;background:var(--color-surface)}
 .lpw-rule-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:.7rem}
 .lpw-rule-head strong{color:var(--color-text-primary);font-size:.86rem}
-.lpw-rule-head button,.lpw-blackout button{border:0;background:transparent;color:var(--color-danger);font:650 .72rem inherit;cursor:pointer}
+.lpw-rule-head button,.lpw-blackout button{border:0;background:transparent;color:var(--color-danger-text);font:650 .72rem inherit;cursor:pointer}
 .lpw-add{margin-top:.7rem;border:1px dashed var(--color-accent);border-radius:7px;background:var(--color-accent-subtle);padding:.5rem .75rem;color:var(--color-accent);font:650 .78rem inherit;cursor:pointer}
 .lpw-toggle{display:flex!important;gap:.7rem;padding:.75rem;border:1px solid var(--color-border);border-radius:9px;background:var(--color-surface-secondary)}
 .lpw-toggle input{width:1.05rem!important;height:1.05rem;margin-top:.1rem;accent-color:var(--color-accent)}

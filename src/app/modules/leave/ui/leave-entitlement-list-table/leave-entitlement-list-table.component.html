@@ -1,6 +1,11 @@
 <!-- Quiet Operations Desk: entitlement corrections are present but visually subordinate to the ledger. -->
 <app-data-table [columns]="columns" [rows]="entitlements" [trackBy]="trackById" [rowTestId]="rowTestId" caption="Leave entitlements">
-  <ng-template appDataTableCell="employee" let-entitlement><strong>{{ entitlement.employeeName }}</strong><span class="elt-muted">{{ entitlement.employeeNumber }}</span></ng-template>
+  <ng-template appDataTableCell="employee" let-entitlement>
+    <div class="elt-person">
+      <span class="elt-avatar" aria-hidden="true">{{ initials(entitlement.employeeName) }}</span>
+      <span class="elt-person__text"><span>{{ entitlement.employeeName }}</span><span class="elt-muted">{{ entitlement.employeeNumber }}</span></span>
+    </div>
+  </ng-template>
   <ng-template appDataTableCell="leaveType" let-entitlement>{{ entitlement.leaveTypeName }} <span class="elt-muted elt-inline">{{ entitlement.leaveTypeCode }}</span></ng-template>
   <ng-template appDataTableCell="source" let-entitlement>
     <span data-testid="entitlement-source" class="elt-badge" [class.elt-badge-manual]="entitlement.source === 'manual'">{{ entitlement.source === 'manual' ? 'Manual' : 'Auto' }}</span>

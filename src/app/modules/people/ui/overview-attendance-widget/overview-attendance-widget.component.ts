@@ -55,7 +55,7 @@ import { DeltaBadgeComponent } from '../delta-badge/delta-badge.component';
                 <dt class="text-[11px] text-[var(--color-text-secondary)] mt-0.5">Present</dt>
               </div>
               <div>
-                <dd class="flex flex-col items-center text-xl font-bold text-[var(--color-warning)]"><span data-testid="stat-late">{{ d.late }}</span><app-delta-badge [delta]="lateDelta()" [against]="period.compareLabel()" /></dd>
+                <dd class="flex flex-col items-center text-xl font-bold text-[var(--color-warning-text)]"><span data-testid="stat-late">{{ d.late }}</span><app-delta-badge [delta]="lateDelta()" [against]="period.compareLabel()" /></dd>
                 <dt class="text-[11px] text-[var(--color-text-secondary)] mt-0.5">Late</dt>
               </div>
               <div>
@@ -113,7 +113,7 @@ import { DeltaBadgeComponent } from '../delta-badge/delta-badge.component';
                   </div>
                 }
                 @case ('error') {
-                  <p class="py-4 text-center text-sm text-[var(--color-danger)]" data-testid="attendance-days-error">
+                  <p class="py-4 text-center text-sm text-[var(--color-danger-text)]" data-testid="attendance-days-error">
                     Could not load the days.
                     <button type="button" class="font-semibold underline cursor-pointer" (click)="retryDays($event)">Retry</button>
                   </p>

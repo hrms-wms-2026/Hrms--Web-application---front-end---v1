@@ -14,6 +14,7 @@ export const TIME_OFF_SETTINGS_TABS: readonly TimeOffSettingsTab[] = [
   { path: 'policies', label: 'Leave Policies', permissions: ['leave:manage'] },
   { path: 'entitlements', label: 'Entitlements', permissions: ['leave:read', 'leave:manage'] },
   { path: 'holidays', label: 'Holidays', permissions: ['leave:manage'] },
+  { path: 'blackouts', label: 'Blackout days', permissions: ['leave:manage'] },
   { path: 'requests', label: 'All Requests', permissions: ['leave:read'] }
 ];
 

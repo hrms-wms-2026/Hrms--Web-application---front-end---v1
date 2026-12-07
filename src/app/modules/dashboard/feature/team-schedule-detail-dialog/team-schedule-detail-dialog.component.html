@@ -68,16 +68,16 @@
         </div>
       </div>
       <div class="tsd-toolbar__group">
-        <select
+        <app-select
           class="tsd-select"
-          aria-label="Status"
+          size="sm"
+          ariaLabel="Status"
           data-testid="tsd-status"
-          (change)="onStatusSelect($event)"
-        >
-          @for (f of filters; track f.value) {
-            <option [value]="f.value" [selected]="status() === f.value">{{ f.label }}</option>
-          }
-        </select>
+          [searchable]="false"
+          [options]="filters"
+          [value]="status()"
+          (valueChange)="setStatus($any($event))"
+        />
         <input
           class="tsd-search"
           type="search"
@@ -102,7 +102,13 @@
   @if (mode() === 'day') {
     @if (store.data(); as data) {
       <div class="tsd">
-        <app-kpi-tiles palette="widget" data-section="status" [tiles]="tiles()" [maxColumns]="5" ariaLabel="Today" />
+        <app-kpi-tiles
+          palette="widget"
+          data-section="status"
+          [tiles]="tiles()"
+          [maxColumns]="5"
+          ariaLabel="Today"
+        />
 
         @if (!data.plannerEnabled) {
           <p class="tsd-note" data-testid="tsd-planner-off">
@@ -116,7 +122,11 @@
             <div class="tsd-table-head">
               <p class="tsd-title">Team schedule</p>
               <!-- Colour guide for the timeline blocks (same colours as the card's timeline legend). -->
-              <span class="tsd-legend tsd-schedule-legend" data-testid="tsd-schedule-legend" aria-hidden="true">
+              <span
+                class="tsd-legend tsd-schedule-legend"
+                data-testid="tsd-schedule-legend"
+                aria-hidden="true"
+              >
                 <span><i [style.background]="colors.completed"></i>Completed</span>
                 <span><i [style.background]="colors.inProgress"></i>In progress</span>
                 <span><i [style.background]="colors.pending"></i>Pending</span>
@@ -124,7 +134,10 @@
                 <span><i [style.background]="colors.break"></i>Break</span>
                 <span><i class="tsd-key-unscheduled"></i>Unscheduled</span>
                 <span><i class="tsd-key-leave"></i>On leave</span>
-                <span><i class="tsd-key-cancelled" [style.background]="colors.meeting"></i>Cancelled</span>
+                <span
+                  ><i class="tsd-key-cancelled" [style.background]="colors.meeting"></i
+                  >Cancelled</span
+                >
                 @if (nowLeft() !== null) {
                   <span><i class="tsd-key-now"></i>Now</span>
                 }
@@ -163,10 +176,11 @@
                         }
                       </div>
                     </th>
-                    <th scope="col" class="tsd-num">Planned</th>
                     <th scope="col" class="tsd-num">Actual</th>
                     <th scope="col" class="tsd-num">Done</th>
-                    <th scope="col" class="tsd-num tsd-plan-col">Plan</th>
+                    <th scope="col" class="tsd-num tsd-plan-col">
+                      <span class="sr-only">Plan</span>
+                    </th>
                   </tr>
                 </thead>
                 <tbody>
@@ -268,12 +282,14 @@
                             }
                           }
                           @if (nowLeft(); as left) {
-                            <span class="tsd-now" data-testid="tsd-now-line" aria-hidden="true" [style.left.%]="left"></span>
+                            <span
+                              class="tsd-now"
+                              data-testid="tsd-now-line"
+                              aria-hidden="true"
+                              [style.left.%]="left"
+                            ></span>
                           }
                         </div>
-                      </td>
-                      <td class="tsd-num">
-                        {{ !data.plannerEnabled || onLeave(m) ? '—' : minutes(planned(m)) }}
                       </td>
                       <td class="tsd-num" data-testid="tsd-actual">
                         {{ onLeave(m) ? '—' : minutes(actual(m)) }}
@@ -283,18 +299,23 @@
                       </td>
                       <td class="tsd-num tsd-plan-col">
                         <a
-                          class="tsd-link"
+                          class="tsd-plan-icon"
                           data-testid="tsd-open-plan"
                           routerLink="/planner"
                           [queryParams]="planParams(m)"
+                          [attr.aria-label]="'Open plan for ' + m.displayName"
+                          title="Open plan"
                           (click)="close()"
-                          >Open plan ›</a
-                        >
+                          ><svg viewBox="0 0 24 24" aria-hidden="true">
+                            <path
+                              d="M15 3h6v6M10 14 21 3M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"
+                            /></svg
+                        ></a>
                       </td>
                     </tr>
                   } @empty {
                     <tr>
-                      <td class="tsd-muted" colspan="8">No one matches.</td>
+                      <td class="tsd-muted" colspan="7">No one matches.</td>
                     </tr>
                   }
                 </tbody>
@@ -533,8 +554,18 @@
     <div class="tsd">
       @if (weekStore.data(); as week) {
         @if (week.plannerEnabled) {
-          <app-kpi-tiles palette="widget" data-section="coverage" [tiles]="weekTiles()" [maxColumns]="4" ariaLabel="This week" />
-          <section class="tsd-panel tsd-week-panel" data-testid="tsd-week-chart" data-section="planned-actual">
+          <app-kpi-tiles
+            palette="widget"
+            data-section="coverage"
+            [tiles]="weekTiles()"
+            [maxColumns]="4"
+            ariaLabel="This week"
+          />
+          <section
+            class="tsd-panel tsd-week-panel"
+            data-testid="tsd-week-chart"
+            data-section="planned-actual"
+          >
             @if (weekDays(); as days) {
               <app-planned-actual-week-chart
                 heading="Planned vs actual by day"

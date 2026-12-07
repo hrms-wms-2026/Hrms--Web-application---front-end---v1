@@ -1,6 +1,6 @@
-import { ChangeDetectionStrategy, Component, OnInit, effect, inject, input, output, signal, untracked, viewChild } from '@angular/core';
+import { ChangeDetectionStrategy, Component, OnInit, computed, effect, inject, input, output, signal, untracked, viewChild } from '@angular/core';
 import { toDataURL } from 'qrcode';
-import { ProfileStore } from '../../state/profile.store';
+import { ProfileSaveTarget, ProfileStore } from '../../state/profile.store';
 import { PersonalInfoFormComponent } from '../../ui/personal-info-form/personal-info-form.component';
 import { JobInfoPanelComponent } from '../../ui/job-info-panel/job-info-panel.component';
 import { EmergencyContactsPanelComponent } from '../../ui/emergency-contacts-panel/emergency-contacts-panel.component';
@@ -21,6 +21,8 @@ import {
   UpsertDependentRequest,
   UpsertEmergencyContactRequest
 } from '../../models/profile.model';
+import { ApiError } from '../../../../core/errors/api-error';
+import { failedSaveToast } from '../../../../shared/utils/validators';
 
 @Component({
   selector: 'app-profile-tab',
@@ -48,6 +50,8 @@ export class ProfileTabComponent implements OnInit {
 
   private readonly contactsPanel = viewChild<EmergencyContactsPanelComponent>('contactsPanel');
   private readonly dependentsPanel = viewChild<DependentsPanelComponent>('dependentsPanel');
+  /** The Emergency tab's Cancel / Save bar shows only while a contact or dependent is being typed in. */
+  readonly emergencyHasDraft = computed(() => !!this.contactsPanel()?.hasDraft() || !!this.dependentsPanel()?.hasDraft());
   readonly qrCodeImage = signal<string | null>(null);
   readonly qrCodeSecret = signal<string | null>(null);
   /** Type preselected in the open "Upload document" panel; null while the panel is closed. */
@@ -66,6 +70,22 @@ export class ProfileTabComponent implements OnInit {
         if (!onDocuments) this.uploadType.set(null);
       });
     });
+    // A panel shown again must not show the last failed save (task 20).
+    effect(() => {
+      this.activeSubTab();
+      untracked(() => this.store.clearSaveError());
+    });
+  }
+
+  /** The last failed save, only for the panel it came from. */
+  serverErrorFor(target: ProfileSaveTarget): ApiError | null {
+    return this.store.saveErrors()[target] ?? null;
+  }
+
+  /** The personal info banner: a failure the form does not show itself and the error handler did not toast. */
+  personalSaveBanner(): string | null {
+    const error = this.store.saveErrors().personal;
+    return error ? failedSaveToast(error, error.message) : null;
   }
 
   ngOnInit(): void {
@@ -80,16 +100,17 @@ export class ProfileTabComponent implements OnInit {
     this.store.uploadAvatar(file);
   }
 
-  onAddEmergencyContact(payload: UpsertEmergencyContactRequest): void {
-    this.store.addEmergencyContact(payload);
+  async onAddEmergencyContact(payload: UpsertEmergencyContactRequest): Promise<void> {
+    // Clear the typed contact only once the save worked; a refused save keeps it for the user to fix.
+    if (await this.store.addEmergencyContact(payload)) this.contactsPanel()?.resetAddForm();
   }
 
   onRemoveEmergencyContact(id: string): void {
     this.store.removeEmergencyContact(id);
   }
 
-  onAddDependent(payload: UpsertDependentRequest): void {
-    this.store.addDependent(payload);
+  async onAddDependent(payload: UpsertDependentRequest): Promise<void> {
+    if (await this.store.addDependent(payload)) this.dependentsPanel()?.resetAddForm();
   }
 
   /** Footer save on the Emergency tab: adds whatever is typed into either add-form; closes when both are empty. */
@@ -98,6 +119,12 @@ export class ProfileTabComponent implements OnInit {
     if (results.every((r) => r === 'empty' || r === undefined)) {
       this.cancelled.emit();
     }
+  }
+
+  /** Cancel on the Emergency bar: clear both add forms. */
+  discardEmergencyDrafts(): void {
+    this.contactsPanel()?.resetAddForm();
+    this.dependentsPanel()?.resetAddForm();
   }
 
   onRemoveDependent(id: string): void {

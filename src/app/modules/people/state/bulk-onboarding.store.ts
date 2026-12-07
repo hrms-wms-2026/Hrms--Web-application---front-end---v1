@@ -29,6 +29,10 @@ export interface BulkOnboardingState {
 
 const TERMINAL_STATUSES = new Set(['drafts_created', 'finalize_completed']);
 const POLL_INTERVAL_MS = 2000;
+/** A 200-row batch finishes well inside this; past it we stop waiting and say the job is still running. */
+export const POLL_TIMEOUT_MS = 5 * 60_000;
+export const POLL_TIMEOUT_MESSAGE =
+  'This is taking longer than expected. The import keeps running in the background. Check Employees → Onboarding drafts later.';
 
 const initialState: BulkOnboardingState = {
   batch: null, mapping: {}, preview: null, validationResult: null, detail: null,
@@ -38,15 +42,23 @@ const initialState: BulkOnboardingState = {
 export const BulkOnboardingStore = signalStore(
   { providedIn: 'root' },
   withState<BulkOnboardingState>(initialState),
-  withMethods((store, api = inject(BulkOnboardingApiService)) => ({
+  withMethods((store, api = inject(BulkOnboardingApiService)) => {
+    // Bumped by every new poll and by reset(), so a loop left over from an earlier run or a
+    // destroyed page stops at its next check instead of writing into fresh state.
+    let pollRun = 0;
+
+    return {
     async upload(payload: UploadBulkOnboardingBatchPayload): Promise<void> {
       patchState(store, { loading: true, error: null });
       try {
         const batch = await firstValueFrom(api.upload(payload));
-        patchState(store, { batch, mapping: { ...batch.suggestedMapping }, loading: false });
+        patchState(store, { batch, mapping: { ...batch.suggestedMapping }, preview: null, loading: false });
       } catch (err: unknown) {
         patchState(store, { error: toSafeErrorMessage(err, 'Failed to upload the file.'), loading: false });
+        return;
       }
+      // Show row 1 for the suggested mapping straight away, not only after the first change.
+      await this.refreshPreview();
     },
 
     updateMapping(field: BulkOnboardingSystemField, csvColumn: string | null): void {
@@ -95,16 +107,22 @@ export const BulkOnboardingStore = signalStore(
       }
     },
 
-    async createDrafts(): Promise<void> {
+    /**
+     * Resolves true once the server accepted the request; progress is then polled in the
+     * background (watch `polling`), so the page can move to the next step right away.
+     */
+    async createDrafts(): Promise<boolean> {
       const batch = store.batch();
-      if (!batch) return;
+      if (!batch) return false;
       patchState(store, { loading: true, error: null });
       try {
         await firstValueFrom(api.requestCreateDrafts(batch.id));
-        await this.pollUntilTerminal(batch.id);
       } catch (err: unknown) {
         patchState(store, { error: toSafeErrorMessage(err, 'Failed to start draft creation.'), loading: false });
+        return false;
       }
+      void this.pollUntilTerminal(batch.id, 'Could not check draft creation progress.');
+      return true;
     },
 
     toggleRowSelection(onboardingDraftId: string): void {
@@ -115,32 +133,53 @@ export const BulkOnboardingStore = signalStore(
       }));
     },
 
-    async finalizeSelected(): Promise<void> {
+    /** Same contract as createDrafts(): true once the request was accepted, then polls in the background. */
+    async finalizeSelected(): Promise<boolean> {
       const batch = store.batch();
-      if (!batch || store.selectedDraftIds().length === 0) return;
+      if (!batch || store.selectedDraftIds().length === 0) return false;
       patchState(store, { loading: true, error: null });
       try {
         await firstValueFrom(api.requestFinalize(batch.id, store.selectedDraftIds()));
-        await this.pollUntilTerminal(batch.id);
       } catch (err: unknown) {
         patchState(store, { error: toSafeErrorMessage(err, 'Failed to start finalize.'), loading: false });
+        return false;
       }
+      void this.pollUntilTerminal(batch.id, 'Could not check finalize progress.');
+      return true;
     },
 
-    async pollUntilTerminal(batchId: string): Promise<void> {
+    /**
+     * Polls the batch until the background job reaches a terminal status. Always clears
+     * `polling`/`loading` when it stops: on success, on a failed status request, on timeout,
+     * or when reset() supersedes it.
+     */
+    async pollUntilTerminal(batchId: string, failureMessage = 'Could not check import progress.'): Promise<void> {
+      const run = ++pollRun;
+      const deadline = Date.now() + POLL_TIMEOUT_MS;
       patchState(store, { polling: true });
-       
-      while (true) {
-        const detail = await firstValueFrom(api.getBatch(batchId));
-        patchState(store, { detail });
-        if (TERMINAL_STATUSES.has(detail.status)) break;
-        await new Promise((resolve) => setTimeout(resolve, POLL_INTERVAL_MS));
+      try {
+        while (run === pollRun) {
+          const detail = await firstValueFrom(api.getBatch(batchId));
+          if (run !== pollRun) return;
+          patchState(store, { detail });
+          if (TERMINAL_STATUSES.has(detail.status)) return;
+          if (Date.now() >= deadline) {
+            patchState(store, { error: POLL_TIMEOUT_MESSAGE });
+            return;
+          }
+          await new Promise((resolve) => setTimeout(resolve, POLL_INTERVAL_MS));
+        }
+      } catch (err: unknown) {
+        if (run === pollRun) patchState(store, { error: toSafeErrorMessage(err, failureMessage) });
+      } finally {
+        if (run === pollRun) patchState(store, { polling: false, loading: false });
       }
-      patchState(store, { polling: false, loading: false });
     },
 
     reset(): void {
+      pollRun++;
       patchState(store, initialState);
     }
-  }))
+    };
+  })
 );

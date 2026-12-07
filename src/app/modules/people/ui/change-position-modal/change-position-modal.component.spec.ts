@@ -175,6 +175,9 @@ describe('ChangePositionModalComponent', () => {
     component.onPositionSelected('pos-2');
     fixture.detectChanges();
 
+    // pos-2 reports to no position, so there is no manager to look up.
+    expect(peopleApi.getActiveHolders).not.toHaveBeenCalled();
+
     component.submit();
 
     expect(pendingSpy).toHaveBeenCalled();
@@ -217,6 +220,10 @@ describe('ChangePositionModalComponent', () => {
 
     component.onPositionSelected('position-with-pooled-target');
     fixture.detectChanges();
+
+    // Holders of the position it reports to, not peers in the selected position.
+    expect(peopleApi.getActiveHolders).toHaveBeenCalledWith('le-1', 'pooled-target-pos');
+    expect(peopleApi.getActiveHolders).not.toHaveBeenCalledWith(expect.anything(), 'position-with-pooled-target');
 
     const buttons: HTMLButtonElement[] = Array.from(fixture.nativeElement.querySelectorAll('button'));
     const submitButton = buttons.find((b) => b.textContent?.includes('Save'));

@@ -32,7 +32,7 @@ import { toSafeErrorMessage } from '../../../../core/services/error-handler.serv
   styles: [`
     .arm { display: flex; flex-direction: column; gap: 14px; }
     .arm__actions { display: flex; justify-content: flex-end; gap: 8px; }
-    .arm__error { margin: 0; color: var(--color-danger); }
+    .arm__error { margin: 0; color: var(--color-danger-text); }
   `]
 })
 export class AllocationRequestModalComponent {

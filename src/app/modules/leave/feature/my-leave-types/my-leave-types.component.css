@@ -11,7 +11,7 @@
 .mlt-card__value { margin: 0; }
 .mlt-card__value strong { font-size: 1.5rem; font-weight: 700; color: var(--color-text-primary); }
 .mlt-card__value small { margin-left: .3rem; color: var(--color-text-secondary); font-size: .8rem; }
-.mlt-negative { color: var(--color-danger) !important; }
+.mlt-negative { color: var(--color-danger-text) !important; }
 .mlt-bar { display: block; height: 6px; border-radius: 999px; background: var(--color-surface-secondary); overflow: hidden; }
 .mlt-bar span { display: block; height: 100%; border-radius: inherit; background: var(--color-success); }
 .mlt-muted { margin: 0; color: var(--color-text-secondary); font-size: .8rem; }

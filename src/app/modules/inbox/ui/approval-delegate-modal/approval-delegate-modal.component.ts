@@ -65,7 +65,7 @@ function errorText(err: unknown, fallback: string): string {
     .adm__label { color: var(--color-text-secondary); font-size: 11px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; }
     .adm__dates { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
     .adm__remove { padding: 0; border: 0; background: none; color: var(--color-accent); font: inherit; font-weight: 600; cursor: pointer; }
-    .adm__error { margin: 0; color: var(--color-danger); font-size: 12px; }
+    .adm__error { margin: 0; color: var(--color-danger-text); font-size: 12px; }
     .adm__actions { display: flex; justify-content: flex-end; gap: 8px; }
     .adm__secondary, .adm__primary { padding: 8px 14px; border: 1px solid var(--color-border); border-radius: 8px; background: var(--color-surface); color: var(--color-text-primary); font: inherit; font-weight: 600; cursor: pointer; }
     .adm__primary { border-color: var(--color-accent); background: var(--color-accent); color: var(--color-accent-contrast, #fff); }
