@@ -46,19 +46,19 @@
 
 .table-status-pill--active {
   background: var(--color-success-subtle);
-  color: var(--color-success);
+  color: var(--color-success-text);
   border-color: var(--color-success-subtle);
 }
 
 .table-status-pill--warning {
   background: var(--color-warning-subtle);
-  color: var(--color-warning);
+  color: var(--color-warning-text);
   border-color: var(--color-warning-subtle);
 }
 
 .table-status-pill--danger {
   background: var(--color-danger-subtle);
-  color: var(--color-danger);
+  color: var(--color-danger-text);
   border-color: var(--color-danger-subtle);
 }
 

@@ -108,7 +108,7 @@ const PROVIDERS: Record<MeetingPlatform, string> = { microsoft_teams: 'Teams', z
             <p data-testid="meeting-link-none" class="text-xs text-[var(--color-text-secondary)]">No online meeting link was added.</p>
           }
           @if (error()) {
-            <p class="text-xs text-[var(--color-danger)]">{{ error() }}</p>
+            <p class="text-xs text-[var(--color-danger-text)]">{{ error() }}</p>
           }
         </div>
       }

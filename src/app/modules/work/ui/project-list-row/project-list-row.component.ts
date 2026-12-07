@@ -90,7 +90,7 @@ const MENU_ICONS = {
           <rect x="4" y="5" width="16" height="15" rx="2" /><path d="M8 3v4M16 3v4M4 10h16" />
         </svg>
         @if (overdueLabel(); as label) {
-          <span class="whitespace-nowrap rounded-full bg-[color-mix(in_srgb,var(--color-danger)_15%,var(--color-surface))] px-2.5 py-0.5 text-xs font-semibold text-[var(--color-danger)]" data-testid="project-row-overdue">{{ label }}</span>
+          <span class="whitespace-nowrap rounded-full bg-[color-mix(in_srgb,var(--color-danger)_15%,var(--color-surface))] px-2.5 py-0.5 text-xs font-semibold text-[var(--color-danger-text)]" data-testid="project-row-overdue">{{ label }}</span>
         } @else {
           <span class="tabular-nums">{{ project().targetDate }}</span>
         }

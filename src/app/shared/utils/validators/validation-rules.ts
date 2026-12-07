@@ -66,3 +66,24 @@ export function dateRange(start: Text, end: Text, maxDays?: number): ValidationE
   if (maxDays !== undefined && (to - from) / DAY_MS > maxDays) return { dateSpan: { maxDays } };
   return null;
 }
+
+/** True when `yyyy-MM-dd` names a real calendar day (rejects 2026-02-31). */
+export function isRealIsoDate(value: string): boolean {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+  const [y, m, d] = value.split('-').map(Number);
+  const date = new Date(y, m - 1, d);
+  return date.getFullYear() === y && date.getMonth() === m - 1 && date.getDate() === d;
+}
+
+/**
+ * A typed `yyyy-MM-dd` day that has already happened (a birthday): a real date, not after `today` and not before
+ * `earliest`. Blank passes; combine with `requiredText` when the field is required.
+ */
+export function pastDate(value: Text, today: string, earliest = '1900-01-01'): ValidationErrors | null {
+  if (!present(value) || value.trim() === '') return null;
+  const text = value.trim();
+  if (!isRealIsoDate(text)) return { dateFormat: true };
+  if (text > today) return { futureDate: true };
+  if (text < earliest) return { dateTooEarly: { earliest } };
+  return null;
+}

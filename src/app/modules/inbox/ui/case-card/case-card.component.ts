@@ -103,7 +103,7 @@ const CARD_HIDDEN_ACTIONS = new Set(['open_target', 'revert', 'escalate']);
       white-space: nowrap; cursor: pointer; }
     .cc__btn:hover:not(:disabled) { border-color: var(--color-accent); }
     .cc__btn--primary { min-width: 108px; border-color: var(--color-accent); background: var(--color-accent); color: var(--color-accent-contrast, #fff); }
-    .cc__btn--danger { border-color: color-mix(in srgb, var(--color-danger) 45%, var(--color-border)); color: var(--color-danger); }
+    .cc__btn--danger { border-color: color-mix(in srgb, var(--color-danger) 45%, var(--color-border)); color: var(--color-danger-text); }
     .cc__btn:disabled { opacity: .55; cursor: default; }
     .cc__btn:focus-visible { outline: 2px solid var(--color-focus-ring); outline-offset: 2px; }
 

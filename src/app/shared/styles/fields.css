@@ -206,11 +206,11 @@
   }
 
   .ui-field__trailing--success {
-    color: var(--color-success);
+    color: var(--color-success-text);
   }
 
   .ui-field__trailing--error {
-    color: var(--color-danger);
+    color: var(--color-danger-text);
   }
 
   /* Small icon buttons inside a field (show password, open calendar). */
@@ -247,7 +247,7 @@
 
   .ui-field-required {
     margin-left: 0.2rem;
-    color: var(--color-danger);
+    color: var(--color-danger-text);
   }
 
   .ui-field-hint {
@@ -257,6 +257,6 @@
 
   .ui-field-error {
     font-size: 0.75rem;
-    color: var(--color-danger);
+    color: var(--color-danger-text);
   }
 }

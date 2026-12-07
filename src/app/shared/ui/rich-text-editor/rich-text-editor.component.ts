@@ -1,6 +1,21 @@
-import { Component, DestroyRef, ElementRef, computed, effect, inject, input, output, signal, untracked, viewChild } from '@angular/core';
+import {
+  Component,
+  DestroyRef,
+  ElementRef,
+  computed,
+  effect,
+  inject,
+  input,
+  output,
+  signal,
+  untracked,
+  viewChild,
+} from '@angular/core';
 import { Observable, Subscription, firstValueFrom } from 'rxjs';
-import { PendingUploadPurpose, TaskApiService } from '../../../modules/work/data-access/task-api.service';
+import {
+  PendingUploadPurpose,
+  TaskApiService,
+} from '../../../modules/work/data-access/task-api.service';
 import { ColorSwatchPopoverComponent } from '../../../modules/work/ui/color-swatch-popover/color-swatch-popover.component';
 import { sanitizeEditableHtml } from '../../utils/editable-html.util';
 import { StopClickPropagationDirective } from '../../directives/stop-click-propagation.directive';
@@ -41,21 +56,111 @@ interface MentionTriggerContext {
 }
 
 export const ALL_SLASH_COMMANDS: SlashCommandItem[] = [
-  { id: 'bold', label: 'Bold', description: 'Make text bold', category: 'SUGGESTIONS', keywords: ['bold', 'strong', 'b'] },
-  { id: 'bullet', label: 'Bulleted list', description: 'Create a simple bulleted list', category: 'SUGGESTIONS', keywords: ['bullet', 'list', 'ul', 'unordered'] },
-  { id: 'numbered', label: 'Numbered list', description: 'Create a list with numbering', category: 'SUGGESTIONS', keywords: ['numbered', 'order', 'ol', '1'] },
-  { id: 'checklist', label: 'To-do / Checklist', description: 'Track tasks with a todo list', category: 'SUGGESTIONS', keywords: ['check', 'todo', 'task', 'checkbox', 'checklist'] },
-  { id: 'h1', label: 'Heading 1', description: 'Large section heading', category: 'TEXT', keywords: ['h1', 'heading', 'title', 'large'] },
-  { id: 'h2', label: 'Heading 2', description: 'Medium section heading', category: 'TEXT', keywords: ['h2', 'heading', 'subtitle', 'medium'] },
-  { id: 'p', label: 'Normal text', description: 'Start writing with plain text', category: 'TEXT', keywords: ['normal', 'paragraph', 'text', 'p'] },
-  { id: 'italic', label: 'Italic', description: 'Emphasize your text', category: 'TEXT', keywords: ['italic', 'em', 'i'] },
-  { id: 'underline', label: 'Underline', description: 'Underline selected text', category: 'TEXT', keywords: ['underline', 'u'] },
-  { id: 'highlight', label: 'Highlight text', description: 'Add yellow highlight color', category: 'TEXT', keywords: ['highlight', 'color', 'background', 'mark'] },
-  { id: 'code', label: 'Code', description: 'Format inline snippet or block', category: 'TEXT', keywords: ['code', 'inline', 'snippet'] },
-  { id: 'divider', label: 'Divider', description: 'Separate content with a horizontal line', category: 'TEXT', keywords: ['divider', 'hr', 'line', 'separator'] },
-  { id: 'image', label: 'Image', description: 'Upload or insert an image', category: 'MEDIA & EMBEDS', keywords: ['image', 'photo', 'picture', 'upload', 'img'] },
-  { id: 'link', label: 'Link', description: 'Add an external hyperlink', category: 'MEDIA & EMBEDS', keywords: ['link', 'url', 'href', 'hyperlink'] },
-  { id: 'attach', label: 'Attach file', description: 'Upload a file attachment', category: 'MEDIA & EMBEDS', keywords: ['attach', 'file', 'document', 'pdf'] }
+  {
+    id: 'bold',
+    label: 'Bold',
+    description: 'Make text bold',
+    category: 'SUGGESTIONS',
+    keywords: ['bold', 'strong', 'b'],
+  },
+  {
+    id: 'bullet',
+    label: 'Bulleted list',
+    description: 'Create a simple bulleted list',
+    category: 'SUGGESTIONS',
+    keywords: ['bullet', 'list', 'ul', 'unordered'],
+  },
+  {
+    id: 'numbered',
+    label: 'Numbered list',
+    description: 'Create a list with numbering',
+    category: 'SUGGESTIONS',
+    keywords: ['numbered', 'order', 'ol', '1'],
+  },
+  {
+    id: 'checklist',
+    label: 'To-do / Checklist',
+    description: 'Track tasks with a todo list',
+    category: 'SUGGESTIONS',
+    keywords: ['check', 'todo', 'task', 'checkbox', 'checklist'],
+  },
+  {
+    id: 'h1',
+    label: 'Heading 1',
+    description: 'Large section heading',
+    category: 'TEXT',
+    keywords: ['h1', 'heading', 'title', 'large'],
+  },
+  {
+    id: 'h2',
+    label: 'Heading 2',
+    description: 'Medium section heading',
+    category: 'TEXT',
+    keywords: ['h2', 'heading', 'subtitle', 'medium'],
+  },
+  {
+    id: 'p',
+    label: 'Normal text',
+    description: 'Start writing with plain text',
+    category: 'TEXT',
+    keywords: ['normal', 'paragraph', 'text', 'p'],
+  },
+  {
+    id: 'italic',
+    label: 'Italic',
+    description: 'Emphasize your text',
+    category: 'TEXT',
+    keywords: ['italic', 'em', 'i'],
+  },
+  {
+    id: 'underline',
+    label: 'Underline',
+    description: 'Underline selected text',
+    category: 'TEXT',
+    keywords: ['underline', 'u'],
+  },
+  {
+    id: 'highlight',
+    label: 'Highlight text',
+    description: 'Add yellow highlight color',
+    category: 'TEXT',
+    keywords: ['highlight', 'color', 'background', 'mark'],
+  },
+  {
+    id: 'code',
+    label: 'Code',
+    description: 'Format inline snippet or block',
+    category: 'TEXT',
+    keywords: ['code', 'inline', 'snippet'],
+  },
+  {
+    id: 'divider',
+    label: 'Divider',
+    description: 'Separate content with a horizontal line',
+    category: 'TEXT',
+    keywords: ['divider', 'hr', 'line', 'separator'],
+  },
+  {
+    id: 'image',
+    label: 'Image',
+    description: 'Upload or insert an image',
+    category: 'MEDIA & EMBEDS',
+    keywords: ['image', 'photo', 'picture', 'upload', 'img'],
+  },
+  {
+    id: 'link',
+    label: 'Link',
+    description: 'Add an external hyperlink',
+    category: 'MEDIA & EMBEDS',
+    keywords: ['link', 'url', 'href', 'hyperlink'],
+  },
+  {
+    id: 'attach',
+    label: 'Attach file',
+    description: 'Upload a file attachment',
+    category: 'MEDIA & EMBEDS',
+    keywords: ['attach', 'file', 'document', 'pdf'],
+  },
 ];
 
 export interface SlashMenuCoords {
@@ -64,6 +169,13 @@ export interface SlashMenuCoords {
   left: number;
   openUpward: boolean;
   maxHeight?: number;
+}
+
+/** Image types the "/image" picker accepts; the same ones are uploaded inline when pasted or dropped. */
+const INLINE_IMAGE_TYPES: readonly string[] = ['image/png', 'image/jpeg', 'image/webp'];
+
+function isInlineImageFile(file: File): boolean {
+  return INLINE_IMAGE_TYPES.includes(file.type);
 }
 
 /**
@@ -78,520 +190,1122 @@ export interface SlashMenuCoords {
   host: {
     '[class.rte--compact]': 'compact()',
     '[class.rte--borderless]': 'borderless()',
-    '[class.rte--readonly]': 'isReadOnlyMode()'
+    '[class.rte--readonly]': 'isReadOnlyMode()',
   },
   template: `
-              <div class="tfm-editor">
-                <div class="tfm-editor__toolbar" appStopClickPropagation>
-                  <div class="tfm-editor__tools-left">
-                    <button
-                      type="button"
-                      class="tfm-editor__tool tfm-editor__tool--text"
-                      [class.tfm-editor__tool--active]="activeFormats().h1"
-                      title="Apply Heading 1 to selected text"
-                      (mousedown)="$event.preventDefault()"
-                      (click)="formatSelectedHeading('h1')"
-                    >
-                      <span class="tfm-tool-h-label">H1</span>
-                    </button>
-                    <button
-                      type="button"
-                      class="tfm-editor__tool tfm-editor__tool--text"
-                      [class.tfm-editor__tool--active]="activeFormats().h2"
-                      title="Apply Heading 2 to selected text"
-                      (mousedown)="$event.preventDefault()"
-                      (click)="formatSelectedHeading('h2')"
-                    >
-                      <span class="tfm-tool-h-label">H2</span>
-                    </button>
-                    <span class="tfm-editor__divider"></span>
-                    <button
-                      type="button"
-                      class="tfm-editor__tool"
-                      [class.tfm-editor__tool--active]="activeFormats().bold"
-                      title="Bold (Ctrl+B) - Click to toggle on/off"
-                      (mousedown)="$event.preventDefault()"
-                      (click)="formatDoc('bold')"
-                    >
-                      <strong>B</strong>
-                    </button>
-                    <button
-                      type="button"
-                      class="tfm-editor__tool"
-                      [class.tfm-editor__tool--active]="activeFormats().italic"
-                      title="Italic (Ctrl+I) - Click to toggle on/off"
-                      (mousedown)="$event.preventDefault()"
-                      (click)="formatDoc('italic')"
-                    >
-                      <em>I</em>
-                    </button>
-                    <button
-                      type="button"
-                      class="tfm-editor__tool"
-                      [class.tfm-editor__tool--active]="activeFormats().underline"
-                      title="Underline (Ctrl+U) - Click to toggle on/off"
-                      (mousedown)="$event.preventDefault()"
-                      (click)="formatDoc('underline')"
-                    >
-                      <u>U</u>
-                    </button>
-                    <div class="tfm-link-anchor">
-                      <button
-                        type="button"
-                        class="tfm-editor__tool"
-                        [class.tfm-editor__tool--active]="showTextColorPopover()"
-                        title="Text color"
-                        (mousedown)="$event.preventDefault()"
-                        (click)="toggleTextColorPopover($event)"
-                      >
-                        <strong style="text-decoration: underline; text-decoration-color: #e03131;">A</strong>
-                      </button>
-                      @if (showTextColorPopover()) {
-                        <app-color-swatch-popover
-                          label="Remove color"
-                          [swatches]="swatchPalette"
-                          (colorSelected)="applyTextColor($event)"
-                        />
-                      }
-                    </div>
+    <div class="tfm-editor">
+      <div class="tfm-editor__toolbar" appStopClickPropagation>
+        <div class="tfm-editor__tools-left">
+          <button
+            type="button"
+            class="tfm-editor__tool tfm-editor__tool--text"
+            [class.tfm-editor__tool--active]="activeFormats().h1"
+            title="Apply Heading 1 to selected text"
+            (mousedown)="$event.preventDefault()"
+            (click)="formatSelectedHeading('h1')"
+          >
+            <span class="tfm-tool-h-label">H1</span>
+          </button>
+          <button
+            type="button"
+            class="tfm-editor__tool tfm-editor__tool--text"
+            [class.tfm-editor__tool--active]="activeFormats().h2"
+            title="Apply Heading 2 to selected text"
+            (mousedown)="$event.preventDefault()"
+            (click)="formatSelectedHeading('h2')"
+          >
+            <span class="tfm-tool-h-label">H2</span>
+          </button>
+          <span class="tfm-editor__divider"></span>
+          <button
+            type="button"
+            class="tfm-editor__tool"
+            [class.tfm-editor__tool--active]="activeFormats().bold"
+            title="Bold (Ctrl+B) - Click to toggle on/off"
+            (mousedown)="$event.preventDefault()"
+            (click)="formatDoc('bold')"
+          >
+            <strong>B</strong>
+          </button>
+          <button
+            type="button"
+            class="tfm-editor__tool"
+            [class.tfm-editor__tool--active]="activeFormats().italic"
+            title="Italic (Ctrl+I) - Click to toggle on/off"
+            (mousedown)="$event.preventDefault()"
+            (click)="formatDoc('italic')"
+          >
+            <em>I</em>
+          </button>
+          <button
+            type="button"
+            class="tfm-editor__tool"
+            [class.tfm-editor__tool--active]="activeFormats().underline"
+            title="Underline (Ctrl+U) - Click to toggle on/off"
+            (mousedown)="$event.preventDefault()"
+            (click)="formatDoc('underline')"
+          >
+            <u>U</u>
+          </button>
+          <div class="tfm-link-anchor">
+            <button
+              type="button"
+              class="tfm-editor__tool"
+              [class.tfm-editor__tool--active]="showTextColorPopover()"
+              title="Text color"
+              (mousedown)="$event.preventDefault()"
+              (click)="toggleTextColorPopover($event)"
+            >
+              <strong style="text-decoration: underline; text-decoration-color: #e03131;">A</strong>
+            </button>
+            @if (showTextColorPopover()) {
+              <app-color-swatch-popover
+                label="Remove color"
+                [swatches]="swatchPalette"
+                (colorSelected)="applyTextColor($event)"
+              />
+            }
+          </div>
 
-                    <div class="tfm-link-anchor">
-                      <button
-                        type="button"
-                        class="tfm-editor__tool"
-                        [class.tfm-editor__tool--active]="showHighlightPopover() || activeFormats().highlight"
-                        title="Highlight - Click to select color or remove"
-                        (mousedown)="$event.preventDefault()"
-                        (click)="toggleHighlightPopover($event)"
-                      >
-                        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 11 6-6 4 4-6 6H9v-4Z" /><path d="M3 21h6" /></svg>
-                      </button>
-                      @if (showHighlightPopover()) {
-                        <app-color-swatch-popover
-                          label="Remove highlight"
-                          [swatches]="highlightPalette"
-                          (colorSelected)="applyHighlight($event)"
-                        />
-                      }
-                    </div>
-                    <span class="tfm-editor__divider"></span>
-                    <button
-                      type="button"
-                      class="tfm-editor__tool"
-                      [class.tfm-editor__tool--active]="activeFormats().code"
-                      title="Code - Click to toggle on/off"
-                      (mousedown)="$event.preventDefault()"
-                      (click)="toggleCode()"
-                    >
-                      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m16 18 6-6-6-6M8 6l-6 6 6 6" /></svg>
-                    </button>
-                    <button
-                      type="button"
-                      class="tfm-editor__tool"
-                      [class.tfm-editor__tool--active]="activeFormats().bullet"
-                      title="Bullet list - Click to toggle on/off"
-                      (mousedown)="$event.preventDefault()"
-                      (click)="formatList('unordered')"
-                    >
-                      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01" /></svg>
-                    </button>
-                    <button
-                      type="button"
-                      class="tfm-editor__tool"
-                      [class.tfm-editor__tool--active]="activeFormats().numbered"
-                      title="Numbered list - Click to toggle on/off"
-                      (mousedown)="$event.preventDefault()"
-                      (click)="formatList('ordered')"
-                    >
-                      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 6h11M10 12h11M10 18h11M4 6h1v4M4 10h2M3 18h3L4 15.5a1.5 1.5 0 0 1 2-1.5" /></svg>
-                    </button>
-                    <button
-                      type="button"
-                      class="tfm-editor__tool"
-                      [class.tfm-editor__tool--active]="activeFormats().checklist"
-                      title="Checklist - Click to toggle on/off"
-                      (mousedown)="$event.preventDefault()"
-                      (click)="toggleChecklist()"
-                    >
-                      <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="14" height="14" rx="2" /><path d="m7 12 3 3 7-7" /></svg>
-                    </button>
-                    <span class="tfm-editor__divider"></span>
-                    <div class="tfm-link-anchor">
-                      <button
-                        type="button"
-                        class="tfm-editor__tool"
-                        [class.tfm-editor__tool--active]="showLinkPopover() || activeFormats().link"
-                        title="Link (Click to add or edit link)"
-                        (mousedown)="$event.preventDefault()"
-                        (click)="toggleLinkPopover($event)"
-                      >
-                        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71" /><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71" /></svg>
-                      </button>
+          <div class="tfm-link-anchor">
+            <button
+              type="button"
+              class="tfm-editor__tool"
+              [class.tfm-editor__tool--active]="showHighlightPopover() || activeFormats().highlight"
+              title="Highlight - Click to select color or remove"
+              (mousedown)="$event.preventDefault()"
+              (click)="toggleHighlightPopover($event)"
+            >
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="m9 11 6-6 4 4-6 6H9v-4Z" />
+                <path d="M3 21h6" />
+              </svg>
+            </button>
+            @if (showHighlightPopover()) {
+              <app-color-swatch-popover
+                label="Remove highlight"
+                [swatches]="highlightPalette"
+                (colorSelected)="applyHighlight($event)"
+              />
+            }
+          </div>
+          <span class="tfm-editor__divider"></span>
+          <button
+            type="button"
+            class="tfm-editor__tool"
+            [class.tfm-editor__tool--active]="activeFormats().code"
+            title="Code - Click to toggle on/off"
+            (mousedown)="$event.preventDefault()"
+            (click)="toggleCode()"
+          >
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="m16 18 6-6-6-6M8 6l-6 6 6 6" />
+            </svg>
+          </button>
+          <button
+            type="button"
+            class="tfm-editor__tool"
+            [class.tfm-editor__tool--active]="activeFormats().bullet"
+            title="Bullet list - Click to toggle on/off"
+            (mousedown)="$event.preventDefault()"
+            (click)="formatList('unordered')"
+          >
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01" />
+            </svg>
+          </button>
+          <button
+            type="button"
+            class="tfm-editor__tool"
+            [class.tfm-editor__tool--active]="activeFormats().numbered"
+            title="Numbered list - Click to toggle on/off"
+            (mousedown)="$event.preventDefault()"
+            (click)="formatList('ordered')"
+          >
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path
+                d="M10 6h11M10 12h11M10 18h11M4 6h1v4M4 10h2M3 18h3L4 15.5a1.5 1.5 0 0 1 2-1.5"
+              />
+            </svg>
+          </button>
+          <button
+            type="button"
+            class="tfm-editor__tool"
+            [class.tfm-editor__tool--active]="activeFormats().checklist"
+            title="Checklist - Click to toggle on/off"
+            (mousedown)="$event.preventDefault()"
+            (click)="toggleChecklist()"
+          >
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <rect x="3" y="5" width="14" height="14" rx="2" />
+              <path d="m7 12 3 3 7-7" />
+            </svg>
+          </button>
+          <span class="tfm-editor__divider"></span>
+          <div class="tfm-link-anchor">
+            <button
+              type="button"
+              class="tfm-editor__tool"
+              [class.tfm-editor__tool--active]="showLinkPopover() || activeFormats().link"
+              title="Link (Click to add or edit link)"
+              (mousedown)="$event.preventDefault()"
+              (click)="toggleLinkPopover($event)"
+            >
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71" />
+                <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71" />
+              </svg>
+            </button>
 
-                      @if (showLinkPopover()) {
-                        <div class="tfm-link-popover" appStopClickPropagation>
-                          <div class="tfm-link-popover__row">
-                            <input
-                              type="text"
-                              class="tfm-link-input"
-                              placeholder="Paste link (https://...)"
-                              [value]="linkUrlInput()"
-                              (input)="linkUrlInput.set($any($event.target).value)"
-                              (keydown.enter)="applyLink()"
-                            />
-                          </div>
-                          <div class="tfm-link-popover__row">
-                            <input
-                              type="text"
-                              class="tfm-link-input tfm-link-input--secondary"
-                              placeholder="Display text (optional)"
-                              [value]="linkTextInput()"
-                              (input)="linkTextInput.set($any($event.target).value)"
-                              (keydown.enter)="applyLink()"
-                            />
-                          </div>
-                          <div class="tfm-link-popover__actions">
-                            @if (activeFormats().link) {
-                              <button type="button" class="tfm-link-btn tfm-link-btn--remove" (click)="removeLink()">Remove</button>
-                            }
-                            <button type="button" class="tfm-link-btn tfm-link-btn--cancel" (click)="showLinkPopover.set(false)">Cancel</button>
-                            <button type="button" class="tfm-link-btn tfm-link-btn--apply" (click)="applyLink()" [disabled]="!linkUrlInput().trim()">
-                              {{ activeFormats().link ? 'Update' : 'Insert link' }}
-                            </button>
-                          </div>
-                        </div>
-                      }
-                    </div>
-
-                    @if (allowImages()) {
-                    <input #imageFileInput type="file" accept="image/png,image/jpeg,image/webp" class="tfm-image-input-hidden" (change)="onImageFileSelected($event)" />
-                    <button
-                      type="button"
-                      class="tfm-editor__tool"
-                      title="Insert image"
-                      (mousedown)="$event.preventDefault()"
-                      (click)="imageFileInput.click()"
-                    >
-                      <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2" /><circle cx="8.5" cy="8.5" r="1.5" /><path d="m21 15-5-5L5 21" /></svg>
-                    </button>
-                    }
-                  </div>
+            @if (showLinkPopover()) {
+              <div class="tfm-link-popover" appStopClickPropagation>
+                <div class="tfm-link-popover__row">
+                  <input
+                    type="text"
+                    class="tfm-link-input"
+                    placeholder="Paste link (https://...)"
+                    [value]="linkUrlInput()"
+                    (input)="linkUrlInput.set($any($event.target).value)"
+                    (keydown.enter)="applyLink()"
+                  />
                 </div>
-
-                <input #attachmentFileInput type="file" multiple class="tfm-image-input-hidden" (change)="onAttachmentFileInputChange($event)" />
-
-                <div
-                  #contentEditor
-                  [attr.contenteditable]="isReadOnlyMode() ? 'false' : 'true'"
-                  [attr.tabindex]="isReadOnlyMode() ? 0 : null"
-                  [attr.aria-readonly]="isReadOnlyMode()"
-                  class="tfm-editor__content"
-                  [class.tfm-editor__content--empty]="contentEmpty()"
-                  role="textbox"
-                  aria-multiline="true"
-                  [attr.aria-label]="ariaLabel()"
-                  [attr.data-placeholder]="placeholder()"
-                  (focus)="onEditorFocus()"
-                  (change)="onEditorChange($event)"
-                  (keydown)="onEditorSurfaceKeydown($event)"
-                  (keyup)="onEditorKeyup()"
-                  (mouseup)="onEditorMouseup()"
-                  (beforeinput)="onEditorBeforeInput($event)"
-                  (input)="onEditorInput()"
-                  (blur)="onEditorBlur()"
-                  (click)="onEditorSurfaceClick($event)"
-                ></div>
-
-                @if (showCounter()) {
-                  <app-char-counter class="tfm-editor__counter" [length]="textLength()" [max]="maxLength() ?? 0" />
-                }
-
-                @if (showSlashMenu() && filteredSlashCommands().length > 0) {
-                  <div
-                    #slashMenuRef
-                    class="tfm-slash-menu"
-                    [class.tfm-slash-menu--upward]="slashMenuCoords()?.openUpward"
-                    [style.top]="slashMenuCoords()?.top !== null && slashMenuCoords()?.top !== undefined ? (slashMenuCoords()!.top + 'px') : 'auto'"
-                    [style.bottom]="slashMenuCoords()?.bottom !== null && slashMenuCoords()?.bottom !== undefined ? (slashMenuCoords()!.bottom + 'px') : 'auto'"
-                    [style.left.px]="slashMenuCoords()?.left ?? 12"
-                    [style.max-height.px]="slashMenuCoords()?.maxHeight ?? 310"
-                    (mousedown)="$event.preventDefault()"
+                <div class="tfm-link-popover__row">
+                  <input
+                    type="text"
+                    class="tfm-link-input tfm-link-input--secondary"
+                    placeholder="Display text (optional)"
+                    [value]="linkTextInput()"
+                    (input)="linkTextInput.set($any($event.target).value)"
+                    (keydown.enter)="applyLink()"
+                  />
+                </div>
+                <div class="tfm-link-popover__actions">
+                  @if (activeFormats().link) {
+                    <button
+                      type="button"
+                      class="tfm-link-btn tfm-link-btn--remove"
+                      (click)="removeLink()"
+                    >
+                      Remove
+                    </button>
+                  }
+                  <button
+                    type="button"
+                    class="tfm-link-btn tfm-link-btn--cancel"
+                    (click)="showLinkPopover.set(false)"
                   >
-                    <div class="tfm-slash-menu__head">
-                      <span>{{ filteredSlashCommands()[0]?.category ?? 'SUGGESTIONS' }}</span>
-                      <span class="tfm-slash-hint">↑↓ navigate · ↵ select</span>
-                    </div>
-
-                    <div class="tfm-slash-menu__list">
-                      @for (cmd of filteredSlashCommands(); track cmd.id; let idx = $index) {
-                        @if (idx > 0 && cmd.category !== filteredSlashCommands()[idx - 1].category) {
-                          <div class="tfm-slash-group-label">{{ cmd.category }}</div>
-                        }
-                        <button
-                          type="button"
-                          class="tfm-slash-item"
-                          [class.tfm-slash-item--active]="slashSelectedIndex() === idx"
-                          [class.tfm-slash-item--current]="isSlashCommandActive(cmd.id)"
-                          (mouseenter)="slashSelectedIndex.set(idx)"
-                          (click)="executeSlashCommand(cmd.id)"
-                        >
-                          <div class="tfm-slash-icon">
-                            @switch (cmd.id) {
-                              @case ('h1') { <strong>H1</strong> }
-                              @case ('h2') { <strong>H2</strong> }
-                              @case ('p') { <span>T</span> }
-                              @case ('bold') { <strong>B</strong> }
-                              @case ('italic') { <em>I</em> }
-                              @case ('underline') { <u>U</u> }
-                              @case ('highlight') {
-                                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 11 6-6 4 4-6 6H9v-4Z" /><path d="M3 21h6" /></svg>
-                              }
-                              @case ('bullet') {
-                                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01" /></svg>
-                              }
-                              @case ('numbered') {
-                                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 6h11M10 12h11M10 18h11M4 6h1v4M4 10h2M3 18h3L4 15.5a1.5 1.5 0 0 1 2-1.5" /></svg>
-                              }
-                              @case ('checklist') {
-                                <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="14" height="14" rx="2" /><path d="m7 12 3 3 7-7" /></svg>
-                              }
-                              @case ('code') {
-                                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m16 18 6-6-6-6M8 6l-6 6 6 6" /></svg>
-                              }
-                              @case ('divider') {
-                                <svg viewBox="0 0 24 24" aria-hidden="true"><line x1="3" y1="12" x2="21" y2="12" stroke-width="2" /></svg>
-                              }
-                              @case ('image') {
-                                <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2" /><circle cx="8.5" cy="8.5" r="1.5" /><path d="m21 15-5-5L5 21" /></svg>
-                              }
-                              @case ('link') {
-                                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71" /><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71" /></svg>
-                              }
-                              @case ('attach') {
-                                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m21.44 11.05-9.19 9.19a6 6 0 0 1-8.49-8.49l8.57-8.57A4 4 0 1 1 18 8.84l-8.59 8.57a2 2 0 0 1-2.83-2.83l8.49-8.48" /></svg>
-                              }
-                              @default { <span aria-hidden="true">{{ cmd.icon ?? '/' }}</span> }
-                            }
-                          </div>
-                          <div class="tfm-slash-text">
-                            <div class="tfm-slash-name-row">
-                              <span class="tfm-slash-name">{{ cmd.label }}</span>
-                              @if (isSlashCommandActive(cmd.id)) {
-                                <span class="tfm-slash-active-badge">Active</span>
-                              }
-                            </div>
-                            <span class="tfm-slash-desc">{{ cmd.description }}</span>
-                          </div>
-                          @if (isSlashCommandActive(cmd.id)) {
-                            <div class="tfm-slash-check-icon" title="Active format">
-                              <svg viewBox="0 0 24 24" aria-hidden="true">
-                                <polyline points="20 6 9 17 4 12" />
-                              </svg>
-                            </div>
-                          }
-                        </button>
-                      }
-                    </div>
-                  </div>
-                } @else if (showSlashMenu() && filteredSlashCommands().length === 0) {
-                  <div
-                    class="tfm-slash-menu tfm-slash-menu--empty"
-                    [class.tfm-slash-menu--upward]="slashMenuCoords()?.openUpward"
-                    [style.top]="slashMenuCoords()?.top !== null && slashMenuCoords()?.top !== undefined ? (slashMenuCoords()!.top + 'px') : 'auto'"
-                    [style.bottom]="slashMenuCoords()?.bottom !== null && slashMenuCoords()?.bottom !== undefined ? (slashMenuCoords()!.bottom + 'px') : 'auto'"
-                    [style.left.px]="slashMenuCoords()?.left ?? 12"
-                    [style.max-height.px]="slashMenuCoords()?.maxHeight ?? 310"
-                    (mousedown)="$event.preventDefault()"
+                    Cancel
+                  </button>
+                  <button
+                    type="button"
+                    class="tfm-link-btn tfm-link-btn--apply"
+                    (click)="applyLink()"
+                    [disabled]="!linkUrlInput().trim()"
                   >
-                    <span class="tfm-slash-empty-text">No matching commands</span>
-                  </div>
-                }
-
-                @if (showMentionMenu()) {
-                  <div
-                    class="tfm-slash-menu tfm-mention-menu"
-                    role="listbox"
-                    aria-label="Mention someone"
-                    [class.tfm-slash-menu--upward]="mentionMenuCoords()?.openUpward"
-                    [style.top]="mentionMenuCoords()?.top !== null && mentionMenuCoords()?.top !== undefined ? (mentionMenuCoords()!.top + 'px') : 'auto'"
-                    [style.bottom]="mentionMenuCoords()?.bottom !== null && mentionMenuCoords()?.bottom !== undefined ? (mentionMenuCoords()!.bottom + 'px') : 'auto'"
-                    [style.left.px]="mentionMenuCoords()?.left ?? 12"
-                    [style.max-height.px]="mentionMenuCoords()?.maxHeight ?? 310"
-                    (mousedown)="$event.preventDefault()"
-                  >
-                    @if (mentionMenuItems().length === 0) {
-                      <span class="tfm-slash-empty-text">No matching people</span>
-                    }
-                    <div class="tfm-slash-menu__list">
-                      @for (item of mentionMenuItems(); track item.person.id + item.addAndTag; let idx = $index) {
-                        @if (idx === 0 && !item.addAndTag) {
-                          <div class="tfm-slash-group-label">In this conversation</div>
-                        }
-                        @if (item.addAndTag && (idx === 0 || !mentionMenuItems()[idx - 1].addAndTag)) {
-                          <div class="tfm-slash-group-label">Add and tag</div>
-                        }
-                        <button
-                          type="button"
-                          role="option"
-                          class="tfm-slash-item"
-                          [attr.aria-selected]="mentionSelectedIndex() === idx"
-                          [class.tfm-slash-item--active]="mentionSelectedIndex() === idx"
-                          (mouseenter)="mentionSelectedIndex.set(idx)"
-                          (click)="item.addAndTag ? pickAddAndTag(item.person) : pickMention(item.person)"
-                        >
-                          <div class="tfm-slash-icon tfm-mention-avatar">
-                            @if (item.person.avatarUrl) {
-                              <img [src]="item.person.avatarUrl" alt="" />
-                            } @else {
-                              <span aria-hidden="true">{{ item.person.name.charAt(0).toUpperCase() }}</span>
-                            }
-                          </div>
-                          <div class="tfm-slash-text">
-                            <span class="tfm-slash-name">{{ item.person.name }}</span>
-                            @if (item.addAndTag) {
-                              <span class="tfm-slash-desc">Adds them to the conversation</span>
-                            }
-                          </div>
-                        </button>
-                      }
-                    </div>
-                  </div>
-                }
+                    {{ activeFormats().link ? 'Update' : 'Insert link' }}
+                  </button>
+                </div>
               </div>
+            }
+          </div>
+
+          @if (allowImages()) {
+            <input
+              #imageFileInput
+              type="file"
+              accept="image/png,image/jpeg,image/webp"
+              class="tfm-image-input-hidden"
+              (change)="onImageFileSelected($event)"
+            />
+            <button
+              type="button"
+              class="tfm-editor__tool"
+              title="Insert image"
+              (mousedown)="$event.preventDefault()"
+              (click)="imageFileInput.click()"
+            >
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <rect x="3" y="3" width="18" height="18" rx="2" />
+                <circle cx="8.5" cy="8.5" r="1.5" />
+                <path d="m21 15-5-5L5 21" />
+              </svg>
+            </button>
+          }
+        </div>
+      </div>
+
+      <input
+        #attachmentFileInput
+        type="file"
+        multiple
+        class="tfm-image-input-hidden"
+        (change)="onAttachmentFileInputChange($event)"
+      />
+
+      <div
+        #contentEditor
+        [attr.contenteditable]="isReadOnlyMode() ? 'false' : 'true'"
+        [attr.tabindex]="isReadOnlyMode() ? 0 : null"
+        [attr.aria-readonly]="isReadOnlyMode()"
+        class="tfm-editor__content"
+        [class.tfm-editor__content--empty]="contentEmpty()"
+        role="textbox"
+        aria-multiline="true"
+        [attr.aria-label]="ariaLabel()"
+        [attr.data-placeholder]="placeholder()"
+        (focus)="onEditorFocus()"
+        (change)="onEditorChange($event)"
+        (keydown)="onEditorSurfaceKeydown($event)"
+        (keyup)="onEditorKeyup()"
+        (mouseup)="onEditorMouseup()"
+        (beforeinput)="onEditorBeforeInput($event)"
+        (paste)="onEditorPaste($event)"
+        (drop)="onEditorDrop($event)"
+        (input)="onEditorInput()"
+        (blur)="onEditorBlur()"
+        (click)="onEditorSurfaceClick($event)"
+      ></div>
+
+      @if (showCounter()) {
+        <app-char-counter
+          class="tfm-editor__counter"
+          [length]="textLength()"
+          [max]="maxLength() ?? 0"
+        />
+      }
+
+      @if (showSlashMenu() && filteredSlashCommands().length > 0) {
+        <div
+          #slashMenuRef
+          class="tfm-slash-menu"
+          [class.tfm-slash-menu--upward]="slashMenuCoords()?.openUpward"
+          [style.top]="
+            slashMenuCoords()?.top !== null && slashMenuCoords()?.top !== undefined
+              ? slashMenuCoords()!.top + 'px'
+              : 'auto'
+          "
+          [style.bottom]="
+            slashMenuCoords()?.bottom !== null && slashMenuCoords()?.bottom !== undefined
+              ? slashMenuCoords()!.bottom + 'px'
+              : 'auto'
+          "
+          [style.left.px]="slashMenuCoords()?.left ?? 12"
+          [style.max-height.px]="slashMenuCoords()?.maxHeight ?? 310"
+          (mousedown)="$event.preventDefault()"
+        >
+          <div class="tfm-slash-menu__head">
+            <span>{{ filteredSlashCommands()[0]?.category ?? 'SUGGESTIONS' }}</span>
+            <span class="tfm-slash-hint">↑↓ navigate · ↵ select</span>
+          </div>
+
+          <div class="tfm-slash-menu__list">
+            @for (cmd of filteredSlashCommands(); track cmd.id; let idx = $index) {
+              @if (idx > 0 && cmd.category !== filteredSlashCommands()[idx - 1].category) {
+                <div class="tfm-slash-group-label">{{ cmd.category }}</div>
+              }
+              <button
+                type="button"
+                class="tfm-slash-item"
+                [class.tfm-slash-item--active]="slashSelectedIndex() === idx"
+                [class.tfm-slash-item--current]="isSlashCommandActive(cmd.id)"
+                (mouseenter)="slashSelectedIndex.set(idx)"
+                (click)="executeSlashCommand(cmd.id)"
+              >
+                <div class="tfm-slash-icon">
+                  @switch (cmd.id) {
+                    @case ('h1') {
+                      <strong>H1</strong>
+                    }
+                    @case ('h2') {
+                      <strong>H2</strong>
+                    }
+                    @case ('p') {
+                      <span>T</span>
+                    }
+                    @case ('bold') {
+                      <strong>B</strong>
+                    }
+                    @case ('italic') {
+                      <em>I</em>
+                    }
+                    @case ('underline') {
+                      <u>U</u>
+                    }
+                    @case ('highlight') {
+                      <svg viewBox="0 0 24 24" aria-hidden="true">
+                        <path d="m9 11 6-6 4 4-6 6H9v-4Z" />
+                        <path d="M3 21h6" />
+                      </svg>
+                    }
+                    @case ('bullet') {
+                      <svg viewBox="0 0 24 24" aria-hidden="true">
+                        <path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01" />
+                      </svg>
+                    }
+                    @case ('numbered') {
+                      <svg viewBox="0 0 24 24" aria-hidden="true">
+                        <path
+                          d="M10 6h11M10 12h11M10 18h11M4 6h1v4M4 10h2M3 18h3L4 15.5a1.5 1.5 0 0 1 2-1.5"
+                        />
+                      </svg>
+                    }
+                    @case ('checklist') {
+                      <svg viewBox="0 0 24 24" aria-hidden="true">
+                        <rect x="3" y="5" width="14" height="14" rx="2" />
+                        <path d="m7 12 3 3 7-7" />
+                      </svg>
+                    }
+                    @case ('code') {
+                      <svg viewBox="0 0 24 24" aria-hidden="true">
+                        <path d="m16 18 6-6-6-6M8 6l-6 6 6 6" />
+                      </svg>
+                    }
+                    @case ('divider') {
+                      <svg viewBox="0 0 24 24" aria-hidden="true">
+                        <line x1="3" y1="12" x2="21" y2="12" stroke-width="2" />
+                      </svg>
+                    }
+                    @case ('image') {
+                      <svg viewBox="0 0 24 24" aria-hidden="true">
+                        <rect x="3" y="3" width="18" height="18" rx="2" />
+                        <circle cx="8.5" cy="8.5" r="1.5" />
+                        <path d="m21 15-5-5L5 21" />
+                      </svg>
+                    }
+                    @case ('link') {
+                      <svg viewBox="0 0 24 24" aria-hidden="true">
+                        <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71" />
+                        <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71" />
+                      </svg>
+                    }
+                    @case ('attach') {
+                      <svg viewBox="0 0 24 24" aria-hidden="true">
+                        <path
+                          d="m21.44 11.05-9.19 9.19a6 6 0 0 1-8.49-8.49l8.57-8.57A4 4 0 1 1 18 8.84l-8.59 8.57a2 2 0 0 1-2.83-2.83l8.49-8.48"
+                        />
+                      </svg>
+                    }
+                    @default {
+                      <span aria-hidden="true">{{ cmd.icon ?? '/' }}</span>
+                    }
+                  }
+                </div>
+                <div class="tfm-slash-text">
+                  <div class="tfm-slash-name-row">
+                    <span class="tfm-slash-name">{{ cmd.label }}</span>
+                    @if (isSlashCommandActive(cmd.id)) {
+                      <span class="tfm-slash-active-badge">Active</span>
+                    }
+                  </div>
+                  <span class="tfm-slash-desc">{{ cmd.description }}</span>
+                </div>
+                @if (isSlashCommandActive(cmd.id)) {
+                  <div class="tfm-slash-check-icon" title="Active format">
+                    <svg viewBox="0 0 24 24" aria-hidden="true">
+                      <polyline points="20 6 9 17 4 12" />
+                    </svg>
+                  </div>
+                }
+              </button>
+            }
+          </div>
+        </div>
+      } @else if (showSlashMenu() && filteredSlashCommands().length === 0) {
+        <div
+          class="tfm-slash-menu tfm-slash-menu--empty"
+          [class.tfm-slash-menu--upward]="slashMenuCoords()?.openUpward"
+          [style.top]="
+            slashMenuCoords()?.top !== null && slashMenuCoords()?.top !== undefined
+              ? slashMenuCoords()!.top + 'px'
+              : 'auto'
+          "
+          [style.bottom]="
+            slashMenuCoords()?.bottom !== null && slashMenuCoords()?.bottom !== undefined
+              ? slashMenuCoords()!.bottom + 'px'
+              : 'auto'
+          "
+          [style.left.px]="slashMenuCoords()?.left ?? 12"
+          [style.max-height.px]="slashMenuCoords()?.maxHeight ?? 310"
+          (mousedown)="$event.preventDefault()"
+        >
+          <span class="tfm-slash-empty-text">No matching commands</span>
+        </div>
+      }
+
+      @if (showMentionMenu()) {
+        <div
+          class="tfm-slash-menu tfm-mention-menu"
+          role="listbox"
+          aria-label="Mention someone"
+          [class.tfm-slash-menu--upward]="mentionMenuCoords()?.openUpward"
+          [style.top]="
+            mentionMenuCoords()?.top !== null && mentionMenuCoords()?.top !== undefined
+              ? mentionMenuCoords()!.top + 'px'
+              : 'auto'
+          "
+          [style.bottom]="
+            mentionMenuCoords()?.bottom !== null && mentionMenuCoords()?.bottom !== undefined
+              ? mentionMenuCoords()!.bottom + 'px'
+              : 'auto'
+          "
+          [style.left.px]="mentionMenuCoords()?.left ?? 12"
+          [style.max-height.px]="mentionMenuCoords()?.maxHeight ?? 310"
+          (mousedown)="$event.preventDefault()"
+        >
+          @if (mentionMenuItems().length === 0) {
+            <span class="tfm-slash-empty-text">No matching people</span>
+          }
+          <div class="tfm-slash-menu__list">
+            @for (
+              item of mentionMenuItems();
+              track item.person.id + item.addAndTag;
+              let idx = $index
+            ) {
+              @if (idx === 0 && !item.addAndTag) {
+                <div class="tfm-slash-group-label">In this conversation</div>
+              }
+              @if (item.addAndTag && (idx === 0 || !mentionMenuItems()[idx - 1].addAndTag)) {
+                <div class="tfm-slash-group-label">Add and tag</div>
+              }
+              <button
+                type="button"
+                role="option"
+                class="tfm-slash-item"
+                [attr.aria-selected]="mentionSelectedIndex() === idx"
+                [class.tfm-slash-item--active]="mentionSelectedIndex() === idx"
+                (mouseenter)="mentionSelectedIndex.set(idx)"
+                (click)="item.addAndTag ? pickAddAndTag(item.person) : pickMention(item.person)"
+              >
+                <div class="tfm-slash-icon tfm-mention-avatar">
+                  @if (item.person.avatarUrl) {
+                    <img [src]="item.person.avatarUrl" alt="" />
+                  } @else {
+                    <span aria-hidden="true">{{ item.person.name.charAt(0).toUpperCase() }}</span>
+                  }
+                </div>
+                <div class="tfm-slash-text">
+                  <span class="tfm-slash-name">{{ item.person.name }}</span>
+                  @if (item.addAndTag) {
+                    <span class="tfm-slash-desc">Adds them to the conversation</span>
+                  }
+                </div>
+              </button>
+            }
+          </div>
+        </div>
+      }
+    </div>
   `,
-  styles: [`
-    .tfm-editor__counter { padding: 0 10px 6px; }
-    .tfm-editor { position: relative; display: flex; flex-direction: column; border: 1px solid var(--color-border); border-radius: 9px; overflow: visible; background: var(--color-surface); min-height: 140px; transition: border-color 150ms ease, box-shadow 150ms ease; }
-    .tfm-editor:focus-within { border-color: var(--color-accent); box-shadow: 0 0 0 2px color-mix(in srgb, var(--color-accent) 25%, transparent); }
-    .tfm-editor__toolbar { border-top-left-radius: 8px; border-top-right-radius: 8px; display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 6px 10px; background: var(--color-surface-secondary); border-bottom: 1px solid var(--color-border); user-select: none; }
-    .tfm-editor__tool { display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 28px; border: 0; border-radius: 5px; background: transparent; color: var(--color-text-secondary); font-size: 13px; cursor: pointer; transition: background-color 120ms ease, color 120ms ease; }
-    .tfm-editor__tool:hover { background: var(--color-surface); color: var(--color-text-primary); }
-    .tfm-editor__tool--active { background: color-mix(in srgb, var(--color-accent) 18%, var(--color-surface)) !important; color: var(--color-accent) !important; font-weight: 700; }
-    .tfm-tool-h-label { font-size: 11.5px; font-weight: 700; letter-spacing: -0.01em; line-height: 1; }
-    .tfm-editor__tool svg { width: 14px; height: 14px; stroke: currentColor; fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
-    .tfm-link-anchor { position: relative; display: inline-flex; }
-    .tfm-image-input-hidden { display: none; }
-    .tfm-link-popover { position: absolute; top: calc(100% + 6px); left: 0; z-index: 1050; width: 250px; padding: 10px; border-radius: 8px; border: 1px solid var(--color-border); background: var(--color-surface); box-shadow: var(--shadow-popover); display: flex; flex-direction: column; gap: 8px; animation: tfm-popover-in 120ms ease-out; }
-    .tfm-link-popover__row { display: flex; width: 100%; }
-    .tfm-link-input { width: 100%; height: 30px; padding: 0 8px; border: 1px solid var(--color-border); border-radius: 5px; background: var(--color-surface-secondary); font: inherit; font-size: 12px; color: var(--color-text-primary); outline: none; }
-    .tfm-link-input:focus { border-color: var(--color-accent); background: var(--color-surface); }
-    .tfm-link-input--secondary { font-size: 11.5px; opacity: 0.85; }
-    .tfm-link-popover__actions { display: flex; align-items: center; justify-content: flex-end; gap: 6px; }
-    .tfm-link-btn { border: 0; padding: 4px 10px; border-radius: 5px; font-size: 11.5px; font-weight: 600; cursor: pointer; transition: all 120ms ease; }
-    .tfm-link-btn--cancel { background: transparent; color: var(--color-text-secondary); }
-    .tfm-link-btn--cancel:hover { background: var(--color-surface-secondary); color: var(--color-text-primary); }
-    .tfm-link-btn--remove { background: transparent; color: var(--color-danger); margin-right: auto; padding-left: 2px; }
-    .tfm-link-btn--remove:hover { background: var(--color-danger-subtle); }
-    .tfm-link-btn--apply { background: var(--color-accent); color: var(--color-accent-contrast); }
-    .tfm-link-btn--apply:hover { opacity: 0.9; }
-    .tfm-link-btn--apply:disabled { opacity: 0.4; cursor: not-allowed; }
-    .tfm-editor__divider { width: 1px; height: 16px; background: var(--color-border); margin: 0 4px; }
-    .tfm-editor__content { width: 100%; min-height: 96px; padding: 12px 14px; outline: none; font: inherit; font-size: 14px; line-height: 1.6; color: var(--color-text-primary); overflow-y: auto; word-break: break-word; border-bottom-left-radius: 8px; border-bottom-right-radius: 8px; }
-    .tfm-editor__content--empty::before { content: attr(data-placeholder); color: var(--color-text-secondary); opacity: 0.65; pointer-events: none; }
-    /*
+  styles: [
+    `
+      .tfm-editor__counter {
+        padding: 0 10px 6px;
+      }
+      .tfm-editor {
+        position: relative;
+        display: flex;
+        flex-direction: column;
+        border: 1px solid var(--color-border);
+        border-radius: 9px;
+        overflow: visible;
+        background: var(--color-surface);
+        min-height: 140px;
+        transition:
+          border-color 150ms ease,
+          box-shadow 150ms ease;
+      }
+      .tfm-editor:focus-within {
+        border-color: var(--color-accent);
+        box-shadow: 0 0 0 2px color-mix(in srgb, var(--color-accent) 25%, transparent);
+      }
+      .tfm-editor__toolbar {
+        border-top-left-radius: 8px;
+        border-top-right-radius: 8px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        padding: 6px 10px;
+        background: var(--color-surface-secondary);
+        border-bottom: 1px solid var(--color-border);
+        user-select: none;
+      }
+      .tfm-editor__tool {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 28px;
+        height: 28px;
+        border: 0;
+        border-radius: 5px;
+        background: transparent;
+        color: var(--color-text-secondary);
+        font-size: 13px;
+        cursor: pointer;
+        transition:
+          background-color 120ms ease,
+          color 120ms ease;
+      }
+      .tfm-editor__tool:hover {
+        background: var(--color-surface);
+        color: var(--color-text-primary);
+      }
+      .tfm-editor__tool--active {
+        background: color-mix(in srgb, var(--color-accent) 18%, var(--color-surface)) !important;
+        color: var(--color-accent) !important;
+        font-weight: 700;
+      }
+      .tfm-tool-h-label {
+        font-size: 11.5px;
+        font-weight: 700;
+        letter-spacing: -0.01em;
+        line-height: 1;
+      }
+      .tfm-editor__tool svg {
+        width: 14px;
+        height: 14px;
+        stroke: currentColor;
+        fill: none;
+        stroke-width: 2;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+      }
+      .tfm-link-anchor {
+        position: relative;
+        display: inline-flex;
+      }
+      .tfm-image-input-hidden {
+        display: none;
+      }
+      .tfm-link-popover {
+        position: absolute;
+        top: calc(100% + 6px);
+        left: 0;
+        z-index: 1050;
+        width: 250px;
+        padding: 10px;
+        border-radius: 8px;
+        border: 1px solid var(--color-border);
+        background: var(--color-surface);
+        box-shadow: var(--shadow-popover);
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+        animation: tfm-popover-in 120ms ease-out;
+      }
+      .tfm-link-popover__row {
+        display: flex;
+        width: 100%;
+      }
+      .tfm-link-input {
+        width: 100%;
+        height: 30px;
+        padding: 0 8px;
+        border: 1px solid var(--color-border);
+        border-radius: 5px;
+        background: var(--color-surface-secondary);
+        font: inherit;
+        font-size: 12px;
+        color: var(--color-text-primary);
+        outline: none;
+      }
+      .tfm-link-input:focus {
+        border-color: var(--color-accent);
+        background: var(--color-surface);
+      }
+      .tfm-link-input--secondary {
+        font-size: 11.5px;
+        opacity: 0.85;
+      }
+      .tfm-link-popover__actions {
+        display: flex;
+        align-items: center;
+        justify-content: flex-end;
+        gap: 6px;
+      }
+      .tfm-link-btn {
+        border: 0;
+        padding: 4px 10px;
+        border-radius: 5px;
+        font-size: 11.5px;
+        font-weight: 600;
+        cursor: pointer;
+        transition: all 120ms ease;
+      }
+      .tfm-link-btn--cancel {
+        background: transparent;
+        color: var(--color-text-secondary);
+      }
+      .tfm-link-btn--cancel:hover {
+        background: var(--color-surface-secondary);
+        color: var(--color-text-primary);
+      }
+      .tfm-link-btn--remove {
+        background: transparent;
+        color: var(--color-danger-text);
+        margin-right: auto;
+        padding-left: 2px;
+      }
+      .tfm-link-btn--remove:hover {
+        background: var(--color-danger-subtle);
+      }
+      .tfm-link-btn--apply {
+        background: var(--color-accent);
+        color: var(--color-accent-contrast);
+      }
+      .tfm-link-btn--apply:hover {
+        opacity: 0.9;
+      }
+      .tfm-link-btn--apply:disabled {
+        opacity: 0.4;
+        cursor: not-allowed;
+      }
+      .tfm-editor__divider {
+        width: 1px;
+        height: 16px;
+        background: var(--color-border);
+        margin: 0 4px;
+      }
+      .tfm-editor__content {
+        width: 100%;
+        min-height: 96px;
+        padding: 12px 14px;
+        outline: none;
+        font: inherit;
+        font-size: 14px;
+        line-height: 1.6;
+        color: var(--color-text-primary);
+        overflow-y: auto;
+        word-break: break-word;
+        border-bottom-left-radius: 8px;
+        border-bottom-right-radius: 8px;
+      }
+      .tfm-editor__content--empty::before {
+        content: attr(data-placeholder);
+        color: var(--color-text-secondary);
+        opacity: 0.65;
+        pointer-events: none;
+      }
+      /*
      * The rules below style content that lands inside .tfm-editor__content and .tfm-editor__preview
      * via raw DOM APIs (execCommand/insertNode) or [innerHTML] - never through Angular's template
      * compiler. Angular's emulated view encapsulation stamps a scoping attribute only on elements it
      * renders itself, so a plain scoped selector like ".tfm-editor__content ul" silently never matches
      * these nodes. ::ng-deep drops that attribute requirement for the unscoped part of the selector.
      */
-    .tfm-editor__content ::ng-deep h1 { display: block; font-size: 22px !important; font-weight: 750 !important; line-height: 1.3 !important; margin: 16px 0 6px !important; color: var(--color-text-primary); }
-    .tfm-editor__content ::ng-deep h2 { display: block; font-size: 18px !important; font-weight: 700 !important; line-height: 1.35 !important; margin: 12px 0 4px !important; color: var(--color-text-primary); }
-    .tfm-editor__content ::ng-deep .tfm-inline-h1 { font-size: 22px !important; font-weight: inherit; line-height: 1.3; }
-    .tfm-editor__content ::ng-deep .tfm-inline-h2 { font-size: 18px !important; font-weight: inherit; line-height: 1.35; }
-    .tfm-editor__content ::ng-deep h3 { display: block; font-size: 15px !important; font-weight: 650 !important; line-height: 1.4 !important; margin: 10px 0 4px !important; color: var(--color-text-primary); }
-    .tfm-editor__content ::ng-deep p, .tfm-editor__content ::ng-deep div { font-size: 14px; line-height: 1.6; }
-    .tfm-editor__content ::ng-deep strong, .tfm-editor__content ::ng-deep b { font-weight: 700 !important; font-size: inherit; }
-    .tfm-editor__content ::ng-deep em, .tfm-editor__content ::ng-deep i { font-style: italic; }
-    .tfm-editor__content ::ng-deep .mention { display: inline; padding: 0 3px; border-radius: 4px; background: color-mix(in srgb, var(--color-accent) 12%, transparent); color: var(--color-accent); font-weight: 600; white-space: nowrap; }
-    .tfm-mention-avatar { border-radius: 50%; overflow: hidden; }
-    .tfm-mention-avatar img { width: 100%; height: 100%; object-fit: cover; }
-    .tfm-editor__content ::ng-deep u { text-decoration: underline; }
-    .tfm-editor__content ::ng-deep h3, ::ng-deep .tfm-preview-h2 { margin: 8px 0 4px; font-size: 15px; font-weight: 700; color: var(--color-text-primary); }
-    .tfm-editor__content ::ng-deep hr, ::ng-deep .tfm-preview-hr { border: 0; height: 1px; background: var(--color-border); margin: 12px 0; }
-    .tfm-editor__content ::ng-deep ul { margin: 6px 0; padding-left: 20px; list-style-type: disc; }
-    .tfm-editor__content ::ng-deep ol { margin: 6px 0; padding-left: 20px; list-style-type: decimal; }
-    .tfm-editor__content ::ng-deep li { margin-bottom: 2px; }
-    .tfm-editor__content ::ng-deep code, ::ng-deep .tfm-inline-code { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; font-size: 12.5px; background: var(--color-surface-secondary); border: 1px solid var(--color-border); padding: 1px 5px; border-radius: 4px; color: var(--color-accent); }
-    .tfm-editor__content ::ng-deep pre { margin: 6px 0; padding: 8px 12px; border-radius: 6px; background: var(--color-surface-secondary); border: 1px solid var(--color-border); font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; font-size: 12.5px; overflow-x: auto; }
-    .tfm-editor__content ::ng-deep .tfm-check-item,
-    .tfm-editor__content ::ng-deep .tfm-editor-check-item {
-      position: relative;
-      display: block !important;
-      padding-left: 26px;
-      min-height: 24px;
-      line-height: 1.6;
-      margin: 3px 0;
-      color: var(--color-text-primary);
-    }
-    .tfm-editor__content ::ng-deep .tfm-check-item > input[type="checkbox"],
-    .tfm-editor__content ::ng-deep .tfm-editor-check-item > input[type="checkbox"] {
-      position: absolute;
-      left: 2px;
-      top: 4px;
-      width: 15px;
-      height: 15px;
-      accent-color: var(--color-accent);
-      cursor: pointer;
-      user-select: none;
-      margin: 0;
-    }
-    .tfm-editor__content ::ng-deep .tfm-check-item > .tfm-check-text,
-    .tfm-editor__content ::ng-deep .tfm-editor-check-item > .tfm-check-text {
-      display: inline;
-      font: inherit;
-      color: inherit;
-    }
-    .tfm-editor__content ::ng-deep .tfm-check-item.is-checked > .tfm-check-text,
-    .tfm-editor__content ::ng-deep .tfm-editor-check-item.is-checked > .tfm-check-text,
-    .tfm-editor__content ::ng-deep .tfm-check-item:has(> input[type="checkbox"]:checked) > .tfm-check-text,
-    .tfm-editor__content ::ng-deep .tfm-editor-check-item:has(> input[type="checkbox"]:checked) > .tfm-check-text {
-      text-decoration: line-through;
-      opacity: 0.6;
-    }
-    ::ng-deep .tfm-preview-link { color: var(--color-accent); text-decoration: underline; cursor: pointer; }
+      .tfm-editor__content ::ng-deep h1 {
+        display: block;
+        font-size: 22px !important;
+        font-weight: 750 !important;
+        line-height: 1.3 !important;
+        margin: 16px 0 6px !important;
+        color: var(--color-text-primary);
+      }
+      .tfm-editor__content ::ng-deep h2 {
+        display: block;
+        font-size: 18px !important;
+        font-weight: 700 !important;
+        line-height: 1.35 !important;
+        margin: 12px 0 4px !important;
+        color: var(--color-text-primary);
+      }
+      .tfm-editor__content ::ng-deep .tfm-inline-h1 {
+        font-size: 22px !important;
+        font-weight: inherit;
+        line-height: 1.3;
+      }
+      .tfm-editor__content ::ng-deep .tfm-inline-h2 {
+        font-size: 18px !important;
+        font-weight: inherit;
+        line-height: 1.35;
+      }
+      .tfm-editor__content ::ng-deep h3 {
+        display: block;
+        font-size: 15px !important;
+        font-weight: 650 !important;
+        line-height: 1.4 !important;
+        margin: 10px 0 4px !important;
+        color: var(--color-text-primary);
+      }
+      .tfm-editor__content ::ng-deep p,
+      .tfm-editor__content ::ng-deep div {
+        font-size: 14px;
+        line-height: 1.6;
+      }
+      .tfm-editor__content ::ng-deep strong,
+      .tfm-editor__content ::ng-deep b {
+        font-weight: 700 !important;
+        font-size: inherit;
+      }
+      .tfm-editor__content ::ng-deep em,
+      .tfm-editor__content ::ng-deep i {
+        font-style: italic;
+      }
+      .tfm-editor__content ::ng-deep .mention {
+        display: inline;
+        padding: 0 3px;
+        border-radius: 4px;
+        background: color-mix(in srgb, var(--color-accent) 12%, transparent);
+        color: var(--color-accent);
+        font-weight: 600;
+        white-space: nowrap;
+      }
+      .tfm-mention-avatar {
+        border-radius: 50%;
+        overflow: hidden;
+      }
+      .tfm-mention-avatar img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+      }
+      .tfm-editor__content ::ng-deep u {
+        text-decoration: underline;
+      }
+      .tfm-editor__content ::ng-deep h3,
+      ::ng-deep .tfm-preview-h2 {
+        margin: 8px 0 4px;
+        font-size: 15px;
+        font-weight: 700;
+        color: var(--color-text-primary);
+      }
+      .tfm-editor__content ::ng-deep hr,
+      ::ng-deep .tfm-preview-hr {
+        border: 0;
+        height: 1px;
+        background: var(--color-border);
+        margin: 12px 0;
+      }
+      .tfm-editor__content ::ng-deep ul {
+        margin: 6px 0;
+        padding-left: 20px;
+        list-style-type: disc;
+      }
+      .tfm-editor__content ::ng-deep ol {
+        margin: 6px 0;
+        padding-left: 20px;
+        list-style-type: decimal;
+      }
+      .tfm-editor__content ::ng-deep li {
+        margin-bottom: 2px;
+      }
+      .tfm-editor__content ::ng-deep code,
+      ::ng-deep .tfm-inline-code {
+        font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+        font-size: 12.5px;
+        background: var(--color-surface-secondary);
+        border: 1px solid var(--color-border);
+        padding: 1px 5px;
+        border-radius: 4px;
+        color: var(--color-accent);
+      }
+      .tfm-editor__content ::ng-deep pre {
+        margin: 6px 0;
+        padding: 8px 12px;
+        border-radius: 6px;
+        background: var(--color-surface-secondary);
+        border: 1px solid var(--color-border);
+        font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+        font-size: 12.5px;
+        overflow-x: auto;
+      }
+      .tfm-editor__content ::ng-deep .tfm-check-item,
+      .tfm-editor__content ::ng-deep .tfm-editor-check-item {
+        position: relative;
+        display: block !important;
+        padding-left: 26px;
+        min-height: 24px;
+        line-height: 1.6;
+        margin: 3px 0;
+        color: var(--color-text-primary);
+      }
+      .tfm-editor__content ::ng-deep .tfm-check-item > input[type='checkbox'],
+      .tfm-editor__content ::ng-deep .tfm-editor-check-item > input[type='checkbox'] {
+        position: absolute;
+        left: 2px;
+        top: 4px;
+        width: 15px;
+        height: 15px;
+        accent-color: var(--color-accent);
+        cursor: pointer;
+        user-select: none;
+        margin: 0;
+      }
+      .tfm-editor__content ::ng-deep .tfm-check-item > .tfm-check-text,
+      .tfm-editor__content ::ng-deep .tfm-editor-check-item > .tfm-check-text {
+        display: inline;
+        font: inherit;
+        color: inherit;
+      }
+      .tfm-editor__content ::ng-deep .tfm-check-item.is-checked > .tfm-check-text,
+      .tfm-editor__content ::ng-deep .tfm-editor-check-item.is-checked > .tfm-check-text,
+      .tfm-editor__content
+        ::ng-deep
+        .tfm-check-item:has(> input[type='checkbox']:checked)
+        > .tfm-check-text,
+      .tfm-editor__content
+        ::ng-deep
+        .tfm-editor-check-item:has(> input[type='checkbox']:checked)
+        > .tfm-check-text {
+        text-decoration: line-through;
+        opacity: 0.6;
+      }
+      ::ng-deep .tfm-preview-link {
+        color: var(--color-accent);
+        text-decoration: underline;
+        cursor: pointer;
+      }
 
-    /* Slash Command Palette */
-    .tfm-slash-menu { position: absolute; z-index: 1100; width: 300px; max-height: 310px; overflow-y: auto; border-radius: 8px; border: 1px solid var(--color-border); background: var(--color-surface); box-shadow: var(--shadow-modal); animation: tfm-popover-in 120ms ease-out; display: flex; flex-direction: column; padding: 4px; transform-origin: top left; }
-    .tfm-slash-menu--upward { animation: tfm-popover-in-up 120ms ease-out; transform-origin: bottom left; }
-    .tfm-slash-menu--empty { padding: 14px; text-align: center; }
-    .tfm-slash-empty-text { font-size: 12px; color: var(--color-text-secondary); font-style: italic; }
-    .tfm-slash-menu__head { display: flex; align-items: center; justify-content: space-between; padding: 6px 8px 4px; font-size: 10.5px; font-weight: 700; color: var(--color-text-secondary); letter-spacing: .06em; text-transform: uppercase; border-bottom: 1px solid var(--color-border); margin-bottom: 4px; }
-    .tfm-slash-hint { font-size: 10px; font-weight: 500; text-transform: none; opacity: 0.8; }
-    .tfm-slash-menu__list { display: flex; flex-direction: column; gap: 1px; }
-    .tfm-slash-group-label { font-size: 10.5px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: var(--color-text-secondary); padding: 8px 8px 3px; }
-    .tfm-slash-item { display: flex; align-items: center; gap: 10px; width: 100%; padding: 6px 8px; border: 0; border-radius: 6px; background: transparent; color: var(--color-text-primary); font: inherit; cursor: pointer; text-align: left; transition: background-color 100ms ease; }
-    .tfm-slash-item:hover, .tfm-slash-item--active { background: color-mix(in srgb, var(--color-accent) 10%, var(--color-surface)); color: var(--color-accent); }
-    .tfm-slash-icon { width: 26px; height: 26px; border-radius: 5px; background: var(--color-surface-secondary); display: inline-flex; align-items: center; justify-content: center; font-size: 11.5px; font-weight: 700; color: var(--color-text-primary); flex-shrink: 0; }
-    .tfm-slash-item:hover .tfm-slash-icon, .tfm-slash-item--active .tfm-slash-icon { background: var(--color-surface); color: var(--color-accent); }
-    .tfm-slash-icon svg { width: 14px; height: 14px; stroke: currentColor; fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
-    .tfm-slash-text { display: flex; flex-direction: column; min-width: 0; flex: 1; }
-    .tfm-slash-name-row { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
-    .tfm-slash-name { font-size: 13px; font-weight: 600; color: inherit; line-height: 1.25; }
-    .tfm-slash-active-badge { display: inline-flex; align-items: center; padding: 1px 5px; font-size: 9px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; border-radius: 4px; background: color-mix(in srgb, var(--color-accent) 14%, transparent); color: var(--color-accent); flex-shrink: 0; }
-    .tfm-slash-check-icon { display: flex; align-items: center; justify-content: center; width: 18px; height: 18px; margin-left: auto; color: var(--color-accent); flex-shrink: 0; }
-    .tfm-slash-check-icon svg { width: 14px; height: 14px; stroke: currentColor; stroke-width: 2.5; fill: none; }
-    .tfm-slash-item--current { background: color-mix(in srgb, var(--color-accent) 5%, transparent); }
-    .tfm-slash-item--current .tfm-slash-icon { background: color-mix(in srgb, var(--color-accent) 15%, var(--color-surface)); color: var(--color-accent); }
-    .tfm-slash-desc { font-size: 11px; color: var(--color-text-secondary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    @keyframes tfm-popover-in { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: translateY(0); } }
-    @keyframes tfm-popover-in-up { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
+      /* Slash Command Palette */
+      .tfm-slash-menu {
+        position: absolute;
+        z-index: 1100;
+        width: 300px;
+        max-height: 310px;
+        overflow-y: auto;
+        border-radius: 8px;
+        border: 1px solid var(--color-border);
+        background: var(--color-surface);
+        box-shadow: var(--shadow-modal);
+        animation: tfm-popover-in 120ms ease-out;
+        display: flex;
+        flex-direction: column;
+        padding: 4px;
+        transform-origin: top left;
+      }
+      .tfm-slash-menu--upward {
+        animation: tfm-popover-in-up 120ms ease-out;
+        transform-origin: bottom left;
+      }
+      .tfm-slash-menu--empty {
+        padding: 14px;
+        text-align: center;
+      }
+      .tfm-slash-empty-text {
+        font-size: 12px;
+        color: var(--color-text-secondary);
+        font-style: italic;
+      }
+      .tfm-slash-menu__head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 6px 8px 4px;
+        font-size: 10.5px;
+        font-weight: 700;
+        color: var(--color-text-secondary);
+        letter-spacing: 0.06em;
+        text-transform: uppercase;
+        border-bottom: 1px solid var(--color-border);
+        margin-bottom: 4px;
+      }
+      .tfm-slash-hint {
+        font-size: 10px;
+        font-weight: 500;
+        text-transform: none;
+        opacity: 0.8;
+      }
+      .tfm-slash-menu__list {
+        display: flex;
+        flex-direction: column;
+        gap: 1px;
+      }
+      .tfm-slash-group-label {
+        font-size: 10.5px;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.05em;
+        color: var(--color-text-secondary);
+        padding: 8px 8px 3px;
+      }
+      .tfm-slash-item {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        width: 100%;
+        padding: 6px 8px;
+        border: 0;
+        border-radius: 6px;
+        background: transparent;
+        color: var(--color-text-primary);
+        font: inherit;
+        cursor: pointer;
+        text-align: left;
+        transition: background-color 100ms ease;
+      }
+      .tfm-slash-item:hover,
+      .tfm-slash-item--active {
+        background: color-mix(in srgb, var(--color-accent) 10%, var(--color-surface));
+        color: var(--color-accent);
+      }
+      .tfm-slash-icon {
+        width: 26px;
+        height: 26px;
+        border-radius: 5px;
+        background: var(--color-surface-secondary);
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 11.5px;
+        font-weight: 700;
+        color: var(--color-text-primary);
+        flex-shrink: 0;
+      }
+      .tfm-slash-item:hover .tfm-slash-icon,
+      .tfm-slash-item--active .tfm-slash-icon {
+        background: var(--color-surface);
+        color: var(--color-accent);
+      }
+      .tfm-slash-icon svg {
+        width: 14px;
+        height: 14px;
+        stroke: currentColor;
+        fill: none;
+        stroke-width: 2;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+      }
+      .tfm-slash-text {
+        display: flex;
+        flex-direction: column;
+        min-width: 0;
+        flex: 1;
+      }
+      .tfm-slash-name-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 6px;
+      }
+      .tfm-slash-name {
+        font-size: 13px;
+        font-weight: 600;
+        color: inherit;
+        line-height: 1.25;
+      }
+      .tfm-slash-active-badge {
+        display: inline-flex;
+        align-items: center;
+        padding: 1px 5px;
+        font-size: 9px;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.04em;
+        border-radius: 4px;
+        background: color-mix(in srgb, var(--color-accent) 14%, transparent);
+        color: var(--color-accent);
+        flex-shrink: 0;
+      }
+      .tfm-slash-check-icon {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        width: 18px;
+        height: 18px;
+        margin-left: auto;
+        color: var(--color-accent);
+        flex-shrink: 0;
+      }
+      .tfm-slash-check-icon svg {
+        width: 14px;
+        height: 14px;
+        stroke: currentColor;
+        stroke-width: 2.5;
+        fill: none;
+      }
+      .tfm-slash-item--current {
+        background: color-mix(in srgb, var(--color-accent) 5%, transparent);
+      }
+      .tfm-slash-item--current .tfm-slash-icon {
+        background: color-mix(in srgb, var(--color-accent) 15%, var(--color-surface));
+        color: var(--color-accent);
+      }
+      .tfm-slash-desc {
+        font-size: 11px;
+        color: var(--color-text-secondary);
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+      @keyframes tfm-popover-in {
+        from {
+          opacity: 0;
+          transform: translateY(-4px);
+        }
+        to {
+          opacity: 1;
+          transform: translateY(0);
+        }
+      }
+      @keyframes tfm-popover-in-up {
+        from {
+          opacity: 0;
+          transform: translateY(4px);
+        }
+        to {
+          opacity: 1;
+          transform: translateY(0);
+        }
+      }
 
-    :host { display: block; }
-    :host(.rte--compact) .tfm-editor { min-height: 0; }
-    :host(.rte--compact) .tfm-editor__content { min-height: 64px; padding: 8px 12px; font-size: 13.5px; }
-    :host(.rte--borderless) .tfm-editor,
-    :host(.rte--borderless) .tfm-editor:focus-within { min-height: 0; border: 0; border-bottom: 1px solid var(--color-border); border-radius: 0; background: transparent; box-shadow: none; }
-    :host(.rte--borderless) .tfm-editor__toolbar { padding: 4px 8px; border: 0; border-radius: 0; background: transparent; }
-    :host(.rte--borderless) .tfm-editor__content { min-height: 88px; padding: 10px 8px 14px; border-radius: 0; }
-    :host(.rte--readonly) .tfm-editor { transition: background-color 140ms ease, border-radius 140ms ease; }
-    :host(.rte--readonly) .tfm-editor:hover { border-radius: 6px; background: var(--color-surface-secondary); }
-    :host(.rte--readonly) .tfm-editor__toolbar { display: none; }
-    :host(.rte--readonly) .tfm-editor__content { cursor: text; }
-    :host(.rte--readonly) .tfm-editor__content:focus { outline: none; }
-    :host(.rte--readonly) .tfm-editor__content ::ng-deep input[type="checkbox"] { pointer-events: none; }
-    :host(.rte--borderless.rte--compact) .tfm-editor__content { min-height: 64px; padding: 8px 8px 12px; }
-  `]
+      :host {
+        display: block;
+      }
+      :host(.rte--compact) .tfm-editor {
+        min-height: 0;
+      }
+      :host(.rte--compact) .tfm-editor__content {
+        min-height: 64px;
+        padding: 8px 12px;
+        font-size: 13.5px;
+      }
+      :host(.rte--borderless) .tfm-editor,
+      :host(.rte--borderless) .tfm-editor:focus-within {
+        min-height: 0;
+        border: 0;
+        border-bottom: 1px solid var(--color-border);
+        border-radius: 0;
+        background: transparent;
+        box-shadow: none;
+      }
+      :host(.rte--borderless) .tfm-editor__toolbar {
+        padding: 4px 8px;
+        border: 0;
+        border-radius: 0;
+        background: transparent;
+      }
+      :host(.rte--borderless) .tfm-editor__content {
+        min-height: 88px;
+        padding: 10px 8px 14px;
+        border-radius: 0;
+      }
+      :host(.rte--readonly) .tfm-editor {
+        transition:
+          background-color 140ms ease,
+          border-radius 140ms ease;
+      }
+      :host(.rte--readonly) .tfm-editor:hover {
+        border-radius: 6px;
+        background: var(--color-surface-secondary);
+      }
+      :host(.rte--readonly) .tfm-editor__toolbar {
+        display: none;
+      }
+      :host(.rte--readonly) .tfm-editor__content {
+        cursor: text;
+      }
+      :host(.rte--readonly) .tfm-editor__content:focus {
+        outline: none;
+      }
+      :host(.rte--readonly) .tfm-editor__content ::ng-deep input[type='checkbox'] {
+        pointer-events: none;
+      }
+      :host(.rte--borderless.rte--compact) .tfm-editor__content {
+        min-height: 64px;
+        padding: 8px 8px 12px;
+      }
+    `,
+  ],
 })
 export class RichTextEditorComponent {
   private readonly taskApi = inject(TaskApiService);
@@ -601,10 +1315,15 @@ export class RichTextEditorComponent {
   initialHtml = input<string>('');
   placeholder = input<string>("Write description or press '/' for commands...");
   ariaLabel = input<string>('Description');
-  imageUploadPurpose = input<Extract<PendingUploadPurpose, 'task_description_image' | 'comment_description_image'>>('task_description_image');
+  imageUploadPurpose =
+    input<Extract<PendingUploadPurpose, 'task_description_image' | 'comment_description_image'>>(
+      'task_description_image',
+    );
   allowAttachments = input<boolean>(true);
   /** Off where uploaded inline images can't be linked to an owner (e.g. checklist templates). */
   allowImages = input<boolean>(true);
+  /** Pasted or dropped files (images too) go to filesAttached instead of inline, e.g. chat messages. */
+  pasteFilesAsAttachments = input<boolean>(false);
   compact = input<boolean>(false);
   /** Removes the editor chrome while preserving the toolbar and editable content. */
   borderless = input<boolean>(true);
@@ -623,14 +1342,20 @@ export class RichTextEditorComponent {
   readonly textLength = signal(0);
   readonly showCounter = computed(() => {
     const max = this.maxLength();
-    return !!max && !this.isReadOnlyMode() && this.textLength() >= Math.ceil(max * CHAR_COUNTER_THRESHOLD);
+    return (
+      !!max &&
+      !this.isReadOnlyMode() &&
+      this.textLength() >= Math.ceil(max * CHAR_COUNTER_THRESHOLD)
+    );
   });
   /** True when the text is longer than maxLength (e.g. loaded that way, or typed via an IME). */
   readonly overLimit = computed(() => {
     const max = this.maxLength();
     return !!max && this.textLength() > max;
   });
-  isReadOnlyMode = computed(() => this.readOnly() || (this.activateOnClick() && !this.editorActive()));
+  isReadOnlyMode = computed(
+    () => this.readOnly() || (this.activateOnClick() && !this.editorActive()),
+  );
   private editHistory: string[] = [''];
   private historyIndex = 0;
   private restoringHistory = false;
@@ -679,20 +1404,30 @@ export class RichTextEditorComponent {
   private savedColorRange: Range | null = null;
 
   readonly swatchPalette = [
-    { name: 'Red', hex: '#e03131' }, { name: 'Orange', hex: '#f08c00' },
-    { name: 'Yellow', hex: '#f2c400' }, { name: 'Green', hex: '#2f9e44' },
-    { name: 'Blue', hex: '#1971c2' }, { name: 'Purple', hex: '#9c36b5' },
-    { name: 'Pink', hex: '#e64980' }, { name: 'Default', hex: '#1e293b' }
+    { name: 'Red', hex: '#e03131' },
+    { name: 'Orange', hex: '#f08c00' },
+    { name: 'Yellow', hex: '#f2c400' },
+    { name: 'Green', hex: '#2f9e44' },
+    { name: 'Blue', hex: '#1971c2' },
+    { name: 'Purple', hex: '#9c36b5' },
+    { name: 'Pink', hex: '#e64980' },
+    { name: 'Default', hex: '#1e293b' },
   ];
 
   readonly highlightPalette = [
-    { name: 'Red', hex: '#ffc9c9' }, { name: 'Orange', hex: '#ffe0b2' },
-    { name: 'Yellow', hex: '#fff3bf' }, { name: 'Green', hex: '#d3f9d8' },
-    { name: 'Blue', hex: '#d0ebff' }, { name: 'Purple', hex: '#eebefa' },
-    { name: 'Pink', hex: '#ffd6e8' }, { name: 'Grey', hex: '#e9ecef' }
+    { name: 'Red', hex: '#ffc9c9' },
+    { name: 'Orange', hex: '#ffe0b2' },
+    { name: 'Yellow', hex: '#fff3bf' },
+    { name: 'Green', hex: '#d3f9d8' },
+    { name: 'Blue', hex: '#d0ebff' },
+    { name: 'Purple', hex: '#eebefa' },
+    { name: 'Pink', hex: '#ffd6e8' },
+    { name: 'Grey', hex: '#e9ecef' },
   ];
 
-  private readonly hostSlashCommandIds = computed(() => new Set(this.extraSlashCommands().map((cmd) => cmd.id)));
+  private readonly hostSlashCommandIds = computed(
+    () => new Set(this.extraSlashCommands().map((cmd) => cmd.id)),
+  );
   readonly allSlashCommands = computed<SlashCommandItem[]>(() => {
     const host = this.extraSlashCommands().map((cmd) => ({
       id: cmd.id,
@@ -700,10 +1435,12 @@ export class RichTextEditorComponent {
       description: cmd.description ?? '',
       category: cmd.category,
       keywords: [cmd.id],
-      icon: cmd.icon
+      icon: cmd.icon,
     }));
     const builtIn = ALL_SLASH_COMMANDS.filter(
-      (cmd) => (this.allowAttachments() || cmd.id !== 'attach') && (this.allowImages() || cmd.id !== 'image')
+      (cmd) =>
+        (this.allowAttachments() || cmd.id !== 'attach') &&
+        (this.allowImages() || cmd.id !== 'image'),
     );
     return [...host, ...builtIn];
   });
@@ -724,7 +1461,7 @@ export class RichTextEditorComponent {
   /** Participants first, then "add and tag" search results: the order keyboard navigation follows. */
   readonly mentionMenuItems = computed(() => [
     ...this.filteredMentionCandidates().map((person) => ({ person, addAndTag: false })),
-    ...this.addAndTagResults().map((person) => ({ person, addAndTag: true }))
+    ...this.addAndTagResults().map((person) => ({ person, addAndTag: true })),
   ]);
   private pendingMention: MentionTriggerContext | null = null;
   private mentionSearchSub: Subscription | null = null;
@@ -753,17 +1490,18 @@ export class RichTextEditorComponent {
     numbered: false,
     checklist: false,
     highlight: false,
-    link: false
+    link: false,
   });
 
   filteredSlashCommands = computed(() => {
     const q = this.slashQuery().toLowerCase().trim();
     const all = this.allSlashCommands();
     if (!q) return all;
-    return all.filter((cmd) =>
-      cmd.label.toLowerCase().includes(q) ||
-      cmd.description.toLowerCase().includes(q) ||
-      cmd.keywords.some((k) => k.toLowerCase().includes(q))
+    return all.filter(
+      (cmd) =>
+        cmd.label.toLowerCase().includes(q) ||
+        cmd.description.toLowerCase().includes(q) ||
+        cmd.keywords.some((k) => k.toLowerCase().includes(q)),
     );
   });
 
@@ -927,12 +1665,18 @@ export class RichTextEditorComponent {
     }
 
     if (range && range.startContainer === el) {
-      const child = el.childNodes[range.startOffset] ?? el.childNodes[Math.max(0, range.startOffset - 1)] ?? el.firstChild;
+      const child =
+        el.childNodes[range.startOffset] ??
+        el.childNodes[Math.max(0, range.startOffset - 1)] ??
+        el.firstChild;
       if (child) return child;
     }
 
     if (sel.anchorNode === el) {
-      const child = el.childNodes[sel.anchorOffset] ?? el.childNodes[Math.max(0, sel.anchorOffset - 1)] ?? el.firstChild;
+      const child =
+        el.childNodes[sel.anchorOffset] ??
+        el.childNodes[Math.max(0, sel.anchorOffset - 1)] ??
+        el.firstChild;
       if (child) return child;
     }
 
@@ -948,7 +1692,22 @@ export class RichTextEditorComponent {
     }
 
     const isBlockTag = (tag: string): boolean => {
-      return ['div', 'p', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'ul', 'ol', 'blockquote', 'pre', 'hr', 'table'].includes(tag);
+      return [
+        'div',
+        'p',
+        'h1',
+        'h2',
+        'h3',
+        'h4',
+        'h5',
+        'h6',
+        'ul',
+        'ol',
+        'blockquote',
+        'pre',
+        'hr',
+        'table',
+      ].includes(tag);
     };
 
     let needsNormalization = false;
@@ -1033,7 +1792,10 @@ export class RichTextEditorComponent {
               let subNodes: Node[] = [];
               let hadPreviousBr = false;
               for (const sub of Array.from(el.childNodes)) {
-                if (sub.nodeType === Node.ELEMENT_NODE && (sub as Element).tagName.toLowerCase() === 'br') {
+                if (
+                  sub.nodeType === Node.ELEMENT_NODE &&
+                  (sub as Element).tagName.toLowerCase() === 'br'
+                ) {
                   if (subNodes.length > 0) {
                     const subBlock = document.createElement(tag);
                     for (const sn of subNodes) subBlock.appendChild(sn);
@@ -1087,12 +1849,15 @@ export class RichTextEditorComponent {
     if (!sel || sel.rangeCount === 0) return [];
     const range = sel.getRangeAt(0);
 
-    const startAnchor = this.getEditorAnchorNode(editor, sel) ?? (range && editor.contains(range.startContainer) ? range.startContainer : null);
-    const endAnchor = (sel.focusNode && editor.contains(sel.focusNode) && sel.focusNode !== editor)
-      ? sel.focusNode
-      : (range && editor.contains(range.endContainer) && range.endContainer !== editor
+    const startAnchor =
+      this.getEditorAnchorNode(editor, sel) ??
+      (range && editor.contains(range.startContainer) ? range.startContainer : null);
+    const endAnchor =
+      sel.focusNode && editor.contains(sel.focusNode) && sel.focusNode !== editor
+        ? sel.focusNode
+        : range && editor.contains(range.endContainer) && range.endContainer !== editor
           ? range.endContainer
-          : startAnchor);
+          : startAnchor;
 
     const startBlock = this.findClosestBlockElement(startAnchor);
     const endBlock = this.findClosestBlockElement(endAnchor);
@@ -1194,7 +1959,11 @@ export class RichTextEditorComponent {
         }
         const heading = document.createElement(tag);
         if (block.classList.contains('tfm-check-item')) {
-          const text = (block.querySelector('.tfm-check-text')?.textContent ?? block.textContent ?? '').trim();
+          const text = (
+            block.querySelector('.tfm-check-text')?.textContent ??
+            block.textContent ??
+            ''
+          ).trim();
           if (text) heading.textContent = text;
           else heading.appendChild(document.createElement('br'));
         } else {
@@ -1264,7 +2033,9 @@ export class RichTextEditorComponent {
       wrappers.push(wrapper);
     }
 
-    wrappers.sort((a, b) => a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1);
+    wrappers.sort((a, b) =>
+      a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1,
+    );
     const firstWrapper = wrappers[0];
     const lastWrapper = wrappers[wrappers.length - 1];
     const selectionRange = document.createRange();
@@ -1298,7 +2069,11 @@ export class RichTextEditorComponent {
 
       const div = document.createElement('div');
       if (block.classList.contains('tfm-check-item')) {
-        const text = (block.querySelector('.tfm-check-text')?.textContent ?? block.textContent ?? '').trim();
+        const text = (
+          block.querySelector('.tfm-check-text')?.textContent ??
+          block.textContent ??
+          ''
+        ).trim();
         if (text) div.textContent = text;
         else div.appendChild(document.createElement('br'));
       } else {
@@ -1360,7 +2135,11 @@ export class RichTextEditorComponent {
     for (const block of blocks) {
       if (allChecklist) {
         // Toggle OFF -> convert to normal <div>
-        const text = (block.querySelector('.tfm-check-text')?.textContent ?? block.textContent ?? '').trim();
+        const text = (
+          block.querySelector('.tfm-check-text')?.textContent ??
+          block.textContent ??
+          ''
+        ).trim();
         const div = document.createElement('div');
         if (text) div.textContent = text;
         else div.appendChild(document.createElement('br'));
@@ -1406,7 +2185,8 @@ export class RichTextEditorComponent {
     const anchor = this.getEditorAnchorNode(el, sel);
     if (!anchor) return;
 
-    let curr: HTMLElement | null = anchor instanceof HTMLElement ? anchor : (anchor.parentElement ?? null);
+    let curr: HTMLElement | null =
+      anchor instanceof HTMLElement ? anchor : (anchor.parentElement ?? null);
     let codeEl: HTMLElement | null = null;
     while (curr && curr !== el) {
       if (curr.tagName.toLowerCase() === 'code' || curr.classList.contains('tfm-inline-code')) {
@@ -1536,7 +2316,11 @@ export class RichTextEditorComponent {
         const list = document.createElement(listTag);
         const li = document.createElement('li');
         if (block.classList.contains('tfm-check-item')) {
-          const text = (block.querySelector('.tfm-check-text')?.textContent ?? block.textContent ?? '').trim();
+          const text = (
+            block.querySelector('.tfm-check-text')?.textContent ??
+            block.textContent ??
+            ''
+          ).trim();
           if (text) li.textContent = text;
           else li.appendChild(document.createElement('br'));
         } else {
@@ -1604,7 +2388,8 @@ export class RichTextEditorComponent {
 
     if (el && sel && sel.rangeCount > 0) {
       const anchorNode = this.getEditorAnchorNode(el, sel);
-      let curr: HTMLElement | null = anchorNode instanceof HTMLElement ? anchorNode : (anchorNode?.parentElement ?? null);
+      let curr: HTMLElement | null =
+        anchorNode instanceof HTMLElement ? anchorNode : (anchorNode?.parentElement ?? null);
       while (curr && curr !== el) {
         if (curr.tagName.toLowerCase() === 'a') {
           existingAnchor = curr as HTMLAnchorElement;
@@ -1638,7 +2423,8 @@ export class RichTextEditorComponent {
   applyLink(): void {
     const url = this.linkUrlInput().trim();
     if (!url) return;
-    const href = /^(?:f|ht)tps?:\/\//i.test(url) || url.startsWith('mailto:') ? url : `https://${url}`;
+    const href =
+      /^(?:f|ht)tps?:\/\//i.test(url) || url.startsWith('mailto:') ? url : `https://${url}`;
     const displayText = this.linkTextInput().trim() || url;
 
     const el = this.contentEditor()?.nativeElement;
@@ -1681,7 +2467,8 @@ export class RichTextEditorComponent {
     if (!el || !sel || sel.rangeCount === 0) return;
 
     const anchorNode = this.getEditorAnchorNode(el, sel);
-    let curr: HTMLElement | null = anchorNode instanceof HTMLElement ? anchorNode : (anchorNode?.parentElement ?? null);
+    let curr: HTMLElement | null =
+      anchorNode instanceof HTMLElement ? anchorNode : (anchorNode?.parentElement ?? null);
     let existingAnchor: HTMLAnchorElement | null = null;
     while (curr && curr !== el) {
       if (curr.tagName.toLowerCase() === 'a') {
@@ -1733,9 +2520,10 @@ export class RichTextEditorComponent {
   private saveColorSelectionRange(): void {
     const el = this.contentEditor()?.nativeElement;
     const sel = window.getSelection();
-    this.savedColorRange = el && sel && sel.rangeCount > 0 && el.contains(sel.anchorNode)
-      ? sel.getRangeAt(0).cloneRange()
-      : null;
+    this.savedColorRange =
+      el && sel && sel.rangeCount > 0 && el.contains(sel.anchorNode)
+        ? sel.getRangeAt(0).cloneRange()
+        : null;
   }
 
   private restoreColorSelectionRange(): void {
@@ -1770,12 +2558,23 @@ export class RichTextEditorComponent {
     const input = event.target as HTMLInputElement;
     const file = input.files?.[0];
     if (!file) return;
+    try {
+      await this.insertUploadedImage(file);
+    } finally {
+      input.value = '';
+    }
+  }
 
+  /** Uploads an image and inserts it at the current caret as a file URL (never as inline data). */
+  private async insertUploadedImage(file: File): Promise<void> {
     const selection = window.getSelection();
-    const savedRange = selection && selection.rangeCount > 0 ? selection.getRangeAt(0).cloneRange() : null;
+    const savedRange =
+      selection && selection.rangeCount > 0 ? selection.getRangeAt(0).cloneRange() : null;
 
     try {
-      const uploaded = await firstValueFrom(this.taskApi.uploadPendingFile(file, this.imageUploadPurpose()));
+      const uploaded = await firstValueFrom(
+        this.taskApi.uploadPendingFile(file, this.imageUploadPurpose()),
+      );
 
       if (selection && savedRange) {
         selection.removeAllRanges();
@@ -1785,9 +2584,58 @@ export class RichTextEditorComponent {
       this.onEditorInput();
     } catch {
       this.uploadFailed.emit(`Failed to insert ${file.name}.`);
-    } finally {
-      input.value = '';
     }
+  }
+
+  onEditorPaste(event: ClipboardEvent): void {
+    void this.takeOverFileTransfer(event, event.clipboardData);
+  }
+
+  onEditorDrop(event: DragEvent): void {
+    void this.takeOverFileTransfer(event, event.dataTransfer, () =>
+      this.placeCaretAtPoint(event.clientX, event.clientY),
+    );
+  }
+
+  /**
+   * A pasted or dropped file would otherwise be embedded by the browser as a base64 data URL, which
+   * makes the saved HTML huge (the server rejects it). Files are uploaded instead: as attachments
+   * where the host prefers that (chat), else images inline via upload, and anything else as an
+   * attachment when the host takes attachments. Files nothing can take are dropped.
+   */
+  private async takeOverFileTransfer(
+    event: Event,
+    data: DataTransfer | null,
+    beforeInsert?: () => void,
+  ): Promise<void> {
+    const files = Array.from(data?.files ?? []);
+    if (files.length === 0 || this.isReadOnlyMode()) return;
+    event.preventDefault();
+    beforeInsert?.();
+
+    const attachmentsFirst = this.pasteFilesAsAttachments() && this.allowAttachments();
+    const inlineImages =
+      attachmentsFirst || !this.allowImages() ? [] : files.filter(isInlineImageFile);
+    const attachments = this.allowAttachments()
+      ? files.filter((f) => !inlineImages.includes(f))
+      : [];
+
+    if (attachments.length > 0) this.filesAttached.emit(attachments);
+    for (const image of inlineImages) {
+      await this.insertUploadedImage(image);
+    }
+  }
+
+  private placeCaretAtPoint(x: number, y: number): void {
+    const range =
+      typeof document.caretRangeFromPoint === 'function'
+        ? document.caretRangeFromPoint(x, y)
+        : null;
+    const el = this.contentEditor()?.nativeElement;
+    if (!range || !el || !el.contains(range.startContainer)) return;
+    const selection = window.getSelection();
+    selection?.removeAllRanges();
+    selection?.addRange(range);
   }
 
   onEditorInput(): void {
@@ -1823,7 +2671,10 @@ export class RichTextEditorComponent {
     if (incoming.length <= room) return;
     if (event.inputType === 'insertCompositionText') return;
     event.preventDefault();
-    if (room > 0 && (event.inputType === 'insertFromPaste' || event.inputType === 'insertFromDrop')) {
+    if (
+      room > 0 &&
+      (event.inputType === 'insertFromPaste' || event.inputType === 'insertFromDrop')
+    ) {
       document.execCommand('insertText', false, incoming.slice(0, room));
     }
   }
@@ -1907,7 +2758,9 @@ export class RichTextEditorComponent {
   onEditorChange(event: Event): void {
     const target = event.target as HTMLInputElement | null;
     if (target && target.type === 'checkbox') {
-      const parent = target.closest('.tfm-check-item, .tfm-editor-check-item') as HTMLElement | null;
+      const parent = target.closest(
+        '.tfm-check-item, .tfm-editor-check-item',
+      ) as HTMLElement | null;
       if (parent) {
         if (target.checked) {
           target.setAttribute('checked', 'checked');
@@ -1998,9 +2851,14 @@ export class RichTextEditorComponent {
   private findClosestCheckItem(node: Node | null): HTMLElement | null {
     const editor = this.contentEditor()?.nativeElement;
     if (!editor || !node || !editor.contains(node) || node === editor) return null;
-    let curr: HTMLElement | null = node instanceof HTMLElement ? node : (node.parentElement ?? null);
+    let curr: HTMLElement | null =
+      node instanceof HTMLElement ? node : (node.parentElement ?? null);
     while (curr && curr !== editor) {
-      if (curr.classList.contains('tfm-check-item') || curr.classList.contains('tfm-editor-check-item')) return curr;
+      if (
+        curr.classList.contains('tfm-check-item') ||
+        curr.classList.contains('tfm-editor-check-item')
+      )
+        return curr;
       curr = curr.parentElement;
     }
     return null;
@@ -2009,7 +2867,8 @@ export class RichTextEditorComponent {
   private findClosestHeading(node: Node | null): HTMLElement | null {
     const editor = this.contentEditor()?.nativeElement;
     if (!editor || !node || !editor.contains(node) || node === editor) return null;
-    let curr: HTMLElement | null = node instanceof HTMLElement ? node : (node.parentElement ?? null);
+    let curr: HTMLElement | null =
+      node instanceof HTMLElement ? node : (node.parentElement ?? null);
     while (curr && curr !== editor) {
       if (/^H[1-6]$/i.test(curr.tagName)) return curr;
       curr = curr.parentElement;
@@ -2020,9 +2879,11 @@ export class RichTextEditorComponent {
   private findClosestInlineHeading(node: Node | null): HTMLElement | null {
     const editor = this.contentEditor()?.nativeElement;
     if (!editor || !node || !editor.contains(node) || node === editor) return null;
-    let curr: HTMLElement | null = node instanceof HTMLElement ? node : (node.parentElement ?? null);
+    let curr: HTMLElement | null =
+      node instanceof HTMLElement ? node : (node.parentElement ?? null);
     while (curr && curr !== editor) {
-      if (curr.classList.contains('tfm-inline-h1') || curr.classList.contains('tfm-inline-h2')) return curr;
+      if (curr.classList.contains('tfm-inline-h1') || curr.classList.contains('tfm-inline-h2'))
+        return curr;
       curr = curr.parentElement;
     }
     return null;
@@ -2031,7 +2892,8 @@ export class RichTextEditorComponent {
   private findClosestBlockElement(node: Node | null): HTMLElement | null {
     const editor = this.contentEditor()?.nativeElement;
     if (!editor || !node || !editor.contains(node) || node === editor) return null;
-    let curr: HTMLElement | null = node instanceof HTMLElement ? node : (node.parentElement ?? null);
+    let curr: HTMLElement | null =
+      node instanceof HTMLElement ? node : (node.parentElement ?? null);
     if (!curr || curr === editor) return null;
     while (curr && curr.parentElement && curr.parentElement !== editor) {
       curr = curr.parentElement;
@@ -2047,9 +2909,12 @@ export class RichTextEditorComponent {
     if (!sel || sel.rangeCount === 0) return false;
 
     const range = sel.getRangeAt(0);
-    const anchorNode = (sel.anchorNode && editorEl.contains(sel.anchorNode))
-      ? sel.anchorNode
-      : (range && editorEl.contains(range.startContainer) ? range.startContainer : null);
+    const anchorNode =
+      sel.anchorNode && editorEl.contains(sel.anchorNode)
+        ? sel.anchorNode
+        : range && editorEl.contains(range.startContainer)
+          ? range.startContainer
+          : null;
 
     if (!anchorNode) return false;
 
@@ -2072,7 +2937,8 @@ export class RichTextEditorComponent {
 
   private handleChecklistEnter(checkItem: HTMLElement, sel: Selection): void {
     const textSpan = checkItem.querySelector('.tfm-check-text') as HTMLElement | null;
-    const itemText = (textSpan ? textSpan.textContent : checkItem.textContent)?.replace(/\s+/g, ' ').trim() ?? '';
+    const itemText =
+      (textSpan ? textSpan.textContent : checkItem.textContent)?.replace(/\s+/g, ' ').trim() ?? '';
 
     if (!itemText) {
       const normalLine = document.createElement('div');
@@ -2121,8 +2987,9 @@ export class RichTextEditorComponent {
 
   private handleHeadingEnter(heading: HTMLElement, sel: Selection): void {
     const range = sel.getRangeAt(0);
-    const isAtEnd = (range.startContainer === heading.lastChild || range.startContainer === heading) &&
-                    range.startOffset >= (range.startContainer.textContent?.length ?? 0);
+    const isAtEnd =
+      (range.startContainer === heading.lastChild || range.startContainer === heading) &&
+      range.startOffset >= (range.startContainer.textContent?.length ?? 0);
 
     const normalLine = document.createElement('div');
     normalLine.appendChild(document.createElement('br'));
@@ -2159,18 +3026,27 @@ export class RichTextEditorComponent {
     if (!sel || sel.rangeCount === 0 || !sel.isCollapsed) return false;
 
     const range = sel.getRangeAt(0);
-    const anchorNode = (sel.anchorNode && editorEl.contains(sel.anchorNode))
-      ? sel.anchorNode
-      : (range && editorEl.contains(range.startContainer) ? range.startContainer : null);
+    const anchorNode =
+      sel.anchorNode && editorEl.contains(sel.anchorNode)
+        ? sel.anchorNode
+        : range && editorEl.contains(range.startContainer)
+          ? range.startContainer
+          : null;
 
     if (!anchorNode) return false;
 
     const checkItem = this.findClosestCheckItem(anchorNode);
     if (checkItem) {
       const textSpan = checkItem.querySelector('.tfm-check-text');
-      const text = (textSpan?.textContent ?? checkItem.textContent ?? '').replace(/\s+/g, ' ').trim();
+      const text = (textSpan?.textContent ?? checkItem.textContent ?? '')
+        .replace(/\s+/g, ' ')
+        .trim();
 
-      if (!text || (range.startOffset === 0 && (range.startContainer === textSpan || range.startContainer === textSpan?.firstChild))) {
+      if (
+        !text ||
+        (range.startOffset === 0 &&
+          (range.startContainer === textSpan || range.startContainer === textSpan?.firstChild))
+      ) {
         event.preventDefault();
         const normalLine = document.createElement('div');
         if (text) {
@@ -2269,7 +3145,7 @@ export class RichTextEditorComponent {
         numbered: false,
         checklist: false,
         highlight: false,
-        link: false
+        link: false,
       });
       return;
     }
@@ -2288,7 +3164,7 @@ export class RichTextEditorComponent {
         numbered: false,
         checklist: false,
         highlight: false,
-        link: false
+        link: false,
       });
       return;
     }
@@ -2313,10 +3189,15 @@ export class RichTextEditorComponent {
     const checkItem = this.findClosestCheckItem(anchor);
     const heading = this.findClosestHeading(anchor);
     const inlineHeading = this.findClosestInlineHeading(anchor);
-    const isH1 = heading?.tagName.toLowerCase() === 'h1' || inlineHeading?.classList.contains('tfm-inline-h1') === true;
-    const isH2 = heading?.tagName.toLowerCase() === 'h2' || inlineHeading?.classList.contains('tfm-inline-h2') === true;
+    const isH1 =
+      heading?.tagName.toLowerCase() === 'h1' ||
+      inlineHeading?.classList.contains('tfm-inline-h1') === true;
+    const isH2 =
+      heading?.tagName.toLowerCase() === 'h2' ||
+      inlineHeading?.classList.contains('tfm-inline-h2') === true;
 
-    let curr: HTMLElement | null = anchor instanceof HTMLElement ? anchor : (anchor?.parentElement ?? null);
+    let curr: HTMLElement | null =
+      anchor instanceof HTMLElement ? anchor : (anchor?.parentElement ?? null);
     let isCode = false;
     let isHighlight = false;
     let isLink = false;
@@ -2326,13 +3207,26 @@ export class RichTextEditorComponent {
       const tag = curr.tagName.toLowerCase();
       if (tag === 'a') isLink = true;
       if (tag === 'u') hasExplicitUnderline = true;
-      if (tag !== 'a' && curr.style.textDecoration?.includes('underline')) hasExplicitUnderline = true;
-      if (tag === 'code' || tag === 'pre' || curr.classList.contains('tfm-inline-code')) isCode = true;
-      if (tag === 'b' || tag === 'strong' || curr.style.fontWeight === 'bold' || curr.style.fontWeight === '700') isBold = true;
+      if (tag !== 'a' && curr.style.textDecoration?.includes('underline'))
+        hasExplicitUnderline = true;
+      if (tag === 'code' || tag === 'pre' || curr.classList.contains('tfm-inline-code'))
+        isCode = true;
+      if (
+        tag === 'b' ||
+        tag === 'strong' ||
+        curr.style.fontWeight === 'bold' ||
+        curr.style.fontWeight === '700'
+      )
+        isBold = true;
       if (tag === 'i' || tag === 'em' || curr.style.fontStyle === 'italic') isItalic = true;
       if (tag === 'ul') isBullet = true;
       if (tag === 'ol') isNumbered = true;
-      if (tag === 'mark' || (curr.style.backgroundColor && curr.style.backgroundColor !== 'transparent' && curr.style.backgroundColor !== 'inherit')) {
+      if (
+        tag === 'mark' ||
+        (curr.style.backgroundColor &&
+          curr.style.backgroundColor !== 'transparent' &&
+          curr.style.backgroundColor !== 'inherit')
+      ) {
         isHighlight = true;
       }
       curr = curr.parentElement;
@@ -2361,11 +3255,16 @@ export class RichTextEditorComponent {
       numbered: isNumbered,
       checklist: !!checkItem,
       highlight: isHighlight,
-      link: isLink
+      link: isLink,
     });
   }
 
-  getSlashTriggerContext(): { query: string; range: Range; textNode: Node; slashOffset: number } | null {
+  getSlashTriggerContext(): {
+    query: string;
+    range: Range;
+    textNode: Node;
+    slashOffset: number;
+  } | null {
     const el = this.contentEditor()?.nativeElement;
     if (!el) return null;
     const sel = window.getSelection();
@@ -2396,7 +3295,7 @@ export class RichTextEditorComponent {
       query,
       range: sel.getRangeAt(0),
       textNode: anchorNode,
-      slashOffset: lastSlashIdx
+      slashOffset: lastSlashIdx,
     };
   }
 
@@ -2538,7 +3437,8 @@ export class RichTextEditorComponent {
     const sel = window.getSelection();
     if (!el || !sel || sel.rangeCount === 0 || !sel.isCollapsed) return null;
     const anchorNode = sel.anchorNode;
-    if (!anchorNode || !el.contains(anchorNode) || anchorNode.nodeType !== Node.TEXT_NODE) return null;
+    if (!anchorNode || !el.contains(anchorNode) || anchorNode.nodeType !== Node.TEXT_NODE)
+      return null;
 
     const textBeforeCursor = (anchorNode.textContent ?? '').slice(0, sel.anchorOffset);
     const atOffset = textBeforeCursor.lastIndexOf('@');
@@ -2582,7 +3482,7 @@ export class RichTextEditorComponent {
         const participantIds = new Set((this.mentionCandidates() ?? []).map((p) => p.id));
         this.addAndTagResults.set(results.filter((p) => !participantIds.has(p.id)));
       },
-      error: () => this.addAndTagResults.set([])
+      error: () => this.addAndTagResults.set([]),
     });
   }
 
@@ -2664,17 +3564,27 @@ export class RichTextEditorComponent {
   }
 
   private emitMentionsIfChanged(el: HTMLElement): void {
-    const ids = [...new Set(
-      Array.from(el.querySelectorAll('span.mention[data-employee-id]')).map((node) => node.getAttribute('data-employee-id')!)
-    )];
-    if (ids.length === this.lastMentionIds.length && ids.every((id, i) => id === this.lastMentionIds[i])) return;
+    const ids = [
+      ...new Set(
+        Array.from(el.querySelectorAll('span.mention[data-employee-id]')).map((node) =>
+          node.getAttribute('data-employee-id')!,
+        ),
+      ),
+    ];
+    if (
+      ids.length === this.lastMentionIds.length &&
+      ids.every((id, i) => id === this.lastMentionIds[i])
+    )
+      return;
     this.lastMentionIds = ids;
     this.mentionsChange.emit(ids);
   }
 
   scrollActiveSlashItemIntoView(): void {
     setTimeout(() => {
-      const activeEl = this.host.nativeElement.querySelector('.tfm-slash-item--active') as HTMLElement | null;
+      const activeEl = this.host.nativeElement.querySelector(
+        '.tfm-slash-item--active',
+      ) as HTMLElement | null;
       if (activeEl) {
         activeEl.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
       }

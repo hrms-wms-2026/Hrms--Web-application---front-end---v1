@@ -10,7 +10,7 @@ import { EmployeeBankDetailsRevealResponse, EmployeeDetailPayroll } from '../../
   template: `
     <section class="flex h-full flex-col rounded-xl border border-[var(--color-border)]/80 bg-[var(--color-surface)] p-4 shadow-xs" data-testid="payroll-card">
       <header class="mb-3 flex items-center gap-2.5">
-        <span class="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[var(--color-success-subtle)] text-[var(--color-success)]" aria-hidden="true">
+        <span class="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[var(--color-success-subtle)] text-[var(--color-success-text)]" aria-hidden="true">
           <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
             <path d="M3 10 12 4l9 6"></path><path d="M5 10v8M9.5 10v8M14.5 10v8M19 10v8M3 20h18"></path>
           </svg>
@@ -80,7 +80,7 @@ import { EmployeeBankDetailsRevealResponse, EmployeeDetailPayroll } from '../../
             }
           }
           @if (revealError()) {
-            <p class="text-[11px] font-medium text-[var(--color-danger)]" role="alert">{{ revealError() }}</p>
+            <p class="text-[11px] font-medium text-[var(--color-danger-text)]" role="alert">{{ revealError() }}</p>
           }
         </dl>
       }

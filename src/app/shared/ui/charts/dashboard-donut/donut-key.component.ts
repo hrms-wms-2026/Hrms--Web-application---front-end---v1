@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, input, model } from '@angular/core'
 import { DashboardDonutSlice, donutSliceShare } from './dashboard-donut.component';
 
 /** How the key lays out its rows. */
-export type DonutKeyVariant = 'list' | 'compact' | 'wrap' | 'chips';
+export type DonutKeyVariant = 'list' | 'compact' | 'wrap' | 'chips' | 'stacked';
 
 /**
  * The colour key that goes with a dashboard donut (2026-11-06): one row per slice with its dot, its name, its
@@ -11,7 +11,8 @@ export type DonutKeyVariant = 'list' | 'compact' | 'wrap' | 'chips';
  *
  * Variants: `list` (default) is one 28px row per slice, the height every widget's layout budgets with
  * (DASHBOARD_DONUT_LEGEND_ROW_PX); `compact` is a short column with small gaps (beside a 2x2 donut); `wrap` puts the rows side by side and wraps (2-row cards); `chips` gives each
- * row a soft background (beside the donut on a wide card).
+ * row a soft background (beside the donut on a wide card); `stacked` is a 28px row with the name over the share
+ * and value, for a key too narrow for one-line rows (beside the mini donut on a narrow 2-row card).
  *
  * Usage: `<app-donut-key [slices]="slices()" [(active)]="hovered" />` next to
  * `<app-dashboard-donut [slices]="slices()" [(active)]="hovered">`.

@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, OnInit, effect, inject, input, output, signal, untracked, viewChild } from '@angular/core';
+import { ChangeDetectionStrategy, Component, OnInit, computed, effect, inject, input, output, signal, untracked, viewChild } from '@angular/core';
 import { toDataURL } from 'qrcode';
 import { ProfileSaveTarget, ProfileStore } from '../../state/profile.store';
 import { PersonalInfoFormComponent } from '../../ui/personal-info-form/personal-info-form.component';
@@ -50,6 +50,8 @@ export class ProfileTabComponent implements OnInit {
 
   private readonly contactsPanel = viewChild<EmergencyContactsPanelComponent>('contactsPanel');
   private readonly dependentsPanel = viewChild<DependentsPanelComponent>('dependentsPanel');
+  /** The Emergency tab's Cancel / Save bar shows only while a contact or dependent is being typed in. */
+  readonly emergencyHasDraft = computed(() => !!this.contactsPanel()?.hasDraft() || !!this.dependentsPanel()?.hasDraft());
   readonly qrCodeImage = signal<string | null>(null);
   readonly qrCodeSecret = signal<string | null>(null);
   /** Type preselected in the open "Upload document" panel; null while the panel is closed. */
@@ -117,6 +119,12 @@ export class ProfileTabComponent implements OnInit {
     if (results.every((r) => r === 'empty' || r === undefined)) {
       this.cancelled.emit();
     }
+  }
+
+  /** Cancel on the Emergency bar: clear both add forms. */
+  discardEmergencyDrafts(): void {
+    this.contactsPanel()?.resetAddForm();
+    this.dependentsPanel()?.resetAddForm();
   }
 
   onRemoveDependent(id: string): void {

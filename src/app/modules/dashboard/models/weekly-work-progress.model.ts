@@ -42,6 +42,22 @@ export interface WeekTaskWeights {
   unestimatedCount: number;
 }
 
+/**
+ * The caller's legal entity working schedule (Settings > Legal entity > General). The card draws its day columns and
+ * hour axis from it, never from fixed values.
+ */
+export interface WeeklyWorkSchedule {
+  /** False when the legal entity has no work start/end times (or the break fills the window): no daily target. */
+  configured: boolean;
+  /** Work end - work start - break, in minutes; 0 when not configured. */
+  dailyMinutes: number;
+  breakMinutes: number;
+  /** 1 = Monday .. 7 = Sunday. */
+  firstDayOfWeek: number;
+  /** The standard working days (1 = Monday .. 7 = Sunday) in week order from firstDayOfWeek. */
+  workingDays: number[];
+}
+
 export interface WeeklyWorkProgressResponse {
   weekStart: string;
   weekEnd: string;
@@ -52,4 +68,6 @@ export interface WeeklyWorkProgressResponse {
   thisWeek: WeekProgress;
   lastWeek: WeekProgress;
   tasks: WeekTaskWeights;
+  /** Missing only from a response cached before the field existed: the card then leaves its day chart out. */
+  schedule?: WeeklyWorkSchedule;
 }

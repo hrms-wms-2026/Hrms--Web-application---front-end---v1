@@ -15,17 +15,17 @@
 
 All under `src/app/modules/dashboard/`. `<w>` is the widget's kebab name, `<p>` a 2–3 letter CSS prefix (e.g. `wt-`).
 
-| File | Purpose |
-|---|---|
-| `models/<w>.model.ts` | Response types, matching the backend DTO exactly (camelCase). |
-| `data-access/<w>-api.service.ts` | One `get(query)` per endpoint. No logic. |
-| `state/<w>.store.ts` | `signalStore({ providedIn: 'root' })` with `query / data / loading / error / loadedAt`, `seed(data)`, `load()`, `markLoading()`. Cancels the in-flight request when a newer one starts. The card and popup **share** this store, so a resize or the popup never resets the period/filter. |
-| `utils/<w>-layout.util.ts` | `classify…Size`, `resolve…View` (hysteresis), `…_BREAKPOINTS`, `…_CARD_CHROME`, `…_SECTION_PX`, `plan…Layout`. Pure functions with a spec. |
-| `utils/<w>-format.util.ts` | Colours (`<W>_COLORS`), text formatters, donut slices. Pure, with a spec. |
-| `utils/<w>-summary-cards.util.ts` | `<w>SummaryCards(data): SummaryCardModel[]`. Pure, with a spec. |
-| `feature/<w>-card/` | The card (`.ts/.html/.css/.spec.ts`). |
-| `feature/<w>-detail-dialog/` | The popup (`.ts/.html/.css/.spec.ts`). |
-| `widgets/widget-registry.ts` | Add `'<key>': { load: () => import('../feature/<w>-card/<w>-card.component').then((m) => m.<W>CardComponent) }`. **Never a static import** of the card here: the dynamic import makes each card its own lazy chunk, downloaded only when the user's layout contains it. A static import puts every card and every detail dialog in one chunk for every user (see `docs/reports/performance/2026-11-11-frontend-bundle-size.md`). |
+| File                              | Purpose                                                                                                                                                                                                                                                                                                                                                                                                                          |
+| --------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `models/<w>.model.ts`             | Response types, matching the backend DTO exactly (camelCase).                                                                                                                                                                                                                                                                                                                                                                    |
+| `data-access/<w>-api.service.ts`  | One `get(query)` per endpoint. No logic.                                                                                                                                                                                                                                                                                                                                                                                         |
+| `state/<w>.store.ts`              | `signalStore({ providedIn: 'root' })` with `query / data / loading / error / loadedAt`, `seed(data)`, `load()`, `markLoading()`. Cancels the in-flight request when a newer one starts. The card and popup **share** this store, so a resize or the popup never resets the period/filter.                                                                                                                                        |
+| `utils/<w>-layout.util.ts`        | `classify…Size`, `resolve…View` (hysteresis), `…_BREAKPOINTS`, `…_CARD_CHROME`, `…_SECTION_PX`, `plan…Layout`. Pure functions with a spec.                                                                                                                                                                                                                                                                                       |
+| `utils/<w>-format.util.ts`        | Colours (`<W>_COLORS`), text formatters, donut slices. Pure, with a spec.                                                                                                                                                                                                                                                                                                                                                        |
+| `utils/<w>-summary-cards.util.ts` | `<w>SummaryCards(data): SummaryCardModel[]`. Pure, with a spec.                                                                                                                                                                                                                                                                                                                                                                  |
+| `feature/<w>-card/`               | The card (`.ts/.html/.css/.spec.ts`).                                                                                                                                                                                                                                                                                                                                                                                            |
+| `feature/<w>-detail-dialog/`      | The popup (`.ts/.html/.css/.spec.ts`).                                                                                                                                                                                                                                                                                                                                                                                           |
+| `widgets/widget-registry.ts`      | Add `'<key>': { load: () => import('../feature/<w>-card/<w>-card.component').then((m) => m.<W>CardComponent) }`. **Never a static import** of the card here: the dynamic import makes each card its own lazy chunk, downloaded only when the user's layout contains it. A static import puts every card and every detail dialog in one chunk for every user (see `docs/reports/performance/2026-11-11-frontend-bundle-size.md`). |
 
 - **Always `styleUrl`.** Never a shared imported styles constant: the build hangs when 3+ components do that.
 - `ChangeDetectionStrategy.OnPush`, standalone, `host: { class: 'block h-full' }`.
@@ -59,18 +59,35 @@ The charts live in `src/app/shared/ui/charts/` (`dashboard-donut` + `donut-key`,
 (Time Off, Attendance, …) that shows a pie/donut or bar chart uses these, in the monochrome palette below.
 Never build a new chart component on another screen.
 
-- **Donut:** always `app-dashboard-donut` + `app-donut-key` (variants `list | compact | wrap | chips`), bound to one `[(active)]` signal. Hovering a slice or key row lights it, and the centre shows value + `label · %`. The key shows the % right beside the label ("Completed 12%"). **Never hand-draw a donut SVG.**
+- **Donut:** always `app-dashboard-donut` + `app-donut-key` (variants `list | compact | wrap | chips | stacked`), bound to one `[(active)]` signal. Hovering a slice or key row lights it, and the centre shows value + `label · %`. The key shows the % right beside the label ("Completed 12%"). **Never hand-draw a donut SVG.**
 - **One donut size:** `dashboardDonutPx(view)` → 168px (`DASHBOARD_DONUT_PX`), 140px only in 2x2 mini views. A donut never resizes otherwise. If it doesn't fit, leave it out.
 - **Bar charts:** always `app-dashboard-bar-chart` behind a thin adapter component in `ui/` (see `work-task-day-chart`). It supports `pair` stacks, a target `marker`, a count `badge`, `dim`, a legend and `axisSuffix`. Pass `heading` so the hover headline replaces the title. No overlay polylines.
+  - Opt-in (2026-12-02, My weekly progress): `axisMax` for a fixed axis top read from settings (ticks = max, half, 0), `gridlines` for dashed lines at the ticks, a bar's `valueLabel` over its fill and `highlight` to point out a bucket (today) without the lighter `current` look.
+  - **Hours and days that come from settings are never hard-coded.** A chart of working days or working hours takes its columns and axis from the legal entity schedule the API returns (for example `schedule` on `work/my-weekly-progress`: daily minutes = work end - start - break, working days ordered from the first day of the week), and shows the empty state when the schedule is not set.
 - Percentages go through `formatPercent`, so a tiny value reads 0.5%, not 0%. All numbers use `font-variant-numeric: tabular-nums`.
 
 ## 5. The 2-row (mini) view and summary cards
 
 - At 2 rows use `app-dashboard-summary-strip`: donut only at 2x2, donut + key at ~2x4, then **summary cards** as it widens. Never a stacked bar.
+  A card too narrow for one-line key rows (host about 298 to 385px) still gets the key, `stacked` (each row's name over
+  its share and value), when the strip is tall enough for every row (`summaryStripStackedKeyPx`).
 - Taller views put `app-dashboard-summary-row` (via `withSummaryRow` + `summaryRowCount`) in the KPI tiles' place, showing only cards for sections the view is **not** already showing (`shown…Cards(view, plan)`). Without room, or with fewer than two such cards, keep the KPI tiles.
 - Each `SummaryCardModel` summarises **one popup section**: `section` = the popup's `data-section` id. Clicking it opens the popup scrolled to that section (`openSection` → `focusSection`).
 - Body kinds: `spark`, `bars`, `pair`, `meter`, `hbars`, `rank`, `people`, `chips`. Ranked-people cards show at most `SUMMARY_CARD_ROWS`. Deltas use `summaryDelta(value, unit, higherIsGood, 'vs last week')`.
 - Order the cards by importance. The 2-row strip shows four. A fifth card is for taller views only.
+- **No dead gap left by a fixed row.** When a body row (e.g. the ‹ range ›) can move into the card header and that
+  frees the height the next section needs (tiles at 3 rows, the summary row at 4), move it there. Move it only when
+  the header has room and a section is gained, otherwise the freed height just becomes empty space at the bottom
+  (Team attendance: `headRange`).
+- **A wide hero row** whose gap between the figure and the legend fits a row card (`SUMMARY_ROW_CARD_MIN_PX`) holds
+  one summary card there (`app-dashboard-summary-row` with one card; it costs no height). The row below never repeats
+  it (Team attendance: `heroCard`, from body ≥ 700px until the trend takes that spot).
+- **Short of the ranking**, a summary-cards view whose leftover height fits a second, shorter row (124px) adds one
+  with more detail cards built from data it already has (Team attendance: `extraRow`, late arrivals / absent days /
+  best and worst day from the trend).
+- **A donut centre shows a percentage** (e.g. today's rate), never a count. Counts belong in the legend rows.
+- **An xs card too short for a legend row per slice** uses `app-donut-key variant="wrap"` under the donut (budget its
+  wrapped height by width) rather than leaving the space under the donut empty.
 
 ## 6. The popup (detail dialog)
 
@@ -86,7 +103,7 @@ The source of truth is `feature/team-attendance-card/team-attendance-card.compon
 
 - **Text:** strong `rgb(15 23 42)`, body `rgb(51 65 85)`, muted `rgb(100 116 139)`, faint `rgb(148 163 184)`. **Borders** `rgb(226 232 240)`, panel border / donut track `#f1f5f9`, soft row bg `rgb(248 250 252)`, link `rgb(37 99 235)`, focus ring 2px `rgb(59 130 246)`. **Deltas:** up = solid shade 1 chip (or shade-1 text), down = maroon (see §7a).
 - **Type:** hero figure 2.25rem/700 (1.5rem xs, 1.625rem mini). Donut centre 1.5rem/700 + 0.75rem muted sub-label. Section title 0.8125rem/600. Body rows 0.8125rem. Captions, links and deltas 0.75rem. Tile label 0.6875rem.
-- **KPI tile:** 52px, radius 0.625rem, the mild card (§7a): bg `--color-widget-mild`, no border, `--shadow-widget-tile` shadow, count 1.125rem/700 in shade 1 (maroon for a bad figure). 2 or 4 columns (4 from ~400px body width), gap 0.5rem.
+- **KPI tile:** 52px, radius 0.625rem, the mild card (§7a): bg `--color-widget-summary`, no border, `--shadow-widget-tile` shadow, count 1.125rem/700 in shade 1 (maroon for a bad figure). 2 or 4 columns (4 from ~400px body width), gap 0.5rem.
 - **Panel:** 1px slate-100 border, radius 0.75rem, padding 0.625rem 0.75rem. Trend panel fixed 150px.
 - **Ranking row:** 40px, grid `auto auto 1fr minmax(3rem,6rem) 2.75rem`: rank pill (top 3 mild card), avatar, name, 6px bar, bold right-aligned value. Header "View all ›" opens the popup.
 - **Status colours:** monochrome, see §7a. Never a fixed hue (green, blue, amber, violet, teal, slate) in a widget.
@@ -100,7 +117,7 @@ Spec: `docs/superpowers/specs/2026-11-12-monochrome-dashboard-widgets-design.md`
 - **Tokens** (`shared/styles/theme-tokens.css`, light + dark, all derived from `--color-accent`):
   `--color-widget-shade-1 … -4` (plus `-2b`, `-3b` in-between steps), `--color-widget-track`, `--color-widget-gray` (plain
   neutral gray with no theme tint, only where a category must read as grey: Team schedule meetings), `--color-widget-maroon`,
-  `--color-widget-maroon-soft`, `--color-widget-mild`, `--color-widget-mild-line`, `--color-widget-on-solid`
+  `--color-widget-maroon-soft`, `--color-widget-mild`, `--color-widget-mild-line`, `--color-widget-summary`, `--color-widget-on-solid`
   (text on solid shade-1 / maroon) and `--color-widget-on-light` (text on lighter shade fills).
 - **In TS** use `WIDGET` from `shared/utils/widget-palette.ts`: `WIDGET.shade1` … `WIDGET.maroon`. They are `var()` strings;
   never resolve them to hex, so a theme switch recolours every chart at runtime. SVG fills/strokes bind
@@ -114,8 +131,9 @@ Spec: `docs/superpowers/specs/2026-11-12-monochrome-dashboard-widgets-design.md`
   maroon with `--color-widget-on-solid` text. Main / positive (▲ up delta, "12% completed") = solid shade 1 with
   `--color-widget-on-solid`, or the mild chip where solid is too loud. Every other chip = the mild chip: mild
   background, mild-line border, shade-1 text.
-- **The mild card:** KPI tiles, summary cards and plain-words explanation notes (`*-note`, "Biggest gap", …) use
-  `--color-widget-mild` background, **no border** (keep a transparent 1px border so sizes don't shift) and only the
+- **The mild card:** KPI tiles and summary cards use `--color-widget-summary` (a step lighter than the widget card,
+  a step above it in dark mode, so they stand out); plain-words explanation notes (`*-note`, "Biggest gap", …) use
+  `--color-widget-mild`. All of them have **no border** (keep a transparent 1px border so sizes don't shift) and only the
   very thin `--shadow-widget-tile` lift, like the widget cards themselves, with a shade-1 value and secondary-text
   label. A bad tile keeps the mild card and shows its value in maroon. Chips keep their mild-line outline.
 - **Header controls** (company switcher, Search, Customize in the top navbar) use the same mild tint: mild background,
@@ -173,7 +191,7 @@ Spec: `docs/superpowers/specs/2026-11-12-monochrome-dashboard-widgets-design.md`
   (`colspan` = column count) holding a small nested table.
 - **Without a range row**, the standard view fits the KPI tiles at 3 rows (312px). The summary-cards row (140px)
   fits from 4 rows.
-- **Severity badge (Overload).** *(Colours superseded by §7a: the badge is solid maroon, "won't fit" is the maroon-soft chip.)* When one status is worse than "behind", give it its own treatment, never a darker
+- **Severity badge (Overload).** _(Colours superseded by §7a: the badge is solid maroon, "won't fit" is the maroon-soft chip.)_ When one status is worse than "behind", give it its own treatment, never a darker
   copy of the hours colour. Use a filled chip (`background: var(--tone)`, `color: var(--color-text-on-solid)`) with
   `<span aria-hidden="true">⚠</span>` before the word, in a dark red (`#991b1b`) kept apart from the light
   "won't fit" red (`#f87171`). Use it in card rankings, popup tables, status counts and the summary-card rank chip
@@ -195,4 +213,3 @@ Spec: `docs/superpowers/specs/2026-11-12-monochrome-dashboard-widgets-design.md`
   `badge` ("⚠ 2") and keep the neutral track.
 - **Donut centre labels stay short** in cards ("4-wk rate"). A longer sub-label overlaps the ring at 140px and in
   narrow standard views at 168px.
-
