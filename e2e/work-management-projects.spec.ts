@@ -209,6 +209,17 @@ test.describe('Work Management - Projects', () => {
       });
     });
 
+    // The team's max hours for the picked dates: 1 person (the creator) x 9 working days x 8h.
+    let capacityBody: unknown;
+    await page.route('**/api/v1/work/projects/capacity-check', (route) => {
+      capacityBody = route.request().postDataJSON();
+      return route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({ dailyHours: 8, workingDays: 9, memberCount: 1, maxAllocatedHours: 72 }),
+      });
+    });
+
     await page.clock.setFixedTime(new Date('2026-09-01T09:00:00'));
     await page.goto('/work');
     await expect(page.getByText('No projects yet')).toBeVisible();
@@ -219,7 +230,11 @@ test.describe('Work Management - Projects', () => {
     await page.locator('[data-testid="category-pill"][data-category-id="cat1"]').click();
     await page.locator('[data-testid="next-button"] button').click();
 
-    // Step 2: details. The date range picker opens on the (fixed) current month, September 2026.
+    // Step 2: members (none).
+    await expect(page.getByTestId('wizard-step-members')).toBeVisible();
+    await page.locator('[data-testid="next-button"] button').click();
+
+    // Step 3: details. The date range picker opens on the (fixed) current month, September 2026.
     await page.locator('[data-testid="name-field"] input').fill('Website Revamp');
     await page.locator('[data-testid="identifier-field"] input').fill('WEB');
     await page.locator('[data-testid="date-range-field"] .drp-trigger').click();
@@ -231,12 +246,17 @@ test.describe('Work Management - Projects', () => {
       .locator('.drp-day-btn:not(.drp-day-btn--outside)')
       .filter({ hasText: /^20$/ })
       .click();
-    await page.locator('[data-testid="allocated-hours-field"] input').fill('40');
+    // Picking the dates suggests the team's max; more than that is blocked, up to it is allowed.
+    const hours = page.locator('[data-testid="allocated-hours-field"] input');
+    await expect(hours).toHaveValue('72');
+    expect(capacityBody).toEqual({ startDate: '2026-09-10', endDate: '2026-09-20', memberEmployeeIds: [] });
+    await hours.fill('80');
+    await page.locator('[data-testid="next-button"] button').click();
+    await expect(page.getByText("Allocated hours cannot exceed the team's max of 72h.")).toBeVisible();
+    await hours.fill('40');
     await page.locator('[data-testid="next-button"] button').click();
 
-    // Step 3: members (none), step 4: preview.
-    await expect(page.getByTestId('wizard-step-members')).toBeVisible();
-    await page.locator('[data-testid="next-button"] button').click();
+    // Step 4: preview.
     await expect(page.getByTestId('wizard-step-preview')).toBeVisible();
     await page.locator('[data-testid="submit-button"] button').click();
 

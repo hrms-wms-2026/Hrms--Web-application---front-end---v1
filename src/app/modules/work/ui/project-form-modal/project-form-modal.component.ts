@@ -1,4 +1,5 @@
 import { Component, OnInit, Signal, WritableSignal, computed, effect, inject, input, output, signal } from '@angular/core';
+import { take } from 'rxjs';
 import { InputComponent } from '../../../../shared/ui/input/input.component';
 import { ButtonComponent } from '../../../../shared/ui/button/button.component';
 import { DateRangePickerComponent } from '../../../../shared/ui/date-range-picker/date-range-picker.component';
@@ -820,7 +821,8 @@ export class ProjectFormModalComponent implements OnInit {
         return;
       }
       this.capacityLoading.set(true);
-      const sub = this.monitorApi.checkProjectCapacity({ startDate, endDate, memberEmployeeIds }).subscribe({
+      // One-shot call; onCleanup cancels it when the team or dates change first.
+      const sub = this.monitorApi.checkProjectCapacity({ startDate, endDate, memberEmployeeIds }).pipe(take(1)).subscribe({
         next: (cap) => {
           this.capacity.set(cap);
           this.capacityLoading.set(false);
