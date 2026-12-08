@@ -232,6 +232,8 @@ export class DashboardStore {
     );
     this.error.set(null);
     this.editing.set(true);
+    // The widget catalog is only needed while customizing, so it loads here rather than on every page load.
+    void this.ensureAvailable();
   }
 
   async cancel(): Promise<void> {
@@ -614,7 +616,7 @@ export class DashboardStore {
     );
     if (!serverWidgets.length) {
       this.markDataSettled();
-      this.markReadyAndPrefetchAvailable();
+      this.markReady();
       return;
     }
     this.phase.set('dataLoading');
@@ -682,7 +684,7 @@ export class DashboardStore {
     }
     if (token === this.refreshSeq) {
       this.markDataSettled();
-      this.markReadyAndPrefetchAvailable();
+      this.markReady();
     }
   }
 
@@ -719,13 +721,8 @@ export class DashboardStore {
     this.availablePhase.set('idle');
   }
 
-  private markReadyAndPrefetchAvailable(): void {
+  private markReady(): void {
     this.phase.set('ready');
-    queueMicrotask(() => {
-      if (this.phase() === 'ready' && this.availablePhase() === 'idle') {
-        void this.ensureAvailable();
-      }
-    });
   }
 
   private markDataSettled(): void {
