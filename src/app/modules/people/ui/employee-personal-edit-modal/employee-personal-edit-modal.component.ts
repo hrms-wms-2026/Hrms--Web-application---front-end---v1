@@ -2,6 +2,7 @@ import {
   ChangeDetectionStrategy,
   Component,
   computed,
+  DestroyRef,
   effect,
   inject,
   input,
@@ -9,6 +10,7 @@ import {
   signal,
   untracked,
 } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Observable } from 'rxjs';
 import { toSafeErrorMessage } from '../../../../core/services/error-handler.service';
 import { ButtonComponent } from '../../../../shared/ui/button/button.component';
@@ -341,6 +343,7 @@ function toAddressJson(address: AddressDraft): string {
 })
 export class EmployeePersonalEditModalComponent {
   private readonly api = inject(PeopleApiService);
+  private readonly destroyRef = inject(DestroyRef);
 
   readonly employeeId = input.required<string>();
   readonly target = input<PersonalEditTarget | null>(null);
@@ -521,7 +524,7 @@ export class EmployeePersonalEditModalComponent {
   private run(request: Observable<unknown>, message: string): void {
     this.submitting.set(true);
     this.error.set(null);
-    request.subscribe({
+    request.pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: () => {
         this.submitting.set(false);
         this.saved.emit(message);
