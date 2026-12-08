@@ -1,9 +1,6 @@
 import { signal } from '@angular/core';
 import { describe, expect, it } from 'vitest';
-import {
-  quickActionCountForPermissions,
-  quickActionsNaturalSize,
-} from './quick-actions-footprint';
+import { quickActionCountForPermissions, quickActionsNaturalSize } from './quick-actions-footprint';
 
 describe('quick-actions footprint', () => {
   it('uses the sidebar permission rule to choose two or three actions reactively', () => {

@@ -1,5 +1,13 @@
 import { HttpClient } from '@angular/common/http';
-import { ChangeDetectionStrategy, Component, DestroyRef, OnInit, computed, inject, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  DestroyRef,
+  OnInit,
+  computed,
+  inject,
+  signal,
+} from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { environment } from '../../../../environments/environment';
 import { InitialRouteReadyService } from '../../../core/startup/initial-route-ready.service';
@@ -11,7 +19,11 @@ export interface ActiveAnnouncement {
   readonly severity: 'info' | 'warning' | 'critical';
 }
 
-const SEVERITY_ORDER: Record<ActiveAnnouncement['severity'], number> = { critical: 0, warning: 1, info: 2 };
+const SEVERITY_ORDER: Record<ActiveAnnouncement['severity'], number> = {
+  critical: 0,
+  warning: 1,
+  info: 2,
+};
 const LONG_BODY_CHARS = 90;
 
 /**
@@ -23,7 +35,7 @@ const LONG_BODY_CHARS = 90;
   selector: 'app-announcement-banner',
   standalone: true,
   templateUrl: './announcement-banner.component.html',
-  changeDetection: ChangeDetectionStrategy.OnPush
+  changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class AnnouncementBannerComponent implements OnInit {
   private readonly http = inject(HttpClient);
@@ -38,7 +50,7 @@ export class AnnouncementBannerComponent implements OnInit {
     this.announcements()
       .filter((a) => !this.dismissed().has(a.id))
       .slice()
-      .sort((a, b) => SEVERITY_ORDER[a.severity] - SEVERITY_ORDER[b.severity])
+      .sort((a, b) => SEVERITY_ORDER[a.severity] - SEVERITY_ORDER[b.severity]),
   );
 
   ngOnInit(): void {
@@ -49,7 +61,7 @@ export class AnnouncementBannerComponent implements OnInit {
         .subscribe({
           next: (items) => this.announcements.set(items),
           // A banner is never worth an error message: show nothing if the feed fails.
-          error: () => this.announcements.set([])
+          error: () => this.announcements.set([]),
         });
     });
   }

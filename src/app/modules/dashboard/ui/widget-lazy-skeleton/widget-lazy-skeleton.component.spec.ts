@@ -19,14 +19,17 @@ describe('WidgetLazySkeletonComponent', () => {
     'active-projects',
   ];
 
-  it.each(semantic)('draws the %s card shape with its own header instead of the generic one', (kind) => {
-    const el = render(kind);
-    const root = el.querySelector('[data-testid="widget-lazy-skeleton"]');
-    expect(root?.getAttribute('data-skeleton')).toBe(kind);
-    expect(root?.getAttribute('aria-hidden')).toBe('true');
-    expect(el.querySelector('.wls__action')).toBeNull();
-    expect(root?.children.length).toBeGreaterThan(0);
-  });
+  it.each(semantic)(
+    'draws the %s card shape with its own header instead of the generic one',
+    (kind) => {
+      const el = render(kind);
+      const root = el.querySelector('[data-testid="widget-lazy-skeleton"]');
+      expect(root?.getAttribute('data-skeleton')).toBe(kind);
+      expect(root?.getAttribute('aria-hidden')).toBe('true');
+      expect(el.querySelector('.wls__action')).toBeNull();
+      expect(root?.children.length).toBeGreaterThan(0);
+    },
+  );
 
   it.each<WidgetSkeleton>(['summary', 'progress', 'list', 'timeline', 'people'])(
     'keeps the generic header for the %s shape',
@@ -59,7 +62,10 @@ describe('WidgetLazySkeletonComponent', () => {
   it('matches today at a glance: greeting, then the status tiles above the activity bar', () => {
     const el = render('today-at-a-glance');
     const foot = el.querySelector('.wls__glance-foot');
-    expect(Array.from(foot?.children ?? []).map((c) => c.getAttribute('data-part'))).toEqual(['glance-tiles', 'activity']);
+    expect(Array.from(foot?.children ?? []).map((c) => c.getAttribute('data-part'))).toEqual([
+      'glance-tiles',
+      'activity',
+    ]);
     expect(el.querySelectorAll('.wls__glance-tile')).toHaveLength(2);
   });
 

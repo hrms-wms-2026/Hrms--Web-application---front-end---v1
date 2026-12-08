@@ -25,9 +25,9 @@ describe('NotificationBellComponent', () => {
       providers: [
         {
           provide: InitialRouteReadyService,
-          useValue: { runNonCritical: (task: () => void) => task() }
-        }
-      ]
+          useValue: { runNonCritical: (task: () => void) => task() },
+        },
+      ],
     });
   });
 
@@ -65,7 +65,10 @@ describe('NotificationBellComponent', () => {
       vi.advanceTimersByTime(60_000);
       expect(calls()).toBe(atStart + 1);
 
-      Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => 'hidden' });
+      Object.defineProperty(document, 'visibilityState', {
+        configurable: true,
+        get: () => 'hidden',
+      });
       document.dispatchEvent(new Event('visibilitychange'));
       vi.advanceTimersByTime(5 * 60_000);
       expect(calls()).toBe(atStart + 1);
@@ -94,7 +97,7 @@ describe('NotificationBellComponent', () => {
       refreshUnreadCount: vi.fn().mockResolvedValue(undefined),
       loadMine: vi.fn().mockResolvedValue(undefined),
       markRead: vi.fn().mockResolvedValue(undefined),
-      markAllRead: vi.fn().mockResolvedValue(undefined)
+      markAllRead: vi.fn().mockResolvedValue(undefined),
     };
     const navigate = vi.fn().mockResolvedValue(true);
 
@@ -105,8 +108,8 @@ describe('NotificationBellComponent', () => {
         { provide: NotificationsStore, useValue: storeStub },
         { provide: Router, useValue: { navigate } },
         { provide: TaskApiService, useValue: { getNotificationNavigation: vi.fn() } },
-        { provide: AuthStore, useValue: { authenticated: () => true, activeModules: () => [] } }
-      ]
+        { provide: AuthStore, useValue: { authenticated: () => true, activeModules: () => [] } },
+      ],
     });
 
     const fixture = TestBed.createComponent(NotificationBellComponent);
@@ -114,14 +117,18 @@ describe('NotificationBellComponent', () => {
     await fixture.whenStable();
 
     expect(storeStub.refreshUnreadCount).toHaveBeenCalled();
-    expect(fixture.nativeElement.querySelector('[data-testid="notification-badge"]')?.textContent.trim()).toBe('3');
+    expect(
+      fixture.nativeElement.querySelector('[data-testid="notification-badge"]')?.textContent.trim(),
+    ).toBe('3');
 
     fixture.nativeElement.querySelector('[data-testid="notification-bell"]').click();
     fixture.detectChanges();
     await fixture.whenStable();
 
     expect(storeStub.loadMine).toHaveBeenCalled();
-    expect(fixture.nativeElement.querySelector('[data-testid="notification-dropdown"]')).toBeTruthy();
+    expect(
+      fixture.nativeElement.querySelector('[data-testid="notification-dropdown"]'),
+    ).toBeTruthy();
   });
 
   it('marks all notifications read as soon as the panel is opened', async () => {
@@ -131,7 +138,7 @@ describe('NotificationBellComponent', () => {
       refreshUnreadCount: vi.fn().mockResolvedValue(undefined),
       loadMine: vi.fn().mockResolvedValue(undefined),
       markRead: vi.fn().mockResolvedValue(undefined),
-      markAllRead: vi.fn().mockResolvedValue(undefined)
+      markAllRead: vi.fn().mockResolvedValue(undefined),
     };
 
     TestBed.configureTestingModule({
@@ -141,8 +148,8 @@ describe('NotificationBellComponent', () => {
         { provide: NotificationsStore, useValue: storeStub },
         { provide: Router, useValue: { navigate: vi.fn() } },
         { provide: TaskApiService, useValue: { getNotificationNavigation: vi.fn() } },
-        { provide: AuthStore, useValue: { authenticated: () => true, activeModules: () => [] } }
-      ]
+        { provide: AuthStore, useValue: { authenticated: () => true, activeModules: () => [] } },
+      ],
     });
 
     const fixture = TestBed.createComponent(NotificationBellComponent);
@@ -164,7 +171,7 @@ describe('NotificationBellComponent', () => {
       refreshUnreadCount: vi.fn().mockResolvedValue(undefined),
       loadMine: vi.fn().mockResolvedValue(undefined),
       markRead: vi.fn().mockResolvedValue(undefined),
-      markAllRead: vi.fn().mockResolvedValue(undefined)
+      markAllRead: vi.fn().mockResolvedValue(undefined),
     };
 
     TestBed.configureTestingModule({
@@ -174,8 +181,8 @@ describe('NotificationBellComponent', () => {
         { provide: NotificationsStore, useValue: storeStub },
         { provide: Router, useValue: { navigate: vi.fn() } },
         { provide: TaskApiService, useValue: { getNotificationNavigation: vi.fn() } },
-        { provide: AuthStore, useValue: { authenticated: () => true, activeModules: () => [] } }
-      ]
+        { provide: AuthStore, useValue: { authenticated: () => true, activeModules: () => [] } },
+      ],
     });
 
     const fixture = TestBed.createComponent(NotificationBellComponent);
@@ -202,7 +209,7 @@ describe('NotificationBellComponent', () => {
       refreshUnreadCount: vi.fn().mockResolvedValue(undefined),
       loadMine: vi.fn().mockResolvedValue(undefined),
       markRead: vi.fn().mockResolvedValue(undefined),
-      markAllRead: vi.fn().mockResolvedValue(undefined)
+      markAllRead: vi.fn().mockResolvedValue(undefined),
     };
 
     TestBed.configureTestingModule({
@@ -213,9 +220,12 @@ describe('NotificationBellComponent', () => {
         { provide: Router, useValue: { navigate: vi.fn() } },
         { provide: TaskApiService, useValue: { getNotificationNavigation: vi.fn() } },
         { provide: AuthStore, useValue: { authenticated: () => true, activeModules: () => [] } },
-        { provide: PermissionService, useValue: { hasModule: (m: string) => m === 'activity_monitoring' } },
-        { provide: TrayPresenceStore, useValue: { canRenderProtectedContent: () => false } }
-      ]
+        {
+          provide: PermissionService,
+          useValue: { hasModule: (m: string) => m === 'activity_monitoring' },
+        },
+        { provide: TrayPresenceStore, useValue: { canRenderProtectedContent: () => false } },
+      ],
     });
 
     const fixture = TestBed.createComponent(NotificationBellComponent);
@@ -240,7 +250,7 @@ describe('NotificationBellComponent', () => {
       relatedEntityId: 'r1',
       isRead: false,
       readAt: null,
-      createdAt: new Date()
+      createdAt: new Date(),
     };
     const storeStub = {
       unreadCount: () => 1,
@@ -248,12 +258,14 @@ describe('NotificationBellComponent', () => {
       refreshUnreadCount: vi.fn().mockResolvedValue(undefined),
       loadMine: vi.fn().mockResolvedValue(undefined),
       markRead: vi.fn().mockResolvedValue(undefined),
-      markAllRead: vi.fn().mockResolvedValue(undefined)
+      markAllRead: vi.fn().mockResolvedValue(undefined),
     };
     const navigate = vi.fn().mockResolvedValue(true);
-    const getNotificationNavigation = vi.fn().mockReturnValue(
-      of({ projectId: 'p1', objectiveId: 'o1', taskId: 't1', targetTab: 'board' })
-    );
+    const getNotificationNavigation = vi
+      .fn()
+      .mockReturnValue(
+        of({ projectId: 'p1', objectiveId: 'o1', taskId: 't1', targetTab: 'board' }),
+      );
 
     TestBed.configureTestingModule({
       imports: [NotificationBellComponent],
@@ -262,8 +274,8 @@ describe('NotificationBellComponent', () => {
         { provide: NotificationsStore, useValue: storeStub },
         { provide: Router, useValue: { navigate } },
         { provide: TaskApiService, useValue: { getNotificationNavigation } },
-        { provide: AuthStore, useValue: { authenticated: () => true, activeModules: () => [] } }
-      ]
+        { provide: AuthStore, useValue: { authenticated: () => true, activeModules: () => [] } },
+      ],
     });
 
     const fixture = TestBed.createComponent(NotificationBellComponent);
@@ -277,10 +289,9 @@ describe('NotificationBellComponent', () => {
 
     expect(storeStub.markRead).toHaveBeenCalledWith('n1');
     expect(getNotificationNavigation).toHaveBeenCalledWith('task_creation_request', 'r1');
-    expect(navigate).toHaveBeenCalledWith(
-      ['/work', 'p1', 'board'],
-      { queryParams: { highlightTaskId: 't1' } }
-    );
+    expect(navigate).toHaveBeenCalledWith(['/work', 'p1', 'board'], {
+      queryParams: { highlightTaskId: 't1' },
+    });
   });
 
   it('sends an objective_change_request that resolves to the old Approvals tab to the Inbox', async () => {
@@ -293,7 +304,7 @@ describe('NotificationBellComponent', () => {
       relatedEntityId: 'c1',
       isRead: false,
       readAt: null,
-      createdAt: new Date()
+      createdAt: new Date(),
     };
     const storeStub = {
       unreadCount: () => 1,
@@ -301,12 +312,14 @@ describe('NotificationBellComponent', () => {
       refreshUnreadCount: vi.fn().mockResolvedValue(undefined),
       loadMine: vi.fn().mockResolvedValue(undefined),
       markRead: vi.fn().mockResolvedValue(undefined),
-      markAllRead: vi.fn().mockResolvedValue(undefined)
+      markAllRead: vi.fn().mockResolvedValue(undefined),
     };
     const navigate = vi.fn().mockResolvedValue(true);
-    const getNotificationNavigation = vi.fn().mockReturnValue(
-      of({ projectId: 'p1', objectiveId: 'o1', taskId: null, targetTab: 'approvals' })
-    );
+    const getNotificationNavigation = vi
+      .fn()
+      .mockReturnValue(
+        of({ projectId: 'p1', objectiveId: 'o1', taskId: null, targetTab: 'approvals' }),
+      );
 
     TestBed.configureTestingModule({
       imports: [NotificationBellComponent],
@@ -315,8 +328,8 @@ describe('NotificationBellComponent', () => {
         { provide: NotificationsStore, useValue: storeStub },
         { provide: Router, useValue: { navigate } },
         { provide: TaskApiService, useValue: { getNotificationNavigation } },
-        { provide: AuthStore, useValue: { authenticated: () => true, activeModules: () => [] } }
-      ]
+        { provide: AuthStore, useValue: { authenticated: () => true, activeModules: () => [] } },
+      ],
     });
 
     const fixture = TestBed.createComponent(NotificationBellComponent);
@@ -332,21 +345,39 @@ describe('NotificationBellComponent', () => {
 
   it('navigates an attendance correction approval notification to the request in the Inbox', async () => {
     const item = {
-      id: 'n3', templateCode: 'attendance_correction_request_created', title: 'Correction request', body: 'Please review',
-      relatedEntityType: 'attendance_correction', relatedEntityId: 'c1', isRead: false, readAt: null, createdAt: new Date(),
-      notificationType: 'attendance_correction_request_created', attendanceCorrectionId: 'c1', destinationKey: 'attendance_correction_approval', isNavigable: true
+      id: 'n3',
+      templateCode: 'attendance_correction_request_created',
+      title: 'Correction request',
+      body: 'Please review',
+      relatedEntityType: 'attendance_correction',
+      relatedEntityId: 'c1',
+      isRead: false,
+      readAt: null,
+      createdAt: new Date(),
+      notificationType: 'attendance_correction_request_created',
+      attendanceCorrectionId: 'c1',
+      destinationKey: 'attendance_correction_approval',
+      isNavigable: true,
     };
     const storeStub = {
-      unreadCount: () => 1, items: () => [item], refreshUnreadCount: vi.fn().mockResolvedValue(undefined),
-      loadMine: vi.fn().mockResolvedValue(undefined), markRead: vi.fn().mockResolvedValue(undefined), markAllRead: vi.fn().mockResolvedValue(undefined)
+      unreadCount: () => 1,
+      items: () => [item],
+      refreshUnreadCount: vi.fn().mockResolvedValue(undefined),
+      loadMine: vi.fn().mockResolvedValue(undefined),
+      markRead: vi.fn().mockResolvedValue(undefined),
+      markAllRead: vi.fn().mockResolvedValue(undefined),
     };
     const navigate = vi.fn().mockResolvedValue(true);
-    TestBed.configureTestingModule({ imports: [NotificationBellComponent], providers: [
+    TestBed.configureTestingModule({
+      imports: [NotificationBellComponent],
+      providers: [
         { provide: InboxRealtimeService, useValue: realtime },
-      { provide: NotificationsStore, useValue: storeStub }, { provide: Router, useValue: { navigate } },
-      { provide: TaskApiService, useValue: { getNotificationNavigation: vi.fn() } },
-        { provide: AuthStore, useValue: { authenticated: () => true, activeModules: () => [] } }
-    ] });
+        { provide: NotificationsStore, useValue: storeStub },
+        { provide: Router, useValue: { navigate } },
+        { provide: TaskApiService, useValue: { getNotificationNavigation: vi.fn() } },
+        { provide: AuthStore, useValue: { authenticated: () => true, activeModules: () => [] } },
+      ],
+    });
     const fixture = TestBed.createComponent(NotificationBellComponent);
     fixture.detectChanges();
     fixture.nativeElement.querySelector('[data-testid="notification-bell"]').click();
@@ -358,21 +389,40 @@ describe('NotificationBellComponent', () => {
 
   it('navigates a Work Area approval notification to the request in the Inbox', async () => {
     const item = {
-      id: 'n-work-area', templateCode: 'work_area_change_request_created', title: 'Work-area request', body: 'Please review',
-      relatedEntityType: 'work_area_change_request', relatedEntityId: 'wa-1', isRead: false, readAt: null, createdAt: new Date(),
-      notificationType: 'work_area_change_request_created', attendanceCorrectionId: null, workAreaChangeRequestId: 'wa-1', destinationKey: 'work_area_change_approval', isNavigable: true
+      id: 'n-work-area',
+      templateCode: 'work_area_change_request_created',
+      title: 'Work-area request',
+      body: 'Please review',
+      relatedEntityType: 'work_area_change_request',
+      relatedEntityId: 'wa-1',
+      isRead: false,
+      readAt: null,
+      createdAt: new Date(),
+      notificationType: 'work_area_change_request_created',
+      attendanceCorrectionId: null,
+      workAreaChangeRequestId: 'wa-1',
+      destinationKey: 'work_area_change_approval',
+      isNavigable: true,
     };
     const storeStub = {
-      unreadCount: () => 1, items: () => [item], refreshUnreadCount: vi.fn().mockResolvedValue(undefined),
-      loadMine: vi.fn().mockResolvedValue(undefined), markRead: vi.fn().mockResolvedValue(undefined), markAllRead: vi.fn().mockResolvedValue(undefined)
+      unreadCount: () => 1,
+      items: () => [item],
+      refreshUnreadCount: vi.fn().mockResolvedValue(undefined),
+      loadMine: vi.fn().mockResolvedValue(undefined),
+      markRead: vi.fn().mockResolvedValue(undefined),
+      markAllRead: vi.fn().mockResolvedValue(undefined),
     };
     const navigate = vi.fn().mockResolvedValue(true);
-    TestBed.configureTestingModule({ imports: [NotificationBellComponent], providers: [
+    TestBed.configureTestingModule({
+      imports: [NotificationBellComponent],
+      providers: [
         { provide: InboxRealtimeService, useValue: realtime },
-      { provide: NotificationsStore, useValue: storeStub }, { provide: Router, useValue: { navigate } },
-      { provide: TaskApiService, useValue: { getNotificationNavigation: vi.fn() } },
-        { provide: AuthStore, useValue: { authenticated: () => true, activeModules: () => [] } }
-    ] });
+        { provide: NotificationsStore, useValue: storeStub },
+        { provide: Router, useValue: { navigate } },
+        { provide: TaskApiService, useValue: { getNotificationNavigation: vi.fn() } },
+        { provide: AuthStore, useValue: { authenticated: () => true, activeModules: () => [] } },
+      ],
+    });
     const fixture = TestBed.createComponent(NotificationBellComponent);
     fixture.detectChanges();
     fixture.nativeElement.querySelector('[data-testid="notification-bell"]').click();
@@ -384,21 +434,38 @@ describe('NotificationBellComponent', () => {
 
   it('opens my attendance history for a non-navigable requester correction notification', async () => {
     const item = {
-      id: 'n4', templateCode: 'attendance_correction_request_decided', title: 'Correction updated', body: 'Your request was reviewed',
-      relatedEntityType: 'attendance_correction', relatedEntityId: 'c1', isRead: false, readAt: null, createdAt: new Date(),
-      destinationKey: null, attendanceCorrectionId: 'c1', isNavigable: false
+      id: 'n4',
+      templateCode: 'attendance_correction_request_decided',
+      title: 'Correction updated',
+      body: 'Your request was reviewed',
+      relatedEntityType: 'attendance_correction',
+      relatedEntityId: 'c1',
+      isRead: false,
+      readAt: null,
+      createdAt: new Date(),
+      destinationKey: null,
+      attendanceCorrectionId: 'c1',
+      isNavigable: false,
     };
     const storeStub = {
-      unreadCount: () => 1, items: () => [item], refreshUnreadCount: vi.fn().mockResolvedValue(undefined),
-      loadMine: vi.fn().mockResolvedValue(undefined), markRead: vi.fn().mockResolvedValue(undefined), markAllRead: vi.fn().mockResolvedValue(undefined)
+      unreadCount: () => 1,
+      items: () => [item],
+      refreshUnreadCount: vi.fn().mockResolvedValue(undefined),
+      loadMine: vi.fn().mockResolvedValue(undefined),
+      markRead: vi.fn().mockResolvedValue(undefined),
+      markAllRead: vi.fn().mockResolvedValue(undefined),
     };
     const navigate = vi.fn().mockResolvedValue(true);
-    TestBed.configureTestingModule({ imports: [NotificationBellComponent], providers: [
+    TestBed.configureTestingModule({
+      imports: [NotificationBellComponent],
+      providers: [
         { provide: InboxRealtimeService, useValue: realtime },
-      { provide: NotificationsStore, useValue: storeStub }, { provide: Router, useValue: { navigate } },
-      { provide: TaskApiService, useValue: { getNotificationNavigation: vi.fn() } },
-        { provide: AuthStore, useValue: { authenticated: () => true, activeModules: () => [] } }
-    ] });
+        { provide: NotificationsStore, useValue: storeStub },
+        { provide: Router, useValue: { navigate } },
+        { provide: TaskApiService, useValue: { getNotificationNavigation: vi.fn() } },
+        { provide: AuthStore, useValue: { authenticated: () => true, activeModules: () => [] } },
+      ],
+    });
     const fixture = TestBed.createComponent(NotificationBellComponent);
     fixture.detectChanges();
     fixture.nativeElement.querySelector('[data-testid="notification-bell"]').click();
@@ -410,56 +477,99 @@ describe('NotificationBellComponent', () => {
 
   it('shows Approve/Reject buttons only for an actionable work_approval_requested notification', async () => {
     const actionable = {
-      id: 'n5', templateCode: 'work_approval_requested', title: 'Approval needed', body: 'Please review',
-      relatedEntityType: 'work_approval_request', relatedEntityId: 'req-1', isRead: false, readAt: null, createdAt: new Date()
+      id: 'n5',
+      templateCode: 'work_approval_requested',
+      title: 'Approval needed',
+      body: 'Please review',
+      relatedEntityType: 'work_approval_request',
+      relatedEntityId: 'req-1',
+      isRead: false,
+      readAt: null,
+      createdAt: new Date(),
     };
     const decided = {
-      id: 'n6', templateCode: 'work_approval_decided', title: 'Approval decided', body: 'It was approved',
-      relatedEntityType: 'work_approval_request', relatedEntityId: 'req-2', isRead: false, readAt: null, createdAt: new Date()
+      id: 'n6',
+      templateCode: 'work_approval_decided',
+      title: 'Approval decided',
+      body: 'It was approved',
+      relatedEntityType: 'work_approval_request',
+      relatedEntityId: 'req-2',
+      isRead: false,
+      readAt: null,
+      createdAt: new Date(),
     };
     const storeStub = {
-      unreadCount: () => 2, items: () => [actionable, decided],
-      refreshUnreadCount: vi.fn().mockResolvedValue(undefined), loadMine: vi.fn().mockResolvedValue(undefined),
-      markRead: vi.fn().mockResolvedValue(undefined), markAllRead: vi.fn().mockResolvedValue(undefined)
+      unreadCount: () => 2,
+      items: () => [actionable, decided],
+      refreshUnreadCount: vi.fn().mockResolvedValue(undefined),
+      loadMine: vi.fn().mockResolvedValue(undefined),
+      markRead: vi.fn().mockResolvedValue(undefined),
+      markAllRead: vi.fn().mockResolvedValue(undefined),
     };
-    TestBed.configureTestingModule({ imports: [NotificationBellComponent], providers: [
+    TestBed.configureTestingModule({
+      imports: [NotificationBellComponent],
+      providers: [
         { provide: InboxRealtimeService, useValue: realtime },
-      { provide: NotificationsStore, useValue: storeStub },
-      { provide: Router, useValue: { navigate: vi.fn() } },
-      { provide: TaskApiService, useValue: { getNotificationNavigation: vi.fn() } },
-      { provide: AuthStore, useValue: { authenticated: () => true, activeModules: () => [] } },
-      { provide: WorkApprovalsApiService, useValue: { approveWorkApproval: vi.fn(), rejectWorkApproval: vi.fn() } }
-    ] });
+        { provide: NotificationsStore, useValue: storeStub },
+        { provide: Router, useValue: { navigate: vi.fn() } },
+        { provide: TaskApiService, useValue: { getNotificationNavigation: vi.fn() } },
+        { provide: AuthStore, useValue: { authenticated: () => true, activeModules: () => [] } },
+        {
+          provide: WorkApprovalsApiService,
+          useValue: { approveWorkApproval: vi.fn(), rejectWorkApproval: vi.fn() },
+        },
+      ],
+    });
     const fixture = TestBed.createComponent(NotificationBellComponent);
     fixture.detectChanges();
     fixture.nativeElement.querySelector('[data-testid="notification-bell"]').click();
     fixture.detectChanges();
     await fixture.whenStable();
 
-    expect(fixture.nativeElement.querySelectorAll('[data-testid="notification-approve"]').length).toBe(1);
-    expect(fixture.nativeElement.querySelectorAll('[data-testid="notification-reject"]').length).toBe(1);
+    expect(
+      fixture.nativeElement.querySelectorAll('[data-testid="notification-approve"]').length,
+    ).toBe(1);
+    expect(
+      fixture.nativeElement.querySelectorAll('[data-testid="notification-reject"]').length,
+    ).toBe(1);
   });
 
   it('approves a work approval request from the bell, marks it read, and does not navigate', async () => {
     const item = {
-      id: 'n7', templateCode: 'work_approval_requested', title: 'Approval needed', body: 'Please review',
-      relatedEntityType: 'work_approval_request', relatedEntityId: 'req-7', isRead: false, readAt: null, createdAt: new Date()
+      id: 'n7',
+      templateCode: 'work_approval_requested',
+      title: 'Approval needed',
+      body: 'Please review',
+      relatedEntityType: 'work_approval_request',
+      relatedEntityId: 'req-7',
+      isRead: false,
+      readAt: null,
+      createdAt: new Date(),
     };
     const storeStub = {
-      unreadCount: () => 1, items: () => [item],
-      refreshUnreadCount: vi.fn().mockResolvedValue(undefined), loadMine: vi.fn().mockResolvedValue(undefined),
-      markRead: vi.fn().mockResolvedValue(undefined), markAllRead: vi.fn().mockResolvedValue(undefined)
+      unreadCount: () => 1,
+      items: () => [item],
+      refreshUnreadCount: vi.fn().mockResolvedValue(undefined),
+      loadMine: vi.fn().mockResolvedValue(undefined),
+      markRead: vi.fn().mockResolvedValue(undefined),
+      markAllRead: vi.fn().mockResolvedValue(undefined),
     };
     const approveWorkApproval = vi.fn().mockReturnValue(of({ id: 'req-7', status: 'approved' }));
     const navigate = vi.fn().mockResolvedValue(true);
-    TestBed.configureTestingModule({ imports: [NotificationBellComponent], providers: [
+    TestBed.configureTestingModule({
+      imports: [NotificationBellComponent],
+      providers: [
         { provide: InboxRealtimeService, useValue: realtime },
-      { provide: NotificationsStore, useValue: storeStub },
-      { provide: Router, useValue: { navigate } },
-      { provide: TaskApiService, useValue: { getNotificationNavigation: vi.fn() } },
-      { provide: AuthStore, useValue: { authenticated: () => true, activeModules: () => [] } },
-      { provide: WorkApprovalsApiService, useValue: { approveWorkApproval, rejectWorkApproval: vi.fn() } }
-    ] });
+        { provide: NotificationsStore, useValue: storeStub },
+        { provide: Router, useValue: { navigate } },
+        { provide: TaskApiService, useValue: { getNotificationNavigation: vi.fn() } },
+        { provide: AuthStore, useValue: { authenticated: () => true, activeModules: () => [] } },
+        {
+          provide: WorkApprovalsApiService,
+          useValue: { approveWorkApproval, rejectWorkApproval: vi.fn() },
+        },
+      ],
+    });
     const fixture = TestBed.createComponent(NotificationBellComponent);
     fixture.detectChanges();
     fixture.nativeElement.querySelector('[data-testid="notification-bell"]').click();
@@ -474,28 +584,48 @@ describe('NotificationBellComponent', () => {
     expect(approveWorkApproval).toHaveBeenCalledWith('req-7');
     expect(storeStub.markRead).toHaveBeenCalledWith('n7');
     expect(navigate).not.toHaveBeenCalled();
-    expect(fixture.nativeElement.querySelector('[data-testid="notification-decision"]').textContent.trim()).toBe('Approved');
+    expect(
+      fixture.nativeElement
+        .querySelector('[data-testid="notification-decision"]')
+        .textContent.trim(),
+    ).toBe('Approved');
   });
 
   it('rejects a work approval request from the bell', async () => {
     const item = {
-      id: 'n8', templateCode: 'work_approval_requested', title: 'Approval needed', body: 'Please review',
-      relatedEntityType: 'work_approval_request', relatedEntityId: 'req-8', isRead: false, readAt: null, createdAt: new Date()
+      id: 'n8',
+      templateCode: 'work_approval_requested',
+      title: 'Approval needed',
+      body: 'Please review',
+      relatedEntityType: 'work_approval_request',
+      relatedEntityId: 'req-8',
+      isRead: false,
+      readAt: null,
+      createdAt: new Date(),
     };
     const storeStub = {
-      unreadCount: () => 1, items: () => [item],
-      refreshUnreadCount: vi.fn().mockResolvedValue(undefined), loadMine: vi.fn().mockResolvedValue(undefined),
-      markRead: vi.fn().mockResolvedValue(undefined), markAllRead: vi.fn().mockResolvedValue(undefined)
+      unreadCount: () => 1,
+      items: () => [item],
+      refreshUnreadCount: vi.fn().mockResolvedValue(undefined),
+      loadMine: vi.fn().mockResolvedValue(undefined),
+      markRead: vi.fn().mockResolvedValue(undefined),
+      markAllRead: vi.fn().mockResolvedValue(undefined),
     };
     const rejectWorkApproval = vi.fn().mockReturnValue(of({ id: 'req-8', status: 'rejected' }));
-    TestBed.configureTestingModule({ imports: [NotificationBellComponent], providers: [
+    TestBed.configureTestingModule({
+      imports: [NotificationBellComponent],
+      providers: [
         { provide: InboxRealtimeService, useValue: realtime },
-      { provide: NotificationsStore, useValue: storeStub },
-      { provide: Router, useValue: { navigate: vi.fn() } },
-      { provide: TaskApiService, useValue: { getNotificationNavigation: vi.fn() } },
-      { provide: AuthStore, useValue: { authenticated: () => true, activeModules: () => [] } },
-      { provide: WorkApprovalsApiService, useValue: { approveWorkApproval: vi.fn(), rejectWorkApproval } }
-    ] });
+        { provide: NotificationsStore, useValue: storeStub },
+        { provide: Router, useValue: { navigate: vi.fn() } },
+        { provide: TaskApiService, useValue: { getNotificationNavigation: vi.fn() } },
+        { provide: AuthStore, useValue: { authenticated: () => true, activeModules: () => [] } },
+        {
+          provide: WorkApprovalsApiService,
+          useValue: { approveWorkApproval: vi.fn(), rejectWorkApproval },
+        },
+      ],
+    });
     const fixture = TestBed.createComponent(NotificationBellComponent);
     fixture.detectChanges();
     fixture.nativeElement.querySelector('[data-testid="notification-bell"]').click();
@@ -508,28 +638,48 @@ describe('NotificationBellComponent', () => {
     fixture.detectChanges();
 
     expect(rejectWorkApproval).toHaveBeenCalledWith('req-8');
-    expect(fixture.nativeElement.querySelector('[data-testid="notification-decision"]').textContent.trim()).toBe('Rejected');
+    expect(
+      fixture.nativeElement
+        .querySelector('[data-testid="notification-decision"]')
+        .textContent.trim(),
+    ).toBe('Rejected');
   });
 
   it('shows "Already handled" when deciding an approval that was already resolved', async () => {
     const item = {
-      id: 'n9', templateCode: 'work_approval_requested', title: 'Approval needed', body: 'Please review',
-      relatedEntityType: 'work_approval_request', relatedEntityId: 'req-9', isRead: true, readAt: new Date(), createdAt: new Date()
+      id: 'n9',
+      templateCode: 'work_approval_requested',
+      title: 'Approval needed',
+      body: 'Please review',
+      relatedEntityType: 'work_approval_request',
+      relatedEntityId: 'req-9',
+      isRead: true,
+      readAt: new Date(),
+      createdAt: new Date(),
     };
     const storeStub = {
-      unreadCount: () => 0, items: () => [item],
-      refreshUnreadCount: vi.fn().mockResolvedValue(undefined), loadMine: vi.fn().mockResolvedValue(undefined),
-      markRead: vi.fn().mockResolvedValue(undefined), markAllRead: vi.fn().mockResolvedValue(undefined)
+      unreadCount: () => 0,
+      items: () => [item],
+      refreshUnreadCount: vi.fn().mockResolvedValue(undefined),
+      loadMine: vi.fn().mockResolvedValue(undefined),
+      markRead: vi.fn().mockResolvedValue(undefined),
+      markAllRead: vi.fn().mockResolvedValue(undefined),
     };
     const rejectWorkApproval = vi.fn().mockReturnValue(throwError(() => new Error('409 Conflict')));
-    TestBed.configureTestingModule({ imports: [NotificationBellComponent], providers: [
+    TestBed.configureTestingModule({
+      imports: [NotificationBellComponent],
+      providers: [
         { provide: InboxRealtimeService, useValue: realtime },
-      { provide: NotificationsStore, useValue: storeStub },
-      { provide: Router, useValue: { navigate: vi.fn() } },
-      { provide: TaskApiService, useValue: { getNotificationNavigation: vi.fn() } },
-      { provide: AuthStore, useValue: { authenticated: () => true, activeModules: () => [] } },
-      { provide: WorkApprovalsApiService, useValue: { approveWorkApproval: vi.fn(), rejectWorkApproval } }
-    ] });
+        { provide: NotificationsStore, useValue: storeStub },
+        { provide: Router, useValue: { navigate: vi.fn() } },
+        { provide: TaskApiService, useValue: { getNotificationNavigation: vi.fn() } },
+        { provide: AuthStore, useValue: { authenticated: () => true, activeModules: () => [] } },
+        {
+          provide: WorkApprovalsApiService,
+          useValue: { approveWorkApproval: vi.fn(), rejectWorkApproval },
+        },
+      ],
+    });
     const fixture = TestBed.createComponent(NotificationBellComponent);
     fixture.detectChanges();
     fixture.nativeElement.querySelector('[data-testid="notification-bell"]').click();
@@ -542,42 +692,69 @@ describe('NotificationBellComponent', () => {
     fixture.detectChanges();
 
     expect(rejectWorkApproval).toHaveBeenCalledWith('req-9');
-    expect(fixture.nativeElement.querySelector('[data-testid="notification-decision"]').textContent.trim()).toBe('Already handled');
+    expect(
+      fixture.nativeElement
+        .querySelector('[data-testid="notification-decision"]')
+        .textContent.trim(),
+    ).toBe('Already handled');
   });
 
   it('disables the Approve/Reject buttons while a decision is in flight so a double-click cannot fire twice', async () => {
     const item = {
-      id: 'n10', templateCode: 'work_approval_requested', title: 'Approval needed', body: 'Please review',
-      relatedEntityType: 'work_approval_request', relatedEntityId: 'req-10', isRead: false, readAt: null, createdAt: new Date()
+      id: 'n10',
+      templateCode: 'work_approval_requested',
+      title: 'Approval needed',
+      body: 'Please review',
+      relatedEntityType: 'work_approval_request',
+      relatedEntityId: 'req-10',
+      isRead: false,
+      readAt: null,
+      createdAt: new Date(),
     };
     const storeStub = {
-      unreadCount: () => 1, items: () => [item],
-      refreshUnreadCount: vi.fn().mockResolvedValue(undefined), loadMine: vi.fn().mockResolvedValue(undefined),
-      markRead: vi.fn().mockResolvedValue(undefined), markAllRead: vi.fn().mockResolvedValue(undefined)
+      unreadCount: () => 1,
+      items: () => [item],
+      refreshUnreadCount: vi.fn().mockResolvedValue(undefined),
+      loadMine: vi.fn().mockResolvedValue(undefined),
+      markRead: vi.fn().mockResolvedValue(undefined),
+      markAllRead: vi.fn().mockResolvedValue(undefined),
     };
     let resolveApprove!: (value: unknown) => void;
-    const pending = new Promise(resolve => { resolveApprove = resolve; });
+    const pending = new Promise((resolve) => {
+      resolveApprove = resolve;
+    });
     const approveWorkApproval = vi.fn().mockReturnValue({
       subscribe: (observer: { next: (v: unknown) => void; complete: () => void }) => {
-        pending.then(value => { observer.next(value); observer.complete(); });
+        pending.then((value) => {
+          observer.next(value);
+          observer.complete();
+        });
         return { unsubscribe: () => {} };
-      }
+      },
     });
-    TestBed.configureTestingModule({ imports: [NotificationBellComponent], providers: [
+    TestBed.configureTestingModule({
+      imports: [NotificationBellComponent],
+      providers: [
         { provide: InboxRealtimeService, useValue: realtime },
-      { provide: NotificationsStore, useValue: storeStub },
-      { provide: Router, useValue: { navigate: vi.fn() } },
-      { provide: TaskApiService, useValue: { getNotificationNavigation: vi.fn() } },
-      { provide: AuthStore, useValue: { authenticated: () => true, activeModules: () => [] } },
-      { provide: WorkApprovalsApiService, useValue: { approveWorkApproval, rejectWorkApproval: vi.fn() } }
-    ] });
+        { provide: NotificationsStore, useValue: storeStub },
+        { provide: Router, useValue: { navigate: vi.fn() } },
+        { provide: TaskApiService, useValue: { getNotificationNavigation: vi.fn() } },
+        { provide: AuthStore, useValue: { authenticated: () => true, activeModules: () => [] } },
+        {
+          provide: WorkApprovalsApiService,
+          useValue: { approveWorkApproval, rejectWorkApproval: vi.fn() },
+        },
+      ],
+    });
     const fixture = TestBed.createComponent(NotificationBellComponent);
     fixture.detectChanges();
     fixture.nativeElement.querySelector('[data-testid="notification-bell"]').click();
     fixture.detectChanges();
     await fixture.whenStable();
 
-    const approveBtn: HTMLButtonElement = fixture.nativeElement.querySelector('[data-testid="notification-approve"]');
+    const approveBtn: HTMLButtonElement = fixture.nativeElement.querySelector(
+      '[data-testid="notification-approve"]',
+    );
     approveBtn.click();
     fixture.detectChanges();
     expect(approveBtn.disabled).toBe(true);
@@ -590,58 +767,90 @@ describe('NotificationBellComponent', () => {
 
   it('shows Accept/Decline (not Approve/Reject) for a project invitation notification', async () => {
     const item = {
-      id: 'n11', templateCode: 'work_project_member_invited', title: 'Invited', body: 'Join the project',
-      relatedEntityType: 'project_member_invitation', relatedEntityId: 'inv-11', isRead: false, readAt: null, createdAt: new Date()
+      id: 'n11',
+      templateCode: 'work_project_member_invited',
+      title: 'Invited',
+      body: 'Join the project',
+      relatedEntityType: 'project_member_invitation',
+      relatedEntityId: 'inv-11',
+      isRead: false,
+      readAt: null,
+      createdAt: new Date(),
     };
     const storeStub = {
-      unreadCount: () => 1, items: () => [item],
-      refreshUnreadCount: vi.fn().mockResolvedValue(undefined), loadMine: vi.fn().mockResolvedValue(undefined),
-      markRead: vi.fn().mockResolvedValue(undefined), markAllRead: vi.fn().mockResolvedValue(undefined)
+      unreadCount: () => 1,
+      items: () => [item],
+      refreshUnreadCount: vi.fn().mockResolvedValue(undefined),
+      loadMine: vi.fn().mockResolvedValue(undefined),
+      markRead: vi.fn().mockResolvedValue(undefined),
+      markAllRead: vi.fn().mockResolvedValue(undefined),
     };
-    TestBed.configureTestingModule({ imports: [NotificationBellComponent], providers: [
+    TestBed.configureTestingModule({
+      imports: [NotificationBellComponent],
+      providers: [
         { provide: InboxRealtimeService, useValue: realtime },
-      { provide: NotificationsStore, useValue: storeStub },
-      { provide: Router, useValue: { navigate: vi.fn() } },
-      { provide: TaskApiService, useValue: { getNotificationNavigation: vi.fn() } },
-      { provide: AuthStore, useValue: { authenticated: () => true, activeModules: () => [] } },
-      {
-        provide: WorkApprovalsApiService,
-        useValue: { acceptObjectiveInvitation: vi.fn(), rejectObjectiveInvitation: vi.fn() }
-      }
-    ] });
+        { provide: NotificationsStore, useValue: storeStub },
+        { provide: Router, useValue: { navigate: vi.fn() } },
+        { provide: TaskApiService, useValue: { getNotificationNavigation: vi.fn() } },
+        { provide: AuthStore, useValue: { authenticated: () => true, activeModules: () => [] } },
+        {
+          provide: WorkApprovalsApiService,
+          useValue: { acceptObjectiveInvitation: vi.fn(), rejectObjectiveInvitation: vi.fn() },
+        },
+      ],
+    });
     const fixture = TestBed.createComponent(NotificationBellComponent);
     fixture.detectChanges();
     fixture.nativeElement.querySelector('[data-testid="notification-bell"]').click();
     fixture.detectChanges();
     await fixture.whenStable();
 
-    expect(fixture.nativeElement.querySelector('[data-testid="notification-approve"]').textContent.trim()).toBe('Accept');
-    expect(fixture.nativeElement.querySelector('[data-testid="notification-reject"]').textContent.trim()).toBe('Decline');
+    expect(
+      fixture.nativeElement
+        .querySelector('[data-testid="notification-approve"]')
+        .textContent.trim(),
+    ).toBe('Accept');
+    expect(
+      fixture.nativeElement.querySelector('[data-testid="notification-reject"]').textContent.trim(),
+    ).toBe('Decline');
   });
 
   it('accepts a module/objective invitation from the bell', async () => {
     const item = {
-      id: 'n12', templateCode: 'work_objective_invitation_created', title: 'Invited to milestone', body: 'Join as member',
-      relatedEntityType: 'project_member_invitation', relatedEntityId: 'inv-12', isRead: false, readAt: null, createdAt: new Date()
+      id: 'n12',
+      templateCode: 'work_objective_invitation_created',
+      title: 'Invited to milestone',
+      body: 'Join as member',
+      relatedEntityType: 'project_member_invitation',
+      relatedEntityId: 'inv-12',
+      isRead: false,
+      readAt: null,
+      createdAt: new Date(),
     };
     const storeStub = {
-      unreadCount: () => 1, items: () => [item],
-      refreshUnreadCount: vi.fn().mockResolvedValue(undefined), loadMine: vi.fn().mockResolvedValue(undefined),
-      markRead: vi.fn().mockResolvedValue(undefined), markAllRead: vi.fn().mockResolvedValue(undefined)
+      unreadCount: () => 1,
+      items: () => [item],
+      refreshUnreadCount: vi.fn().mockResolvedValue(undefined),
+      loadMine: vi.fn().mockResolvedValue(undefined),
+      markRead: vi.fn().mockResolvedValue(undefined),
+      markAllRead: vi.fn().mockResolvedValue(undefined),
     };
     const acceptObjectiveInvitation = vi.fn().mockReturnValue(of(undefined));
     const navigate = vi.fn().mockResolvedValue(true);
-    TestBed.configureTestingModule({ imports: [NotificationBellComponent], providers: [
+    TestBed.configureTestingModule({
+      imports: [NotificationBellComponent],
+      providers: [
         { provide: InboxRealtimeService, useValue: realtime },
-      { provide: NotificationsStore, useValue: storeStub },
-      { provide: Router, useValue: { navigate } },
-      { provide: TaskApiService, useValue: { getNotificationNavigation: vi.fn() } },
-      { provide: AuthStore, useValue: { authenticated: () => true, activeModules: () => [] } },
-      {
-        provide: WorkApprovalsApiService,
-        useValue: { acceptObjectiveInvitation, rejectObjectiveInvitation: vi.fn() }
-      }
-    ] });
+        { provide: NotificationsStore, useValue: storeStub },
+        { provide: Router, useValue: { navigate } },
+        { provide: TaskApiService, useValue: { getNotificationNavigation: vi.fn() } },
+        { provide: AuthStore, useValue: { authenticated: () => true, activeModules: () => [] } },
+        {
+          provide: WorkApprovalsApiService,
+          useValue: { acceptObjectiveInvitation, rejectObjectiveInvitation: vi.fn() },
+        },
+      ],
+    });
     const fixture = TestBed.createComponent(NotificationBellComponent);
     fixture.detectChanges();
     fixture.nativeElement.querySelector('[data-testid="notification-bell"]').click();
@@ -656,31 +865,48 @@ describe('NotificationBellComponent', () => {
     expect(acceptObjectiveInvitation).toHaveBeenCalledWith('inv-12');
     expect(storeStub.markRead).toHaveBeenCalledWith('n12');
     expect(navigate).not.toHaveBeenCalled();
-    expect(fixture.nativeElement.querySelector('[data-testid="notification-decision"]').textContent.trim()).toBe('Accepted');
+    expect(
+      fixture.nativeElement
+        .querySelector('[data-testid="notification-decision"]')
+        .textContent.trim(),
+    ).toBe('Accepted');
   });
 
   it('declines a module/objective invitation from the bell', async () => {
     const item = {
-      id: 'n13', templateCode: 'work_project_member_invited', title: 'Invited', body: 'Join the project',
-      relatedEntityType: 'project_member_invitation', relatedEntityId: 'inv-13', isRead: false, readAt: null, createdAt: new Date()
+      id: 'n13',
+      templateCode: 'work_project_member_invited',
+      title: 'Invited',
+      body: 'Join the project',
+      relatedEntityType: 'project_member_invitation',
+      relatedEntityId: 'inv-13',
+      isRead: false,
+      readAt: null,
+      createdAt: new Date(),
     };
     const storeStub = {
-      unreadCount: () => 1, items: () => [item],
-      refreshUnreadCount: vi.fn().mockResolvedValue(undefined), loadMine: vi.fn().mockResolvedValue(undefined),
-      markRead: vi.fn().mockResolvedValue(undefined), markAllRead: vi.fn().mockResolvedValue(undefined)
+      unreadCount: () => 1,
+      items: () => [item],
+      refreshUnreadCount: vi.fn().mockResolvedValue(undefined),
+      loadMine: vi.fn().mockResolvedValue(undefined),
+      markRead: vi.fn().mockResolvedValue(undefined),
+      markAllRead: vi.fn().mockResolvedValue(undefined),
     };
     const rejectObjectiveInvitation = vi.fn().mockReturnValue(of(undefined));
-    TestBed.configureTestingModule({ imports: [NotificationBellComponent], providers: [
+    TestBed.configureTestingModule({
+      imports: [NotificationBellComponent],
+      providers: [
         { provide: InboxRealtimeService, useValue: realtime },
-      { provide: NotificationsStore, useValue: storeStub },
-      { provide: Router, useValue: { navigate: vi.fn() } },
-      { provide: TaskApiService, useValue: { getNotificationNavigation: vi.fn() } },
-      { provide: AuthStore, useValue: { authenticated: () => true, activeModules: () => [] } },
-      {
-        provide: WorkApprovalsApiService,
-        useValue: { acceptObjectiveInvitation: vi.fn(), rejectObjectiveInvitation }
-      }
-    ] });
+        { provide: NotificationsStore, useValue: storeStub },
+        { provide: Router, useValue: { navigate: vi.fn() } },
+        { provide: TaskApiService, useValue: { getNotificationNavigation: vi.fn() } },
+        { provide: AuthStore, useValue: { authenticated: () => true, activeModules: () => [] } },
+        {
+          provide: WorkApprovalsApiService,
+          useValue: { acceptObjectiveInvitation: vi.fn(), rejectObjectiveInvitation },
+        },
+      ],
+    });
     const fixture = TestBed.createComponent(NotificationBellComponent);
     fixture.detectChanges();
     fixture.nativeElement.querySelector('[data-testid="notification-bell"]').click();
@@ -693,30 +919,47 @@ describe('NotificationBellComponent', () => {
     fixture.detectChanges();
 
     expect(rejectObjectiveInvitation).toHaveBeenCalledWith('inv-13');
-    expect(fixture.nativeElement.querySelector('[data-testid="notification-decision"]').textContent.trim()).toBe('Declined');
+    expect(
+      fixture.nativeElement
+        .querySelector('[data-testid="notification-decision"]')
+        .textContent.trim(),
+    ).toBe('Declined');
   });
 
   it('does not show Accept/Decline for a work_project_member_accepted confirmation notification', async () => {
     const item = {
-      id: 'n14', templateCode: 'work_project_member_accepted', title: 'Invitation accepted', body: 'They joined',
-      relatedEntityType: 'project_member_invitation', relatedEntityId: 'inv-14', isRead: false, readAt: null, createdAt: new Date()
+      id: 'n14',
+      templateCode: 'work_project_member_accepted',
+      title: 'Invitation accepted',
+      body: 'They joined',
+      relatedEntityType: 'project_member_invitation',
+      relatedEntityId: 'inv-14',
+      isRead: false,
+      readAt: null,
+      createdAt: new Date(),
     };
     const storeStub = {
-      unreadCount: () => 1, items: () => [item],
-      refreshUnreadCount: vi.fn().mockResolvedValue(undefined), loadMine: vi.fn().mockResolvedValue(undefined),
-      markRead: vi.fn().mockResolvedValue(undefined), markAllRead: vi.fn().mockResolvedValue(undefined)
+      unreadCount: () => 1,
+      items: () => [item],
+      refreshUnreadCount: vi.fn().mockResolvedValue(undefined),
+      loadMine: vi.fn().mockResolvedValue(undefined),
+      markRead: vi.fn().mockResolvedValue(undefined),
+      markAllRead: vi.fn().mockResolvedValue(undefined),
     };
-    TestBed.configureTestingModule({ imports: [NotificationBellComponent], providers: [
+    TestBed.configureTestingModule({
+      imports: [NotificationBellComponent],
+      providers: [
         { provide: InboxRealtimeService, useValue: realtime },
-      { provide: NotificationsStore, useValue: storeStub },
-      { provide: Router, useValue: { navigate: vi.fn() } },
-      { provide: TaskApiService, useValue: { getNotificationNavigation: vi.fn() } },
-      { provide: AuthStore, useValue: { authenticated: () => true, activeModules: () => [] } },
-      {
-        provide: WorkApprovalsApiService,
-        useValue: { acceptObjectiveInvitation: vi.fn(), rejectObjectiveInvitation: vi.fn() }
-      }
-    ] });
+        { provide: NotificationsStore, useValue: storeStub },
+        { provide: Router, useValue: { navigate: vi.fn() } },
+        { provide: TaskApiService, useValue: { getNotificationNavigation: vi.fn() } },
+        { provide: AuthStore, useValue: { authenticated: () => true, activeModules: () => [] } },
+        {
+          provide: WorkApprovalsApiService,
+          useValue: { acceptObjectiveInvitation: vi.fn(), rejectObjectiveInvitation: vi.fn() },
+        },
+      ],
+    });
     const fixture = TestBed.createComponent(NotificationBellComponent);
     fixture.detectChanges();
     fixture.nativeElement.querySelector('[data-testid="notification-bell"]').click();

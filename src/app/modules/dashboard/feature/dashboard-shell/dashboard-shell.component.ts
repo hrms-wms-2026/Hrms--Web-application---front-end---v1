@@ -94,7 +94,9 @@ function clearLegacyDashboardStorage(): void {
         <!-- My Work is all about your own work; without an employee profile every widget would fail. -->
         <app-no-employee-profile-panel />
       } @else if (boot) {
-        @if (!manifestLoadingEnabled || (quickActionsGateReady() && initialRevealGeneration() !== null)) {
+        @if (
+          !manifestLoadingEnabled || (quickActionsGateReady() && initialRevealGeneration() !== null)
+        ) {
           <app-dashboard-grid
             [widgets]="store.visibleWidgets()"
             [columns]="boot.grid.columns"
@@ -136,14 +138,22 @@ function clearLegacyDashboardStorage(): void {
             </div>
           </app-dashboard-grid>
           @if (initialRevealGeneration() !== null) {
-            <div class="sr-only" role="status" aria-live="polite" data-testid="dashboard-coordinated-loading">
+            <div
+              class="sr-only"
+              role="status"
+              aria-live="polite"
+              data-testid="dashboard-coordinated-loading"
+            >
               {{ coordinatedRevealStatus() }}
             </div>
           }
         } @else {
           <div role="status" aria-live="polite" data-testid="dashboard-manifest-loading">
             <span class="sr-only">Loading your dashboard</span>
-            <span class="mx-auto block h-1 w-24 overflow-hidden rounded-full bg-[var(--color-surface-secondary)]" aria-hidden="true"></span>
+            <span
+              class="mx-auto block h-1 w-24 overflow-hidden rounded-full bg-[var(--color-surface-secondary)]"
+              aria-hidden="true"
+            ></span>
           </div>
         }
         @if ((!manifestLoadingEnabled || quickActionsGateReady()) && boot.capabilitiesUnavailable) {
@@ -151,7 +161,9 @@ function clearLegacyDashboardStorage(): void {
           @if (!store.editing()) {
             <ng-content select="[retryState]" />
           }
-        } @else if ((!manifestLoadingEnabled || quickActionsGateReady()) && !boot.hasAllowedGatedWidgets) {
+        } @else if (
+          (!manifestLoadingEnabled || quickActionsGateReady()) && !boot.hasAllowedGatedWidgets
+        ) {
           <ng-content select="[emptyState]" />
         }
       } @else if (store.error()) {
@@ -178,7 +190,10 @@ function clearLegacyDashboardStorage(): void {
              generic skeleton would show cards (and gated features) this viewer may not have. -->
         <div role="status" aria-live="polite" data-testid="dashboard-manifest-loading">
           <span class="sr-only">Loading your dashboard</span>
-          <span class="mx-auto block h-1 w-24 overflow-hidden rounded-full bg-[var(--color-surface-secondary)]" aria-hidden="true"></span>
+          <span
+            class="mx-auto block h-1 w-24 overflow-hidden rounded-full bg-[var(--color-surface-secondary)]"
+            aria-hidden="true"
+          ></span>
         </div>
       }
     </div>
@@ -204,11 +219,17 @@ function clearLegacyDashboardStorage(): void {
   styles: `
     /* Dark mode (2026-11-27 mockup): every widget's outer frame - the outermost rounded box in its grid cell - gets
        a faint top highlight and a deep soft shadow, so the cards read as raised glass panels on the page. */
-    :host-context(html.dark) ::ng-deep :where([data-instance-id], [data-testid='grid-pinned'])
+    :host-context(html.dark)
+      ::ng-deep
+      :where([data-instance-id], [data-testid='grid-pinned'])
       :is(.rounded-2xl, app-widget-card > section):not(.rounded-2xl .rounded-2xl),
-    :host-context([data-mode='dark']) ::ng-deep :where([data-instance-id], [data-testid='grid-pinned'])
+    :host-context([data-mode='dark'])
+      ::ng-deep
+      :where([data-instance-id], [data-testid='grid-pinned'])
       :is(.rounded-2xl, app-widget-card > section):not(.rounded-2xl .rounded-2xl) {
-      box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.05), 0 12px 32px -14px rgb(0 0 0 / 0.6);
+      box-shadow:
+        inset 0 1px 0 rgb(255 255 255 / 0.05),
+        0 12px 32px -14px rgb(0 0 0 / 0.6);
     }
     /* My Team widgets sit on a light gray instead of the plain surface; their inner gray (bar tracks, chips,
        skeletons) moves one step darker so it still shows against the card. */
@@ -306,7 +327,10 @@ export class DashboardShellComponent implements OnInit {
   });
   protected readonly pinnedInitialSkeletonVisible = computed(() => {
     const generation = this.initialRevealGeneration();
-    return generation !== null && this.initialReveal.isSkeletonVisible(PINNED_QUICK_ACTIONS_REVEAL_ID, generation);
+    return (
+      generation !== null &&
+      this.initialReveal.isSkeletonVisible(PINNED_QUICK_ACTIONS_REVEAL_ID, generation)
+    );
   });
   protected readonly confirmingReset = signal(false);
   private footprintMarked = !this.manifestLoadingEnabled;
@@ -370,7 +394,10 @@ export class DashboardShellComponent implements OnInit {
       }
       if (!this.manifestLoadingEnabled || !boot || !gateReady || this.initialRevealFinished) return;
 
-      const requiredIds = [...widgets.map((widget) => widget.instanceId), PINNED_QUICK_ACTIONS_REVEAL_ID];
+      const requiredIds = [
+        ...widgets.map((widget) => widget.instanceId),
+        PINNED_QUICK_ACTIONS_REVEAL_ID,
+      ];
       const signature = `${acceptedLoadRevision}:${[...requiredIds].sort().join('|')}`;
       if (signature === this.preparedRevealSignature) return;
 

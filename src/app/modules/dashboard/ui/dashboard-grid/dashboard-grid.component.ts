@@ -1,4 +1,19 @@
-import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, afterNextRender, afterRenderEffect, computed, effect, inject, input, output, signal, untracked, viewChild } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  DestroyRef,
+  ElementRef,
+  afterNextRender,
+  afterRenderEffect,
+  computed,
+  effect,
+  inject,
+  input,
+  output,
+  signal,
+  untracked,
+  viewChild,
+} from '@angular/core';
 import { BootstrapWidget, GridRect } from '../../models/dashboard-layout.model';
 import { GridItem, pixelToCell, readingOrder, reorderTo, resizePacked } from '../../grid/grid-math';
 import { WidgetFrameComponent } from '../widget-frame/widget-frame.component';
@@ -33,7 +48,7 @@ export interface GridResizeEvent {
 const ANCHOR_IDS: Record<string, string | undefined> = {
   'team-status': 'my-team-widget-teamStatus',
   'team-progress': 'my-team-widget-teamProgress',
-  'action-center': 'my-team-widget-actionCenter'
+  'action-center': 'my-team-widget-actionCenter',
 };
 
 let nextGridId = 0;
@@ -128,7 +143,12 @@ const FALLBACK_EASING = 'cubic-bezier(0.2, 0.9, 0.3, 1.1)';
         ></div>
       }
       <!-- The pinned corner (Quick Actions): never dragged, resized or removed; the widgets pack around it. -->
-      <div class="relative min-w-0" data-testid="grid-pinned" [style.grid-column]="gridColumn(pinned())" [style.grid-row]="gridRow(pinned())">
+      <div
+        class="relative min-w-0"
+        data-testid="grid-pinned"
+        [style.grid-column]="gridColumn(pinned())"
+        [style.grid-row]="gridRow(pinned())"
+      >
         <ng-content select="[gridPinned]" />
       </div>
       @for (c of cells(); track c.w.instanceId) {
@@ -167,13 +187,16 @@ const FALLBACK_EASING = 'cubic-bezier(0.2, 0.9, 0.3, 1.1)';
     </div>
     @if (editing()) {
       <p class="sr-only" [id]="helpId">
-        Use the arrow keys to move this widget earlier or later, Shift plus the arrow keys to resize it, and Delete to remove it.
+        Use the arrow keys to move this widget earlier or later, Shift plus the arrow keys to resize
+        it, and Delete to remove it.
       </p>
-      <div class="sr-only" aria-live="polite" aria-atomic="true" data-testid="grid-live">{{ announcement() }}</div>
+      <div class="sr-only" aria-live="polite" aria-atomic="true" data-testid="grid-live">
+        {{ announcement() }}
+      </div>
     }
   `,
   host: { class: 'block w-full min-w-0' },
-  changeDetection: ChangeDetectionStrategy.OnPush
+  changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class DashboardGridComponent {
   readonly widgets = input.required<BootstrapWidget[]>();
@@ -231,9 +254,7 @@ export class DashboardGridComponent {
           );
           const rows = Math.ceil(metrics.itemCount / perRow);
           return (
-            metrics.verticalChrome +
-            rows * metrics.itemHeight +
-            Math.max(0, rows - 1) * metrics.gap
+            metrics.verticalChrome + rows * metrics.itemHeight + Math.max(0, rows - 1) * metrics.gap
           );
         })()
       : size.height;
@@ -247,20 +268,22 @@ export class DashboardGridComponent {
     const widgets = this.widgets();
     const d = this.drag();
     const preview = d ? this.preview(widgets, d) : null;
-    return widgets.map(w => ({ w, rect: preview?.get(w.instanceId) ?? w.layout }));
+    return widgets.map((w) => ({ w, rect: preview?.get(w.instanceId) ?? w.layout }));
   });
 
   /** Where a dragged widget will land (it is drawn under the pointer meanwhile). */
   protected readonly ghost = computed(() => {
     const d = this.drag();
     if (!d || d.kind !== 'move') return null;
-    return this.cells().find(c => c.w.instanceId === d.id)?.rect ?? null;
+    return this.cells().find((c) => c.w.instanceId === d.id)?.rect ?? null;
   });
 
   /** Each cell's last settled position relative to the grid, for the FLIP slide. */
   private lastPositions = new Map<string, { left: number; top: number }>();
   private readonly easing =
-    typeof CSS !== 'undefined' && typeof CSS.supports === 'function' && CSS.supports('animation-timing-function', 'linear(0, 1)')
+    typeof CSS !== 'undefined' &&
+    typeof CSS.supports === 'function' &&
+    CSS.supports('animation-timing-function', 'linear(0, 1)')
       ? SPRING_EASING
       : FALLBACK_EASING;
 
@@ -305,13 +328,13 @@ export class DashboardGridComponent {
         const pending = this.pendingAnnouncement;
         if (!pending) return;
         this.pendingAnnouncement = null;
-        const w = widgets.find(x => x.instanceId === pending.id);
+        const w = widgets.find((x) => x.instanceId === pending.id);
         if (!w) return;
         const l = w.layout;
         this.announcement.set(
           pending.kind === 'move'
             ? `${w.title} moved to column ${l.x + 1}, row ${l.y + 1}`
-            : `${w.title} resized to width ${l.w}, height ${l.h}`
+            : `${w.title} resized to width ${l.w}, height ${l.h}`,
         );
       });
     });
@@ -346,11 +369,11 @@ export class DashboardGridComponent {
   }
 
   private items(widgets: BootstrapWidget[]): GridItem[] {
-    return widgets.map(w => ({ id: w.instanceId, rect: w.layout }));
+    return widgets.map((w) => ({ id: w.instanceId, rect: w.layout }));
   }
 
   private orderOf(widgets: BootstrapWidget[]): string[] {
-    return readingOrder(this.items(widgets)).map(i => i.id);
+    return readingOrder(this.items(widgets)).map((i) => i.id);
   }
 
   private preview(widgets: BootstrapWidget[], d: ActiveDrag): Map<string, GridRect> | null {
@@ -361,9 +384,11 @@ export class DashboardGridComponent {
       next = reorderTo(items, d.id, d.index, this.columns(), [this.pinned()]);
     } else {
       if (d.target.w === d.origin.w && d.target.h === d.origin.h) return null;
-      next = resizePacked(items, d.id, d.target.w, d.target.h, d.size, this.columns(), [this.pinned()]);
+      next = resizePacked(items, d.id, d.target.w, d.target.h, d.size, this.columns(), [
+        this.pinned(),
+      ]);
     }
-    return new Map(next.map(i => [i.id, i.rect]));
+    return new Map(next.map((i) => [i.id, i.rect]));
   }
 
   /**
@@ -373,14 +398,15 @@ export class DashboardGridComponent {
   private settleMovedCells(animate: boolean): void {
     const grid = this.gridEl().nativeElement;
     const origin = grid.getBoundingClientRect();
-    const reduced = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const reduced =
+      typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
     const dragging = this.drag();
     const next = new Map<string, { left: number; top: number }>();
     for (const el of Array.from(grid.querySelectorAll<HTMLElement>('[data-instance-id]'))) {
       const id = el.dataset['instanceId'] ?? '';
       const onScreen = el.getBoundingClientRect();
       const running = typeof el.getAnimations === 'function' ? el.getAnimations() : [];
-      running.forEach(a => a.cancel());
+      running.forEach((a) => a.cancel());
       const settled = running.length ? el.getBoundingClientRect() : onScreen;
       const pos = { left: settled.left - origin.left, top: settled.top - origin.top };
       next.set(id, pos);
@@ -392,10 +418,13 @@ export class DashboardGridComponent {
       const fromX = prev.left + (onScreen.left - settled.left) - pos.left;
       const fromY = prev.top + (onScreen.top - settled.top) - pos.top;
       if (Math.abs(fromX) < 1 && Math.abs(fromY) < 1) continue;
-      el.animate([{ transform: `translate(${fromX}px, ${fromY}px)` }, { transform: 'translate(0, 0)' }], {
-        duration: SETTLE_MS,
-        easing: this.easing
-      });
+      el.animate(
+        [{ transform: `translate(${fromX}px, ${fromY}px)` }, { transform: 'translate(0, 0)' }],
+        {
+          duration: SETTLE_MS,
+          easing: this.easing,
+        },
+      );
     }
     this.lastPositions = next;
   }
@@ -419,7 +448,9 @@ export class DashboardGridComponent {
     const cellPx = (width - gap * (columns - 1)) / columns;
     event.preventDefault();
     try {
-      (target as Element & { setPointerCapture?: (id: number) => void }).setPointerCapture?.((event as PointerEvent).pointerId);
+      (target as Element & { setPointerCapture?: (id: number) => void }).setPointerCapture?.(
+        (event as PointerEvent).pointerId,
+      );
     } catch {
       // Capture is best-effort; document-level listeners below carry the gesture anyway.
     }
@@ -437,7 +468,7 @@ export class DashboardGridComponent {
       fromIndex: index,
       overId: null,
       dxPx: 0,
-      dyPx: 0
+      dyPx: 0,
     });
     this.startListening();
   }
@@ -481,7 +512,8 @@ export class DashboardGridComponent {
       const dy = pixelToCell(dyPx, this.rowHeight(), this.gap());
       const target = this.clampResize(d.origin, d.size, dx, dy);
       // A resize redraws only when the size snaps to a new cell.
-      if (target.w !== d.target.w || target.h !== d.target.h) this.drag.set({ ...d, target, dxPx, dyPx });
+      if (target.w !== d.target.w || target.h !== d.target.h)
+        this.drag.set({ ...d, target, dxPx, dyPx });
       return;
     }
     const { index, overId } = this.reorderUnderPointer(d, e.clientX, e.clientY);
@@ -495,20 +527,34 @@ export class DashboardGridComponent {
    * phone). It only reacts when the pointer enters a widget, so a widget sliding under a still pointer can't make
    * the order flip back and forth. Past the last widget, it goes to the end.
    */
-  private reorderUnderPointer(d: ActiveDrag, clientX: number, clientY: number): { index: number; overId: string | null } {
+  private reorderUnderPointer(
+    d: ActiveDrag,
+    clientX: number,
+    clientY: number,
+  ): { index: number; overId: string | null } {
     const box = this.gridEl().nativeElement.getBoundingClientRect();
     const col = Math.floor((clientX - box.left) / (d.cellPx + this.gap()));
     const row = Math.floor((clientY - box.top) / (this.rowHeight() + this.gap()));
     const cells = this.cells();
     const over = cells.find(
-      c => c.w.instanceId !== d.id && col >= c.rect.x && col < c.rect.x + c.rect.w && row >= c.rect.y && row < c.rect.y + c.rect.h
+      (c) =>
+        c.w.instanceId !== d.id &&
+        col >= c.rect.x &&
+        col < c.rect.x + c.rect.w &&
+        row >= c.rect.y &&
+        row < c.rect.y + c.rect.h,
     );
     if (over) {
       if (over.w.instanceId === d.overId) return { index: d.index, overId: d.overId };
-      const order = readingOrder(cells.map(c => ({ id: c.w.instanceId, rect: c.rect }))).map(i => i.id);
+      const order = readingOrder(cells.map((c) => ({ id: c.w.instanceId, rect: c.rect }))).map(
+        (i) => i.id,
+      );
       return { index: order.indexOf(over.w.instanceId), overId: over.w.instanceId };
     }
-    const bottom = Math.max(0, ...cells.filter(c => c.w.instanceId !== d.id).map(c => c.rect.y + c.rect.h));
+    const bottom = Math.max(
+      0,
+      ...cells.filter((c) => c.w.instanceId !== d.id).map((c) => c.rect.y + c.rect.h),
+    );
     if (row >= bottom) return { index: cells.length - 1, overId: null };
     return { index: d.index, overId: null };
   }
@@ -545,7 +591,7 @@ export class DashboardGridComponent {
       case 'Backspace': {
         event.preventDefault();
         const list = this.widgets();
-        const index = list.findIndex(x => x.instanceId === w.instanceId);
+        const index = list.findIndex((x) => x.instanceId === w.instanceId);
         const neighbour = list[index + 1] ?? list[index - 1] ?? null;
         this.removed.emit(w.instanceId);
         this.announcement.set(`${w.title} removed`);
@@ -587,12 +633,17 @@ export class DashboardGridComponent {
 
   private cellElement(instanceId: string): HTMLElement | null {
     const cells = this.gridEl().nativeElement.querySelectorAll<HTMLElement>('[data-instance-id]');
-    return Array.from(cells).find(c => c.dataset['instanceId'] === instanceId) ?? null;
+    return Array.from(cells).find((c) => c.dataset['instanceId'] === instanceId) ?? null;
   }
 
   // ---- clamping ----
 
-  private clampResize(origin: GridRect, size: BootstrapWidget['size'], dw: number, dh: number): GridRect {
+  private clampResize(
+    origin: GridRect,
+    size: BootstrapWidget['size'],
+    dw: number,
+    dh: number,
+  ): GridRect {
     const cols = this.columns();
     const minW = Math.min(size.minW, cols);
     // Not limited by the widget's column: the layout re-packs, so a wider widget simply wraps to fit.
@@ -602,7 +653,7 @@ export class DashboardGridComponent {
     return {
       ...origin,
       w: Math.min(maxW, Math.max(minW, origin.w + dw)),
-      h: Math.min(maxH, Math.max(minH, origin.h + dh))
+      h: Math.min(maxH, Math.max(minH, origin.h + dh)),
     };
   }
 }

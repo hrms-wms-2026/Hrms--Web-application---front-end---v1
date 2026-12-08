@@ -16,14 +16,14 @@ function widget(id: string, over: Partial<BootstrapWidget> = {}): BootstrapWidge
     size: { minW: 2, minH: 1, maxW: 6, maxH: 4 },
     dataState: { status: 'success', fetchedAt: null, error: null },
     data: null,
-    ...over
+    ...over,
   };
 }
 
 // 1200px wide, 12 columns, 12px gap => cell 89px, pitch 101px horizontally; rows 96px => pitch 108px.
 function setup(widgets: BootstrapWidget[], editing = true) {
   TestBed.configureTestingModule({
-    providers: [{ provide: DashboardLayoutApiService, useValue: { widgetData: vi.fn() } }]
+    providers: [{ provide: DashboardLayoutApiService, useValue: { widgetData: vi.fn() } }],
   });
   const fixture = TestBed.createComponent(DashboardGridComponent);
   fixture.componentRef.setInput('widgets', widgets);
@@ -34,7 +34,7 @@ function setup(widgets: BootstrapWidget[], editing = true) {
   const el: HTMLElement = fixture.nativeElement;
   const grid = el.querySelector('[data-testid="dashboard-grid"]') as HTMLElement | null;
   fixture.detectChanges();
-  const gridEl = (grid ?? (el.querySelector('[data-testid="dashboard-grid"]') as HTMLElement));
+  const gridEl = grid ?? (el.querySelector('[data-testid="dashboard-grid"]') as HTMLElement);
   Object.defineProperty(gridEl, 'clientWidth', { configurable: true, value: 1200 });
   const moved = vi.fn();
   const resized = vi.fn();
@@ -54,7 +54,9 @@ function ptr(type: string, clientX: number, clientY: number, target: EventTarget
 }
 
 function key(target: HTMLElement, k: string, shiftKey = false) {
-  target.dispatchEvent(new KeyboardEvent('keydown', { key: k, shiftKey, bubbles: true, cancelable: true }));
+  target.dispatchEvent(
+    new KeyboardEvent('keydown', { key: k, shiftKey, bubbles: true, cancelable: true }),
+  );
 }
 
 describe('DashboardGridComponent', () => {
@@ -63,32 +65,40 @@ describe('DashboardGridComponent', () => {
     { columns: 6, width: 900, count: 3 as const },
     { columns: 4, width: 360, count: 3 as const },
     { columns: 4, width: 280, count: 2 as const },
-  ])('reserves enough cells for deterministic Quick Actions wrapping: $columns cols at $width px', ({ columns, width, count }) => {
-    const { fixture } = setup([]);
-    fixture.componentRef.setInput('columns', columns);
-    fixture.componentRef.setInput('pinnedSize', quickActionsNaturalSize(count));
-    const component = fixture.componentInstance as unknown as {
-      gridWidth: { set(value: number): void };
-      pinned(): { w: number; h: number };
-    };
-    component.gridWidth.set(width);
-    fixture.detectChanges();
+  ])(
+    'reserves enough cells for deterministic Quick Actions wrapping: $columns cols at $width px',
+    ({ columns, width, count }) => {
+      const { fixture } = setup([]);
+      fixture.componentRef.setInput('columns', columns);
+      fixture.componentRef.setInput('pinnedSize', quickActionsNaturalSize(count));
+      const component = fixture.componentInstance as unknown as {
+        gridWidth: { set(value: number): void };
+        pinned(): { w: number; h: number };
+      };
+      component.gridWidth.set(width);
+      fixture.detectChanges();
 
-    const rect = component.pinned();
-    const gap = 12;
-    const rowHeight = 96;
-    const cellWidth = (width - gap * (columns - 1)) / columns;
-    const reservedWidth = rect.w * cellWidth + (rect.w - 1) * gap;
-    const reservedHeight = rect.h * rowHeight + (rect.h - 1) * gap;
-    const size = quickActionsNaturalSize(count);
-    const wrap = size.wrap!;
-    const perRow = Math.max(1, Math.floor((reservedWidth - wrap.horizontalChrome + wrap.gap) / (wrap.itemMinWidth + wrap.gap)));
-    const rows = Math.ceil(wrap.itemCount / perRow);
-    const renderedHeight = wrap.verticalChrome + rows * wrap.itemHeight + (rows - 1) * wrap.gap;
+      const rect = component.pinned();
+      const gap = 12;
+      const rowHeight = 96;
+      const cellWidth = (width - gap * (columns - 1)) / columns;
+      const reservedWidth = rect.w * cellWidth + (rect.w - 1) * gap;
+      const reservedHeight = rect.h * rowHeight + (rect.h - 1) * gap;
+      const size = quickActionsNaturalSize(count);
+      const wrap = size.wrap!;
+      const perRow = Math.max(
+        1,
+        Math.floor(
+          (reservedWidth - wrap.horizontalChrome + wrap.gap) / (wrap.itemMinWidth + wrap.gap),
+        ),
+      );
+      const rows = Math.ceil(wrap.itemCount / perRow);
+      const renderedHeight = wrap.verticalChrome + rows * wrap.itemHeight + (rows - 1) * wrap.gap;
 
-    expect(reservedWidth).toBeGreaterThanOrEqual(Math.min(size.width, width));
-    expect(reservedHeight).toBeGreaterThanOrEqual(renderedHeight);
-  });
+      expect(reservedWidth).toBeGreaterThanOrEqual(Math.min(size.width, width));
+      expect(reservedHeight).toBeGreaterThanOrEqual(renderedHeight);
+    },
+  );
   it('passes_the_initial_reveal_generation_to_every_widget_frame', () => {
     const { fixture } = setup([widget('a')]);
     fixture.componentRef.setInput('initialRevealGeneration', 7);
@@ -128,7 +138,10 @@ describe('DashboardGridComponent', () => {
   });
 
   it('keyboard_arrows_move_a_widget_earlier_or_later_in_reading_order', () => {
-    const { el, moved } = setup([widget('a', { layout: { x: 0, y: 0, w: 3, h: 2 } }), widget('b', { layout: { x: 3, y: 0, w: 3, h: 2 } })]);
+    const { el, moved } = setup([
+      widget('a', { layout: { x: 0, y: 0, w: 3, h: 2 } }),
+      widget('b', { layout: { x: 3, y: 0, w: 3, h: 2 } }),
+    ]);
     const a = cell(el, 'a');
     expect(a.getAttribute('tabindex')).toBe('0');
     expect(a.getAttribute('aria-label')).toBe('Widget a, column 1, row 1, width 3, height 2');
@@ -187,7 +200,10 @@ describe('DashboardGridComponent', () => {
   });
 
   it('dragging_over_another_widget_takes_its_place_and_emits_only_on_up', () => {
-    const { fixture, el, moved } = setup([widget('a', { layout: { x: 0, y: 0, w: 3, h: 2 } }), widget('b', { layout: { x: 3, y: 0, w: 3, h: 2 } })]);
+    const { fixture, el, moved } = setup([
+      widget('a', { layout: { x: 0, y: 0, w: 3, h: 2 } }),
+      widget('b', { layout: { x: 3, y: 0, w: 3, h: 2 } }),
+    ]);
     const handle = cell(el, 'a').querySelector('[data-drag-handle]') as HTMLElement;
     ptr('pointerdown', 10, 10, handle);
     ptr('pointermove', 353, 50, document);
@@ -227,7 +243,10 @@ describe('DashboardGridComponent', () => {
   });
 
   it('resize_previews_live_and_re_packs_the_neighbours_before_the_drop', () => {
-    const { fixture, el, resized } = setup([widget('a', { layout: { x: 0, y: 0, w: 3, h: 2 } }), widget('b', { layout: { x: 3, y: 0, w: 3, h: 2 } })]);
+    const { fixture, el, resized } = setup([
+      widget('a', { layout: { x: 0, y: 0, w: 3, h: 2 } }),
+      widget('b', { layout: { x: 3, y: 0, w: 3, h: 2 } }),
+    ]);
     const handle = cell(el, 'a').querySelector('[data-resize-handle]') as HTMLElement;
     ptr('pointerdown', 0, 0, handle);
     ptr('pointermove', 101, 0, document);
@@ -244,7 +263,10 @@ describe('DashboardGridComponent', () => {
   });
 
   it('the_dragged_widget_follows_the_pointer_lifted_above_its_slot', () => {
-    const { fixture, el } = setup([widget('a', { layout: { x: 0, y: 0, w: 3, h: 2 } }), widget('b', { layout: { x: 3, y: 0, w: 3, h: 2 } })]);
+    const { fixture, el } = setup([
+      widget('a', { layout: { x: 0, y: 0, w: 3, h: 2 } }),
+      widget('b', { layout: { x: 3, y: 0, w: 3, h: 2 } }),
+    ]);
     const handle = cell(el, 'a').querySelector('[data-drag-handle]') as HTMLElement;
     ptr('pointerdown', 10, 10, handle);
     ptr('pointermove', 50, 40, document);
@@ -266,7 +288,7 @@ describe('DashboardGridComponent', () => {
     const { el, moved } = setup([
       widget('a', { layout: { x: 0, y: 0, w: 3, h: 2 } }),
       widget('b', { layout: { x: 3, y: 0, w: 3, h: 2 } }),
-      widget('c', { layout: { x: 6, y: 0, w: 3, h: 2 } })
+      widget('c', { layout: { x: 6, y: 0, w: 3, h: 2 } }),
     ]);
     const handle = cell(el, 'a').querySelector('[data-drag-handle]') as HTMLElement;
     ptr('pointerdown', 10, 10, handle);
@@ -317,9 +339,9 @@ describe('DashboardGridComponent', () => {
       [
         widget('s', { widgetKey: 'team-status' }),
         widget('p', { widgetKey: 'team-progress' }),
-        widget('c', { widgetKey: 'action-center' })
+        widget('c', { widgetKey: 'action-center' }),
       ],
-      false
+      false,
     );
     expect(el.querySelector('#my-team-widget-teamStatus')).not.toBeNull();
     expect(el.querySelector('#my-team-widget-teamProgress')).not.toBeNull();
@@ -358,21 +380,31 @@ describe('DashboardGridComponent', () => {
   it('announces_the_new_position_and_size_after_keyboard_move_and_resize', () => {
     const b = widget('b', { layout: { x: 0, y: 0, w: 2, h: 2 } });
     const { fixture, el } = setup([widget('a'), b]);
-    const live = () => (el.querySelector('[data-testid="grid-live"]') as HTMLElement);
+    const live = () => el.querySelector('[data-testid="grid-live"]') as HTMLElement;
     expect(live().getAttribute('aria-live')).toBe('polite');
     key(cell(el, 'a'), 'ArrowUp');
     // The owner re-packs the layout; announce where the widget settled.
-    fixture.componentRef.setInput('widgets', [widget('a', { layout: { x: 0, y: 0, w: 3, h: 2 } }), { ...b, layout: { x: 3, y: 0, w: 2, h: 2 } }]);
+    fixture.componentRef.setInput('widgets', [
+      widget('a', { layout: { x: 0, y: 0, w: 3, h: 2 } }),
+      { ...b, layout: { x: 3, y: 0, w: 2, h: 2 } },
+    ]);
     fixture.detectChanges();
     expect(live().textContent).toContain('Widget a moved to column 1, row 1');
     key(cell(el, 'a'), 'ArrowRight', true);
-    fixture.componentRef.setInput('widgets', [widget('a', { layout: { x: 0, y: 0, w: 4, h: 2 } }), { ...b, layout: { x: 4, y: 0, w: 2, h: 2 } }]);
+    fixture.componentRef.setInput('widgets', [
+      widget('a', { layout: { x: 0, y: 0, w: 4, h: 2 } }),
+      { ...b, layout: { x: 4, y: 0, w: 2, h: 2 } },
+    ]);
     fixture.detectChanges();
     expect(live().textContent).toContain('Widget a resized to width 4, height 2');
   });
 
   it('delete_moves_focus_to_the_next_cell_else_the_previous_else_requests_outside_focus', () => {
-    const ws = [widget('a', { layout: { x: 0, y: 0, w: 3, h: 2 } }), widget('b', { layout: { x: 3, y: 0, w: 3, h: 2 } }), widget('c', { layout: { x: 6, y: 0, w: 3, h: 2 } })];
+    const ws = [
+      widget('a', { layout: { x: 0, y: 0, w: 3, h: 2 } }),
+      widget('b', { layout: { x: 3, y: 0, w: 3, h: 2 } }),
+      widget('c', { layout: { x: 6, y: 0, w: 3, h: 2 } }),
+    ];
     const { fixture, el } = setup(ws);
     const outside = vi.fn();
     fixture.componentInstance.focusOutside.subscribe(() => outside());

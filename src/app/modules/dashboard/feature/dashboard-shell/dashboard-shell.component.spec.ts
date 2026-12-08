@@ -277,7 +277,10 @@ describe('DashboardShellComponent', () => {
 
   it('starts the key manifest in ngOnInit using the document viewport breakpoint', async () => {
     const descriptor = Object.getOwnPropertyDescriptor(document.documentElement, 'clientWidth');
-    Object.defineProperty(document.documentElement, 'clientWidth', { configurable: true, value: 900 });
+    Object.defineProperty(document.documentElement, 'clientWidth', {
+      configurable: true,
+      value: 900,
+    });
     try {
       const ctx = setup({ manifestLoading: true });
       ctx.fixture.detectChanges();
@@ -679,7 +682,9 @@ describe('DashboardShellComponent', () => {
     ctx.fixture.detectChanges();
     await ctx.fixture.whenStable();
     ctx.fixture.detectChanges();
-    expect(q(ctx.el, 'dashboard-manifest-loading')?.textContent?.trim()).toBe('Loading your dashboard');
+    expect(q(ctx.el, 'dashboard-manifest-loading')?.textContent?.trim()).toBe(
+      'Loading your dashboard',
+    );
     expect(ctx.el.querySelector('[data-testid="widget-lazy-skeleton"]')).toBeNull();
     expect(ctx.el.querySelector('[data-instance-id]')).toBeNull();
     expect(ctx.el.querySelector('app-loader')).toBeNull();
@@ -725,7 +730,6 @@ describe('DashboardShellComponent', () => {
     expect(cells[0].style.gridColumn).toBe('1 / span 4');
     expect(cells[0].style.gridRow).toBe('1 / span 2');
     expect(cells[0].querySelector('[data-testid="unsupported-widget"]')).not.toBeNull();
-
   });
 
   it('uses permissions to mount one visible Quick Actions card without a hidden attendance measurement', async () => {
@@ -739,7 +743,9 @@ describe('DashboardShellComponent', () => {
     expect(q(ctx.el, 'quick-actions-measurement')).toBeNull();
     expect(ctx.el.querySelector('app-dashboard-grid')).not.toBeNull();
     expect(ctx.el.querySelectorAll('app-quick-actions-card')).toHaveLength(1);
-    const tracking = TestBed.inject(TimeTrackingStore) as unknown as { loadToday: ReturnType<typeof vi.fn> };
+    const tracking = TestBed.inject(TimeTrackingStore) as unknown as {
+      loadToday: ReturnType<typeof vi.fn>;
+    };
     expect(tracking.loadToday).toHaveBeenCalledTimes(1);
   });
 
@@ -750,7 +756,11 @@ describe('DashboardShellComponent', () => {
     const visibleLoad = vi.fn(() => Promise.resolve(QuickActionsStubComponent));
     const hiddenLoad = vi.fn(() => Promise.resolve(QuickActionsStubComponent));
     registry['alpha'] = { load: visibleLoad, skeleton: 'summary', initialReadiness: 'frame' };
-    registry['work-pattern'] = { load: hiddenLoad, skeleton: 'summary', initialReadiness: 'excluded' };
+    registry['work-pattern'] = {
+      load: hiddenLoad,
+      skeleton: 'summary',
+      initialReadiness: 'excluded',
+    };
     try {
       const ctx = setup({
         manifestLoading: true,
@@ -776,7 +786,9 @@ describe('DashboardShellComponent', () => {
   it('manifest_mode_prepares_one_shared_reveal_and_keeps_mounted_content_behind_exact_skeletons', async () => {
     const ctx = setup({
       manifestLoading: true,
-      bootstrap: boot({ widgets: [widget('w1', 'alpha'), widget('w2', 'beta', { x: 4, y: 0, w: 4, h: 2 })] }),
+      bootstrap: boot({
+        widgets: [widget('w1', 'alpha'), widget('w2', 'beta', { x: 4, y: 0, w: 4, h: 2 })],
+      }),
     });
     ctx.fixture.detectChanges();
     const shellDebug = ctx.fixture.debugElement.query(By.directive(DashboardShellComponent));
@@ -793,12 +805,20 @@ describe('DashboardShellComponent', () => {
     });
     expect(coordinator.isSkeletonVisible(PINNED_QUICK_ACTIONS_REVEAL_ID, generation)).toBe(true);
     expect(q(ctx.el, 'dashboard-coordinated-loading')?.getAttribute('aria-live')).toBe('polite');
-    expect(q(ctx.el, 'dashboard-coordinated-loading')?.textContent?.trim()).toBe('Loading your dashboard');
+    expect(q(ctx.el, 'dashboard-coordinated-loading')?.textContent?.trim()).toBe(
+      'Loading your dashboard',
+    );
     expect(q(ctx.el, 'dashboard-pinned-initial-reveal')).not.toBeNull();
     expect(q(ctx.el, 'dashboard-pinned-quick-actions')?.getAttribute('aria-hidden')).toBe('true');
-    expect(ctx.el.querySelector('[data-testid="dashboard-pinned-initial-reveal"] [data-skeleton="quick-actions"]')).not.toBeNull();
+    expect(
+      ctx.el.querySelector(
+        '[data-testid="dashboard-pinned-initial-reveal"] [data-skeleton="quick-actions"]',
+      ),
+    ).not.toBeNull();
 
-    const mounted = ctx.fixture.debugElement.query(By.css('[data-testid="dashboard-pinned-quick-actions"]'));
+    const mounted = ctx.fixture.debugElement.query(
+      By.css('[data-testid="dashboard-pinned-quick-actions"]'),
+    );
     mounted.componentInstance.initialSettled.emit();
     ctx.fixture.detectChanges();
     await ctx.fixture.whenStable();
@@ -816,7 +836,11 @@ describe('DashboardShellComponent', () => {
     // (a manager-only card for an employee, a removed card) must never get a skeleton either.
     const registry = WIDGET_REGISTRY as Record<string, (typeof WIDGET_REGISTRY)[string]>;
     const load = () => Promise.resolve(QuickActionsStubComponent);
-    registry['skel-projects'] = { load, skeleton: 'active-projects', initialReadiness: 'component' };
+    registry['skel-projects'] = {
+      load,
+      skeleton: 'active-projects',
+      initialReadiness: 'component',
+    };
     registry['skel-actions'] = { load, skeleton: 'action-center', initialReadiness: 'component' };
     try {
       const rects = {
@@ -826,7 +850,10 @@ describe('DashboardShellComponent', () => {
       const ctx = setup({
         manifestLoading: true,
         bootstrap: boot({
-          widgets: [widget('actions', 'skel-actions', rects.actions), widget('projects', 'skel-projects', rects.projects)],
+          widgets: [
+            widget('actions', 'skel-actions', rects.actions),
+            widget('projects', 'skel-projects', rects.projects),
+          ],
         }),
       });
       await ready(ctx.fixture);
@@ -837,17 +864,31 @@ describe('DashboardShellComponent', () => {
         id: cell.dataset['instanceId'],
         column: cell.style.gridColumn,
         row: cell.style.gridRow,
-        skeleton: cell.querySelector('[data-testid="widget-initial-skeleton"] [data-skeleton]')?.getAttribute('data-skeleton'),
+        skeleton: cell
+          .querySelector('[data-testid="widget-initial-skeleton"] [data-skeleton]')
+          ?.getAttribute('data-skeleton'),
         // The live card is mounted in the same cell behind the skeleton, so the reveal swaps content, not layout.
         liveInSameCell: cell.querySelector('[data-testid="widget-live-content"]') !== null,
       }));
       expect(placed).toEqual([
-        { id: 'actions', column: '1 / span 7', row: '1 / span 3', skeleton: 'action-center', liveInSameCell: true },
-        { id: 'projects', column: '1 / span 6', row: '4 / span 3', skeleton: 'active-projects', liveInSameCell: true },
+        {
+          id: 'actions',
+          column: '1 / span 7',
+          row: '1 / span 3',
+          skeleton: 'action-center',
+          liveInSameCell: true,
+        },
+        {
+          id: 'projects',
+          column: '1 / span 6',
+          row: '4 / span 3',
+          skeleton: 'active-projects',
+          liveInSameCell: true,
+        },
       ]);
-      const skeletonKinds = Array.from(ctx.el.querySelectorAll('[data-testid="widget-lazy-skeleton"]')).map((el) =>
-        el.getAttribute('data-skeleton'),
-      );
+      const skeletonKinds = Array.from(
+        ctx.el.querySelectorAll('[data-testid="widget-lazy-skeleton"]'),
+      ).map((el) => el.getAttribute('data-skeleton'));
       expect(skeletonKinds.sort()).toEqual(['action-center', 'active-projects', 'quick-actions']);
     } finally {
       delete registry['skel-projects'];
@@ -856,7 +897,10 @@ describe('DashboardShellComponent', () => {
   });
 
   it('replaces_the_required_set_before_release_but_never_rearms_after_the_first_release', async () => {
-    const ctx = setup({ manifestLoading: true, bootstrap: boot({ widgets: [widget('w1', 'alpha')] }) });
+    const ctx = setup({
+      manifestLoading: true,
+      bootstrap: boot({ widgets: [widget('w1', 'alpha')] }),
+    });
     ctx.fixture.detectChanges();
     const shell = ctx.fixture.componentInstance.shell() as unknown as {
       store: DashboardStore;
@@ -888,7 +932,10 @@ describe('DashboardShellComponent', () => {
   });
 
   it('starts_a_fresh_generation_when_an_accepted_replacement_keeps_the_same_widget_ids', async () => {
-    const ctx = setup({ manifestLoading: true, bootstrap: boot({ widgets: [widget('w1', 'alpha')] }) });
+    const ctx = setup({
+      manifestLoading: true,
+      bootstrap: boot({ widgets: [widget('w1', 'alpha')] }),
+    });
     ctx.fixture.detectChanges();
     const shell = ctx.fixture.componentInstance.shell() as unknown as {
       store: DashboardStore;

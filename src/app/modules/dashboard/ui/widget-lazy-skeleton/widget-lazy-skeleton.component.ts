@@ -29,7 +29,10 @@ const GENERIC_FRAME = 'rounded-xl p-4';
   host: { class: 'block h-full' },
   template: `
     <div
-      [class]="'wls h-full border border-[var(--color-border)] bg-[var(--widget-card-bg,var(--color-surface))] ' + frame()"
+      [class]="
+        'wls h-full border border-[var(--color-border)] bg-[var(--widget-card-bg,var(--color-surface))] ' +
+        frame()
+      "
       aria-hidden="true"
       data-testid="widget-lazy-skeleton"
       [attr.data-skeleton]="kind()"
@@ -51,7 +54,8 @@ const GENERIC_FRAME = 'rounded-xl p-4';
           <ng-container [ngTemplateOutlet]="genericHead" />
           <div class="wls__people">
             @for (row of [0, 1, 2]; track row) {
-              <span class="wls__avatar"></span><span class="wls__block"></span><span class="wls__block wls__value"></span>
+              <span class="wls__avatar"></span><span class="wls__block"></span
+              ><span class="wls__block wls__value"></span>
             }
           </div>
         }
@@ -59,7 +63,8 @@ const GENERIC_FRAME = 'rounded-xl p-4';
           <ng-container [ngTemplateOutlet]="genericHead" />
           <div class="wls__list">
             @for (row of [0, 1, 2, 3]; track row) {
-              <span class="wls__dot"></span><span class="wls__block"></span><span class="wls__block wls__value"></span>
+              <span class="wls__dot"></span><span class="wls__block"></span
+              ><span class="wls__block wls__value"></span>
             }
           </div>
         }
@@ -77,7 +82,10 @@ const GENERIC_FRAME = 'rounded-xl p-4';
               @for (tile of [0, 1]; track tile) {
                 <div class="wls__glance-tile">
                   <span class="wls__circle wls__circle--lg"></span>
-                  <div class="wls__stack"><span class="wls__block wls__line wls__w-60"></span><span class="wls__block wls__figure"></span></div>
+                  <div class="wls__stack">
+                    <span class="wls__block wls__line wls__w-60"></span
+                    ><span class="wls__block wls__figure"></span>
+                  </div>
                 </div>
               }
             </div>
@@ -96,14 +104,19 @@ const GENERIC_FRAME = 'rounded-xl p-4';
             <span class="wls__block wls__pill"></span>
           </div>
           <div class="wls__wp-summary">
-            <div class="wls__stack"><span class="wls__block wls__big wls__w-60"></span><span class="wls__block wls__line wls__w-40"></span></div>
+            <div class="wls__stack">
+              <span class="wls__block wls__big wls__w-60"></span
+              ><span class="wls__block wls__line wls__w-40"></span>
+            </div>
             <span class="wls__block wls__big wls__wp-percent"></span>
           </div>
           <span class="wls__block wls__track"></span>
           <div class="wls__wp-chart" data-part="hours-chart">
             <div class="wls__bars">
               @for (day of [0, 1, 2, 3, 4]; track day) {
-                <div class="wls__bar"><span class="wls__bar-fill" [style.height.%]="barFill[day]"></span></div>
+                <div class="wls__bar">
+                  <span class="wls__bar-fill" [style.height.%]="barFill[day]"></span>
+                </div>
               }
             </div>
           </div>
@@ -123,19 +136,28 @@ const GENERIC_FRAME = 'rounded-xl p-4';
         @case ('today-schedule') {
           <!-- Icon, title and "Open planner"; the four-stat strip; then event cards, top aligned. -->
           <div class="wls__head">
-            <div class="wls__icon-title"><span class="wls__block wls__icon"></span><span class="wls__block wls__line wls__w-50"></span></div>
+            <div class="wls__icon-title">
+              <span class="wls__block wls__icon"></span
+              ><span class="wls__block wls__line wls__w-50"></span>
+            </div>
             <span class="wls__block wls__pill"></span>
           </div>
           <div class="wls__stats">
             @for (stat of [0, 1, 2, 3]; track stat) {
-              <div class="wls__stat"><span class="wls__circle wls__circle--md"></span><span class="wls__block wls__line wls__w-50"></span></div>
+              <div class="wls__stat">
+                <span class="wls__circle wls__circle--md"></span
+                ><span class="wls__block wls__line wls__w-50"></span>
+              </div>
             }
           </div>
           <ol class="wls__events">
             @for (row of [0, 1, 2]; track row) {
               <li class="wls__event">
                 <span class="wls__circle"></span>
-                <div class="wls__event-card"><span class="wls__block wls__line wls__w-40"></span><span class="wls__block wls__line wls__w-30"></span></div>
+                <div class="wls__event-card">
+                  <span class="wls__block wls__line wls__w-40"></span
+                  ><span class="wls__block wls__line wls__w-30"></span>
+                </div>
               </li>
             }
           </ol>
@@ -143,13 +165,22 @@ const GENERIC_FRAME = 'rounded-xl p-4';
 
         @case ('action-center') {
           <!-- Icon and title, filter chips, then inbox rows. -->
-          <div class="wls__icon-title"><span class="wls__block wls__icon--md"></span><span class="wls__block wls__line wls__w-30"></span></div>
-          <div class="wls__chips"><span class="wls__block"></span><span class="wls__block"></span><span class="wls__block"></span></div>
+          <div class="wls__icon-title">
+            <span class="wls__block wls__icon--md"></span
+            ><span class="wls__block wls__line wls__w-30"></span>
+          </div>
+          <div class="wls__chips">
+            <span class="wls__block"></span><span class="wls__block"></span
+            ><span class="wls__block"></span>
+          </div>
           <ul class="wls__inbox">
             @for (row of [0, 1, 2, 3]; track row) {
               <li class="wls__inbox-row">
                 <span class="wls__circle"></span>
-                <div class="wls__stack"><span class="wls__block wls__line wls__w-60"></span><span class="wls__block wls__line wls__w-30"></span></div>
+                <div class="wls__stack">
+                  <span class="wls__block wls__line wls__w-60"></span
+                  ><span class="wls__block wls__line wls__w-30"></span>
+                </div>
               </li>
             }
           </ul>
@@ -158,7 +189,10 @@ const GENERIC_FRAME = 'rounded-xl p-4';
         @case ('active-projects') {
           <!-- Icon, title and "View All"; then one row per project: icon, name, progress bar. -->
           <div class="wls__head">
-            <div class="wls__icon-title"><span class="wls__block wls__icon"></span><span class="wls__block wls__line wls__w-50"></span></div>
+            <div class="wls__icon-title">
+              <span class="wls__block wls__icon"></span
+              ><span class="wls__block wls__line wls__w-50"></span>
+            </div>
             <span class="wls__block wls__pill"></span>
           </div>
           <div class="wls__projects">
@@ -188,100 +222,436 @@ const GENERIC_FRAME = 'rounded-xl p-4';
   `,
   imports: [NgTemplateOutlet],
   styles: `
-    :host { container-type: size; }
-    .wls { position: relative; display: flex; min-height: 0; flex-direction: column; gap: .75rem; overflow: hidden; }
-    .wls__head { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
-    .wls__block, .wls__tiles > span, .wls__ticks > span, .wls__avatar, .wls__dot, .wls__circle, .wls__bar,
+    :host {
+      container-type: size;
+    }
+    .wls {
+      position: relative;
+      display: flex;
+      min-height: 0;
+      flex-direction: column;
+      gap: 0.75rem;
+      overflow: hidden;
+    }
+    .wls__head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+    }
+    .wls__block,
+    .wls__tiles > span,
+    .wls__ticks > span,
+    .wls__avatar,
+    .wls__dot,
+    .wls__circle,
+    .wls__bar,
     .wls__qa-label {
-      display: block; border-radius: .5rem; background: var(--color-surface-secondary); animation: wls-pulse 1.5s ease-in-out infinite;
+      display: block;
+      border-radius: 0.5rem;
+      background: var(--color-surface-secondary);
+      animation: wls-pulse 1.5s ease-in-out infinite;
     }
 
     /* Generic shapes */
-    .wls__title { width: 42%; height: .75rem; }
-    .wls__action { width: 1.5rem; height: 1.5rem; }
-    .wls__hero { width: 38%; height: 1.75rem; margin-top: .25rem; }
-    .wls__track { width: 100%; height: .5rem; flex-shrink: 0; border-radius: 999px; }
-    .wls__tiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .5rem; flex: 1; min-height: 3rem; }
-    .wls__ticks { display: flex; justify-content: space-between; }
-    .wls__ticks > span { width: .375rem; height: 1rem; }
-    .wls__list, .wls__people { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: .65rem; flex: 1; }
-    .wls__list .wls__block, .wls__people .wls__block { height: .625rem; }
-    .wls__dot { width: .65rem; height: .65rem; border-radius: 999px; }
-    .wls__avatar { width: 1.75rem; height: 1.75rem; border-radius: 999px; }
-    .wls__value { width: 2.5rem; }
+    .wls__title {
+      width: 42%;
+      height: 0.75rem;
+    }
+    .wls__action {
+      width: 1.5rem;
+      height: 1.5rem;
+    }
+    .wls__hero {
+      width: 38%;
+      height: 1.75rem;
+      margin-top: 0.25rem;
+    }
+    .wls__track {
+      width: 100%;
+      height: 0.5rem;
+      flex-shrink: 0;
+      border-radius: 999px;
+    }
+    .wls__tiles {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 0.5rem;
+      flex: 1;
+      min-height: 3rem;
+    }
+    .wls__ticks {
+      display: flex;
+      justify-content: space-between;
+    }
+    .wls__ticks > span {
+      width: 0.375rem;
+      height: 1rem;
+    }
+    .wls__list,
+    .wls__people {
+      display: grid;
+      grid-template-columns: auto 1fr auto;
+      align-items: center;
+      gap: 0.65rem;
+      flex: 1;
+    }
+    .wls__list .wls__block,
+    .wls__people .wls__block {
+      height: 0.625rem;
+    }
+    .wls__dot {
+      width: 0.65rem;
+      height: 0.65rem;
+      border-radius: 999px;
+    }
+    .wls__avatar {
+      width: 1.75rem;
+      height: 1.75rem;
+      border-radius: 999px;
+    }
+    .wls__value {
+      width: 2.5rem;
+    }
 
     /* Shared parts of the named shapes */
-    .wls__stack { display: flex; min-width: 0; flex: 1; flex-direction: column; gap: .4rem; }
-    .wls__stack--end { align-items: flex-end; }
-    .wls__line { height: .625rem; flex-shrink: 0; }
-    .wls__w-20 { width: 20%; } .wls__w-30 { width: 30%; } .wls__w-40 { width: 40%; } .wls__w-50 { width: 50%; }
-    .wls__w-60 { width: 60%; } .wls__w-80 { width: 80%; }
-    .wls__big { height: 2rem; }
-    .wls__circle { width: 1.75rem; height: 1.75rem; flex-shrink: 0; border-radius: 999px; }
-    .wls__circle--md { width: 2rem; height: 2rem; }
-    .wls__circle--lg { width: 3rem; height: 3rem; }
-    .wls__pill { width: 6rem; height: 1.75rem; flex-shrink: 0; border-radius: 999px; }
-    .wls__icon { width: 2.5rem; height: 2.5rem; flex-shrink: 0; border-radius: .75rem; }
-    .wls__icon--md { width: 2rem; height: 2rem; flex-shrink: 0; border-radius: .5rem; }
-    .wls__icon--lg { width: 2.5rem; height: 2.5rem; flex-shrink: 0; border-radius: .75rem; }
-    .wls__icon-title { display: flex; min-width: 0; flex: 1; align-items: center; gap: .625rem; }
+    .wls__stack {
+      display: flex;
+      min-width: 0;
+      flex: 1;
+      flex-direction: column;
+      gap: 0.4rem;
+    }
+    .wls__stack--end {
+      align-items: flex-end;
+    }
+    .wls__line {
+      height: 0.625rem;
+      flex-shrink: 0;
+    }
+    .wls__w-20 {
+      width: 20%;
+    }
+    .wls__w-30 {
+      width: 30%;
+    }
+    .wls__w-40 {
+      width: 40%;
+    }
+    .wls__w-50 {
+      width: 50%;
+    }
+    .wls__w-60 {
+      width: 60%;
+    }
+    .wls__w-80 {
+      width: 80%;
+    }
+    .wls__big {
+      height: 2rem;
+    }
+    .wls__circle {
+      width: 1.75rem;
+      height: 1.75rem;
+      flex-shrink: 0;
+      border-radius: 999px;
+    }
+    .wls__circle--md {
+      width: 2rem;
+      height: 2rem;
+    }
+    .wls__circle--lg {
+      width: 3rem;
+      height: 3rem;
+    }
+    .wls__pill {
+      width: 6rem;
+      height: 1.75rem;
+      flex-shrink: 0;
+      border-radius: 999px;
+    }
+    .wls__icon {
+      width: 2.5rem;
+      height: 2.5rem;
+      flex-shrink: 0;
+      border-radius: 0.75rem;
+    }
+    .wls__icon--md {
+      width: 2rem;
+      height: 2rem;
+      flex-shrink: 0;
+      border-radius: 0.5rem;
+    }
+    .wls__icon--lg {
+      width: 2.5rem;
+      height: 2.5rem;
+      flex-shrink: 0;
+      border-radius: 0.75rem;
+    }
+    .wls__icon-title {
+      display: flex;
+      min-width: 0;
+      flex: 1;
+      align-items: center;
+      gap: 0.625rem;
+    }
 
     /* Today at a Glance */
-    .wls__glance-art { position: absolute; top: 0; right: 0; width: 54%; height: 54%; border-radius: 0 1rem 0 2rem; opacity: .35; animation: none; }
-    .wls__glance-head { position: relative; display: flex; flex: 1; max-width: 56%; flex-direction: column; gap: .6rem; }
-    .wls__greet { width: 70%; height: 1.6rem; }
-    .wls__greet--name { width: 90%; }
-    .wls__glance-foot { position: relative; display: flex; flex-direction: column; gap: 1rem; }
-    .wls__glance-tiles { display: grid; grid-template-columns: 1.65fr 1fr; gap: .75rem; }
-    .wls__glance-tile { display: flex; min-width: 0; align-items: center; gap: .75rem; border-radius: 1rem; border: 1px solid var(--color-border); padding: .875rem; }
-    .wls__figure { width: 45%; height: 1.25rem; }
-    .wls__wp-percent { width: 22%; }
-    .wls__activity { display: flex; flex-direction: column; gap: .75rem; border-radius: 1rem; border: 1px solid var(--color-border); padding: .75rem .875rem; }
-    .wls__activity-bar { width: 100%; height: 1.25rem; border-radius: 999px; }
+    .wls__glance-art {
+      position: absolute;
+      top: 0;
+      right: 0;
+      width: 54%;
+      height: 54%;
+      border-radius: 0 1rem 0 2rem;
+      opacity: 0.35;
+      animation: none;
+    }
+    .wls__glance-head {
+      position: relative;
+      display: flex;
+      flex: 1;
+      max-width: 56%;
+      flex-direction: column;
+      gap: 0.6rem;
+    }
+    .wls__greet {
+      width: 70%;
+      height: 1.6rem;
+    }
+    .wls__greet--name {
+      width: 90%;
+    }
+    .wls__glance-foot {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      gap: 1rem;
+    }
+    .wls__glance-tiles {
+      display: grid;
+      grid-template-columns: 1.65fr 1fr;
+      gap: 0.75rem;
+    }
+    .wls__glance-tile {
+      display: flex;
+      min-width: 0;
+      align-items: center;
+      gap: 0.75rem;
+      border-radius: 1rem;
+      border: 1px solid var(--color-border);
+      padding: 0.875rem;
+    }
+    .wls__figure {
+      width: 45%;
+      height: 1.25rem;
+    }
+    .wls__wp-percent {
+      width: 22%;
+    }
+    .wls__activity {
+      display: flex;
+      flex-direction: column;
+      gap: 0.75rem;
+      border-radius: 1rem;
+      border: 1px solid var(--color-border);
+      padding: 0.75rem 0.875rem;
+    }
+    .wls__activity-bar {
+      width: 100%;
+      height: 1.25rem;
+      border-radius: 999px;
+    }
 
     /* Weekly progress */
-    .wls__head--card { margin-bottom: -.25rem; }
-    .wls__wp-summary { display: flex; align-items: flex-end; justify-content: space-between; gap: 1rem; }
-    .wls__wp-chart { display: flex; min-height: 0; flex: 1; flex-direction: column; gap: .5rem; }
-    .wls__bars { display: grid; min-height: 0; flex: 1; margin-top: .25rem; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 15%; padding: 0 1.5rem; }
-    .wls__bar { position: relative; height: 100%; border-radius: .25rem; opacity: .55; animation: none; }
-    .wls__bar-fill { position: absolute; inset: auto 0 0 0; border-radius: .25rem; background: var(--color-surface-secondary); filter: brightness(.94); }
-    .wls__wp-delta { margin-top: auto; }
+    .wls__head--card {
+      margin-bottom: -0.25rem;
+    }
+    .wls__wp-summary {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 1rem;
+    }
+    .wls__wp-chart {
+      display: flex;
+      min-height: 0;
+      flex: 1;
+      flex-direction: column;
+      gap: 0.5rem;
+    }
+    .wls__bars {
+      display: grid;
+      min-height: 0;
+      flex: 1;
+      margin-top: 0.25rem;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: 15%;
+      padding: 0 1.5rem;
+    }
+    .wls__bar {
+      position: relative;
+      height: 100%;
+      border-radius: 0.25rem;
+      opacity: 0.55;
+      animation: none;
+    }
+    .wls__bar-fill {
+      position: absolute;
+      inset: auto 0 0 0;
+      border-radius: 0.25rem;
+      background: var(--color-surface-secondary);
+      filter: brightness(0.94);
+    }
+    .wls__wp-delta {
+      margin-top: auto;
+    }
     /* A short card has no room for the chart (planWeeklyProgressSections drops it too). */
-    @container (max-height: 260px) { .wls__wp-chart { display: none; } }
+    @container (max-height: 260px) {
+      .wls__wp-chart {
+        display: none;
+      }
+    }
 
     /* Quick Actions */
-    .wls__qa-title { width: 5rem; height: .625rem; }
-    .wls__qa-list { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .5rem; }
-    .wls__qa-btn { display: flex; min-width: 0; height: 2.75rem; align-items: center; justify-content: center; gap: .625rem; border-radius: .75rem; background: var(--color-surface-secondary); opacity: .7; }
-    .wls__qa-label { width: 45%; height: .625rem; filter: brightness(.92); }
+    .wls__qa-title {
+      width: 5rem;
+      height: 0.625rem;
+    }
+    .wls__qa-list {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 0.5rem;
+    }
+    .wls__qa-btn {
+      display: flex;
+      min-width: 0;
+      height: 2.75rem;
+      align-items: center;
+      justify-content: center;
+      gap: 0.625rem;
+      border-radius: 0.75rem;
+      background: var(--color-surface-secondary);
+      opacity: 0.7;
+    }
+    .wls__qa-label {
+      width: 45%;
+      height: 0.625rem;
+      filter: brightness(0.92);
+    }
 
     /* Today's Schedule */
-    .wls__stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .75rem; border-radius: 1rem; border: 1px solid var(--color-border); padding: .75rem; }
-    .wls__stat { display: flex; min-width: 0; align-items: center; gap: .5rem; }
-    .wls__events { display: flex; flex-direction: column; gap: .5rem; margin: 0; padding: 0; list-style: none; }
-    .wls__event { display: flex; align-items: flex-start; gap: .625rem; }
-    .wls__event-card { display: flex; min-width: 0; flex: 1; flex-direction: column; gap: .5rem; border-radius: 1rem; border: 1px solid var(--color-border); padding: .75rem; }
+    .wls__stats {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 0.75rem;
+      border-radius: 1rem;
+      border: 1px solid var(--color-border);
+      padding: 0.75rem;
+    }
+    .wls__stat {
+      display: flex;
+      min-width: 0;
+      align-items: center;
+      gap: 0.5rem;
+    }
+    .wls__events {
+      display: flex;
+      flex-direction: column;
+      gap: 0.5rem;
+      margin: 0;
+      padding: 0;
+      list-style: none;
+    }
+    .wls__event {
+      display: flex;
+      align-items: flex-start;
+      gap: 0.625rem;
+    }
+    .wls__event-card {
+      display: flex;
+      min-width: 0;
+      flex: 1;
+      flex-direction: column;
+      gap: 0.5rem;
+      border-radius: 1rem;
+      border: 1px solid var(--color-border);
+      padding: 0.75rem;
+    }
 
     /* Action Center */
-    .wls__chips { display: flex; gap: .375rem; }
-    .wls__chips > span { width: 4.5rem; height: 1.75rem; border-radius: 999px; }
-    .wls__inbox { display: flex; flex-direction: column; margin: 0; padding: 0; list-style: none; }
-    .wls__inbox-row { display: flex; align-items: center; gap: .75rem; padding: .7rem 0; border-bottom: 1px solid var(--color-border); }
-    .wls__inbox-row:last-child { border-bottom: 0; }
+    .wls__chips {
+      display: flex;
+      gap: 0.375rem;
+    }
+    .wls__chips > span {
+      width: 4.5rem;
+      height: 1.75rem;
+      border-radius: 999px;
+    }
+    .wls__inbox {
+      display: flex;
+      flex-direction: column;
+      margin: 0;
+      padding: 0;
+      list-style: none;
+    }
+    .wls__inbox-row {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      padding: 0.7rem 0;
+      border-bottom: 1px solid var(--color-border);
+    }
+    .wls__inbox-row:last-child {
+      border-bottom: 0;
+    }
 
     /* Active Projects */
-    .wls__projects { display: flex; flex-direction: column; gap: 1.1rem; margin-top: .25rem; }
-    .wls__project { display: flex; align-items: center; gap: .75rem; }
-    .wls__project-name { min-width: 0; flex: 1; max-width: 40%; }
-    .wls__project-track { width: 7rem; height: .375rem; flex-shrink: 0; margin-left: auto; border-radius: 999px; }
-    .wls__project-pct { width: 2.25rem; }
-
-    @keyframes wls-pulse { 50% { opacity: .55; } }
-    @media (prefers-reduced-motion: reduce) {
-      .wls__block, .wls__tiles > span, .wls__ticks > span, .wls__avatar, .wls__dot, .wls__circle, .wls__qa-label { animation: none; }
+    .wls__projects {
+      display: flex;
+      flex-direction: column;
+      gap: 1.1rem;
+      margin-top: 0.25rem;
     }
-  `
+    .wls__project {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+    }
+    .wls__project-name {
+      min-width: 0;
+      flex: 1;
+      max-width: 40%;
+    }
+    .wls__project-track {
+      width: 7rem;
+      height: 0.375rem;
+      flex-shrink: 0;
+      margin-left: auto;
+      border-radius: 999px;
+    }
+    .wls__project-pct {
+      width: 2.25rem;
+    }
+
+    @keyframes wls-pulse {
+      50% {
+        opacity: 0.55;
+      }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .wls__block,
+      .wls__tiles > span,
+      .wls__ticks > span,
+      .wls__avatar,
+      .wls__dot,
+      .wls__circle,
+      .wls__qa-label {
+        animation: none;
+      }
+    }
+  `,
 })
 export class WidgetLazySkeletonComponent {
   readonly kind = input<WidgetSkeleton>('summary');

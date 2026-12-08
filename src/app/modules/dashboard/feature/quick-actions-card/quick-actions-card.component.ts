@@ -9,7 +9,7 @@ import {
   input,
   output,
   signal,
-  untracked
+  untracked,
 } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { PermissionService } from '../../../../core/auth/state/permission.service';
@@ -42,9 +42,12 @@ const ICONS = {
   breakCup: ['M18 8h1a4 4 0 010 8h-1M2 8h16v9a4 4 0 01-4 4H6a4 4 0 01-4-4V8zM6 1v3M10 1v3M14 1v3'],
   home: ['M3 12l9-8 9 8M5 10v10h5v-6h4v6h5V10'],
   team: [
-    'M17 20h5v-2a3 3 0 00-5.36-1.86M17 20H7m10 0v-2c0-.66-.13-1.28-.36-1.86M7 20H2v-2a3 3 0 015.36-1.86M7 20v-2c0-.66.13-1.28.36-1.86m0 0a5 5 0 019.28 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z'
+    'M17 20h5v-2a3 3 0 00-5.36-1.86M17 20H7m10 0v-2c0-.66-.13-1.28-.36-1.86M7 20H2v-2a3 3 0 015.36-1.86M7 20v-2c0-.66.13-1.28.36-1.86m0 0a5 5 0 019.28 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z',
   ],
-  timeOff: ['M8 2v4M16 2v4M3 10h18M5 4h14a2 2 0 012 2v6M3 6a2 2 0 012-2M3 6v13a2 2 0 002 2h7', 'M18 15v6M15 18h6']
+  timeOff: [
+    'M8 2v4M16 2v4M3 10h18M5 4h14a2 2 0 012 2v6M3 6a2 2 0 012-2M3 6v13a2 2 0 002 2h7',
+    'M18 15v6M15 18h6',
+  ],
 } as const;
 
 /**
@@ -59,7 +62,7 @@ const ICONS = {
   host: { class: 'block h-full' },
   templateUrl: './quick-actions-card.component.html',
   styleUrl: './quick-actions-card.component.css',
-  changeDetection: ChangeDetectionStrategy.OnPush
+  changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class QuickActionsCardComponent implements OnInit {
   private readonly store = inject(TimeTrackingStore);
@@ -97,7 +100,9 @@ export class QuickActionsCardComponent implements OnInit {
 
   protected readonly breakLabel = computed(() => (this.onBreak() ? 'End Break' : 'Start Break'));
   protected readonly breakBusy = computed(
-    () => this.actionLoading() && (this.activeAction() === 'startBreak' || this.activeAction() === 'endBreak')
+    () =>
+      this.actionLoading() &&
+      (this.activeAction() === 'startBreak' || this.activeAction() === 'endBreak'),
   );
 
   /** The tiles to show, in order: Break, the switch to the other dashboard, then Request Time Off. */
@@ -112,11 +117,23 @@ export class QuickActionsCardComponent implements OnInit {
         run: () => this.toggleBreak(),
         disabled: this.breakDisabled(),
         busy: this.breakBusy(),
-        busyLabel: 'Working…'
+        busyLabel: 'Working…',
       },
       team
-        ? { id: 'my-work', label: 'My Work', iconPaths: ICONS.home, tone: 'blue', route: '/dashboard' }
-        : { id: 'my-team', label: 'My Team', iconPaths: ICONS.team, tone: 'blue', route: '/dashboard/my-team' }
+        ? {
+            id: 'my-work',
+            label: 'My Work',
+            iconPaths: ICONS.home,
+            tone: 'blue',
+            route: '/dashboard',
+          }
+        : {
+            id: 'my-team',
+            label: 'My Team',
+            iconPaths: ICONS.team,
+            tone: 'blue',
+            route: '/dashboard/my-team',
+          },
     ];
     if (this.canRequestTimeOff()) {
       actions.push({
@@ -124,7 +141,7 @@ export class QuickActionsCardComponent implements OnInit {
         label: 'Time Off',
         iconPaths: ICONS.timeOff,
         tone: 'slate',
-        run: () => this.leaveRequestOpen.set(true)
+        run: () => this.leaveRequestOpen.set(true),
       });
     }
     return actions;
@@ -133,7 +150,8 @@ export class QuickActionsCardComponent implements OnInit {
   constructor() {
     effect(() => {
       if (this.todayLoading()) return;
-      const terminal = this.today() !== null || this.todayLoadedAt() !== null || this.todayError() !== null;
+      const terminal =
+        this.today() !== null || this.todayLoadedAt() !== null || this.todayError() !== null;
       if (terminal) untracked(() => this.settleInitial());
     });
   }

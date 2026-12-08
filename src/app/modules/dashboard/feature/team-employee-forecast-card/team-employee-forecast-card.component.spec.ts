@@ -11,14 +11,21 @@ import { DASHBOARD_MINI_DONUT_PX } from '../../../../shared/ui/charts/utils/dash
 import { FakeResizeObserver, stubResizeObserver } from '../../utils/host-size.testing';
 import { employeeForecastResponse } from '../../utils/team-employee-forecast.testing';
 import { TeamEmployeeForecastCardComponent } from './team-employee-forecast-card.component';
-import { DASHBOARD_WIDGET_INITIAL_READY, DashboardWidgetInitialReadyRef } from '../../widgets/widget-initial-ready';
+import {
+  DASHBOARD_WIDGET_INITIAL_READY,
+  DashboardWidgetInitialReadyRef,
+} from '../../widgets/widget-initial-ready';
 
 describe('TeamEmployeeForecastCardComponent', () => {
   let fixture: ComponentFixture<TeamEmployeeForecastCardComponent>;
   let get: ReturnType<typeof vi.fn<(q: EmployeeForecastQuery) => unknown>>;
 
-  function setup(data: EmployeeForecastResponse | Observable<EmployeeForecastResponse> = employeeForecastResponse(), initialReady?: DashboardWidgetInitialReadyRef): void {
-    get = vi.fn((_q: EmployeeForecastQuery) => data instanceof Observable ? data : of(data));
+  function setup(
+    data:
+      EmployeeForecastResponse | Observable<EmployeeForecastResponse> = employeeForecastResponse(),
+    initialReady?: DashboardWidgetInitialReadyRef,
+  ): void {
+    get = vi.fn((_q: EmployeeForecastQuery) => (data instanceof Observable ? data : of(data)));
     TestBed.configureTestingModule({
       imports: [TeamEmployeeForecastCardComponent],
       providers: [
@@ -27,7 +34,9 @@ describe('TeamEmployeeForecastCardComponent', () => {
           provide: TeamEmployeeForecastApiService,
           useValue: { get: (q: EmployeeForecastQuery) => get(q) },
         },
-        ...(initialReady ? [{ provide: DASHBOARD_WIDGET_INITIAL_READY, useValue: initialReady }] : []),
+        ...(initialReady
+          ? [{ provide: DASHBOARD_WIDGET_INITIAL_READY, useValue: initialReady }]
+          : []),
       ],
     });
     fixture = TestBed.createComponent(TeamEmployeeForecastCardComponent);
@@ -64,7 +73,10 @@ describe('TeamEmployeeForecastCardComponent', () => {
 
     TestBed.resetTestingModule();
     const errorReady = { settle: vi.fn() };
-    setup(throwError(() => new Error('failed')), errorReady);
+    setup(
+      throwError(() => new Error('failed')),
+      errorReady,
+    );
     fixture.detectChanges();
     expect(errorReady.settle).toHaveBeenCalledOnce();
   });

@@ -1,10 +1,7 @@
 import { Component } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { describe, expect, it, vi } from 'vitest';
-import {
-  DASHBOARD_WIDGET_REGISTRY,
-  WidgetComponentLoader,
-} from './widget-component-loader';
+import { DASHBOARD_WIDGET_REGISTRY, WidgetComponentLoader } from './widget-component-loader';
 
 @Component({ standalone: true, template: '' })
 class FakeCard {}

@@ -21,28 +21,41 @@ describe('DraftsStore', () => {
       providers: [
         { provide: TaskDraftApiService, useValue: taskApi },
         { provide: PeopleApiService, useValue: peopleApi },
-        { provide: PermissionService, useValue: { hasPermission: (p: string) => p !== 'employees:write' || hasEmployeesRead } }
-      ]
+        {
+          provide: PermissionService,
+          useValue: { hasPermission: (p: string) => p !== 'employees:write' || hasEmployeesRead },
+        },
+      ],
     });
     store = TestBed.inject(DraftsStore);
   });
 
   it('merges task and employee drafts into labelled chips', async () => {
     taskApi.list.mockReturnValue(of([{ id: 't1', projectId: 'p1', title: '', updatedAt: '' }]));
-    peopleApi.listDrafts.mockReturnValue(of({
-      items: [
-        { id: 'e1', displayName: 'Jane Doe', status: 'draft' },
-        { id: 'e2', displayName: ' ', status: 'waiting_for_seat' }
-      ],
-      totalCount: 2, page: 1, pageSize: 50
-    }));
+    peopleApi.listDrafts.mockReturnValue(
+      of({
+        items: [
+          { id: 'e1', displayName: 'Jane Doe', status: 'draft' },
+          { id: 'e2', displayName: ' ', status: 'waiting_for_seat' },
+        ],
+        totalCount: 2,
+        page: 1,
+        pageSize: 50,
+      }),
+    );
 
     await store.load();
 
     expect(store.chips()).toEqual([
       { kind: 'task', id: 't1', label: 'Untitled task', badge: null, projectId: 'p1' },
       { kind: 'employee', id: 'e1', label: 'Jane Doe', badge: null, projectId: null },
-      { kind: 'employee', id: 'e2', label: 'Untitled employee', badge: 'Waiting for seat', projectId: null }
+      {
+        kind: 'employee',
+        id: 'e2',
+        label: 'Untitled employee',
+        badge: 'Waiting for seat',
+        projectId: null,
+      },
     ]);
     expect(peopleApi.listDrafts).toHaveBeenCalledWith({ mine: true, page: 1, pageSize: 50 });
   });
@@ -64,10 +77,14 @@ describe('DraftsStore', () => {
 
   it('labels awaiting-approval drafts', async () => {
     taskApi.list.mockReturnValue(of([]));
-    peopleApi.listDrafts.mockReturnValue(of({
-      items: [{ id: 'e1', displayName: 'Jane', status: 'waiting_for_position_approval' }],
-      totalCount: 1, page: 1, pageSize: 50
-    }));
+    peopleApi.listDrafts.mockReturnValue(
+      of({
+        items: [{ id: 'e1', displayName: 'Jane', status: 'waiting_for_position_approval' }],
+        totalCount: 1,
+        page: 1,
+        pageSize: 50,
+      }),
+    );
     await store.load();
     expect(store.chips()[0].badge).toBe('Awaiting approval');
   });
@@ -87,7 +104,14 @@ describe('DraftsStore', () => {
 
   it('removeChip deletes through the right API and drops the chip', async () => {
     taskApi.list.mockReturnValue(of([{ id: 't1', projectId: 'p1', title: 'A', updatedAt: '' }]));
-    peopleApi.listDrafts.mockReturnValue(of({ items: [{ id: 'e1', displayName: 'Jane', status: 'draft' }], totalCount: 1, page: 1, pageSize: 50 }));
+    peopleApi.listDrafts.mockReturnValue(
+      of({
+        items: [{ id: 'e1', displayName: 'Jane', status: 'draft' }],
+        totalCount: 1,
+        page: 1,
+        pageSize: 50,
+      }),
+    );
     await store.load();
 
     expect(await store.removeChip(store.chips()[0])).toBe(true);

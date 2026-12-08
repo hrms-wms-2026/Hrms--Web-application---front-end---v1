@@ -571,16 +571,14 @@ describe('DashboardStore', () => {
           manifestOf([{ ...card, layout: { ...card.layout, w: 4 } }], 'manifest-mobile', 'mobile'),
         ),
       );
-    api.widgetData
-      .mockReturnValueOnce(oldData)
-      .mockReturnValueOnce(
-        of({
-          instanceId: 'i-a',
-          status: 'success' as const,
-          fetchedAt: 'new',
-          payload: 'mobile-data',
-        }),
-      );
+    api.widgetData.mockReturnValueOnce(oldData).mockReturnValueOnce(
+      of({
+        instanceId: 'i-a',
+        status: 'success' as const,
+        fetchedAt: 'new',
+        payload: 'mobile-data',
+      }),
+    );
 
     const initial = store.load('my-work');
     await vi.waitFor(() => expect(oldData.observed).toBe(true));

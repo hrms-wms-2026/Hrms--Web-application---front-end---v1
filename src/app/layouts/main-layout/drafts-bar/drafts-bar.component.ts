@@ -1,4 +1,13 @@
-import { ChangeDetectionStrategy, Component, DestroyRef, HostListener, computed, effect, inject, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  DestroyRef,
+  HostListener,
+  computed,
+  effect,
+  inject,
+  signal,
+} from '@angular/core';
 import { ConfirmModalComponent } from '../../../shared/ui/confirm-modal/confirm-modal.component';
 import { DraftChip, DraftsStore } from '../../../shared/state/drafts.store';
 import { InitialRouteReadyService } from '../../../core/startup/initial-route-ready.service';
@@ -15,7 +24,7 @@ const BAR_OFFSET = '40px';
   host: {
     '[class.drafts-bar--visible]': 'store.chips().length > 0',
     '[class.drafts-bar--hidden]': 'store.chips().length === 0',
-    '[class.drafts-bar--has-sub-nav]': 'hasSubNav()'
+    '[class.drafts-bar--has-sub-nav]': 'hasSubNav()',
   },
   template: `
     @if (store.chips().length > 0) {
@@ -64,179 +73,196 @@ const BAR_OFFSET = '40px';
         </div>
       </nav>
     }
-    <app-confirm-modal [open]="!!pendingDelete()" title="Delete draft?"
-      [message]="'Delete the draft “' + (pendingDelete()?.label ?? '') + '”? This cannot be undone.'"
-      confirmLabel="Delete" [loading]="deleting()" [errorMessage]="deleteError() ?? ''"
-      (confirmed)="confirmDelete()" (cancelled)="pendingDelete.set(null)" />
+    <app-confirm-modal
+      [open]="!!pendingDelete()"
+      title="Delete draft?"
+      [message]="
+        'Delete the draft “' + (pendingDelete()?.label ?? '') + '”? This cannot be undone.'
+      "
+      confirmLabel="Delete"
+      [loading]="deleting()"
+      [errorMessage]="deleteError() ?? ''"
+      (confirmed)="confirmDelete()"
+      (cancelled)="pendingDelete.set(null)"
+    />
   `,
-  styles: [`
-    :host {
-      display: block;
-      flex-shrink: 0;
-      width: 100%;
-    }
-    :host(.drafts-bar--hidden) {
-      display: none;
-    }
-    .drafts-bar {
-      width: 100%;
-      height: 38px;
-      display: flex;
-      align-items: center;
-      background: var(--color-surface);
-      border-top: 1px solid var(--color-border);
-      box-shadow: var(--shadow-card);
-      padding: 0 12px;
-      box-sizing: border-box;
-      border-radius: 0 0 16px 16px;
-    }
-    .drafts-bar__scroll-track {
-      display: flex;
-      align-items: center;
-      gap: 6px;
-      width: 100%;
-      height: 100%;
-      overflow-x: auto;
-      overflow-y: hidden;
-      scrollbar-width: none;
-      -ms-overflow-style: none;
-      scroll-behavior: smooth;
-    }
-    .drafts-bar__scroll-track::-webkit-scrollbar {
-      display: none;
-      width: 0;
-      height: 0;
-    }
-    .drafts-bar__chip {
-      display: inline-flex;
-      align-items: center;
-      flex: 0 0 auto;
-      height: 28px;
-      border: 1px solid var(--color-border);
-      border-radius: 6px;
-      background: var(--color-surface);
-      box-shadow: var(--shadow-card);
-      transition: background-color 120ms ease, border-color 120ms ease, box-shadow 120ms ease;
-    }
-    .drafts-bar__chip:hover {
-      background: var(--color-surface-secondary);
-      border-color: var(--color-border-strong);
-    }
-    .drafts-bar__chip--active {
-      border-color: var(--color-accent, #3b82f6);
-      background: var(--color-surface);
-      box-shadow: 0 0 0 1px var(--color-accent, #3b82f6);
-    }
-    .drafts-bar__open {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      min-width: 0;
-      height: 100%;
-      padding: 0 4px 0 8px;
-      border: 0;
-      background: none;
-      color: var(--color-text-primary);
-      font: inherit;
-      font-size: 12px;
-      font-weight: 500;
-      cursor: pointer;
-      line-height: 1;
-    }
-    .drafts-bar__open svg {
-      width: 14px;
-      height: 14px;
-      flex: 0 0 auto;
-      fill: none;
-      stroke: var(--color-text-secondary);
-      stroke-width: 1.8;
-      stroke-linecap: round;
-      stroke-linejoin: round;
-    }
-    .drafts-bar__label {
-      overflow: hidden;
-      max-width: 22ch;
-      text-overflow: ellipsis;
-      white-space: nowrap;
-    }
-    .drafts-bar__badge {
-      padding: 1px 5px;
-      border-radius: 4px;
-      background: var(--color-surface-secondary);
-      color: var(--color-text-secondary);
-      font-size: 10px;
-      font-weight: 600;
-      white-space: nowrap;
-    }
-    .drafts-bar__remove {
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      width: 20px;
-      height: 20px;
-      margin-right: 4px;
-      padding: 0;
-      border: 0;
-      border-radius: 4px;
-      background: none;
-      color: var(--color-text-secondary);
-      font-size: 11px;
-      cursor: pointer;
-      transition: background-color 120ms ease, color 120ms ease;
-    }
-    .drafts-bar__remove:hover {
-      background: rgba(0, 0, 0, 0.07);
-      color: var(--color-danger-text, #ef4444);
-    }
-    @media (max-width: 768px) {
+  styles: [
+    `
       :host {
-        position: fixed;
-        left: 50%;
-        transform: translateX(-50%);
-        bottom: 74px;
-        z-index: 1050;
-        width: auto;
-        max-width: calc(100vw - 1.5rem);
-        pointer-events: none;
+        display: block;
+        flex-shrink: 0;
+        width: 100%;
       }
-      :host(.drafts-bar--has-sub-nav) {
-        bottom: 116px;
+      :host(.drafts-bar--hidden) {
+        display: none;
       }
       .drafts-bar {
-        width: auto;
-        max-width: 100%;
-        height: 34px;
-        padding: 0 6px;
-        border: 1px solid var(--color-border);
-        border-radius: 9999px;
-        box-shadow: var(--shadow-popover);
+        width: 100%;
+        height: 38px;
+        display: flex;
+        align-items: center;
         background: var(--color-surface);
-        pointer-events: auto;
+        border-top: 1px solid var(--color-border);
+        box-shadow: var(--shadow-card);
+        padding: 0 12px;
+        box-sizing: border-box;
+        border-radius: 0 0 16px 16px;
+      }
+      .drafts-bar__scroll-track {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        width: 100%;
+        height: 100%;
+        overflow-x: auto;
+        overflow-y: hidden;
+        scrollbar-width: none;
+        -ms-overflow-style: none;
+        scroll-behavior: smooth;
+      }
+      .drafts-bar__scroll-track::-webkit-scrollbar {
+        display: none;
+        width: 0;
+        height: 0;
       }
       .drafts-bar__chip {
-        height: 26px;
-        border-radius: 9999px;
-        box-shadow: none;
-        border-color: transparent;
-        background: var(--color-surface-secondary);
+        display: inline-flex;
+        align-items: center;
+        flex: 0 0 auto;
+        height: 28px;
+        border: 1px solid var(--color-border);
+        border-radius: 6px;
+        background: var(--color-surface);
+        box-shadow: var(--shadow-card);
+        transition:
+          background-color 120ms ease,
+          border-color 120ms ease,
+          box-shadow 120ms ease;
       }
       .drafts-bar__chip:hover {
-        background: var(--color-surface);
-        border-color: var(--color-border);
+        background: var(--color-surface-secondary);
+        border-color: var(--color-border-strong);
       }
       .drafts-bar__chip--active {
+        border-color: var(--color-accent, #3b82f6);
         background: var(--color-surface);
-        border-color: var(--color-accent);
+        box-shadow: 0 0 0 1px var(--color-accent, #3b82f6);
       }
-    }
-  `]
+      .drafts-bar__open {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        min-width: 0;
+        height: 100%;
+        padding: 0 4px 0 8px;
+        border: 0;
+        background: none;
+        color: var(--color-text-primary);
+        font: inherit;
+        font-size: 12px;
+        font-weight: 500;
+        cursor: pointer;
+        line-height: 1;
+      }
+      .drafts-bar__open svg {
+        width: 14px;
+        height: 14px;
+        flex: 0 0 auto;
+        fill: none;
+        stroke: var(--color-text-secondary);
+        stroke-width: 1.8;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+      }
+      .drafts-bar__label {
+        overflow: hidden;
+        max-width: 22ch;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+      .drafts-bar__badge {
+        padding: 1px 5px;
+        border-radius: 4px;
+        background: var(--color-surface-secondary);
+        color: var(--color-text-secondary);
+        font-size: 10px;
+        font-weight: 600;
+        white-space: nowrap;
+      }
+      .drafts-bar__remove {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 20px;
+        height: 20px;
+        margin-right: 4px;
+        padding: 0;
+        border: 0;
+        border-radius: 4px;
+        background: none;
+        color: var(--color-text-secondary);
+        font-size: 11px;
+        cursor: pointer;
+        transition:
+          background-color 120ms ease,
+          color 120ms ease;
+      }
+      .drafts-bar__remove:hover {
+        background: rgba(0, 0, 0, 0.07);
+        color: var(--color-danger-text, #ef4444);
+      }
+      @media (max-width: 768px) {
+        :host {
+          position: fixed;
+          left: 50%;
+          transform: translateX(-50%);
+          bottom: 74px;
+          z-index: 1050;
+          width: auto;
+          max-width: calc(100vw - 1.5rem);
+          pointer-events: none;
+        }
+        :host(.drafts-bar--has-sub-nav) {
+          bottom: 116px;
+        }
+        .drafts-bar {
+          width: auto;
+          max-width: 100%;
+          height: 34px;
+          padding: 0 6px;
+          border: 1px solid var(--color-border);
+          border-radius: 9999px;
+          box-shadow: var(--shadow-popover);
+          background: var(--color-surface);
+          pointer-events: auto;
+        }
+        .drafts-bar__chip {
+          height: 26px;
+          border-radius: 9999px;
+          box-shadow: none;
+          border-color: transparent;
+          background: var(--color-surface-secondary);
+        }
+        .drafts-bar__chip:hover {
+          background: var(--color-surface);
+          border-color: var(--color-border);
+        }
+        .drafts-bar__chip--active {
+          background: var(--color-surface);
+          border-color: var(--color-accent);
+        }
+      }
+    `,
+  ],
 })
 export class DraftsBarComponent {
   protected readonly store = inject(DraftsStore);
   private readonly navState = inject(NavigationStateService, { optional: true });
   private readonly initialRouteReady = inject(InitialRouteReadyService);
 
-  protected readonly hasSubNav = computed(() => !!this.navState && this.navState.activeChildren().length > 1);
+  protected readonly hasSubNav = computed(
+    () => !!this.navState && this.navState.activeChildren().length > 1,
+  );
 
   protected readonly pendingDelete = signal<DraftChip | null>(null);
   protected readonly deleting = signal(false);

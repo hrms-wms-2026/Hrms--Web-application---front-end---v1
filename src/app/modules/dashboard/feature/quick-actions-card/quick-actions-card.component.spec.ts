@@ -27,7 +27,7 @@ function makeToday(overrides: Partial<AttendanceTodayResponse> = {}): Attendance
     canStartBreak: true,
     canEndBreak: false,
     allowedClockInMethods: { desktopTray: false, webManual: true },
-    ...overrides
+    ...overrides,
   } as AttendanceTodayResponse;
 }
 
@@ -43,7 +43,7 @@ describe('QuickActionsCardComponent', () => {
       todayLoading?: boolean;
       todayError?: string | null;
       todayLoadedAt?: Date | null;
-    } = {}
+    } = {},
   ): Promise<{
     fixture: ComponentFixture<QuickActionsCardComponent>;
     loadToday: ReturnType<typeof vi.fn>;
@@ -58,7 +58,9 @@ describe('QuickActionsCardComponent', () => {
     const endBreak = vi.fn();
     const todayLoading = signal(options.todayLoading ?? false);
     const todayError = signal(options.todayError ?? null);
-    const todayLoadedAt = signal(options.todayLoadedAt ?? (today ? new Date('2026-08-27T09:00:00Z') : null));
+    const todayLoadedAt = signal(
+      options.todayLoadedAt ?? (today ? new Date('2026-08-27T09:00:00Z') : null),
+    );
     const loadToday = vi.fn(() => {
       if (todayLoading()) return Promise.resolve();
       todayLoading.set(true);
@@ -82,7 +84,7 @@ describe('QuickActionsCardComponent', () => {
       activeAction: signal<string | null>(null),
       loadToday,
       startBreak,
-      endBreak
+      endBreak,
     };
 
     await TestBed.configureTestingModule({
@@ -90,12 +92,15 @@ describe('QuickActionsCardComponent', () => {
       providers: [
         provideRouter([]),
         { provide: TimeTrackingStore, useValue: storeStub },
-        { provide: PermissionService, useValue: { hasAnyModule: () => canAccess, hasAnyPermission: () => canAccess } }
-      ]
+        {
+          provide: PermissionService,
+          useValue: { hasAnyModule: () => canAccess, hasAnyPermission: () => canAccess },
+        },
+      ],
     })
       .overrideComponent(QuickActionsCardComponent, {
         remove: { imports: [NewLeaveRequestHostComponent] },
-        add: { imports: [LeaveRequestHostStub] }
+        add: { imports: [LeaveRequestHostStub] },
       })
       .compileComponents();
 
@@ -104,27 +109,51 @@ describe('QuickActionsCardComponent', () => {
     const initialSettled = vi.fn();
     fixture.componentInstance.initialSettled.subscribe(initialSettled);
     fixture.detectChanges();
-    return { fixture, loadToday, startBreak, endBreak, initialSettled, todayLoading, todayError, todayLoadedAt };
+    return {
+      fixture,
+      loadToday,
+      startBreak,
+      endBreak,
+      initialSettled,
+      todayLoading,
+      todayError,
+      todayLoadedAt,
+    };
   }
 
   it('builds one tile per action, in order, on My Team', async () => {
     const { fixture } = await setup(makeToday(), true);
-    const ids = Array.from(fixture.nativeElement.querySelectorAll('.qa-btn')).map((el) => (el as HTMLElement).dataset['testid']);
+    const ids = Array.from(fixture.nativeElement.querySelectorAll('.qa-btn')).map(
+      (el) => (el as HTMLElement).dataset['testid'],
+    );
     expect(ids).toEqual(['quick-action-break', 'quick-action-my-work', 'quick-action-time-off']);
-    expect(fixture.nativeElement.querySelector('[data-testid="quick-action-time-off"]').getAttribute('data-tone')).toBe('slate');
+    expect(
+      fixture.nativeElement
+        .querySelector('[data-testid="quick-action-time-off"]')
+        .getAttribute('data-tone'),
+    ).toBe('slate');
   });
 
   it('shows a busy, disabled break tile while a break action runs', async () => {
     const { fixture } = await setup(makeToday());
-    const store = TestBed.inject(TimeTrackingStore) as unknown as { actionLoading: ReturnType<typeof signal<boolean>>; activeAction: ReturnType<typeof signal<string | null>> };
+    const store = TestBed.inject(TimeTrackingStore) as unknown as {
+      actionLoading: ReturnType<typeof signal<boolean>>;
+      activeAction: ReturnType<typeof signal<string | null>>;
+    };
     store.actionLoading.set(true);
     store.activeAction.set('startBreak');
     fixture.detectChanges();
-    const button: HTMLButtonElement = fixture.nativeElement.querySelector('[data-testid="quick-action-break"]');
+    const button: HTMLButtonElement = fixture.nativeElement.querySelector(
+      '[data-testid="quick-action-break"]',
+    );
     expect(button.disabled).toBe(true);
     expect(button.getAttribute('aria-busy')).toBe('true');
     expect(button.querySelector('.qa-spinner')).not.toBeNull();
-    expect(fixture.nativeElement.querySelector('[data-testid="quick-action-break-label"]').textContent.trim()).toBe('Working…');
+    expect(
+      fixture.nativeElement
+        .querySelector('[data-testid="quick-action-break-label"]')
+        .textContent.trim(),
+    ).toBe('Working…');
   });
 
   it('loads today on init', async () => {
@@ -136,7 +165,7 @@ describe('QuickActionsCardComponent', () => {
     let resolve!: () => void;
     const pending = new Promise<void>((done) => (resolve = done));
     const { fixture, initialSettled } = await setup(null, false, true, {
-      loadTodayResult: pending
+      loadTodayResult: pending,
     });
 
     expect(initialSettled).not.toHaveBeenCalled();
@@ -150,7 +179,7 @@ describe('QuickActionsCardComponent', () => {
     let reject!: (reason: Error) => void;
     const pending = new Promise<void>((_resolve, fail) => (reject = fail));
     const { fixture, initialSettled } = await setup(null, false, true, {
-      loadTodayResult: pending
+      loadTodayResult: pending,
     });
 
     expect(initialSettled).not.toHaveBeenCalled();
@@ -177,39 +206,63 @@ describe('QuickActionsCardComponent', () => {
   });
 
   it('shows "Start Break" and starts a break when canStartBreak is true', async () => {
-    const { fixture, startBreak } = await setup(makeToday({ canStartBreak: true, canEndBreak: false }));
+    const { fixture, startBreak } = await setup(
+      makeToday({ canStartBreak: true, canEndBreak: false }),
+    );
 
-    const button: HTMLButtonElement = fixture.nativeElement.querySelector('[data-testid="quick-action-break"]');
+    const button: HTMLButtonElement = fixture.nativeElement.querySelector(
+      '[data-testid="quick-action-break"]',
+    );
     expect(button.disabled).toBe(false);
-    expect(fixture.nativeElement.querySelector('[data-testid="quick-action-break-label"]').textContent.trim()).toBe('Start Break');
+    expect(
+      fixture.nativeElement
+        .querySelector('[data-testid="quick-action-break-label"]')
+        .textContent.trim(),
+    ).toBe('Start Break');
 
     button.click();
     expect(startBreak).toHaveBeenCalledOnce();
   });
 
   it('shows "End Break" and ends a break when canEndBreak is true', async () => {
-    const { fixture, endBreak } = await setup(makeToday({ canStartBreak: false, canEndBreak: true }));
+    const { fixture, endBreak } = await setup(
+      makeToday({ canStartBreak: false, canEndBreak: true }),
+    );
 
-    expect(fixture.nativeElement.querySelector('[data-testid="quick-action-break-label"]').textContent.trim()).toBe('End Break');
+    expect(
+      fixture.nativeElement
+        .querySelector('[data-testid="quick-action-break-label"]')
+        .textContent.trim(),
+    ).toBe('End Break');
     fixture.nativeElement.querySelector('[data-testid="quick-action-break"]').click();
     expect(endBreak).toHaveBeenCalledOnce();
   });
 
   it('disables the break button when neither action is available', async () => {
     const { fixture } = await setup(makeToday({ canStartBreak: false, canEndBreak: false }));
-    const button: HTMLButtonElement = fixture.nativeElement.querySelector('[data-testid="quick-action-break"]');
+    const button: HTMLButtonElement = fixture.nativeElement.querySelector(
+      '[data-testid="quick-action-break"]',
+    );
     expect(button.disabled).toBe(true);
   });
 
   it('links My Team to the team dashboard', async () => {
     const { fixture } = await setup(makeToday());
-    expect(fixture.nativeElement.querySelector('[data-testid="quick-action-my-team"]').getAttribute('href')).toBe('/dashboard/my-team');
+    expect(
+      fixture.nativeElement
+        .querySelector('[data-testid="quick-action-my-team"]')
+        .getAttribute('href'),
+    ).toBe('/dashboard/my-team');
     expect(fixture.nativeElement.querySelector('[data-testid="quick-action-my-work"]')).toBeNull();
   });
 
   it('links back to My Work on the My Team dashboard, keeping Start Break', async () => {
     const { fixture } = await setup(makeToday(), true);
-    expect(fixture.nativeElement.querySelector('[data-testid="quick-action-my-work"]').getAttribute('href')).toBe('/dashboard');
+    expect(
+      fixture.nativeElement
+        .querySelector('[data-testid="quick-action-my-work"]')
+        .getAttribute('href'),
+    ).toBe('/dashboard');
     expect(fixture.nativeElement.querySelector('[data-testid="quick-action-my-team"]')).toBeNull();
     expect(fixture.nativeElement.querySelector('[data-testid="quick-action-break"]')).toBeTruthy();
   });
@@ -225,7 +278,9 @@ describe('QuickActionsCardComponent', () => {
   it('opens the leave request popup from Request Time Off, and hides the tile from a viewer who cannot open Time Off', async () => {
     const allowed = await setup(makeToday());
     const el: HTMLElement = allowed.fixture.nativeElement;
-    expect(el.querySelector('[data-testid="quick-action-time-off-label"]')?.textContent?.trim()).toBe('Time Off');
+    expect(
+      el.querySelector('[data-testid="quick-action-time-off-label"]')?.textContent?.trim(),
+    ).toBe('Time Off');
     expect(el.querySelector('app-new-leave-request-host')).toBeNull();
     (el.querySelector('[data-testid="quick-action-time-off"]') as HTMLButtonElement).click();
     allowed.fixture.detectChanges();

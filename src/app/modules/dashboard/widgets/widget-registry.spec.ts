@@ -22,10 +22,7 @@ import {
   DASHBOARD_REVEAL_FRAME_SCHEDULER,
   DashboardInitialRevealCoordinator,
 } from '../state/dashboard-initial-reveal-coordinator';
-import {
-  WidgetInitialReadyStore,
-  injectDashboardWidgetInitialReady,
-} from './widget-initial-ready';
+import { WidgetInitialReadyStore, injectDashboardWidgetInitialReady } from './widget-initial-ready';
 import { HIDDEN_WIDGET_KEYS, WIDGET_REGISTRY } from './widget-registry';
 
 describe('WidgetInitialReadyStore', () => {

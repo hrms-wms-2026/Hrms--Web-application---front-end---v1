@@ -10,7 +10,7 @@ import {
   input,
   output,
   signal,
-  untracked
+  untracked,
 } from '@angular/core';
 import { BootstrapWidget } from '../../models/dashboard-layout.model';
 import { DashboardInitialRevealCoordinator } from '../../state/dashboard-initial-reveal-coordinator';
@@ -124,8 +124,12 @@ import { WidgetLazySkeletonComponent } from '../widget-lazy-skeleton/widget-lazy
           >
             <span class="dash-frame__grip">
               <svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
-                <circle cx="3.5" cy="5.5" r="1.25" /><circle cx="8" cy="5.5" r="1.25" /><circle cx="12.5" cy="5.5" r="1.25" />
-                <circle cx="3.5" cy="10.5" r="1.25" /><circle cx="8" cy="10.5" r="1.25" /><circle cx="12.5" cy="10.5" r="1.25" />
+                <circle cx="3.5" cy="5.5" r="1.25" />
+                <circle cx="8" cy="5.5" r="1.25" />
+                <circle cx="12.5" cy="5.5" r="1.25" />
+                <circle cx="3.5" cy="10.5" r="1.25" />
+                <circle cx="8" cy="10.5" r="1.25" />
+                <circle cx="12.5" cy="10.5" r="1.25" />
               </svg>
             </span>
           </div>
@@ -138,7 +142,15 @@ import { WidgetLazySkeletonComponent } from '../widget-lazy-skeleton/widget-lazy
             animate.leave="dash-frame__fade-leave"
             (click)="remove.emit()"
           >
-            <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true">
+            <svg
+              class="h-3.5 w-3.5"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2.4"
+              stroke-linecap="round"
+              aria-hidden="true"
+            >
               <path d="M18 6 6 18M6 6l12 12" />
             </svg>
           </button>
@@ -153,7 +165,15 @@ import { WidgetLazySkeletonComponent } from '../widget-lazy-skeleton/widget-lazy
           animate.enter="dash-frame__pop-enter"
           animate.leave="dash-frame__fade-leave"
         >
-          <svg class="h-3.5 w-3.5" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" aria-hidden="true">
+          <svg
+            class="h-3.5 w-3.5"
+            viewBox="0 0 16 16"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.75"
+            stroke-linecap="round"
+            aria-hidden="true"
+          >
             <path d="M14 6v8H6M14 14 7 7" />
           </svg>
         </div>
@@ -161,7 +181,7 @@ import { WidgetLazySkeletonComponent } from '../widget-lazy-skeleton/widget-lazy
     </div>
   `,
   host: { class: 'block h-full w-full' },
-  changeDetection: ChangeDetectionStrategy.OnPush
+  changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class WidgetFrameComponent {
   readonly widget = input.required<BootstrapWidget>();
@@ -171,7 +191,9 @@ export class WidgetFrameComponent {
 
   private readonly dataStore = inject(WidgetDataStore);
   private readonly initialReady = inject(WidgetInitialReadyStore);
-  private readonly revealCoordinator = inject(DashboardInitialRevealCoordinator, { optional: true });
+  private readonly revealCoordinator = inject(DashboardInitialRevealCoordinator, {
+    optional: true,
+  });
   private readonly manifestLoadingEnabled = inject(DASHBOARD_MANIFEST_LOADING);
   private readonly componentLoader = inject(WidgetComponentLoader);
 
@@ -221,7 +243,9 @@ export class WidgetFrameComponent {
   });
 
   /** The card component once its lazy chunk has loaded, tagged with the entry it belongs to. */
-  private readonly loaded = signal<{ entry: WidgetRegistryEntry; component: Type<unknown> } | null>(null);
+  private readonly loaded = signal<{ entry: WidgetRegistryEntry; component: Type<unknown> } | null>(
+    null,
+  );
   private readonly failedEntry = signal<WidgetRegistryEntry | null>(null);
 
   /** Loaded component for the current entry; null while its chunk is still downloading. */
@@ -245,7 +269,11 @@ export class WidgetFrameComponent {
       const widget = this.widget();
       if (!this.coordinatedRevealActive() || generation === null) return;
       const entry = this.entry();
-      this.initialReady.bind(widget.instanceId, generation, entry?.initialReadiness === 'component');
+      this.initialReady.bind(
+        widget.instanceId,
+        generation,
+        entry?.initialReadiness === 'component',
+      );
       if (!entry || this.loadFailed()) {
         this.initialReady.settle();
         return;
@@ -276,7 +304,7 @@ export class WidgetFrameComponent {
             if (this.entry() === e) {
               this.failedEntry.set(e);
             }
-          }
+          },
         );
       });
     });
@@ -284,7 +312,11 @@ export class WidgetFrameComponent {
     effect(() => {
       const w = this.widget();
       // Layout-only changes (move/resize) replace the widget object; only re-seed when the seed itself changed.
-      if (w.instanceId === this.boundId && w.dataState === this.boundState && w.data === this.boundData) {
+      if (
+        w.instanceId === this.boundId &&
+        w.dataState === this.boundState &&
+        w.data === this.boundData
+      ) {
         return;
       }
       this.boundId = w.instanceId;

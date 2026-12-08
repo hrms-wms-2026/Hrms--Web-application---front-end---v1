@@ -11,14 +11,20 @@ import { DASHBOARD_MINI_DONUT_PX } from '../../../../shared/ui/charts/utils/dash
 import { FakeResizeObserver, stubResizeObserver } from '../../utils/host-size.testing';
 import { moduleForecastResponse } from '../../utils/team-module-forecast.testing';
 import { TeamModuleForecastCardComponent } from './team-module-forecast-card.component';
-import { DASHBOARD_WIDGET_INITIAL_READY, DashboardWidgetInitialReadyRef } from '../../widgets/widget-initial-ready';
+import {
+  DASHBOARD_WIDGET_INITIAL_READY,
+  DashboardWidgetInitialReadyRef,
+} from '../../widgets/widget-initial-ready';
 
 describe('TeamModuleForecastCardComponent', () => {
   let fixture: ComponentFixture<TeamModuleForecastCardComponent>;
   let get: ReturnType<typeof vi.fn<(q: ModuleForecastQuery) => unknown>>;
 
-  function setup(data: ModuleForecastResponse | Observable<ModuleForecastResponse> = moduleForecastResponse(), initialReady?: DashboardWidgetInitialReadyRef): void {
-    get = vi.fn((_q: ModuleForecastQuery) => data instanceof Observable ? data : of(data));
+  function setup(
+    data: ModuleForecastResponse | Observable<ModuleForecastResponse> = moduleForecastResponse(),
+    initialReady?: DashboardWidgetInitialReadyRef,
+  ): void {
+    get = vi.fn((_q: ModuleForecastQuery) => (data instanceof Observable ? data : of(data)));
     TestBed.configureTestingModule({
       imports: [TeamModuleForecastCardComponent],
       providers: [
@@ -27,7 +33,9 @@ describe('TeamModuleForecastCardComponent', () => {
           provide: TeamModuleForecastApiService,
           useValue: { get: (q: ModuleForecastQuery) => get(q) },
         },
-        ...(initialReady ? [{ provide: DASHBOARD_WIDGET_INITIAL_READY, useValue: initialReady }] : []),
+        ...(initialReady
+          ? [{ provide: DASHBOARD_WIDGET_INITIAL_READY, useValue: initialReady }]
+          : []),
       ],
     });
     fixture = TestBed.createComponent(TeamModuleForecastCardComponent);
@@ -64,7 +72,10 @@ describe('TeamModuleForecastCardComponent', () => {
 
     TestBed.resetTestingModule();
     const errorReady = { settle: vi.fn() };
-    setup(throwError(() => new Error('failed')), errorReady);
+    setup(
+      throwError(() => new Error('failed')),
+      errorReady,
+    );
     fixture.detectChanges();
     expect(errorReady.settle).toHaveBeenCalledOnce();
   });

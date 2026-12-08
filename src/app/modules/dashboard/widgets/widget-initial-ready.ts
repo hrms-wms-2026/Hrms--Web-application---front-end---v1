@@ -5,8 +5,9 @@ export interface DashboardWidgetInitialReadyRef {
   settle(): void;
 }
 
-export const DASHBOARD_WIDGET_INITIAL_READY =
-  new InjectionToken<DashboardWidgetInitialReadyRef>('DASHBOARD_WIDGET_INITIAL_READY');
+export const DASHBOARD_WIDGET_INITIAL_READY = new InjectionToken<DashboardWidgetInitialReadyRef>(
+  'DASHBOARD_WIDGET_INITIAL_READY',
+);
 
 @Injectable()
 export class WidgetInitialReadyStore implements DashboardWidgetInitialReadyRef {
@@ -26,12 +27,7 @@ export class WidgetInitialReadyStore implements DashboardWidgetInitialReadyRef {
   }
 
   settle(): void {
-    if (
-      this.settled ||
-      !this.coordinator ||
-      this.instanceId === null ||
-      this.generation === null
-    ) {
+    if (this.settled || !this.coordinator || this.instanceId === null || this.generation === null) {
       return;
     }
     this.settled = true;

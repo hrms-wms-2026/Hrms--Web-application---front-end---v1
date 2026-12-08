@@ -190,7 +190,10 @@ export class DashboardStore {
       return;
     }
     this.currentBreakpoint = bp;
-    if ((this.dashboardId || (this.manifestLoadingEnabled && this.dashboardKey)) && !this.editing()) {
+    if (
+      (this.dashboardId || (this.manifestLoadingEnabled && this.dashboardKey)) &&
+      !this.editing()
+    ) {
       try {
         await this.refresh(true, 'preserve');
       } catch (err) {

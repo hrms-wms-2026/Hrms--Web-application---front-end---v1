@@ -8,20 +8,28 @@ import { DASHBOARD_MINI_DONUT_PX } from '../../../../shared/ui/charts/utils/dash
 import { workTaskResponse } from '../../utils/team-work-task.testing';
 import { FakeResizeObserver, stubResizeObserver } from '../../utils/host-size.testing';
 import { TeamWorkTaskCardComponent } from './team-work-task-card.component';
-import { DASHBOARD_WIDGET_INITIAL_READY, DashboardWidgetInitialReadyRef } from '../../widgets/widget-initial-ready';
+import {
+  DASHBOARD_WIDGET_INITIAL_READY,
+  DashboardWidgetInitialReadyRef,
+} from '../../widgets/widget-initial-ready';
 
 describe('TeamWorkTaskCardComponent', () => {
   let fixture: ComponentFixture<TeamWorkTaskCardComponent>;
   let get: ReturnType<typeof vi.fn<(q: TeamWorkTaskQuery) => unknown>>;
 
-  function setup(data: TeamWorkTaskHoursResponse | Observable<TeamWorkTaskHoursResponse> = workTaskResponse(), initialReady?: DashboardWidgetInitialReadyRef): void {
-    get = vi.fn((_q: TeamWorkTaskQuery) => data instanceof Observable ? data : of(data));
+  function setup(
+    data: TeamWorkTaskHoursResponse | Observable<TeamWorkTaskHoursResponse> = workTaskResponse(),
+    initialReady?: DashboardWidgetInitialReadyRef,
+  ): void {
+    get = vi.fn((_q: TeamWorkTaskQuery) => (data instanceof Observable ? data : of(data)));
     TestBed.configureTestingModule({
       imports: [TeamWorkTaskCardComponent],
       providers: [
         TeamWorkTaskStore,
         { provide: TeamWorkTaskApiService, useValue: { get: (q: TeamWorkTaskQuery) => get(q) } },
-        ...(initialReady ? [{ provide: DASHBOARD_WIDGET_INITIAL_READY, useValue: initialReady }] : []),
+        ...(initialReady
+          ? [{ provide: DASHBOARD_WIDGET_INITIAL_READY, useValue: initialReady }]
+          : []),
       ],
     });
     fixture = TestBed.createComponent(TeamWorkTaskCardComponent);
@@ -55,7 +63,10 @@ describe('TeamWorkTaskCardComponent', () => {
 
     TestBed.resetTestingModule();
     const errorReady = { settle: vi.fn() };
-    setup(throwError(() => new Error('failed')), errorReady);
+    setup(
+      throwError(() => new Error('failed')),
+      errorReady,
+    );
     fixture.detectChanges();
     expect(errorReady.settle).toHaveBeenCalledOnce();
   });
@@ -75,7 +86,9 @@ describe('TeamWorkTaskCardComponent', () => {
     setup();
     const el = resize(206, 204);
     expect(q(el, 'wt-mini')).toBeTruthy();
-    expect((q(el, 'summary-strip-donut') as HTMLElement).style.width).toBe(`${DASHBOARD_MINI_DONUT_PX}px`);
+    expect((q(el, 'summary-strip-donut') as HTMLElement).style.width).toBe(
+      `${DASHBOARD_MINI_DONUT_PX}px`,
+    );
     expect(q(el, 'wt-utilization')?.textContent?.trim()).toBe('50%');
     expect(q(el, 'wt-status-bar')).toBeNull();
   });
@@ -160,12 +173,16 @@ describe('TeamWorkTaskCardComponent', () => {
     // 4 x 7 at 1920px: the share figure, the daily chart and the ranking are all on the card.
     const el = resize(596, 744);
     expect(q(el, 'wt-tiles')).toBeNull();
-    const titles = [...el.querySelectorAll('[data-testid="wt-summary-row"] [data-testid="summary-title"]')].map((t) => t.textContent?.trim());
+    const titles = [
+      ...el.querySelectorAll('[data-testid="wt-summary-row"] [data-testid="summary-title"]'),
+    ].map((t) => t.textContent?.trim());
     expect(titles).toEqual(['Tasks completed', 'Break time']);
     expect(q(el, 'work-task-chart')).toBeTruthy();
     expect(q(el, 'wt-ranking')).toBeTruthy();
 
-    (el.querySelector('[data-testid="wt-summary-row"] [data-testid="summary-card"]') as HTMLElement).click();
+    (
+      el.querySelector('[data-testid="wt-summary-row"] [data-testid="summary-card"]') as HTMLElement
+    ).click();
     fixture.detectChanges();
     expect(fixture.componentInstance.detailSection()).toBe('summary');
   });

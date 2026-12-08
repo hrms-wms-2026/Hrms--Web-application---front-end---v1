@@ -339,10 +339,16 @@
 }
 
 @keyframes dash-initial-skeleton-out {
-  to { opacity: 0; }
+  to {
+    opacity: 0;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .dash-initial-live { transition: none; }
-  .dash-initial-skeleton--leave { animation: none; }
+  .dash-initial-live {
+    transition: none;
+  }
+  .dash-initial-skeleton--leave {
+    animation: none;
+  }
 }

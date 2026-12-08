@@ -7,40 +7,59 @@ import { member, personDay } from '../../../calendar/state/team-planner.testing'
 import { PlannerApiService } from '../../../work/planner/data-access/planner-api.service';
 import { TeamPlannerResponse } from '../../../work/planner/models/team-planner.models';
 import { TeamPlanTodayCardComponent } from './team-plan-today-card.component';
-import { DASHBOARD_WIDGET_INITIAL_READY, DashboardWidgetInitialReadyRef } from '../../widgets/widget-initial-ready';
+import {
+  DASHBOARD_WIDGET_INITIAL_READY,
+  DashboardWidgetInitialReadyRef,
+} from '../../widgets/widget-initial-ready';
 
 describe('TeamPlanTodayCard (My Team widget, team planner 2026-11-03)', () => {
   const D = '2026-11-05';
-  const team: TeamPlannerResponse = { managerEmployeeId: 'me', managerName: 'Suresh M.', from: D, to: D, members: [
-    member('r', 'Ravi Kumar', [personDay(D, { blockMinutes: 300, meetingMinutes: 60 })]),
-    member('m', 'Mohan P.', [personDay(D, { onLeave: true, capacityMinutes: 0 })]),
-    member('n', 'Nila T.', [personDay(D)]),
-    member('a', 'Anjali S.', [personDay(D, { blockMinutes: 480 })]),
-    member('k', 'Kavin R.', [personDay(D, { blockMinutes: 60 })]),
-  ] };
+  const team: TeamPlannerResponse = {
+    managerEmployeeId: 'me',
+    managerName: 'Suresh M.',
+    from: D,
+    to: D,
+    members: [
+      member('r', 'Ravi Kumar', [personDay(D, { blockMinutes: 300, meetingMinutes: 60 })]),
+      member('m', 'Mohan P.', [personDay(D, { onLeave: true, capacityMinutes: 0 })]),
+      member('n', 'Nila T.', [personDay(D)]),
+      member('a', 'Anjali S.', [personDay(D, { blockMinutes: 480 })]),
+      member('k', 'Kavin R.', [personDay(D, { blockMinutes: 60 })]),
+    ],
+  };
 
-  async function setup(getTeamDay: ReturnType<typeof vi.fn> = vi.fn(() => of(team)), initialReady?: DashboardWidgetInitialReadyRef) {
+  async function setup(
+    getTeamDay: ReturnType<typeof vi.fn> = vi.fn(() => of(team)),
+    initialReady?: DashboardWidgetInitialReadyRef,
+  ) {
     TestBed.configureTestingModule({
       imports: [TeamPlanTodayCardComponent],
       providers: [
         provideRouter([]),
         { provide: PlannerApiService, useValue: { getTeamDay } },
-        ...(initialReady ? [{ provide: DASHBOARD_WIDGET_INITIAL_READY, useValue: initialReady }] : []),
+        ...(initialReady
+          ? [{ provide: DASHBOARD_WIDGET_INITIAL_READY, useValue: initialReady }]
+          : []),
       ],
     });
     const fixture = TestBed.createComponent(TeamPlanTodayCardComponent);
     fixture.detectChanges();
     await fixture.whenStable();
     fixture.detectChanges();
-    const q = (id: string) => fixture.nativeElement.querySelector(`[data-testid="${id}"]`) as HTMLElement | null;
-    const all = (id: string) => Array.from(fixture.nativeElement.querySelectorAll(`[data-testid="${id}"]`)) as HTMLElement[];
+    const q = (id: string) =>
+      fixture.nativeElement.querySelector(`[data-testid="${id}"]`) as HTMLElement | null;
+    const all = (id: string) =>
+      Array.from(fixture.nativeElement.querySelectorAll(`[data-testid="${id}"]`)) as HTMLElement[];
     return { fixture, q, all, getTeamDay };
   }
 
   it('settles_initial_readiness_once_after_the_first_team_plan_request_finishes', async () => {
     const pending = new Subject<TeamPlannerResponse>();
     const initialReady = { settle: vi.fn() };
-    const setupPromise = setup(vi.fn(() => pending), initialReady);
+    const setupPromise = setup(
+      vi.fn(() => pending),
+      initialReady,
+    );
     await Promise.resolve();
     expect(initialReady.settle).not.toHaveBeenCalled();
     pending.next(team);
@@ -56,7 +75,10 @@ describe('TeamPlanTodayCard (My Team widget, team planner 2026-11-03)', () => {
     for (const status of [503, 500]) {
       TestBed.resetTestingModule();
       const initialReady = { settle: vi.fn() };
-      await setup(vi.fn(() => throwError(() => new HttpErrorResponse({ status }))), initialReady);
+      await setup(
+        vi.fn(() => throwError(() => new HttpErrorResponse({ status }))),
+        initialReady,
+      );
       expect(initialReady.settle).toHaveBeenCalledOnce();
     }
   });
@@ -64,7 +86,13 @@ describe('TeamPlanTodayCard (My Team widget, team planner 2026-11-03)', () => {
   it("lists members with today's load", async () => {
     const { all, getTeamDay } = await setup();
     expect(getTeamDay).toHaveBeenCalledWith(null, null);
-    expect(all('tpt-name').map((e) => e.textContent!.trim())).toEqual(['Ravi Kumar', 'Mohan P.', 'Nila T.', 'Anjali S.', 'Kavin R.']);
+    expect(all('tpt-name').map((e) => e.textContent!.trim())).toEqual([
+      'Ravi Kumar',
+      'Mohan P.',
+      'Nila T.',
+      'Anjali S.',
+      'Kavin R.',
+    ]);
     expect(all('tpt-load')[0].textContent!.trim()).toBe('6h / 8h');
   });
 
@@ -83,7 +111,11 @@ describe('TeamPlanTodayCard (My Team widget, team planner 2026-11-03)', () => {
   });
 
   it('no chip for a day with no capacity left (leave seen as busy)', async () => {
-    const { all } = await setup(vi.fn(() => of({ ...team, members: [member('m', 'Mohan P.', [personDay(D, { capacityMinutes: 0 })])] })));
+    const { all } = await setup(
+      vi.fn(() =>
+        of({ ...team, members: [member('m', 'Mohan P.', [personDay(D, { capacityMinutes: 0 })])] }),
+      ),
+    );
     expect(all('tpt-chip')).toHaveLength(0);
   });
 
@@ -98,7 +130,9 @@ describe('TeamPlanTodayCard (My Team widget, team planner 2026-11-03)', () => {
     const { all } = await setup();
     const navigate = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
     all('tpt-row')[0].click();
-    expect(navigate).toHaveBeenCalledWith(['/planner'], { queryParams: { scope: 'team', teamView: 'day', person: 'r' } });
+    expect(navigate).toHaveBeenCalledWith(['/planner'], {
+      queryParams: { scope: 'team', teamView: 'day', person: 'r' },
+    });
   });
 
   it('compact shows 4 rows and +N more', async () => {
@@ -120,7 +154,13 @@ describe('TeamPlanTodayCard (My Team widget, team planner 2026-11-03)', () => {
   });
 
   it('planner off says so', async () => {
-    const { q } = await setup(vi.fn(() => throwError(() => new HttpErrorResponse({ status: 503, error: { code: 'planner_disabled' } }))));
+    const { q } = await setup(
+      vi.fn(() =>
+        throwError(
+          () => new HttpErrorResponse({ status: 503, error: { code: 'planner_disabled' } }),
+        ),
+      ),
+    );
     expect(q('tpt-off')!.textContent!.trim()).toBe('Planner is off');
   });
 });
