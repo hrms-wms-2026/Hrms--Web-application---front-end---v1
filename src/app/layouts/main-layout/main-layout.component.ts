@@ -2,11 +2,12 @@ import {
   ChangeDetectionStrategy,
   Component,
   HostListener,
+  afterNextRender,
   computed,
   inject,
   signal,
 } from '@angular/core';
-import { RouterOutlet } from '@angular/router';
+import { Router, RouterOutlet } from '@angular/router';
 import { TrayPresenceStore } from '../../core/tray-presence/state/tray-presence.store';
 import { TrayActivationGateComponent } from '../../core/tray-presence/feature/tray-activation-gate/tray-activation-gate.component';
 import { LockedWorkspacePreviewComponent } from '../../core/tray-presence/ui/locked-workspace-preview/locked-workspace-preview.component';
@@ -33,6 +34,7 @@ import { OwnerSetupGuideComponent } from './owner-setup-guide/owner-setup-guide.
 import { QuickSearchDialogComponent } from './quick-search/quick-search-dialog.component';
 import { QuickSearchService } from './quick-search/quick-search.service';
 import { NewLeaveRequestHostComponent } from '@modules/leave/ui/new-leave-request-host/new-leave-request-host.component';
+import { InitialRouteReadyService } from '../../core/startup/initial-route-ready.service';
 
 @Component({
   selector: 'app-main-layout',
@@ -70,6 +72,8 @@ export class MainLayoutComponent {
   readonly navState = inject(NavigationStateService);
   readonly quickSearch = inject(QuickSearchService);
   private readonly plannerAvailability = inject(PlannerAvailabilityService);
+  private readonly initialRouteReady = inject(InitialRouteReadyService);
+  private readonly router = inject(Router);
 
   readonly email = this.authStore.email;
   readonly announcementMessage = signal('');
@@ -89,17 +93,28 @@ export class MainLayoutComponent {
   readonly monitoringEnabled = this.permissionService.hasModule('activity_monitoring');
 
   constructor() {
-    this.profileStore.loadProfile();
-    void this.plannerAvailability.probe(); // decides whether the Planner nav item shows
     if (this.monitoringEnabled) {
       this.trayPresence.start();
     }
+    this.initialRouteReady.runNonCritical(() => {
+      this.profileStore.loadProfile();
+      void this.plannerAvailability.probe();
+    });
+    afterNextRender(() => {
+      if (!this.router.url.startsWith('/dashboard')) this.initialRouteReady.markReady();
+    });
   }
 
   @HostListener('window:keydown', ['$event'])
   onKeyDown(event: KeyboardEvent): void {
     // Ctrl/Cmd+K opens Quick Search from anywhere, even while typing in a field (and closes it again).
-    if (!event.defaultPrevented && (event.ctrlKey || event.metaKey) && !event.altKey && !event.shiftKey && event.key.toLowerCase() === 'k') {
+    if (
+      !event.defaultPrevented &&
+      (event.ctrlKey || event.metaKey) &&
+      !event.altKey &&
+      !event.shiftKey &&
+      event.key.toLowerCase() === 'k'
+    ) {
       event.preventDefault();
       this.quickSearch.toggle();
       return;

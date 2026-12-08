@@ -10,6 +10,7 @@ import { InboxChangedEvent } from '../../../core/realtime/inbox-realtime.models'
 import { InboxApiService } from '../data-access/inbox-api.service';
 import { InboxItemDetailDto, InboxItemDto } from '../models/inbox.dto';
 import { InboxStore } from './inbox.store';
+import { InitialRouteReadyService } from '../../../core/startup/initial-route-ready.service';
 
 function item(id: string, extra: Partial<InboxItemDto> = {}): InboxItemDto {
   return {
@@ -102,7 +103,8 @@ describe('InboxStore', () => {
 
     authenticated.set(true);
     TestBed.tick();
-    await vi.advanceTimersByTimeAsync(0);
+    TestBed.inject(InitialRouteReadyService).markReady();
+    await vi.advanceTimersByTimeAsync(1);
 
     expect(api['counts']).toHaveBeenCalledTimes(1);
     expect(store.badgeCount()).toBe(11);
@@ -111,13 +113,15 @@ describe('InboxStore', () => {
   afterEach(() => vi.useRealTimers());
 
   it('does not ask for the rail counts again when readiness re-runs but stays ready (modules arriving after sign-in)', async () => {
+    // Counts are non-critical work: they run once the first route is ready.
+    TestBed.inject(InitialRouteReadyService).markReady();
     authenticated.set(true);
     TestBed.tick();
-    await vi.advanceTimersByTimeAsync(0);
+    await vi.advanceTimersByTimeAsync(1);
 
     modules.set(['activity_monitoring']);
     TestBed.tick();
-    await vi.advanceTimersByTimeAsync(0);
+    await vi.advanceTimersByTimeAsync(1);
 
     expect(api['counts']).toHaveBeenCalledTimes(1);
   });
@@ -141,14 +145,16 @@ describe('InboxStore', () => {
   });
 
   it('loads the rail counts again after signing out and back in', async () => {
+    // Counts are non-critical work: they run once the first route is ready.
+    TestBed.inject(InitialRouteReadyService).markReady();
     authenticated.set(true);
     TestBed.tick();
-    await vi.advanceTimersByTimeAsync(0);
+    await vi.advanceTimersByTimeAsync(1);
     authenticated.set(false);
     TestBed.tick();
     authenticated.set(true);
     TestBed.tick();
-    await vi.advanceTimersByTimeAsync(0);
+    await vi.advanceTimersByTimeAsync(1);
 
     expect(api['counts']).toHaveBeenCalledTimes(2);
   });
@@ -290,6 +296,8 @@ describe('InboxStore', () => {
   });
 
   it('refreshes (debounced 500 ms) when the hub says the inbox changed, or after a reconnect', async () => {
+    TestBed.inject(InitialRouteReadyService).markReady();
+    await vi.advanceTimersByTimeAsync(1);
     await store.load();
     api['list'].mockClear();
     api['counts'].mockClear();
@@ -300,20 +308,26 @@ describe('InboxStore', () => {
     await vi.advanceTimersByTimeAsync(499);
     expect(api['counts']).not.toHaveBeenCalled();
     await vi.advanceTimersByTimeAsync(1);
+    await vi.advanceTimersByTimeAsync(1);
 
     expect(api['counts']).toHaveBeenCalledTimes(1);
     expect(api['list']).toHaveBeenCalledTimes(1);
   });
 
   it('only refreshes counts on a realtime change while the inbox list has never been opened', async () => {
+    TestBed.inject(InitialRouteReadyService).markReady();
+    await vi.advanceTimersByTimeAsync(1);
     inboxChanged.next({ item: { source: 'work', kind: 'approval', id: 'a1' } });
     await vi.advanceTimersByTimeAsync(500);
+    await vi.advanceTimersByTimeAsync(1);
 
     expect(api['counts']).toHaveBeenCalledTimes(1);
     expect(api['list']).not.toHaveBeenCalled();
   });
 
   it('refreshes only the counts (debounced) when a chat message arrives, so the unread badge follows', async () => {
+    TestBed.inject(InitialRouteReadyService).markReady();
+    await vi.advanceTimersByTimeAsync(1);
     await store.load();
     api['list'].mockClear();
     api['counts'].mockClear();
@@ -321,6 +335,7 @@ describe('InboxStore', () => {
     messageCreated.next({ conversationId: 'c1', message: {} });
     messageCreated.next({ conversationId: 'c1', message: {} });
     await vi.advanceTimersByTimeAsync(500);
+    await vi.advanceTimersByTimeAsync(1);
 
     expect(api['counts']).toHaveBeenCalledTimes(1);
     expect(api['list']).not.toHaveBeenCalled();

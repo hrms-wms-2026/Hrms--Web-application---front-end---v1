@@ -1,8 +1,6 @@
 /* Each tile is at least --qa-tile-w wide (the card measures that) and the tiles share whatever the grid corner
    gives them, so they fill the card edge to edge; they wrap only when the corner is narrower than one row. */
 .qa-list {
-  --qa-tile-w: 7.5rem;
-  --qa-gap: 0.5rem;
   display: flex;
   flex-wrap: wrap;
   gap: var(--qa-gap);
@@ -21,7 +19,7 @@
 
   display: flex;
   width: 100%;
-  height: 2.75rem;
+  height: var(--qa-tile-h);
   align-items: center;
   justify-content: center;
   gap: 0.5rem;
@@ -108,4 +106,3 @@
     animation-duration: 2s;
   }
 }
-
