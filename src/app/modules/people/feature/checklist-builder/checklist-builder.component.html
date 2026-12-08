@@ -1,5 +1,10 @@
 @if (open()) {
-  <div role="presentation" class="tfm-scrim" animate.leave="ui-popup-leave" (click)="onBackdrop($event)">
+  <div
+    role="presentation"
+    class="tfm-scrim"
+    animate.leave="ui-popup-leave"
+    (click)="onBackdrop($event)"
+  >
     <div
       class="tfm tfm--create ui-scroll-open"
       role="dialog"
@@ -26,577 +31,817 @@
             <app-loader label="Loading checklist template..." />
           </div>
         } @else if (loadError()) {
-          <div class="p-5 bg-[var(--color-surface-secondary)] border border-[var(--color-border)] rounded-md text-center space-y-3">
+          <div
+            class="p-5 bg-[var(--color-surface-secondary)] border border-[var(--color-border)] rounded-md text-center space-y-3"
+          >
             <p class="text-sm text-[var(--color-danger-text)]">{{ loadError() }}</p>
-            <app-button variant="secondary" (pressed)="cancel()">
-              Back to Checklists
-            </app-button>
+            <app-button variant="secondary" (pressed)="cancel()"> Back to Checklists </app-button>
           </div>
         } @else {
           <form [formGroup]="form" (ngSubmit)="onSubmit()" class="space-y-5">
-      <!-- Section 1: Checklist Configuration (Compact 2-Column Grid) -->
-      <div class="space-y-4">
-        <!-- Row 1: Checklist Name & Checklist Type -->
-        <div class="grid grid-cols-1 md:grid-cols-2 gap-4 items-start">
-          <!-- Checklist Name -->
-          <div class="space-y-1">
-            <app-input
-              label="Checklist name *"
-              placeholder="e.g. Engineering Onboarding Checklist"
-              [value]="form.controls.name.value || ''"
-              (valueChange)="form.controls.name.setValue($event)"
-              [error]="submitAttempted() ? validationMessage(form.controls.name.errors, 'Checklist name') : ''"
-            />
-          </div>
-
-          <!-- Checklist Type Segmented Control -->
-          <div class="flex flex-col gap-1">
-            <span class="text-xs font-semibold text-[var(--color-text-secondary)]">Checklist type *</span>
-            <div class="cb-segmented" role="radiogroup" aria-label="Checklist type">
-              <button
-                type="button"
-                class="cb-segmented__btn"
-                [class.cb-segmented__btn--active]="form.controls.templateType.value === 'onboarding'"
-                [disabled]="isEdit()"
-                (click)="setTemplateType('onboarding')"
-              >
-                <svg class="cb-segmented__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                  <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
-                  <circle cx="9" cy="7" r="4" />
-                  <line x1="19" y1="8" x2="19" y2="14" />
-                  <line x1="22" y1="11" x2="16" y2="11" />
-                </svg>
-                <span>Onboarding</span>
-              </button>
-              <button
-                type="button"
-                class="cb-segmented__btn"
-                [class.cb-segmented__btn--active]="form.controls.templateType.value === 'offboarding'"
-                [disabled]="isEdit()"
-                (click)="setTemplateType('offboarding')"
-              >
-                <svg class="cb-segmented__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                  <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
-                  <polyline points="16 17 21 12 16 7" />
-                  <line x1="21" y1="12" x2="9" y2="12" />
-                </svg>
-                <span>Offboarding</span>
-              </button>
-            </div>
-            @if (isEdit()) {
-              <p class="text-[11px] text-[var(--color-text-secondary)]">Checklist type cannot be changed after creation.</p>
-            }
-          </div>
-        </div>
-
-        <!-- Row 2: Applicability Scope & Dependent Target Selection (Side-by-side) -->
-        <div class="pt-3 border-t border-[var(--color-border)]">
-          <div class="grid grid-cols-1 md:grid-cols-2 gap-4 items-start">
-            <!-- Scope Selector (Left Column) -->
-            <div class="flex flex-col gap-1">
-              <span class="text-xs font-semibold text-[var(--color-text-secondary)]">
-                Use this checklist for
-              </span>
-              <div class="cb-segmented" role="radiogroup" aria-label="Use this checklist for">
-                <button
-                  type="button"
-                  class="cb-segmented__btn"
-                  [class.cb-segmented__btn--active]="scopeLevel() === 'company'"
-                  (click)="setScopeLevel('company')"
-                >
-                  <svg class="cb-segmented__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                    <rect x="4" y="2" width="16" height="20" rx="2" />
-                    <path d="M9 22v-4h6v4" />
-                    <path d="M8 6h.01M16 6h.01M8 10h.01M16 10h.01M8 14h.01M16 14h.01" />
-                  </svg>
-                  <span>Company default</span>
-                </button>
-                <button
-                  type="button"
-                  class="cb-segmented__btn"
-                  [class.cb-segmented__btn--active]="scopeLevel() === 'department'"
-                  (click)="setScopeLevel('department')"
-                >
-                  <svg class="cb-segmented__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                    <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" />
-                    <circle cx="9" cy="7" r="4" />
-                    <path d="M23 21v-2a4 4 0 0 0-3-3.87" />
-                    <path d="M16 3.13a4 4 0 0 1 0 7.75" />
-                  </svg>
-                  <span>Department</span>
-                </button>
-                <button
-                  type="button"
-                  class="cb-segmented__btn"
-                  [class.cb-segmented__btn--active]="scopeLevel() === 'position'"
-                  (click)="setScopeLevel('position')"
-                >
-                  <svg class="cb-segmented__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                    <circle cx="12" cy="12" r="10" />
-                    <circle cx="12" cy="12" r="6" />
-                    <circle cx="12" cy="12" r="2" />
-                  </svg>
-                  <span>Position</span>
-                </button>
-              </div>
-
-              <!-- Contextual Scope Hint -->
-              <p class="text-[11px] text-[var(--color-text-secondary)] mt-1 flex items-center gap-1">
-                <svg class="w-3.5 h-3.5 shrink-0 opacity-70" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                  <circle cx="12" cy="12" r="10" />
-                  <line x1="12" y1="16" x2="12" y2="12" />
-                  <line x1="12" y1="8" x2="12.01" y2="8" />
-                </svg>
-                @if (scopeLevel() === 'company') {
-                  <span>Applies to all employees in this company as the default checklist.</span>
-                } @else if (scopeLevel() === 'department') {
-                  <span>Applies automatically to employees in this specific department.</span>
-                } @else {
-                  <span>Targeted specifically to employees in this exact position.</span>
-                }
-              </p>
-            </div>
-
-            <!-- Target Selection Dropdown(s) (Inline Right Column) -->
-            <div>
-              @if (scopeLevel() === 'department') {
+            <!-- Section 1: Checklist Configuration (Compact 2-Column Grid) -->
+            <div class="space-y-4">
+              <!-- Row 1: Checklist Name & Checklist Type -->
+              <div class="grid grid-cols-1 md:grid-cols-2 gap-4 items-start">
+                <!-- Checklist Name -->
                 <div class="space-y-1">
-                  @if (loadingDepartments()) {
-                    <app-loader label="Loading departments..." />
-                  } @else {
-                    <app-select
-                      label="Department *"
-                      placeholder="Select a department"
-                      [options]="departments()"
-                      [value]="form.controls.departmentId.value || ''"
-                      [error]="submitAttempted() && !form.controls.departmentId.value ? 'Department is required.' : ''"
-                      (valueChange)="onDepartmentChange($event)"
-                    />
-                  }
+                  <app-input
+                    label="Checklist name *"
+                    placeholder="e.g. Engineering Onboarding Checklist"
+                    [value]="form.controls.name.value || ''"
+                    (valueChange)="form.controls.name.setValue($event)"
+                    [error]="
+                      submitAttempted()
+                        ? validationMessage(form.controls.name.errors, 'Checklist name')
+                        : ''
+                    "
+                  />
                 </div>
-              } @else if (scopeLevel() === 'position') {
-                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                  <div class="space-y-1">
-                    @if (loadingDepartments()) {
-                      <app-loader label="Loading departments..." />
-                    } @else {
-                      <app-select
-                        label="Department *"
-                        placeholder="Select department"
-                        [options]="departments()"
-                        [value]="form.controls.departmentId.value || ''"
-                        [error]="submitAttempted() && !form.controls.departmentId.value ? 'Department is required.' : ''"
-                        (valueChange)="onDepartmentChange($event)"
-                      />
-                    }
-                  </div>
-                  <div class="space-y-1">
-                    @if (!form.controls.departmentId.value) {
-                      <app-select
-                        label="Position *"
-                        placeholder="Select department first"
-                        [options]="[]"
-                        [disabled]="true"
-                      />
-                    } @else if (loadingPositions()) {
-                      <app-loader label="Loading positions..." />
-                    } @else {
-                      <app-select
-                        label="Position *"
-                        placeholder="Select position"
-                        [options]="positions()"
-                        [value]="form.controls.positionId.value || ''"
-                        [error]="submitAttempted() && !form.controls.positionId.value ? 'Position is required.' : ''"
-                        (valueChange)="form.controls.positionId.setValue($event)"
-                      />
-                    }
-                  </div>
-                </div>
-              }
-            </div>
-          </div>
-        </div>
-      </div>
 
-      <!-- Section 2: Task List -->
-      <div class="pt-4 border-t border-[var(--color-border)] space-y-3">
-        <div class="flex items-center justify-between flex-wrap gap-2">
-          <div class="flex items-baseline gap-2">
-            <h2 class="text-base font-semibold text-[var(--color-text-primary)]">
-              Tasks
-            </h2>
-            <span class="text-xs text-[var(--color-text-secondary)]">
-              ({{ tasksArray.length }}) • Press <kbd class="px-1.5 py-0.5 text-[10px] font-mono bg-[var(--color-surface-secondary)] border border-[var(--color-border)] rounded">Enter</kbd> to add next task
-            </span>
-          </div>
-          <app-button variant="secondary" size="sm" type="button" (pressed)="addTask()">
-            + Add Task
-          </app-button>
-        </div>
-
-        @if (submitAttempted() && tasksArray.length === 0) {
-          <p class="text-xs text-[var(--color-danger-text)]">At least one task is required in the checklist.</p>
-        }
-
-        <div cdkDropList (cdkDropListDropped)="onDropTask($event)" class="cb-task-list">
-          <div class="cb-task-list__header" [class.cb-task-list__header--with-bypass]="isOffboardingTemplate()" aria-hidden="true">
-            <span class="cb-task-list__col-order"></span>
-            <span class="cb-task-list__col-title">Task</span>
-            <span class="cb-task-list__col-assigned">Assigned to</span>
-            <span class="cb-task-list__col-due">Due</span>
-            @if (isOffboardingTemplate()) {
-              <span class="cb-task-list__col-bypass">Bypass</span>
-            }
-            <span class="cb-task-list__col-actions">Actions</span>
-          </div>
-
-          @for (taskGroup of tasksArray.controls; track $index; let idx = $index) {
-            <div
-              cdkDrag
-              [cdkDragDisabled]="tasksArray.length <= 1"
-              class="cb-task-row"
-              [class.cb-task-row--with-bypass]="isOffboardingTemplate()"
-              [formGroup]="$any(taskGroup)"
-            >
-              <div class="cb-task-list__col-order cb-task-row__order-col">
-                <button
-                  type="button"
-                  class="cb-task-row__drag-handle"
-                  cdkDragHandle
-                  [disabled]="tasksArray.length <= 1"
-                  [attr.aria-label]="'Drag to reorder task ' + (idx + 1)"
-                  title="Drag to reorder"
-                >
-                  <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-                    <circle cx="9" cy="5" r="1.5" />
-                    <circle cx="15" cy="5" r="1.5" />
-                    <circle cx="9" cy="12" r="1.5" />
-                    <circle cx="15" cy="12" r="1.5" />
-                    <circle cx="9" cy="19" r="1.5" />
-                    <circle cx="15" cy="19" r="1.5" />
-                  </svg>
-                </button>
-                <span class="cb-task-row__order" aria-hidden="true">
-                  {{ idx + 1 }}
-                </span>
-              </div>
-
-              <div class="cb-task-list__col-title">
-                <span class="cb-task-row__mobile-label">Task</span>
-                <app-input
-                  [placeholder]="'e.g. ' + getTaskPlaceholder(idx)"
-                  [value]="taskGroup.value.title || ''"
-                  (valueChange)="taskGroup.get('title')?.setValue($event)"
-                  (keydown.enter)="onTaskTitleEnter(idx, $event)"
-                  [error]="submitAttempted() ? validationMessage(taskGroup.get('title')?.errors, 'Task title') : ''"
-                />
-              </div>
-
-              <div class="cb-task-list__col-assigned">
-                <span class="cb-task-row__mobile-label">Assigned to</span>
-                <div class="cb-assignment" cdkOverlayOrigin #assignOrigin="cdkOverlayOrigin">
-                  @if (isUnassigned(taskGroup)) {
-                    <button
-                      type="button"
-                      class="cb-assignment__add"
-                      [attr.aria-label]="'Assign task ' + (idx + 1)"
-                      (click)="openAssignmentPicker(idx)"
-                    >
-                      + Assign
-                    </button>
-                  } @else if (taskGroup.value.assignmentType === 'employee') {
-                    <button
-                      type="button"
-                      class="cb-pill cb-pill--employee"
-                      [attr.aria-label]="'Assigned to new employee for task ' + (idx + 1)"
-                      (click)="openAssignmentPicker(idx)"
-                    >
-                      <span class="cb-pill__icon" aria-hidden="true">
-                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                          <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
-                          <circle cx="12" cy="7" r="4"></circle>
-                        </svg>
-                      </span>
-                      <span>New employee</span>
-                    </button>
-                  } @else {
-                    <div class="cb-assignment__pills">
-                      <button (keydown.delete)="clearTaskAssignment(idx)" (keydown.backspace)="clearTaskAssignment(idx)"
-                        type="button"
-                        class="cb-pill cb-pill--position"
-                        [attr.aria-label]="'Selected position for task ' + (idx + 1)"
-                        (click)="reopenPositionPicker(idx)"
-                      >
-                        <span class="cb-pill__icon" aria-hidden="true">
-                          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                            <path d="M3 7h18v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7Z"></path>
-                            <path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
-                          </svg>
-                        </span>
-                        <span>{{ assignmentPositionLabel(taskGroup) }}</span>
-                        <span aria-hidden="true" class="cb-pill__remove" (click)="$event.stopPropagation(); clearTaskAssignment(idx)">×</span>
-                      </button>
-                      @if (taskGroup.value.selectedAssigneeUserId || taskGroup.value.originalAssignedToId) {
-                        <button (keydown.delete)="removeSelectedEmployee(idx)" (keydown.backspace)="removeSelectedEmployee(idx)"
-                          type="button"
-                          class="cb-pill cb-pill--employee"
-                          [attr.aria-label]="'Selected employee for task ' + (idx + 1)"
-                          (click)="openEmployeePicker(idx)"
-                        >
-                          <span class="cb-pill__icon" aria-hidden="true">
-                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                              <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
-                              <circle cx="12" cy="7" r="4"></circle>
-                            </svg>
-                          </span>
-                          <span>{{ assignmentEmployeeLabel(taskGroup) }}</span>
-                          <span aria-hidden="true" class="cb-pill__remove" (click)="$event.stopPropagation(); removeSelectedEmployee(idx)">×</span>
-                        </button>
-                      } @else {
-                        <button
-                          type="button"
-                          class="cb-assignment__choose"
-                          [attr.aria-label]="'Choose employee for task ' + (idx + 1)"
-                          (click)="openEmployeePicker(idx)"
-                        >
-                          + Choose employee
-                        </button>
-                      }
-                    </div>
-                  }
-
-                  <ng-template
-                    cdkConnectedOverlay
-                    [cdkConnectedOverlayOrigin]="assignOrigin"
-                    [cdkConnectedOverlayOpen]="isTaskPickerOpen(idx)"
-                    [cdkConnectedOverlayPositions]="pickerPositions"
-                    [cdkConnectedOverlayPush]="true"
-                    [cdkConnectedOverlayViewportMargin]="8"
-                    [cdkConnectedOverlayHasBackdrop]="true"
-                    cdkConnectedOverlayBackdropClass="cdk-overlay-transparent-backdrop"
-                    (backdropClick)="closeTaskPickers()"
-                    (overlayKeydown)="$event.key === 'Escape' && closeTaskPickers()"
+                <!-- Checklist Type Segmented Control -->
+                <div class="flex flex-col gap-1">
+                  <span class="text-xs font-semibold text-[var(--color-text-secondary)]"
+                    >Checklist type *</span
                   >
-                  @if (openAssignmentPickerIndex() === idx) {
-                    <div class="cb-picker">
-                      <div class="cb-picker__title">Assign task to</div>
-                      <button type="button" class="cb-picker__option" (click)="chooseNewEmployee(idx)">
-                        <span class="cb-picker__emoji" aria-hidden="true">
-                          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                            <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
-                            <circle cx="12" cy="7" r="4"></circle>
-                          </svg>
-                        </span>
-                        <span class="cb-picker__option-copy">
-                          <span class="cb-picker__option-title">New employee</span>
-                          <span class="cb-picker__option-subtitle">Person being onboarded</span>
-                        </span>
+                  <div class="cb-segmented" role="radiogroup" aria-label="Checklist type">
+                    <button
+                      type="button"
+                      class="cb-segmented__btn"
+                      [class.cb-segmented__btn--active]="
+                        form.controls.templateType.value === 'onboarding'
+                      "
+                      [disabled]="isEdit()"
+                      (click)="setTemplateType('onboarding')"
+                    >
+                      <svg
+                        class="cb-segmented__icon"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-width="2"
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                      >
+                        <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
+                        <circle cx="9" cy="7" r="4" />
+                        <line x1="19" y1="8" x2="19" y2="14" />
+                        <line x1="22" y1="11" x2="16" y2="11" />
+                      </svg>
+                      <span>Onboarding</span>
+                    </button>
+                    <button
+                      type="button"
+                      class="cb-segmented__btn"
+                      [class.cb-segmented__btn--active]="
+                        form.controls.templateType.value === 'offboarding'
+                      "
+                      [disabled]="isEdit()"
+                      (click)="setTemplateType('offboarding')"
+                    >
+                      <svg
+                        class="cb-segmented__icon"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-width="2"
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                      >
+                        <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
+                        <polyline points="16 17 21 12 16 7" />
+                        <line x1="21" y1="12" x2="9" y2="12" />
+                      </svg>
+                      <span>Offboarding</span>
+                    </button>
+                  </div>
+                  @if (isEdit()) {
+                    <p class="text-[11px] text-[var(--color-text-secondary)]">
+                      Checklist type cannot be changed after creation.
+                    </p>
+                  }
+                </div>
+              </div>
+
+              <!-- Row 2: Applicability Scope & Dependent Target Selection (Side-by-side) -->
+              <div class="pt-3 border-t border-[var(--color-border)]">
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4 items-start">
+                  <!-- Scope Selector (Left Column) -->
+                  <div class="flex flex-col gap-1">
+                    <span class="text-xs font-semibold text-[var(--color-text-secondary)]">
+                      Use this checklist for
+                    </span>
+                    <div class="cb-segmented" role="radiogroup" aria-label="Use this checklist for">
+                      <button
+                        type="button"
+                        class="cb-segmented__btn"
+                        [class.cb-segmented__btn--active]="scopeLevel() === 'company'"
+                        (click)="setScopeLevel('company')"
+                      >
+                        <svg
+                          class="cb-segmented__icon"
+                          viewBox="0 0 24 24"
+                          fill="none"
+                          stroke="currentColor"
+                          stroke-width="2"
+                          stroke-linecap="round"
+                          stroke-linejoin="round"
+                        >
+                          <rect x="4" y="2" width="16" height="20" rx="2" />
+                          <path d="M9 22v-4h6v4" />
+                          <path d="M8 6h.01M16 6h.01M8 10h.01M16 10h.01M8 14h.01M16 14h.01" />
+                        </svg>
+                        <span>Company default</span>
                       </button>
-                      <button type="button" class="cb-picker__option" (click)="chooseExistingEmployee(idx)">
-                        <span class="cb-picker__emoji" aria-hidden="true">
-                          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                            <path d="M3 7h18v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7Z"></path>
-                            <path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
-                          </svg>
-                        </span>
-                        <span class="cb-picker__option-copy">
-                          <span class="cb-picker__option-title">Existing employee</span>
-                          <span class="cb-picker__option-subtitle">Someone already in company</span>
-                        </span>
+                      <button
+                        type="button"
+                        class="cb-segmented__btn"
+                        [class.cb-segmented__btn--active]="scopeLevel() === 'department'"
+                        (click)="setScopeLevel('department')"
+                      >
+                        <svg
+                          class="cb-segmented__icon"
+                          viewBox="0 0 24 24"
+                          fill="none"
+                          stroke="currentColor"
+                          stroke-width="2"
+                          stroke-linecap="round"
+                          stroke-linejoin="round"
+                        >
+                          <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" />
+                          <circle cx="9" cy="7" r="4" />
+                          <path d="M23 21v-2a4 4 0 0 0-3-3.87" />
+                          <path d="M16 3.13a4 4 0 0 1 0 7.75" />
+                        </svg>
+                        <span>Department</span>
+                      </button>
+                      <button
+                        type="button"
+                        class="cb-segmented__btn"
+                        [class.cb-segmented__btn--active]="scopeLevel() === 'position'"
+                        (click)="setScopeLevel('position')"
+                      >
+                        <svg
+                          class="cb-segmented__icon"
+                          viewBox="0 0 24 24"
+                          fill="none"
+                          stroke="currentColor"
+                          stroke-width="2"
+                          stroke-linecap="round"
+                          stroke-linejoin="round"
+                        >
+                          <circle cx="12" cy="12" r="10" />
+                          <circle cx="12" cy="12" r="6" />
+                          <circle cx="12" cy="12" r="2" />
+                        </svg>
+                        <span>Position</span>
                       </button>
                     </div>
-                  }
 
-                  @if (openPositionPickerIndex() === idx) {
-                    <div class="cb-picker">
-                      <div class="cb-picker__header">
-                        <div class="cb-picker__title">Select position</div>
-                        <button type="button" class="cb-picker__close" (click)="closeTaskPickers()">×</button>
-                      </div>
-                      <input
-                        class="cb-picker__search"
-                        type="text"
-                        placeholder="Search positions..."
-                        [value]="positionSearch()"
-                        (input)="positionSearch.set($any($event.target).value)"
-                      />
-                      @if (loadingAssigneePositions()) {
-                        <span class="cb-assigned-field__loading">Loading positions…</span>
+                    <!-- Contextual Scope Hint -->
+                    <p
+                      class="text-[11px] text-[var(--color-text-secondary)] mt-1 flex items-center gap-1"
+                    >
+                      <svg
+                        class="w-3.5 h-3.5 shrink-0 opacity-70"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-width="2"
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                      >
+                        <circle cx="12" cy="12" r="10" />
+                        <line x1="12" y1="16" x2="12" y2="12" />
+                        <line x1="12" y1="8" x2="12.01" y2="8" />
+                      </svg>
+                      @if (scopeLevel() === 'company') {
+                        <span
+                          >Applies to all employees in this company as the default checklist.</span
+                        >
+                      } @else if (scopeLevel() === 'department') {
+                        <span>Applies automatically to employees in this specific department.</span>
                       } @else {
-                        <div class="cb-picker__list scroll-fade">
-                          @for (pos of filteredAssigneePositions(); track pos.value) {
-                            <button type="button" class="cb-picker__option cb-picker__option--list" (click)="selectTaskPosition(idx, pos.value)">
-                              <span class="cb-picker__emoji" aria-hidden="true">
-                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <span>Targeted specifically to employees in this exact position.</span>
+                      }
+                    </p>
+                  </div>
+
+                  <!-- Target Selection Dropdown(s) (Inline Right Column) -->
+                  <div>
+                    @if (scopeLevel() === 'department') {
+                      <div class="space-y-1">
+                        @if (loadingDepartments()) {
+                          <app-loader label="Loading departments..." />
+                        } @else {
+                          <app-select
+                            label="Department *"
+                            placeholder="Select a department"
+                            [options]="departments()"
+                            [value]="form.controls.departmentId.value || ''"
+                            [error]="
+                              submitAttempted() && !form.controls.departmentId.value
+                                ? 'Department is required.'
+                                : ''
+                            "
+                            (valueChange)="onDepartmentChange($event)"
+                          />
+                        }
+                      </div>
+                    } @else if (scopeLevel() === 'position') {
+                      <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                        <div class="space-y-1">
+                          @if (loadingDepartments()) {
+                            <app-loader label="Loading departments..." />
+                          } @else {
+                            <app-select
+                              label="Department *"
+                              placeholder="Select department"
+                              [options]="departments()"
+                              [value]="form.controls.departmentId.value || ''"
+                              [error]="
+                                submitAttempted() && !form.controls.departmentId.value
+                                  ? 'Department is required.'
+                                  : ''
+                              "
+                              (valueChange)="onDepartmentChange($event)"
+                            />
+                          }
+                        </div>
+                        <div class="space-y-1">
+                          @if (!form.controls.departmentId.value) {
+                            <app-select
+                              label="Position *"
+                              placeholder="Select department first"
+                              [options]="[]"
+                              [disabled]="true"
+                            />
+                          } @else if (loadingPositions()) {
+                            <app-loader label="Loading positions..." />
+                          } @else {
+                            <app-select
+                              label="Position *"
+                              placeholder="Select position"
+                              [options]="positions()"
+                              [value]="form.controls.positionId.value || ''"
+                              [error]="
+                                submitAttempted() && !form.controls.positionId.value
+                                  ? 'Position is required.'
+                                  : ''
+                              "
+                              (valueChange)="form.controls.positionId.setValue($event)"
+                            />
+                          }
+                        </div>
+                      </div>
+                    }
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Section 2: Task List -->
+            <div class="pt-4 border-t border-[var(--color-border)] space-y-3">
+              <div class="flex items-center justify-between flex-wrap gap-2">
+                <div class="flex items-baseline gap-2">
+                  <h2 class="text-base font-semibold text-[var(--color-text-primary)]">Tasks</h2>
+                  <span class="text-xs text-[var(--color-text-secondary)]">
+                    ({{ tasksArray.length }}) • Press
+                    <kbd
+                      class="px-1.5 py-0.5 text-[10px] font-mono bg-[var(--color-surface-secondary)] border border-[var(--color-border)] rounded"
+                      >Enter</kbd
+                    >
+                    to add next task
+                  </span>
+                </div>
+                <app-button variant="secondary" size="sm" type="button" (pressed)="addTask()">
+                  + Add Task
+                </app-button>
+              </div>
+
+              @if (submitAttempted() && tasksArray.length === 0) {
+                <p class="text-xs text-[var(--color-danger-text)]">
+                  At least one task is required in the checklist.
+                </p>
+              }
+
+              <div cdkDropList (cdkDropListDropped)="onDropTask($event)" class="cb-task-list">
+                <div
+                  class="cb-task-list__header"
+                  [class.cb-task-list__header--with-bypass]="isOffboardingTemplate()"
+                  aria-hidden="true"
+                >
+                  <span class="cb-task-list__col-order"></span>
+                  <span class="cb-task-list__col-title">Task</span>
+                  <span class="cb-task-list__col-assigned">Assigned to</span>
+                  <span class="cb-task-list__col-due">Due</span>
+                  @if (isOffboardingTemplate()) {
+                    <span class="cb-task-list__col-bypass">Bypass</span>
+                  }
+                  <span class="cb-task-list__col-actions">Actions</span>
+                </div>
+
+                @for (taskGroup of tasksArray.controls; track $index; let idx = $index) {
+                  <div
+                    cdkDrag
+                    [cdkDragDisabled]="tasksArray.length <= 1"
+                    class="cb-task-row"
+                    [class.cb-task-row--with-bypass]="isOffboardingTemplate()"
+                    [formGroup]="$any(taskGroup)"
+                  >
+                    <div class="cb-task-list__col-order cb-task-row__order-col">
+                      <button
+                        type="button"
+                        class="cb-task-row__drag-handle"
+                        cdkDragHandle
+                        [disabled]="tasksArray.length <= 1"
+                        [attr.aria-label]="'Drag to reorder task ' + (idx + 1)"
+                        title="Drag to reorder"
+                      >
+                        <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                          <circle cx="9" cy="5" r="1.5" />
+                          <circle cx="15" cy="5" r="1.5" />
+                          <circle cx="9" cy="12" r="1.5" />
+                          <circle cx="15" cy="12" r="1.5" />
+                          <circle cx="9" cy="19" r="1.5" />
+                          <circle cx="15" cy="19" r="1.5" />
+                        </svg>
+                      </button>
+                      <span class="cb-task-row__order" aria-hidden="true">
+                        {{ idx + 1 }}
+                      </span>
+                    </div>
+
+                    <div class="cb-task-list__col-title">
+                      <span class="cb-task-row__mobile-label">Task</span>
+                      <app-input
+                        [placeholder]="'e.g. ' + getTaskPlaceholder(idx)"
+                        [value]="taskGroup.value.title || ''"
+                        (valueChange)="taskGroup.get('title')?.setValue($event)"
+                        (keydown.enter)="onTaskTitleEnter(idx, $event)"
+                        [error]="
+                          submitAttempted()
+                            ? validationMessage(taskGroup.get('title')?.errors, 'Task title')
+                            : ''
+                        "
+                      />
+                    </div>
+
+                    <div class="cb-task-list__col-assigned">
+                      <span class="cb-task-row__mobile-label">Assigned to</span>
+                      <div class="cb-assignment" cdkOverlayOrigin #assignOrigin="cdkOverlayOrigin">
+                        @if (isUnassigned(taskGroup)) {
+                          <button
+                            type="button"
+                            class="cb-assignment__add"
+                            [attr.aria-label]="'Assign task ' + (idx + 1)"
+                            (click)="openAssignmentPicker(idx)"
+                          >
+                            + Assign
+                          </button>
+                        } @else if (taskGroup.value.assignmentType === 'employee') {
+                          <button
+                            type="button"
+                            class="cb-pill cb-pill--employee"
+                            [attr.aria-label]="'Assigned to new employee for task ' + (idx + 1)"
+                            (click)="openAssignmentPicker(idx)"
+                          >
+                            <span class="cb-pill__icon" aria-hidden="true">
+                              <svg
+                                viewBox="0 0 24 24"
+                                fill="none"
+                                stroke="currentColor"
+                                stroke-width="2"
+                                stroke-linecap="round"
+                                stroke-linejoin="round"
+                              >
+                                <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
+                                <circle cx="12" cy="7" r="4"></circle>
+                              </svg>
+                            </span>
+                            <span>New employee</span>
+                          </button>
+                        } @else {
+                          <div class="cb-assignment__pills">
+                            <button
+                              (keydown.delete)="clearTaskAssignment(idx)"
+                              (keydown.backspace)="clearTaskAssignment(idx)"
+                              type="button"
+                              class="cb-pill cb-pill--position"
+                              [attr.aria-label]="'Selected position for task ' + (idx + 1)"
+                              (click)="reopenPositionPicker(idx)"
+                            >
+                              <span class="cb-pill__icon" aria-hidden="true">
+                                <svg
+                                  viewBox="0 0 24 24"
+                                  fill="none"
+                                  stroke="currentColor"
+                                  stroke-width="2"
+                                  stroke-linecap="round"
+                                  stroke-linejoin="round"
+                                >
                                   <path d="M3 7h18v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7Z"></path>
                                   <path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
                                 </svg>
                               </span>
-                              <span class="cb-picker__option-copy">
-                                <span class="cb-picker__option-title">{{ pos.label }}</span>
-                                <span class="cb-picker__option-subtitle">{{ assigneeCountLabel(pos.value) }}</span>
-                              </span>
+                              <span>{{ assignmentPositionLabel(taskGroup) }}</span>
+                              <span
+                                aria-hidden="true"
+                                class="cb-pill__remove"
+                                (click)="$event.stopPropagation(); clearTaskAssignment(idx)"
+                                >×</span
+                              >
                             </button>
-                          }
-                        </div>
-                      }
-                    </div>
-                  }
+                            @if (
+                              taskGroup.value.selectedAssigneeUserId ||
+                              taskGroup.value.originalAssignedToId
+                            ) {
+                              <button
+                                (keydown.delete)="removeSelectedEmployee(idx)"
+                                (keydown.backspace)="removeSelectedEmployee(idx)"
+                                type="button"
+                                class="cb-pill cb-pill--employee"
+                                [attr.aria-label]="'Selected employee for task ' + (idx + 1)"
+                                (click)="openEmployeePicker(idx)"
+                              >
+                                <span class="cb-pill__icon" aria-hidden="true">
+                                  <svg
+                                    viewBox="0 0 24 24"
+                                    fill="none"
+                                    stroke="currentColor"
+                                    stroke-width="2"
+                                    stroke-linecap="round"
+                                    stroke-linejoin="round"
+                                  >
+                                    <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
+                                    <circle cx="12" cy="7" r="4"></circle>
+                                  </svg>
+                                </span>
+                                <span>{{ assignmentEmployeeLabel(taskGroup) }}</span>
+                                <span
+                                  aria-hidden="true"
+                                  class="cb-pill__remove"
+                                  (click)="$event.stopPropagation(); removeSelectedEmployee(idx)"
+                                  >×</span
+                                >
+                              </button>
+                            } @else {
+                              <button
+                                type="button"
+                                class="cb-assignment__choose"
+                                [attr.aria-label]="'Choose employee for task ' + (idx + 1)"
+                                (click)="openEmployeePicker(idx)"
+                              >
+                                + Choose employee
+                              </button>
+                            }
+                          </div>
+                        }
 
-                  @if (openEmployeePickerIndex() === idx && taskGroup.value.assigneePositionId) {
-                    <div class="cb-picker">
-                      <div class="cb-picker__header">
-                        <div class="cb-picker__title">{{ assignmentPositionLabel(taskGroup) }}</div>
-                        <button type="button" class="cb-picker__close" (click)="closeTaskPickers()">×</button>
+                        <ng-template
+                          cdkConnectedOverlay
+                          #taskPickerOverlay="cdkConnectedOverlay"
+                          [cdkConnectedOverlayOrigin]="assignOrigin"
+                          [cdkConnectedOverlayOpen]="isTaskPickerOpen(idx)"
+                          [cdkConnectedOverlayPositions]="pickerPositions"
+                          [cdkConnectedOverlayPush]="true"
+                          [cdkConnectedOverlayViewportMargin]="8"
+                          [cdkConnectedOverlayHasBackdrop]="true"
+                          cdkConnectedOverlayBackdropClass="cdk-overlay-transparent-backdrop"
+                          (backdropClick)="closeTaskPickers()"
+                          (overlayKeydown)="$event.key === 'Escape' && closeTaskPickers()"
+                          (attach)="watchTaskPickerSize(taskPickerOverlay)"
+                          (detach)="stopWatchingTaskPickerSize()"
+                        >
+                          @if (openAssignmentPickerIndex() === idx) {
+                            <div class="cb-picker">
+                              <div class="cb-picker__title">Assign task to</div>
+                              <button
+                                type="button"
+                                class="cb-picker__option"
+                                (click)="chooseNewEmployee(idx)"
+                              >
+                                <span class="cb-picker__emoji" aria-hidden="true">
+                                  <svg
+                                    viewBox="0 0 24 24"
+                                    fill="none"
+                                    stroke="currentColor"
+                                    stroke-width="2"
+                                    stroke-linecap="round"
+                                    stroke-linejoin="round"
+                                  >
+                                    <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
+                                    <circle cx="12" cy="7" r="4"></circle>
+                                  </svg>
+                                </span>
+                                <span class="cb-picker__option-copy">
+                                  <span class="cb-picker__option-title">New employee</span>
+                                  <span class="cb-picker__option-subtitle"
+                                    >Person being onboarded</span
+                                  >
+                                </span>
+                              </button>
+                              <button
+                                type="button"
+                                class="cb-picker__option"
+                                (click)="chooseExistingEmployee(idx)"
+                              >
+                                <span class="cb-picker__emoji" aria-hidden="true">
+                                  <svg
+                                    viewBox="0 0 24 24"
+                                    fill="none"
+                                    stroke="currentColor"
+                                    stroke-width="2"
+                                    stroke-linecap="round"
+                                    stroke-linejoin="round"
+                                  >
+                                    <path d="M3 7h18v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7Z"></path>
+                                    <path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
+                                  </svg>
+                                </span>
+                                <span class="cb-picker__option-copy">
+                                  <span class="cb-picker__option-title">Existing employee</span>
+                                  <span class="cb-picker__option-subtitle"
+                                    >Someone already in company</span
+                                  >
+                                </span>
+                              </button>
+                            </div>
+                          }
+
+                          @if (openPositionPickerIndex() === idx) {
+                            <div class="cb-picker">
+                              <div class="cb-picker__header">
+                                <div class="cb-picker__title">Select position</div>
+                                <button
+                                  type="button"
+                                  class="cb-picker__close"
+                                  (click)="closeTaskPickers()"
+                                >
+                                  ×
+                                </button>
+                              </div>
+                              <input
+                                class="cb-picker__search"
+                                type="text"
+                                placeholder="Search positions..."
+                                [value]="positionSearch()"
+                                (input)="positionSearch.set($any($event.target).value)"
+                              />
+                              @if (loadingAssigneePositions()) {
+                                <span class="cb-assigned-field__loading">Loading positions…</span>
+                              } @else {
+                                <div class="cb-picker__list scroll-fade">
+                                  @for (pos of filteredAssigneePositions(); track pos.value) {
+                                    <button
+                                      type="button"
+                                      class="cb-picker__option cb-picker__option--list"
+                                      (click)="selectTaskPosition(idx, pos.value)"
+                                    >
+                                      <span class="cb-picker__emoji" aria-hidden="true">
+                                        <svg
+                                          viewBox="0 0 24 24"
+                                          fill="none"
+                                          stroke="currentColor"
+                                          stroke-width="2"
+                                          stroke-linecap="round"
+                                          stroke-linejoin="round"
+                                        >
+                                          <path
+                                            d="M3 7h18v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7Z"
+                                          ></path>
+                                          <path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
+                                        </svg>
+                                      </span>
+                                      <span class="cb-picker__option-copy">
+                                        <span class="cb-picker__option-title">{{ pos.label }}</span>
+                                        <span class="cb-picker__option-subtitle">{{
+                                          assigneeCountLabel(pos.value)
+                                        }}</span>
+                                      </span>
+                                    </button>
+                                  }
+                                </div>
+                              }
+                            </div>
+                          }
+
+                          @if (
+                            openEmployeePickerIndex() === idx && taskGroup.value.assigneePositionId
+                          ) {
+                            <div class="cb-picker">
+                              <div class="cb-picker__header">
+                                <div class="cb-picker__title">
+                                  {{ assignmentPositionLabel(taskGroup) }}
+                                </div>
+                                <button
+                                  type="button"
+                                  class="cb-picker__close"
+                                  (click)="closeTaskPickers()"
+                                >
+                                  ×
+                                </button>
+                              </div>
+                              <div class="cb-picker__helper">
+                                Choose employee
+                                <span class="text-[var(--color-text-secondary)]"
+                                  >Optional for checklist template</span
+                                >
+                              </div>
+                              <input
+                                class="cb-picker__search"
+                                type="text"
+                                placeholder="Search employees..."
+                                [value]="employeeSearch()"
+                                (input)="employeeSearch.set($any($event.target).value)"
+                              />
+                              @if (isLoadingAssignees(taskGroup.value.assigneePositionId)) {
+                                <span class="cb-assigned-field__loading">Loading employees…</span>
+                              } @else {
+                                <div class="cb-picker__list scroll-fade">
+                                  @for (person of filteredEmployeeOptions(); track person.userId) {
+                                    <button
+                                      type="button"
+                                      class="cb-picker__option cb-picker__option--list"
+                                      (click)="selectTaskEmployee(idx, person.userId)"
+                                    >
+                                      <span class="cb-picker__emoji" aria-hidden="true">
+                                        <svg
+                                          viewBox="0 0 24 24"
+                                          fill="none"
+                                          stroke="currentColor"
+                                          stroke-width="2"
+                                          stroke-linecap="round"
+                                          stroke-linejoin="round"
+                                        >
+                                          <path
+                                            d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"
+                                          ></path>
+                                          <circle cx="12" cy="7" r="4"></circle>
+                                        </svg>
+                                      </span>
+                                      <span class="cb-picker__option-copy">
+                                        <span class="cb-picker__option-title">{{
+                                          person.displayName
+                                        }}</span>
+                                        <span class="cb-picker__option-subtitle">{{
+                                          assignmentPositionLabel(taskGroup)
+                                        }}</span>
+                                      </span>
+                                    </button>
+                                  }
+                                  @if (
+                                    assigneesForPosition(taskGroup.value.assigneePositionId)
+                                      .length === 0
+                                  ) {
+                                    <span class="cb-picker__empty"
+                                      >No active employees are assigned to this position yet.</span
+                                    >
+                                  }
+                                </div>
+                              }
+                            </div>
+                          }
+                        </ng-template>
+
+                        @if (submitAttempted() && taskGroup.get('assigneePositionId')?.invalid) {
+                          <span class="cb-task-row__error">Choose who this task is for.</span>
+                        }
                       </div>
-                      <div class="cb-picker__helper">Choose employee <span class="text-[var(--color-text-secondary)]">Optional for checklist template</span></div>
-                      <input
-                        class="cb-picker__search"
-                        type="text"
-                        placeholder="Search employees..."
-                        [value]="employeeSearch()"
-                        (input)="employeeSearch.set($any($event.target).value)"
-                      />
-                      @if (isLoadingAssignees(taskGroup.value.assigneePositionId)) {
-                        <span class="cb-assigned-field__loading">Loading employees…</span>
-                      } @else {
-                        <div class="cb-picker__list scroll-fade">
-                          @for (person of filteredEmployeeOptions(); track person.userId) {
-                            <button type="button" class="cb-picker__option cb-picker__option--list" (click)="selectTaskEmployee(idx, person.userId)">
-                              <span class="cb-picker__emoji" aria-hidden="true">
-                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                                  <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
-                                  <circle cx="12" cy="7" r="4"></circle>
-                                </svg>
-                              </span>
-                              <span class="cb-picker__option-copy">
-                                <span class="cb-picker__option-title">{{ person.displayName }}</span>
-                                <span class="cb-picker__option-subtitle">{{ assignmentPositionLabel(taskGroup) }}</span>
-                              </span>
-                            </button>
-                          }
-                          @if (assigneesForPosition(taskGroup.value.assigneePositionId).length === 0) {
-                            <span class="cb-picker__empty">No active employees are assigned to this position yet.</span>
-                          }
+                    </div>
+
+                    <div class="cb-task-list__col-due">
+                      <span class="cb-task-row__mobile-label">Due</span>
+                      <div class="cb-due-field">
+                        <div class="cb-due-input-group">
+                          <input
+                            type="number"
+                            min="0"
+                            step="1"
+                            class="ui-input ui-input--sm cb-due-field__input"
+                            [attr.aria-label]="'Due for task ' + (idx + 1)"
+                            [value]="taskGroup.get('dueOffsetDays')?.value ?? 0"
+                            (input)="
+                              taskGroup.get('dueOffsetDays')?.setValue($any($event.target).value)
+                            "
+                          />
+                          <span class="cb-due-caption">
+                            @if (+taskGroup.get('dueOffsetDays')?.value === 0) {
+                              {{ isOffboardingTemplate() ? 'Exit date' : 'Start date' }}
+                            } @else {
+                              +{{ taskGroup.get('dueOffsetDays')?.value }}d
+                            }
+                          </span>
                         </div>
+                      </div>
+                      @if (submitAttempted() && taskGroup.get('dueOffsetDays')?.invalid) {
+                        <span class="cb-task-row__error">Enter a whole number of 0 or more.</span>
                       }
                     </div>
-                  }
-                  </ng-template>
 
-                  @if (submitAttempted() && taskGroup.get('assigneePositionId')?.invalid) {
-                    <span class="cb-task-row__error">Choose who this task is for.</span>
-                  }
-                </div>
-              </div>
+                    @if (isOffboardingTemplate()) {
+                      <div class="cb-task-list__col-bypass">
+                        <span class="cb-task-row__mobile-label">Bypass</span>
+                        <label
+                          class="cb-bypass-toggle"
+                          title="Allow task to be bypassed during offboarding"
+                        >
+                          <input
+                            type="checkbox"
+                            [attr.data-testid]="'task-' + idx + '-bypassable'"
+                            [checked]="taskGroup.value.isBypassable"
+                            (change)="
+                              taskGroup.get('isBypassable')?.setValue($any($event.target).checked)
+                            "
+                          />
+                          <span>Bypassable</span>
+                        </label>
+                      </div>
+                    }
 
-              <div class="cb-task-list__col-due">
-                <span class="cb-task-row__mobile-label">Due</span>
-                <div class="cb-due-field">
-                  <div class="cb-due-input-group">
-                    <input
-                      type="number"
-                      min="0"
-                      step="1"
-                      class="ui-input ui-input--sm cb-due-field__input"
-                      [attr.aria-label]="'Due for task ' + (idx + 1)"
-                      [value]="taskGroup.get('dueOffsetDays')?.value ?? 0"
-                      (input)="taskGroup.get('dueOffsetDays')?.setValue($any($event.target).value)"
-                    />
-                    <span class="cb-due-caption">
-                      @if (+taskGroup.get('dueOffsetDays')?.value === 0) {
-                        {{ isOffboardingTemplate() ? 'Exit date' : 'Start date' }}
-                      } @else {
-                        +{{ taskGroup.get('dueOffsetDays')?.value }}d
-                      }
-                    </span>
+                    <div class="cb-task-list__col-actions">
+                      <span class="cb-task-row__mobile-label">Actions</span>
+                      <div class="cb-task-row__actions">
+                        <button
+                          type="button"
+                          class="cb-icon-btn cb-icon-btn--details"
+                          [class.cb-icon-btn--has-details]="taskHasDetails(taskGroup)"
+                          [attr.data-testid]="'task-' + idx + '-details'"
+                          (click)="openTaskDetail(idx)"
+                          title="Task details"
+                          [attr.aria-label]="'Open details for task ' + (idx + 1)"
+                        >
+                          <svg
+                            viewBox="0 0 24 24"
+                            fill="none"
+                            stroke="currentColor"
+                            stroke-width="2"
+                            stroke-linecap="round"
+                            stroke-linejoin="round"
+                            aria-hidden="true"
+                          >
+                            <rect x="3" y="3" width="18" height="18" rx="2"></rect>
+                            <path d="M15 3v18"></path>
+                            <path d="M7 8h4M7 12h4M7 16h2"></path>
+                          </svg>
+                        </button>
+                        <button
+                          type="button"
+                          class="cb-icon-btn cb-icon-btn--danger"
+                          [disabled]="tasksArray.length === 1"
+                          (click)="removeTask(idx)"
+                          title="Remove task"
+                          aria-label="Remove task"
+                        >
+                          ✕
+                        </button>
+                      </div>
+                    </div>
                   </div>
-                </div>
-                @if (submitAttempted() && taskGroup.get('dueOffsetDays')?.invalid) {
-                  <span class="cb-task-row__error">Enter a whole number of 0 or more.</span>
+
+                  @if (isOffboardingTemplate() && taskGroup.value.isBypassable) {
+                    <div
+                      class="flex flex-col sm:flex-row items-start sm:items-center gap-3 px-3 py-2 bg-[var(--color-surface-secondary)] border-b border-[var(--color-border)] text-xs"
+                      [formGroup]="$any(taskGroup)"
+                    >
+                      <span
+                        class="font-semibold text-[var(--color-text-secondary)] whitespace-nowrap"
+                        >Bypass Options:</span
+                      >
+                      <div class="flex-1 w-full">
+                        <app-input
+                          placeholder="Penalty if bypassed (optional e.g. $50 equipment fee)"
+                          [maxlength]="limits.bypassPenaltyDescription"
+                          [value]="taskGroup.value.bypassPenaltyDescription || ''"
+                          (valueChange)="
+                            taskGroup.get('bypassPenaltyDescription')?.setValue($event)
+                          "
+                        />
+                      </div>
+                      <div class="w-full sm:w-56">
+                        <app-select
+                          [ariaLabel]="'Category for task ' + (idx + 1)"
+                          [options]="taskCategoryOptions"
+                          [value]="taskGroup.value.category || ''"
+                          (valueChange)="taskGroup.get('category')?.setValue($event)"
+                        />
+                      </div>
+                    </div>
+                  }
                 }
               </div>
-
-              @if (isOffboardingTemplate()) {
-                <div class="cb-task-list__col-bypass">
-                  <span class="cb-task-row__mobile-label">Bypass</span>
-                  <label class="cb-bypass-toggle" title="Allow task to be bypassed during offboarding">
-                    <input
-                      type="checkbox"
-                      [attr.data-testid]="'task-' + idx + '-bypassable'"
-                      [checked]="taskGroup.value.isBypassable"
-                      (change)="taskGroup.get('isBypassable')?.setValue($any($event.target).checked)"
-                    />
-                    <span>Bypassable</span>
-                  </label>
-                </div>
-              }
-
-              <div class="cb-task-list__col-actions">
-                <span class="cb-task-row__mobile-label">Actions</span>
-                <div class="cb-task-row__actions">
-                  <button
-                    type="button"
-                    class="cb-icon-btn cb-icon-btn--details"
-                    [class.cb-icon-btn--has-details]="taskHasDetails(taskGroup)"
-                    [attr.data-testid]="'task-' + idx + '-details'"
-                    (click)="openTaskDetail(idx)"
-                    title="Task details"
-                    [attr.aria-label]="'Open details for task ' + (idx + 1)"
-                  >
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                      <rect x="3" y="3" width="18" height="18" rx="2"></rect>
-                      <path d="M15 3v18"></path>
-                      <path d="M7 8h4M7 12h4M7 16h2"></path>
-                    </svg>
-                  </button>
-                  <button
-                    type="button"
-                    class="cb-icon-btn cb-icon-btn--danger"
-                    [disabled]="tasksArray.length === 1"
-                    (click)="removeTask(idx)"
-                    title="Remove task"
-                    aria-label="Remove task"
-                  >
-                    ✕
-                  </button>
-                </div>
-              </div>
             </div>
-
-            @if (isOffboardingTemplate() && taskGroup.value.isBypassable) {
-              <div class="flex flex-col sm:flex-row items-start sm:items-center gap-3 px-3 py-2 bg-[var(--color-surface-secondary)] border-b border-[var(--color-border)] text-xs" [formGroup]="$any(taskGroup)">
-                <span class="font-semibold text-[var(--color-text-secondary)] whitespace-nowrap">Bypass Options:</span>
-                <div class="flex-1 w-full">
-                  <app-input
-                    placeholder="Penalty if bypassed (optional e.g. $50 equipment fee)"
-                    [maxlength]="limits.bypassPenaltyDescription"
-                    [value]="taskGroup.value.bypassPenaltyDescription || ''"
-                    (valueChange)="taskGroup.get('bypassPenaltyDescription')?.setValue($event)"
-                  />
-                </div>
-                <div class="w-full sm:w-56">
-                  <app-select
-                    [ariaLabel]="'Category for task ' + (idx + 1)"
-                    [options]="taskCategoryOptions"
-                    [value]="taskGroup.value.category || ''"
-                    (valueChange)="taskGroup.get('category')?.setValue($event)"
-                  />
-                </div>
-              </div>
-            }
-          }
-        </div>
+          </form>
+        }
       </div>
-    </form>
-  }
-</div>
 
       <footer class="tfm__foot">
-        <app-button variant="secondary" type="button" (pressed)="cancel()">
-          Cancel
-        </app-button>
-        <app-button variant="primary" type="button" [loading]="store.saving()" (pressed)="onSubmit()">
+        <app-button variant="secondary" type="button" (pressed)="cancel()"> Cancel </app-button>
+        <app-button
+          variant="primary"
+          type="button"
+          [loading]="store.saving()"
+          (pressed)="onSubmit()"
+        >
           {{ isEdit() ? 'Save checklist' : 'Create checklist' }}
         </app-button>
       </footer>
