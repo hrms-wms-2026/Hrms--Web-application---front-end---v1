@@ -10,28 +10,59 @@ import { unsavedChangesGuard } from '../../../../core/guards/unsaved-changes.gua
 
 function setting(overrides: Partial<NotificationSetting> = {}): NotificationSetting {
   return {
-    eventKey: 'work_approval_requested', module: 'work_management', displayName: 'Work approval requested',
-    supportedChannels: ['in_app', 'email', 'tray'], requiredChannels: [], defaultChannels: ['in_app'],
-    enabledChannels: ['in_app'], templateId: null, recipientRule: 'default', recipientRules: ['default'],
-    templates: [{ id: 'tpl-default', name: 'Default', isProductDefault: true }, { id: 'tpl-friendly', name: 'Friendly', isProductDefault: false }],
-    isOverridden: false, revision: null, configurable: true,
-    group: 'work_approval_requests', groupLabel: 'Approval requests', emailAlwaysSent: false, ...overrides,
+    eventKey: 'work_approval_requested',
+    module: 'work_management',
+    displayName: 'Work approval requested',
+    supportedChannels: ['in_app', 'email', 'tray'],
+    requiredChannels: [],
+    defaultChannels: ['in_app'],
+    enabledChannels: ['in_app'],
+    templateId: null,
+    recipientRule: 'default',
+    recipientRules: ['default'],
+    templates: [
+      { id: 'tpl-default', name: 'Default', isProductDefault: true },
+      { id: 'tpl-friendly', name: 'Friendly', isProductDefault: false },
+    ],
+    isOverridden: false,
+    revision: null,
+    configurable: true,
+    group: 'work_approval_requests',
+    groupLabel: 'Approval requests',
+    emailAlwaysSent: false,
+    ...overrides,
   };
 }
 
 const legacy = setting({
-  eventKey: 'leave_request_approved', module: 'leave', displayName: 'Leave request approved',
-  supportedChannels: ['in_app'], defaultChannels: ['in_app'], enabledChannels: ['in_app'], configurable: false, templates: [],
-  group: 'leave_decisions', groupLabel: 'Leave approved or rejected',
+  eventKey: 'leave_request_approved',
+  module: 'leave',
+  displayName: 'Leave request approved',
+  supportedChannels: ['in_app'],
+  defaultChannels: ['in_app'],
+  enabledChannels: ['in_app'],
+  configurable: false,
+  templates: [],
+  group: 'leave_decisions',
+  groupLabel: 'Leave approved or rejected',
 });
 const securityLike = setting({
-  eventKey: 'required_event', displayName: 'Required event', supportedChannels: ['in_app', 'email'],
-  requiredChannels: ['email'], defaultChannels: ['email'], enabledChannels: ['email'],
-  group: 'required_group', groupLabel: 'Required event',
+  eventKey: 'required_event',
+  displayName: 'Required event',
+  supportedChannels: ['in_app', 'email'],
+  requiredChannels: ['email'],
+  defaultChannels: ['email'],
+  enabledChannels: ['email'],
+  group: 'required_group',
+  groupLabel: 'Required event',
 });
 
 const alwaysSent = [
-  { key: 'employee_invite', name: 'Employee invitation', description: "A new employee's invitation to set up their account." },
+  {
+    key: 'employee_invite',
+    name: 'Employee invitation',
+    description: "A new employee's invitation to set up their account.",
+  },
 ];
 
 type Api = { [K in keyof NotificationSettingsApiService]: ReturnType<typeof vi.fn> };
@@ -41,11 +72,21 @@ describe('NotificationSettingsComponent', () => {
   let api: Api;
   let el: HTMLElement;
 
-  async function setup(settings: NotificationSetting[] = [setting(), legacy, securityLike], listFails = false) {
+  async function setup(
+    settings: NotificationSetting[] = [setting(), legacy, securityLike],
+    listFails = false,
+  ) {
     api = {
       list: vi.fn().mockReturnValue(listFails ? throwError(() => new Error('boom')) : of(settings)),
       update: vi.fn().mockImplementation((_key: string, req: { enabledChannels: string[] }) =>
-        of(setting({ enabledChannels: req.enabledChannels as NotificationSetting['enabledChannels'], isOverridden: true, revision: 1 }))),
+        of(
+          setting({
+            enabledChannels: req.enabledChannels as NotificationSetting['enabledChannels'],
+            isOverridden: true,
+            revision: 1,
+          }),
+        ),
+      ),
       reset: vi.fn().mockReturnValue(of(setting())),
       alwaysSentEmails: vi.fn().mockReturnValue(of(alwaysSent)),
     } as unknown as Api;
@@ -69,7 +110,8 @@ describe('NotificationSettingsComponent', () => {
 
   const toggle = (eventKey: string, channel: string) =>
     el.querySelector<HTMLInputElement>(`[data-testid="toggle-${eventKey}-${channel}"]`)!;
-  const button = (testId: string) => el.querySelector<HTMLButtonElement>(`[data-testid="${testId}"] button`)!;
+  const button = (testId: string) =>
+    el.querySelector<HTMLButtonElement>(`[data-testid="${testId}"] button`)!;
 
   beforeEach(async () => setup());
 
@@ -92,17 +134,33 @@ describe('NotificationSettingsComponent', () => {
     button('ns-save').click();
     await settle();
 
-    expect(api.update).toHaveBeenCalledWith('work_approval_requested',
-      { enabledChannels: ['email'], templateId: null, recipientRule: 'default', revision: null });
+    expect(api.update).toHaveBeenCalledWith('work_approval_requested', {
+      enabledChannels: ['email'],
+      templateId: null,
+      recipientRule: 'default',
+      revision: null,
+    });
     expect(fixture.componentInstance.isDirty()).toBe(false);
     expect(el.textContent).toContain('Customized');
   });
 
   it('saves every changed row from the one top-bar Save button', async () => {
     api.update.mockImplementation((key: string, req: { enabledChannels: string[] }) =>
-      of(key === 'required_event'
-        ? { ...securityLike, enabledChannels: req.enabledChannels as NotificationSetting['enabledChannels'], isOverridden: true, revision: 1 }
-        : setting({ enabledChannels: req.enabledChannels as NotificationSetting['enabledChannels'], isOverridden: true, revision: 1 })));
+      of(
+        key === 'required_event'
+          ? {
+              ...securityLike,
+              enabledChannels: req.enabledChannels as NotificationSetting['enabledChannels'],
+              isOverridden: true,
+              revision: 1,
+            }
+          : setting({
+              enabledChannels: req.enabledChannels as NotificationSetting['enabledChannels'],
+              isOverridden: true,
+              revision: 1,
+            }),
+      ),
+    );
     expect(button('ns-save').disabled).toBe(true);
 
     toggle('work_approval_requests', 'email').click();
@@ -114,8 +172,14 @@ describe('NotificationSettingsComponent', () => {
     await settle();
 
     expect(api.update).toHaveBeenCalledTimes(2);
-    expect(api.update).toHaveBeenCalledWith('work_approval_requested', expect.objectContaining({ enabledChannels: ['in_app', 'email'] }));
-    expect(api.update).toHaveBeenCalledWith('required_event', expect.objectContaining({ enabledChannels: ['in_app', 'email'] }));
+    expect(api.update).toHaveBeenCalledWith(
+      'work_approval_requested',
+      expect.objectContaining({ enabledChannels: ['in_app', 'email'] }),
+    );
+    expect(api.update).toHaveBeenCalledWith(
+      'required_event',
+      expect.objectContaining({ enabledChannels: ['in_app', 'email'] }),
+    );
     expect(fixture.componentInstance.isDirty()).toBe(false);
   });
 
@@ -176,7 +240,9 @@ describe('NotificationSettingsComponent', () => {
     toggle('work_approval_requests', 'email').click();
     fixture.detectChanges();
 
-    const leaving = TestBed.runInInjectionContext(() => unsavedChangesGuard(null as never, null as never, null as never, null as never)) as Promise<boolean>;
+    const leaving = TestBed.runInInjectionContext(() =>
+      unsavedChangesGuard(null as never, null as never, null as never, null as never),
+    ) as Promise<boolean>;
 
     expect(unsaved.prompt()).not.toBeNull();
     unsaved.choose('discard');
@@ -185,7 +251,11 @@ describe('NotificationSettingsComponent', () => {
   });
 
   it('keeps edits and asks to reload when the save conflicts', async () => {
-    api.update.mockReturnValue(throwError(() => new HttpErrorResponse({ status: 409, error: { detail: 'changed by someone else' } })));
+    api.update.mockReturnValue(
+      throwError(
+        () => new HttpErrorResponse({ status: 409, error: { detail: 'changed by someone else' } }),
+      ),
+    );
     toggle('work_approval_requests', 'email').click();
     fixture.detectChanges();
 
@@ -198,7 +268,9 @@ describe('NotificationSettingsComponent', () => {
   });
 
   it('keeps edits and shows the server message when a save is rejected', async () => {
-    api.update.mockReturnValue(throwError(() => new HttpErrorResponse({ status: 403, error: { detail: 'Access denied.' } })));
+    api.update.mockReturnValue(
+      throwError(() => new HttpErrorResponse({ status: 403, error: { detail: 'Access denied.' } })),
+    );
     toggle('work_approval_requests', 'email').click();
     fixture.detectChanges();
 
@@ -222,12 +294,20 @@ describe('NotificationSettingsComponent', () => {
 
   it('shows a group of events as one row and saves the change to every event of the group', async () => {
     const cancelledByEmployee = setting({
-      eventKey: 'leave_request_cancelled_by_employee', module: 'leave', displayName: 'Leave request cancelled by employee',
-      group: 'leave_cancellations', groupLabel: 'Leave cancelled', revision: 3, isOverridden: true,
+      eventKey: 'leave_request_cancelled_by_employee',
+      module: 'leave',
+      displayName: 'Leave request cancelled by employee',
+      group: 'leave_cancellations',
+      groupLabel: 'Leave cancelled',
+      revision: 3,
+      isOverridden: true,
     });
     const cancelledByHr = setting({
-      eventKey: 'leave_request_cancelled_by_hr', module: 'leave', displayName: 'Leave request cancelled by hr',
-      group: 'leave_cancellations', groupLabel: 'Leave cancelled',
+      eventKey: 'leave_request_cancelled_by_hr',
+      module: 'leave',
+      displayName: 'Leave request cancelled by hr',
+      group: 'leave_cancellations',
+      groupLabel: 'Leave cancelled',
     });
     await setup([cancelledByEmployee, cancelledByHr]);
 
@@ -241,15 +321,31 @@ describe('NotificationSettingsComponent', () => {
     await settle();
 
     expect(api.update).toHaveBeenCalledTimes(2);
-    expect(api.update).toHaveBeenCalledWith('leave_request_cancelled_by_employee',
-      { enabledChannels: ['in_app', 'tray'], templateId: null, recipientRule: 'default', revision: 3 });
-    expect(api.update).toHaveBeenCalledWith('leave_request_cancelled_by_hr',
-      { enabledChannels: ['in_app', 'tray'], templateId: null, recipientRule: 'default', revision: null });
+    expect(api.update).toHaveBeenCalledWith('leave_request_cancelled_by_employee', {
+      enabledChannels: ['in_app', 'tray'],
+      templateId: null,
+      recipientRule: 'default',
+      revision: 3,
+    });
+    expect(api.update).toHaveBeenCalledWith('leave_request_cancelled_by_hr', {
+      enabledChannels: ['in_app', 'tray'],
+      templateId: null,
+      recipientRule: 'default',
+      revision: null,
+    });
     expect(fixture.componentInstance.isDirty()).toBe(false);
   });
 
   it('finds a group row by the name of any event in it', async () => {
-    await setup([setting({ eventKey: 'leave_request_cancelled_by_hr', module: 'leave', displayName: 'Leave request cancelled by hr', group: 'leave_cancellations', groupLabel: 'Leave cancelled' })]);
+    await setup([
+      setting({
+        eventKey: 'leave_request_cancelled_by_hr',
+        module: 'leave',
+        displayName: 'Leave request cancelled by hr',
+        group: 'leave_cancellations',
+        groupLabel: 'Leave cancelled',
+      }),
+    ]);
 
     fixture.componentInstance.search.set('by hr');
     fixture.detectChanges();
@@ -258,10 +354,17 @@ describe('NotificationSettingsComponent', () => {
   });
 
   it('shows email locked on for events the product always emails', async () => {
-    await setup([setting({
-      eventKey: 'leave_request_approved', module: 'leave', displayName: 'Leave request approved', group: 'leave_decisions',
-      groupLabel: 'Leave approved or rejected', supportedChannels: ['in_app', 'tray'], emailAlwaysSent: true,
-    })]);
+    await setup([
+      setting({
+        eventKey: 'leave_request_approved',
+        module: 'leave',
+        displayName: 'Leave request approved',
+        group: 'leave_decisions',
+        groupLabel: 'Leave approved or rejected',
+        supportedChannels: ['in_app', 'tray'],
+        emailAlwaysSent: true,
+      }),
+    ]);
 
     const email = toggle('leave_decisions', 'email');
     expect(email.checked).toBe(true);
@@ -281,7 +384,8 @@ describe('NotificationSettingsComponent', () => {
     TestBed.resetTestingModule();
     const failing = {
       list: vi.fn().mockReturnValue(of([setting()])),
-      update: vi.fn(), reset: vi.fn(),
+      update: vi.fn(),
+      reset: vi.fn(),
       alwaysSentEmails: vi.fn().mockReturnValue(throwError(() => new Error('boom'))),
     };
     await TestBed.configureTestingModule({

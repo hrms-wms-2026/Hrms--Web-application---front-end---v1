@@ -7,7 +7,7 @@ export const NOTIFICATION_CHANNELS: readonly NotificationChannel[] = ['in_app', 
 export const CHANNEL_LABELS: Record<NotificationChannel, string> = {
   in_app: 'In-app',
   email: 'Email',
-  tray: 'Tray'
+  tray: 'Tray',
 };
 
 export const MODULE_LABELS: Record<string, string> = {
@@ -18,7 +18,7 @@ export const MODULE_LABELS: Record<string, string> = {
   onboarding: 'Onboarding',
   conversations: 'Conversations',
   monitoring: 'Monitoring',
-  support: 'Support'
+  support: 'Support',
 };
 
 export interface NotificationTemplateOption {

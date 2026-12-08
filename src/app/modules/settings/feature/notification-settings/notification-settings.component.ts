@@ -1,4 +1,12 @@
-import { ChangeDetectionStrategy, Component, DestroyRef, OnInit, computed, inject, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  DestroyRef,
+  OnInit,
+  computed,
+  inject,
+  signal,
+} from '@angular/core';
 import { BreadcrumbHeaderComponent } from '../../../../shared/ui/breadcrumb-header/breadcrumb-header.component';
 import { ButtonComponent } from '../../../../shared/ui/button/button.component';
 import { EmptyStateComponent } from '../../../../shared/ui/empty-state/empty-state.component';
@@ -11,7 +19,7 @@ import {
   MODULE_LABELS,
   NOTIFICATION_CHANNELS,
   NotificationChannel,
-  NotificationSetting
+  NotificationSetting,
 } from '../../models/notification-setting.model';
 
 interface RowEdit {
@@ -47,10 +55,16 @@ interface ModuleGroup {
 @Component({
   selector: 'app-notification-settings',
   standalone: true,
-  imports: [BreadcrumbHeaderComponent, ButtonComponent, EmptyStateComponent, ErrorStateComponent, SelectComponent],
+  imports: [
+    BreadcrumbHeaderComponent,
+    ButtonComponent,
+    EmptyStateComponent,
+    ErrorStateComponent,
+    SelectComponent,
+  ],
   templateUrl: './notification-settings.component.html',
   styleUrl: './notification-settings.component.css',
-  changeDetection: ChangeDetectionStrategy.OnPush
+  changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class NotificationSettingsComponent implements OnInit {
   protected readonly store = inject(NotificationSettingsStore);
@@ -78,7 +92,7 @@ export class NotificationSettingsComponent implements OnInit {
       label: members[0].groupLabel || members[0].displayName,
       module: members[0].module,
       members,
-      first: members[0]
+      first: members[0],
     }));
   });
 
@@ -104,7 +118,7 @@ export class NotificationSettingsComponent implements OnInit {
       isDirty: () => this.isDirty(),
       canSaveDraft: () => false,
       saveDraft: async () => false,
-      discard: () => this.edits.set({})
+      discard: () => this.edits.set({}),
     });
     inject(DestroyRef).onDestroy(unregister);
   }
@@ -120,11 +134,18 @@ export class NotificationSettingsComponent implements OnInit {
 
   /** Channels on for every event of the row (they normally all match; an old per-event override may differ). */
   private savedChannels(r: SettingRow): NotificationChannel[] {
-    return NOTIFICATION_CHANNELS.filter((c) => r.members.every((m) => m.enabledChannels.includes(c)));
+    return NOTIFICATION_CHANNELS.filter((c) =>
+      r.members.every((m) => m.enabledChannels.includes(c)),
+    );
   }
 
   protected row(r: SettingRow): RowEdit {
-    return this.edits()[r.key] ?? { channels: this.savedChannels(r), recipientRule: r.first.recipientRule };
+    return (
+      this.edits()[r.key] ?? {
+        channels: this.savedChannels(r),
+        recipientRule: r.first.recipientRule,
+      }
+    );
   }
 
   protected isRowDirty(r: SettingRow): boolean {
@@ -154,7 +175,10 @@ export class NotificationSettingsComponent implements OnInit {
 
   protected isLocked(r: SettingRow, channel: NotificationChannel): boolean {
     return (
-      this.isAlwaysEmailed(r, channel) || !r.first.configurable || !this.isSupported(r, channel) || this.isRequired(r, channel)
+      this.isAlwaysEmailed(r, channel) ||
+      !r.first.configurable ||
+      !this.isSupported(r, channel) ||
+      this.isRequired(r, channel)
     );
   }
 
@@ -176,7 +200,10 @@ export class NotificationSettingsComponent implements OnInit {
   }
 
   protected recipientOptions(r: SettingRow): SelectOption[] {
-    return r.first.recipientRules.map((rule) => ({ value: rule, label: this.recipientLabel(rule) }));
+    return r.first.recipientRules.map((rule) => ({
+      value: rule,
+      label: this.recipientLabel(rule),
+    }));
   }
 
   protected setRecipientRule(r: SettingRow, recipientRule: string): void {
@@ -214,12 +241,16 @@ export class NotificationSettingsComponent implements OnInit {
         if (!r || !edit) continue;
         let allSaved = true;
         for (const member of r.members) {
-          if (sameChannels(member.enabledChannels, edit.channels) && member.recipientRule === edit.recipientRule) continue;
+          if (
+            sameChannels(member.enabledChannels, edit.channels) &&
+            member.recipientRule === edit.recipientRule
+          )
+            continue;
           const saved = await this.store.save(member.eventKey, {
             enabledChannels: edit.channels,
             templateId: member.templateId,
             recipientRule: edit.recipientRule,
-            revision: member.revision
+            revision: member.revision,
           });
           allSaved &&= saved;
         }
@@ -247,7 +278,9 @@ export class NotificationSettingsComponent implements OnInit {
   }
 
   private setEdit(r: SettingRow, edit: RowEdit): void {
-    const unchanged = edit.recipientRule === r.first.recipientRule && sameChannels(edit.channels, this.savedChannels(r));
+    const unchanged =
+      edit.recipientRule === r.first.recipientRule &&
+      sameChannels(edit.channels, this.savedChannels(r));
     if (unchanged) {
       this.clearEdit(r.key);
     } else {
@@ -260,6 +293,9 @@ export class NotificationSettingsComponent implements OnInit {
   }
 }
 
-function sameChannels(a: readonly NotificationChannel[], b: readonly NotificationChannel[]): boolean {
+function sameChannels(
+  a: readonly NotificationChannel[],
+  b: readonly NotificationChannel[],
+): boolean {
   return a.length === b.length && a.every((c) => b.includes(c));
 }

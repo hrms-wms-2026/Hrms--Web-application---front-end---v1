@@ -1,27 +1,70 @@
 <header class="ns-page-header flex flex-wrap items-center justify-between gap-3">
-  <app-breadcrumb-header parentLabel="Settings" currentLabel="Notification Settings" icon="settings" />
+  <app-breadcrumb-header
+    parentLabel="Settings"
+    currentLabel="Notification Settings"
+    icon="settings"
+  />
 
   @if (store.settings().length > 0) {
     <!-- Same collapsible search as the Work board toolbar -->
     <div class="flex items-center gap-2">
       @if (searchExpanded()) {
         <div class="ui-field ui-field--sm w-80 max-w-full" role="search" data-testid="ns-search">
-          <span class="ui-field__addon" aria-hidden="true"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-            <circle cx="11" cy="11" r="8" /><path d="m21 21-4.35-4.35" />
-          </svg></span>
-          <input type="search" placeholder="Search notifications…" aria-label="Search notifications" [value]="search()"
+          <span class="ui-field__addon" aria-hidden="true"
+            ><svg
+              viewBox="0 0 24 24"
+              width="15"
+              height="15"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              aria-hidden="true"
+            >
+              <circle cx="11" cy="11" r="8" />
+              <path d="m21 21-4.35-4.35" /></svg
+          ></span>
+          <input
+            type="search"
+            placeholder="Search notifications…"
+            aria-label="Search notifications"
+            [value]="search()"
             (input)="search.set($any($event.target).value)"
-            class="ui-field__control" />
-          <span class="ui-field__trailing"><button type="button" data-testid="ns-search-close" aria-label="Close search" title="Close search"
-            class="ui-field__icon-btn h-5 w-5 text-base leading-none"
-            (click)="toggleSearch()">&times;</button></span>
+            class="ui-field__control"
+          />
+          <span class="ui-field__trailing"
+            ><button
+              type="button"
+              data-testid="ns-search-close"
+              aria-label="Close search"
+              title="Close search"
+              class="ui-field__icon-btn h-5 w-5 text-base leading-none"
+              (click)="toggleSearch()"
+            >
+              &times;
+            </button></span
+          >
         </div>
       } @else {
-        <button type="button" data-testid="ns-search-toggle" aria-label="Search notifications" title="Search notifications"
+        <button
+          type="button"
+          data-testid="ns-search-toggle"
+          aria-label="Search notifications"
+          title="Search notifications"
           class="inline-flex h-[30px] w-[30px] items-center justify-center rounded-lg border border-[var(--color-border)] bg-[var(--color-surface)] text-[var(--color-text-secondary)] transition-colors hover:border-[var(--color-accent)] hover:text-[var(--color-text-primary)]"
-          (click)="toggleSearch()">
-          <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
-            <circle cx="11" cy="11" r="8" /><path d="m21 21-4.35-4.35" />
+          (click)="toggleSearch()"
+        >
+          <svg
+            viewBox="0 0 24 24"
+            width="15"
+            height="15"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+            aria-hidden="true"
+          >
+            <circle cx="11" cy="11" r="8" />
+            <path d="m21 21-4.35-4.35" />
           </svg>
         </button>
       }
@@ -39,7 +82,11 @@
 </header>
 
 @if (store.loading()) {
-  <div class="h-64 rounded-xl bg-[var(--color-surface-secondary)]" aria-busy="true" aria-label="Loading notification settings"></div>
+  <div
+    class="h-64 rounded-xl bg-[var(--color-surface-secondary)]"
+    aria-busy="true"
+    aria-label="Loading notification settings"
+  ></div>
 } @else if (store.error(); as message) {
   <app-error-state [message]="message" [retryable]="true" (retry)="reload()" />
 } @else if (store.settings().length === 0) {
@@ -47,14 +94,30 @@
 } @else {
   <div>
     @if (store.alwaysSentEmails().length > 0) {
-      <section class="mb-4 rounded-xl border border-[var(--color-border)] bg-[var(--color-surface-secondary)] p-4" data-testid="ns-always-sent" aria-labelledby="ns-always-sent-title">
-        <h2 id="ns-always-sent-title" class="text-base font-semibold text-[var(--color-text-primary)]">Always sent by email</h2>
-        <p class="mt-1 text-sm text-[var(--color-text-secondary)]">These emails go out whatever the settings below say, so people never miss account, security or meeting mail.</p>
+      <section
+        class="mb-4 rounded-xl border border-[var(--color-border)] bg-[var(--color-surface-secondary)] p-4"
+        data-testid="ns-always-sent"
+        aria-labelledby="ns-always-sent-title"
+      >
+        <h2
+          id="ns-always-sent-title"
+          class="text-base font-semibold text-[var(--color-text-primary)]"
+        >
+          Always sent by email
+        </h2>
+        <p class="mt-1 text-sm text-[var(--color-text-secondary)]">
+          These emails go out whatever the settings below say, so people never miss account,
+          security or meeting mail.
+        </p>
         <ul class="mt-3 grid gap-x-6 gap-y-2 sm:grid-cols-2">
           @for (mail of store.alwaysSentEmails(); track mail.key) {
             <li class="min-w-0">
-              <span class="text-sm font-medium text-[var(--color-text-primary)]">{{ mail.name }}</span>
-              <span class="block text-xs text-[var(--color-text-secondary)]">{{ mail.description }}</span>
+              <span class="text-sm font-medium text-[var(--color-text-primary)]">{{
+                mail.name
+              }}</span>
+              <span class="block text-xs text-[var(--color-text-secondary)]">{{
+                mail.description
+              }}</span>
             </li>
           }
         </ul>
@@ -66,80 +129,116 @@
     }
 
     @for (group of groups(); track group.module) {
-      <section class="border-t border-[var(--color-border)] pt-4 pb-2 first-of-type:border-t-0 first-of-type:pt-0">
-        <h2 class="mb-3 text-base font-semibold text-[var(--color-text-primary)]">{{ group.label }}</h2>
+      <section
+        class="border-t border-[var(--color-border)] pt-4 pb-2 first-of-type:border-t-0 first-of-type:pt-0"
+      >
+        <h2 class="mb-3 text-base font-semibold text-[var(--color-text-primary)]">
+          {{ group.label }}
+        </h2>
         <div class="flex flex-col divide-y divide-[var(--color-border)]">
           @for (r of group.rows; track r.key) {
-            <div class="flex flex-col gap-3 py-3 first:pt-0 last:pb-0" [class.ns-row--dirty]="isRowDirty(r)">
+            <div
+              class="flex flex-col gap-3 py-3 first:pt-0 last:pb-0"
+              [class.ns-row--dirty]="isRowDirty(r)"
+            >
               <div class="flex flex-wrap items-center justify-between gap-3">
                 <div class="flex min-w-0 flex-wrap items-center gap-2">
-                  <span class="break-words text-sm font-medium text-[var(--color-text-primary)]">{{ r.label }}</span>
+                  <span class="break-words text-sm font-medium text-[var(--color-text-primary)]">{{
+                    r.label
+                  }}</span>
                   @if (!r.first.configurable) {
-                    <span class="rounded-full bg-[var(--color-surface-secondary)] px-2 py-0.5 text-xs italic text-[var(--color-text-secondary)]">Uses built-in delivery for now</span>
+                    <span
+                      class="rounded-full bg-[var(--color-surface-secondary)] px-2 py-0.5 text-xs italic text-[var(--color-text-secondary)]"
+                      >Uses built-in delivery for now</span
+                    >
                   } @else if (isOverridden(r)) {
-                    <span class="rounded-full bg-[var(--color-accent-subtle)] px-2 py-0.5 text-xs font-medium text-[var(--color-accent)]">Customized</span>
+                    <span
+                      class="rounded-full bg-[var(--color-accent-subtle)] px-2 py-0.5 text-xs font-medium text-[var(--color-accent)]"
+                      >Customized</span
+                    >
                   } @else {
-                    <span class="rounded-full bg-[var(--color-surface-secondary)] px-2 py-0.5 text-xs text-[var(--color-text-secondary)]">Default</span>
+                    <span
+                      class="rounded-full bg-[var(--color-surface-secondary)] px-2 py-0.5 text-xs text-[var(--color-text-secondary)]"
+                      >Default</span
+                    >
                   }
                   @if (isRowDirty(r)) {
-                    <span class="rounded-full bg-[var(--color-warning-subtle)] px-2 py-0.5 text-xs font-medium text-[var(--color-warning-text)]">Unsaved</span>
+                    <span
+                      class="rounded-full bg-[var(--color-warning-subtle)] px-2 py-0.5 text-xs font-medium text-[var(--color-warning-text)]"
+                      >Unsaved</span
+                    >
                   }
                 </div>
 
                 <div class="ml-auto flex flex-wrap items-center gap-2">
-                @if (r.first.configurable && isRowDirty(r)) {
-                  <app-button variant="secondary" size="sm" (pressed)="discard(r)">Discard</app-button>
-                }
-                @if (r.first.configurable && isOverridden(r)) {
-                  <app-button
-                    [attr.data-testid]="'reset-' + r.key"
-                    variant="secondary"
-                    size="sm"
-                    [disabled]="saving() || isRowSaving(r)"
-                    (pressed)="reset(r)"
-                  >
-                    Reset to default
-                  </app-button>
-                }
-                <div class="flex flex-wrap gap-2" role="group" [attr.aria-label]="r.label + ' channels'">
-                  @for (channel of channels; track channel) {
-                    <!-- Same toggle switch as Settings > Clock-in Policy > Work Modes -->
-                    <label
-                      class="flex items-center gap-2 rounded-lg border px-2.5 py-1.5 text-sm transition-all select-none"
-                      [class.cursor-pointer]="!isLocked(r, channel)"
-                      [class.cursor-not-allowed]="isLocked(r, channel)"
-                      [class.opacity-60]="isLocked(r, channel) && !isEnabled(r, channel)"
-                      [class.border-[var(--color-accent)]]="isEnabled(r, channel)"
-                      [class.bg-[var(--color-accent-subtle)]/50]="isEnabled(r, channel)"
-                      [class.border-[var(--color-border)]]="!isEnabled(r, channel)"
-                      [class.bg-[var(--color-surface)]]="!isEnabled(r, channel)"
-                      [attr.title]="toggleTitle(r, channel)"
+                  @if (r.first.configurable && isRowDirty(r)) {
+                    <app-button variant="secondary" size="sm" (pressed)="discard(r)"
+                      >Discard</app-button
                     >
-                      <span
-                        [class.font-semibold]="isEnabled(r, channel)"
-                        [class.text-[var(--color-text-primary)]]="isEnabled(r, channel)"
-                        [class.text-[var(--color-text-secondary)]]="!isEnabled(r, channel)"
-                      >{{ channelLabels[channel] }}</span>
-                      @if (isAlwaysEmailed(r, channel)) {
-                        <span class="text-[0.7rem] uppercase tracking-wide text-[var(--color-text-secondary)]">Always</span>
-                      } @else if (isRequired(r, channel)) {
-                        <span class="text-[0.7rem] uppercase tracking-wide text-[var(--color-text-secondary)]">Required</span>
-                      }
-                      <span class="relative inline-flex shrink-0 items-center">
-                        <input
-                          type="checkbox"
-                          role="switch"
-                          class="sr-only peer"
-                          [attr.data-testid]="'toggle-' + r.key + '-' + channel"
-                          [checked]="isEnabled(r, channel)"
-                          [disabled]="isLocked(r, channel)"
-                          (change)="toggle(r, channel)"
-                        />
-                        <span class="h-4 w-7 rounded-full bg-[var(--color-border)] transition-colors after:absolute after:start-[2px] after:top-[2px] after:h-3 after:w-3 after:rounded-full after:border after:border-[var(--color-border-strong)] after:bg-[var(--color-surface)] after:transition-all after:content-[''] peer-checked:bg-[var(--color-accent)] peer-checked:after:translate-x-3 peer-checked:after:border-[var(--color-surface)] peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-[var(--color-focus-ring)]"></span>
-                      </span>
-                    </label>
                   }
-                </div>
+                  @if (r.first.configurable && isOverridden(r)) {
+                    <app-button
+                      [attr.data-testid]="'reset-' + r.key"
+                      variant="secondary"
+                      size="sm"
+                      [disabled]="saving() || isRowSaving(r)"
+                      (pressed)="reset(r)"
+                    >
+                      Reset to default
+                    </app-button>
+                  }
+                  <div
+                    class="flex flex-wrap gap-2"
+                    role="group"
+                    [attr.aria-label]="r.label + ' channels'"
+                  >
+                    @for (channel of channels; track channel) {
+                      <!-- Same toggle switch as Settings > Clock-in Policy > Work Modes -->
+                      <label
+                        class="flex items-center gap-2 rounded-lg border px-2.5 py-1.5 text-sm transition-all select-none"
+                        [class.cursor-pointer]="!isLocked(r, channel)"
+                        [class.cursor-not-allowed]="isLocked(r, channel)"
+                        [class.opacity-60]="isLocked(r, channel) && !isEnabled(r, channel)"
+                        [class.border-[var(--color-accent)]]="isEnabled(r, channel)"
+                        [class.bg-[var(--color-accent-subtle)]/50]="isEnabled(r, channel)"
+                        [class.border-[var(--color-border)]]="!isEnabled(r, channel)"
+                        [class.bg-[var(--color-surface)]]="!isEnabled(r, channel)"
+                        [attr.title]="toggleTitle(r, channel)"
+                      >
+                        <span
+                          [class.font-semibold]="isEnabled(r, channel)"
+                          [class.text-[var(--color-text-primary)]]="isEnabled(r, channel)"
+                          [class.text-[var(--color-text-secondary)]]="!isEnabled(r, channel)"
+                          >{{ channelLabels[channel] }}</span
+                        >
+                        @if (isAlwaysEmailed(r, channel)) {
+                          <span
+                            class="text-[0.7rem] uppercase tracking-wide text-[var(--color-text-secondary)]"
+                            >Always</span
+                          >
+                        } @else if (isRequired(r, channel)) {
+                          <span
+                            class="text-[0.7rem] uppercase tracking-wide text-[var(--color-text-secondary)]"
+                            >Required</span
+                          >
+                        }
+                        <span class="relative inline-flex shrink-0 items-center">
+                          <input
+                            type="checkbox"
+                            role="switch"
+                            class="sr-only peer"
+                            [attr.data-testid]="'toggle-' + r.key + '-' + channel"
+                            [checked]="isEnabled(r, channel)"
+                            [disabled]="isLocked(r, channel)"
+                            (change)="toggle(r, channel)"
+                          />
+                          <span
+                            class="h-4 w-7 rounded-full bg-[var(--color-border)] transition-colors after:absolute after:start-[2px] after:top-[2px] after:h-3 after:w-3 after:rounded-full after:border after:border-[var(--color-border-strong)] after:bg-[var(--color-surface)] after:transition-all after:content-[''] peer-checked:bg-[var(--color-accent)] peer-checked:after:translate-x-3 peer-checked:after:border-[var(--color-surface)] peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-[var(--color-focus-ring)]"
+                          ></span>
+                        </span>
+                      </label>
+                    }
+                  </div>
                 </div>
               </div>
 
@@ -153,18 +252,27 @@
                       (valueChange)="setRecipientRule(r, $event)"
                     />
                   </div>
-
                 </div>
               }
 
               @if (conflictFor(r); as conflict) {
-                <div class="rounded-lg bg-[var(--color-warning-subtle)] px-3 py-2 text-sm text-[var(--color-warning-text)]" role="alert">
+                <div
+                  class="rounded-lg bg-[var(--color-warning-subtle)] px-3 py-2 text-sm text-[var(--color-warning-text)]"
+                  role="alert"
+                >
                   {{ conflict }}
-                  <button type="button" class="ml-2 font-semibold underline" (click)="reload()">Reload</button>
+                  <button type="button" class="ml-2 font-semibold underline" (click)="reload()">
+                    Reload
+                  </button>
                 </div>
               }
               @if (errorFor(r); as rowError) {
-                <div class="rounded-lg bg-[var(--color-danger-subtle)] px-3 py-2 text-sm text-[var(--color-danger-text)]" role="alert">{{ rowError }}</div>
+                <div
+                  class="rounded-lg bg-[var(--color-danger-subtle)] px-3 py-2 text-sm text-[var(--color-danger-text)]"
+                  role="alert"
+                >
+                  {{ rowError }}
+                </div>
               }
             </div>
           }
@@ -174,7 +282,7 @@
   </div>
 
   <p class="mt-4 max-w-4xl text-sm text-[var(--color-text-secondary)]">
-    Email goes to each recipient's account email address. Tray notifications need the CROWNUS tray app signed in on
-    their computer; tray alerts that are not collected within 24 hours expire.
+    Email goes to each recipient's account email address. Tray notifications need the CROWNUS tray
+    app signed in on their computer; tray alerts that are not collected within 24 hours expire.
   </p>
 }

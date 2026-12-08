@@ -7,16 +7,35 @@ import { NotificationSettingsApiService } from '../data-access/notification-sett
 import { NotificationSetting } from '../models/notification-setting.model';
 
 const base: NotificationSetting = {
-  eventKey: 'work_approval_requested', module: 'work_management', displayName: 'Work approval requested',
-  supportedChannels: ['in_app', 'email', 'tray'], requiredChannels: [], defaultChannels: ['in_app'],
-  enabledChannels: ['in_app'], templateId: null, recipientRule: 'default', recipientRules: ['default'],
-  templates: [], isOverridden: false, revision: null, configurable: true,
-  group: 'work_approval_requests', groupLabel: 'Approval requests', emailAlwaysSent: false
+  eventKey: 'work_approval_requested',
+  module: 'work_management',
+  displayName: 'Work approval requested',
+  supportedChannels: ['in_app', 'email', 'tray'],
+  requiredChannels: [],
+  defaultChannels: ['in_app'],
+  enabledChannels: ['in_app'],
+  templateId: null,
+  recipientRule: 'default',
+  recipientRules: ['default'],
+  templates: [],
+  isOverridden: false,
+  revision: null,
+  configurable: true,
+  group: 'work_approval_requests',
+  groupLabel: 'Approval requests',
+  emailAlwaysSent: false,
 };
-const request = { enabledChannels: ['email'] as const, templateId: null, recipientRule: 'default', revision: null };
+const request = {
+  enabledChannels: ['email'] as const,
+  templateId: null,
+  recipientRule: 'default',
+  revision: null,
+};
 
 function setup(api: Partial<NotificationSettingsApiService>) {
-  TestBed.configureTestingModule({ providers: [{ provide: NotificationSettingsApiService, useValue: api }] });
+  TestBed.configureTestingModule({
+    providers: [{ provide: NotificationSettingsApiService, useValue: api }],
+  });
   return TestBed.inject(NotificationSettingsStore);
 }
 
@@ -35,7 +54,10 @@ describe('NotificationSettingsStore', () => {
     expect(store.alwaysSentEmails()).toEqual([mail]);
 
     TestBed.resetTestingModule();
-    store = setup({ list: () => of([base]), alwaysSentEmails: () => throwError(() => new Error('boom')) });
+    store = setup({
+      list: () => of([base]),
+      alwaysSentEmails: () => throwError(() => new Error('boom')),
+    });
     await store.load();
     expect(store.settings()).toEqual([base]);
     expect(store.alwaysSentEmails()).toEqual([]);
@@ -54,7 +76,11 @@ describe('NotificationSettingsStore', () => {
 
   it('records a 409 as a conflict and other failures as a row error', async () => {
     const conflict = new HttpErrorResponse({ status: 409, error: { detail: 'stale' } });
-    const store = setup({ list: () => of([base]), update: () => throwError(() => conflict), reset: () => throwError(() => new Error('x')) });
+    const store = setup({
+      list: () => of([base]),
+      update: () => throwError(() => conflict),
+      reset: () => throwError(() => new Error('x')),
+    });
     await store.load();
 
     expect(await store.save(base.eventKey, request)).toBe(false);

@@ -2,7 +2,11 @@ import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 import { environment } from '../../../../environments/environment';
-import { AlwaysSentEmail, NotificationSetting, UpdateNotificationSettingRequest } from '../models/notification-setting.model';
+import {
+  AlwaysSentEmail,
+  NotificationSetting,
+  UpdateNotificationSettingRequest,
+} from '../models/notification-setting.model';
 
 /**
  * Backend: NotificationSettingsController - GET/PUT/DELETE api/v1/settings/notifications[/{eventKey}],
@@ -22,8 +26,14 @@ export class NotificationSettingsApiService {
   }
 
   /** 409 when `revision` is stale (someone else saved or reset the event meanwhile). */
-  update(eventKey: string, request: UpdateNotificationSettingRequest): Observable<NotificationSetting> {
-    return this.http.put<NotificationSetting>(`${this.baseUrl}/${encodeURIComponent(eventKey)}`, request);
+  update(
+    eventKey: string,
+    request: UpdateNotificationSettingRequest,
+  ): Observable<NotificationSetting> {
+    return this.http.put<NotificationSetting>(
+      `${this.baseUrl}/${encodeURIComponent(eventKey)}`,
+      request,
+    );
   }
 
   reset(eventKey: string): Observable<NotificationSetting> {
