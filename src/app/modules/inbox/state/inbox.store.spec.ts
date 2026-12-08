@@ -113,13 +113,15 @@ describe('InboxStore', () => {
   afterEach(() => vi.useRealTimers());
 
   it('does not ask for the rail counts again when readiness re-runs but stays ready (modules arriving after sign-in)', async () => {
+    // Counts are non-critical work: they run once the first route is ready.
+    TestBed.inject(InitialRouteReadyService).markReady();
     authenticated.set(true);
     TestBed.tick();
-    await vi.advanceTimersByTimeAsync(0);
+    await vi.advanceTimersByTimeAsync(1);
 
     modules.set(['activity_monitoring']);
     TestBed.tick();
-    await vi.advanceTimersByTimeAsync(0);
+    await vi.advanceTimersByTimeAsync(1);
 
     expect(api['counts']).toHaveBeenCalledTimes(1);
   });
@@ -143,14 +145,16 @@ describe('InboxStore', () => {
   });
 
   it('loads the rail counts again after signing out and back in', async () => {
+    // Counts are non-critical work: they run once the first route is ready.
+    TestBed.inject(InitialRouteReadyService).markReady();
     authenticated.set(true);
     TestBed.tick();
-    await vi.advanceTimersByTimeAsync(0);
+    await vi.advanceTimersByTimeAsync(1);
     authenticated.set(false);
     TestBed.tick();
     authenticated.set(true);
     TestBed.tick();
-    await vi.advanceTimersByTimeAsync(0);
+    await vi.advanceTimersByTimeAsync(1);
 
     expect(api['counts']).toHaveBeenCalledTimes(2);
   });
