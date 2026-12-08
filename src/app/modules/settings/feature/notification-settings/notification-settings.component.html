@@ -46,6 +46,21 @@
   <app-empty-state title="No notifications to configure yet." />
 } @else {
   <div>
+    @if (store.alwaysSentEmails().length > 0) {
+      <section class="mb-4 rounded-xl border border-[var(--color-border)] bg-[var(--color-surface-secondary)] p-4" data-testid="ns-always-sent" aria-labelledby="ns-always-sent-title">
+        <h2 id="ns-always-sent-title" class="text-base font-semibold text-[var(--color-text-primary)]">Always sent by email</h2>
+        <p class="mt-1 text-sm text-[var(--color-text-secondary)]">These emails go out whatever the settings below say, so people never miss account, security or meeting mail.</p>
+        <ul class="mt-3 grid gap-x-6 gap-y-2 sm:grid-cols-2">
+          @for (mail of store.alwaysSentEmails(); track mail.key) {
+            <li class="min-w-0">
+              <span class="text-sm font-medium text-[var(--color-text-primary)]">{{ mail.name }}</span>
+              <span class="block text-xs text-[var(--color-text-secondary)]">{{ mail.description }}</span>
+            </li>
+          }
+        </ul>
+      </section>
+    }
+
     @if (groups().length === 0) {
       <app-empty-state title="No notifications match your search." />
     }
@@ -54,58 +69,60 @@
       <section class="border-t border-[var(--color-border)] pt-4 pb-2 first-of-type:border-t-0 first-of-type:pt-0">
         <h2 class="mb-3 text-base font-semibold text-[var(--color-text-primary)]">{{ group.label }}</h2>
         <div class="flex flex-col divide-y divide-[var(--color-border)]">
-          @for (s of group.settings; track s.eventKey) {
-            <div class="flex flex-col gap-3 py-3 first:pt-0 last:pb-0" [class.ns-row--dirty]="isRowDirty(s)">
+          @for (r of group.rows; track r.key) {
+            <div class="flex flex-col gap-3 py-3 first:pt-0 last:pb-0" [class.ns-row--dirty]="isRowDirty(r)">
               <div class="flex flex-wrap items-center justify-between gap-3">
                 <div class="flex min-w-0 flex-wrap items-center gap-2">
-                  <span class="break-words text-sm font-medium text-[var(--color-text-primary)]">{{ s.displayName }}</span>
-                  @if (!s.configurable) {
+                  <span class="break-words text-sm font-medium text-[var(--color-text-primary)]">{{ r.label }}</span>
+                  @if (!r.first.configurable) {
                     <span class="rounded-full bg-[var(--color-surface-secondary)] px-2 py-0.5 text-xs italic text-[var(--color-text-secondary)]">Uses built-in delivery for now</span>
-                  } @else if (s.isOverridden) {
+                  } @else if (isOverridden(r)) {
                     <span class="rounded-full bg-[var(--color-accent-subtle)] px-2 py-0.5 text-xs font-medium text-[var(--color-accent)]">Customized</span>
                   } @else {
                     <span class="rounded-full bg-[var(--color-surface-secondary)] px-2 py-0.5 text-xs text-[var(--color-text-secondary)]">Default</span>
                   }
-                  @if (isRowDirty(s)) {
+                  @if (isRowDirty(r)) {
                     <span class="rounded-full bg-[var(--color-warning-subtle)] px-2 py-0.5 text-xs font-medium text-[var(--color-warning-text)]">Unsaved</span>
                   }
                 </div>
 
                 <div class="ml-auto flex flex-wrap items-center gap-2">
-                @if (s.configurable && isRowDirty(s)) {
-                  <app-button variant="secondary" size="sm" (pressed)="discard(s)">Discard</app-button>
+                @if (r.first.configurable && isRowDirty(r)) {
+                  <app-button variant="secondary" size="sm" (pressed)="discard(r)">Discard</app-button>
                 }
-                @if (s.configurable && s.isOverridden) {
+                @if (r.first.configurable && isOverridden(r)) {
                   <app-button
-                    [attr.data-testid]="'reset-' + s.eventKey"
+                    [attr.data-testid]="'reset-' + r.key"
                     variant="secondary"
                     size="sm"
-                    [disabled]="saving() || store.savingKey() === s.eventKey"
-                    (pressed)="reset(s)"
+                    [disabled]="saving() || isRowSaving(r)"
+                    (pressed)="reset(r)"
                   >
                     Reset to default
                   </app-button>
                 }
-                <div class="flex flex-wrap gap-2" role="group" [attr.aria-label]="s.displayName + ' channels'">
+                <div class="flex flex-wrap gap-2" role="group" [attr.aria-label]="r.label + ' channels'">
                   @for (channel of channels; track channel) {
                     <!-- Same toggle switch as Settings > Clock-in Policy > Work Modes -->
                     <label
                       class="flex items-center gap-2 rounded-lg border px-2.5 py-1.5 text-sm transition-all select-none"
-                      [class.cursor-pointer]="!isLocked(s, channel)"
-                      [class.cursor-not-allowed]="isLocked(s, channel)"
-                      [class.opacity-60]="isLocked(s, channel) && !isEnabled(s, channel)"
-                      [class.border-[var(--color-accent)]]="isEnabled(s, channel)"
-                      [class.bg-[var(--color-accent-subtle)]/50]="isEnabled(s, channel)"
-                      [class.border-[var(--color-border)]]="!isEnabled(s, channel)"
-                      [class.bg-[var(--color-surface)]]="!isEnabled(s, channel)"
-                      [attr.title]="toggleTitle(s, channel)"
+                      [class.cursor-pointer]="!isLocked(r, channel)"
+                      [class.cursor-not-allowed]="isLocked(r, channel)"
+                      [class.opacity-60]="isLocked(r, channel) && !isEnabled(r, channel)"
+                      [class.border-[var(--color-accent)]]="isEnabled(r, channel)"
+                      [class.bg-[var(--color-accent-subtle)]/50]="isEnabled(r, channel)"
+                      [class.border-[var(--color-border)]]="!isEnabled(r, channel)"
+                      [class.bg-[var(--color-surface)]]="!isEnabled(r, channel)"
+                      [attr.title]="toggleTitle(r, channel)"
                     >
                       <span
-                        [class.font-semibold]="isEnabled(s, channel)"
-                        [class.text-[var(--color-text-primary)]]="isEnabled(s, channel)"
-                        [class.text-[var(--color-text-secondary)]]="!isEnabled(s, channel)"
+                        [class.font-semibold]="isEnabled(r, channel)"
+                        [class.text-[var(--color-text-primary)]]="isEnabled(r, channel)"
+                        [class.text-[var(--color-text-secondary)]]="!isEnabled(r, channel)"
                       >{{ channelLabels[channel] }}</span>
-                      @if (isRequired(s, channel)) {
+                      @if (isAlwaysEmailed(r, channel)) {
+                        <span class="text-[0.7rem] uppercase tracking-wide text-[var(--color-text-secondary)]">Always</span>
+                      } @else if (isRequired(r, channel)) {
                         <span class="text-[0.7rem] uppercase tracking-wide text-[var(--color-text-secondary)]">Required</span>
                       }
                       <span class="relative inline-flex shrink-0 items-center">
@@ -113,10 +130,10 @@
                           type="checkbox"
                           role="switch"
                           class="sr-only peer"
-                          [attr.data-testid]="'toggle-' + s.eventKey + '-' + channel"
-                          [checked]="isEnabled(s, channel)"
-                          [disabled]="isLocked(s, channel)"
-                          (change)="toggle(s, channel)"
+                          [attr.data-testid]="'toggle-' + r.key + '-' + channel"
+                          [checked]="isEnabled(r, channel)"
+                          [disabled]="isLocked(r, channel)"
+                          (change)="toggle(r, channel)"
                         />
                         <span class="h-4 w-7 rounded-full bg-[var(--color-border)] transition-colors after:absolute after:start-[2px] after:top-[2px] after:h-3 after:w-3 after:rounded-full after:border after:border-[var(--color-border-strong)] after:bg-[var(--color-surface)] after:transition-all after:content-[''] peer-checked:bg-[var(--color-accent)] peer-checked:after:translate-x-3 peer-checked:after:border-[var(--color-surface)] peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-[var(--color-focus-ring)]"></span>
                       </span>
@@ -126,27 +143,27 @@
                 </div>
               </div>
 
-              @if (s.configurable && s.recipientRules.length > 1) {
+              @if (r.first.configurable && r.first.recipientRules.length > 1) {
                 <div class="flex flex-wrap gap-3">
                   <div class="w-56 max-w-full">
                     <app-select
                       label="Recipients"
-                      [options]="recipientOptions(s)"
-                      [value]="row(s).recipientRule"
-                      (valueChange)="setRecipientRule(s, $event)"
+                      [options]="recipientOptions(r)"
+                      [value]="row(r).recipientRule"
+                      (valueChange)="setRecipientRule(r, $event)"
                     />
                   </div>
 
                 </div>
               }
 
-              @if (store.conflicts()[s.eventKey]; as conflict) {
+              @if (conflictFor(r); as conflict) {
                 <div class="rounded-lg bg-[var(--color-warning-subtle)] px-3 py-2 text-sm text-[var(--color-warning-text)]" role="alert">
                   {{ conflict }}
                   <button type="button" class="ml-2 font-semibold underline" (click)="reload()">Reload</button>
                 </div>
               }
-              @if (store.rowErrors()[s.eventKey]; as rowError) {
+              @if (errorFor(r); as rowError) {
                 <div class="rounded-lg bg-[var(--color-danger-subtle)] px-3 py-2 text-sm text-[var(--color-danger-text)]" role="alert">{{ rowError }}</div>
               }
             </div>

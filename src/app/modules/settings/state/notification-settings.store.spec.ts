@@ -10,7 +10,8 @@ const base: NotificationSetting = {
   eventKey: 'work_approval_requested', module: 'work_management', displayName: 'Work approval requested',
   supportedChannels: ['in_app', 'email', 'tray'], requiredChannels: [], defaultChannels: ['in_app'],
   enabledChannels: ['in_app'], templateId: null, recipientRule: 'default', recipientRules: ['default'],
-  templates: [], isOverridden: false, revision: null, configurable: true
+  templates: [], isOverridden: false, revision: null, configurable: true,
+  group: 'work_approval_requests', groupLabel: 'Approval requests', emailAlwaysSent: false
 };
 const request = { enabledChannels: ['email'] as const, templateId: null, recipientRule: 'default', revision: null };
 
@@ -25,6 +26,20 @@ describe('NotificationSettingsStore', () => {
     await store.load();
     expect(store.settings()).toEqual([base]);
     expect(store.loading()).toBe(false);
+  });
+
+  it('loads the always-sent emails alongside, and tolerates that list failing', async () => {
+    const mail = { key: 'employee_invite', name: 'Employee invitation', description: 'Invite' };
+    let store = setup({ list: () => of([base]), alwaysSentEmails: () => of([mail]) });
+    await store.load();
+    expect(store.alwaysSentEmails()).toEqual([mail]);
+
+    TestBed.resetTestingModule();
+    store = setup({ list: () => of([base]), alwaysSentEmails: () => throwError(() => new Error('boom')) });
+    await store.load();
+    expect(store.settings()).toEqual([base]);
+    expect(store.alwaysSentEmails()).toEqual([]);
+    expect(store.error()).toBeNull();
   });
 
   it('replaces the saved row and clears its errors', async () => {

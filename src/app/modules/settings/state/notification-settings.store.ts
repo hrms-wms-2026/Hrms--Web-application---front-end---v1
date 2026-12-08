@@ -3,10 +3,12 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { patchState, signalStore, withMethods, withState } from '@ngrx/signals';
 import { firstValueFrom } from 'rxjs';
 import { NotificationSettingsApiService } from '../data-access/notification-settings-api.service';
-import { NotificationSetting, UpdateNotificationSettingRequest } from '../models/notification-setting.model';
+import { AlwaysSentEmail, NotificationSetting, UpdateNotificationSettingRequest } from '../models/notification-setting.model';
 
 interface NotificationSettingsState {
   readonly settings: readonly NotificationSetting[];
+  /** Read-only list of emails sent whatever the settings say; empty if it could not be loaded. */
+  readonly alwaysSentEmails: readonly AlwaysSentEmail[];
   readonly loading: boolean;
   readonly error: string | null;
   readonly savingKey: string | null;
@@ -18,6 +20,7 @@ interface NotificationSettingsState {
 
 const initialState: NotificationSettingsState = {
   settings: [],
+  alwaysSentEmails: [],
   loading: false,
   error: null,
   savingKey: null,
@@ -54,12 +57,21 @@ export const NotificationSettingsStore = signalStore(
         : { savingKey: null, rowErrors: { ...store.rowErrors(), [eventKey]: message } });
     };
 
+    // Informational only: the routing screen still works without it.
+    const loadAlwaysSent = async (): Promise<readonly AlwaysSentEmail[]> => {
+      try {
+        return await firstValueFrom(api.alwaysSentEmails());
+      } catch {
+        return [];
+      }
+    };
+
     return {
       async load(): Promise<void> {
         patchState(store, { loading: true, error: null, rowErrors: {}, conflicts: {} });
         try {
-          const settings = await firstValueFrom(api.list());
-          patchState(store, { settings, loading: false });
+          const [settings, alwaysSentEmails] = await Promise.all([firstValueFrom(api.list()), loadAlwaysSent()]);
+          patchState(store, { settings, alwaysSentEmails, loading: false });
         } catch {
           patchState(store, { loading: false, error: 'Could not load notification settings. Please try again.' });
         }
