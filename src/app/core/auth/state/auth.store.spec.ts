@@ -199,16 +199,19 @@ describe('AuthStore', () => {
     const acceptPassword = vi.fn(() => of(authenticatedDto));
     const store = setup({
       acceptEmployeeInvitation: acceptEmployee,
-      acceptInvitationPassword: acceptPassword
+      acceptInvitationPassword: acceptPassword,
     } as unknown as Partial<AuthApiService>);
 
     await store.acceptEmployeeInvitation(
       'raw-token',
       { password: 'Password123!', confirm_password: 'Password123!', acceptances: [] },
-      'general'
+      'general',
     );
 
-    expect(acceptPassword).toHaveBeenCalledWith('raw-token', expect.objectContaining({ password: 'Password123!' }));
+    expect(acceptPassword).toHaveBeenCalledWith(
+      'raw-token',
+      expect.objectContaining({ password: 'Password123!' }),
+    );
     expect(acceptEmployee).not.toHaveBeenCalled();
     expect(store.authenticated()).toBe(true);
   });
@@ -218,13 +221,13 @@ describe('AuthStore', () => {
     const acceptPassword = vi.fn(() => of(authenticatedDto));
     const store = setup({
       acceptEmployeeInvitation: acceptEmployee,
-      acceptInvitationPassword: acceptPassword
+      acceptInvitationPassword: acceptPassword,
     } as unknown as Partial<AuthApiService>);
 
     await store.acceptEmployeeInvitation(
       'raw-token',
       { password: 'x', confirm_password: 'x', acceptances: [] },
-      'employee_onboarding'
+      'employee_onboarding',
     );
 
     expect(acceptEmployee).toHaveBeenCalled();
@@ -303,6 +306,27 @@ describe('AuthStore', () => {
 
     expect(result).toBe(false);
     expect(store.authenticated()).toBe(false);
+  });
+
+  it.each([
+    ['succeeds', () => of(undefined)],
+    ['fails', () => throwError(() => new Error('network'))],
+  ])('logout removes user-scoped storage when the API call %s', async (_, logout) => {
+    const store = setup({
+      login: () => of(authenticatedDto),
+      logout,
+    } as Partial<AuthApiService>);
+    await store.login({ email: 'a@b.com', password: 'secret' });
+    localStorage.setItem('crownus.quick_search_recent', '["person-1"]');
+    localStorage.setItem('crownus.selected_legal_entity_id', 'legal-1');
+    localStorage.setItem('crownus.color.mode', 'dark');
+
+    await store.logout();
+
+    expect(localStorage.getItem('crownus.quick_search_recent')).toBeNull();
+    expect(localStorage.getItem('crownus.selected_legal_entity_id')).toBeNull();
+    expect(localStorage.getItem('crownus.color.mode')).toBe('dark');
+    localStorage.clear();
   });
 
   describe('Google sign-in and workspace selection', () => {

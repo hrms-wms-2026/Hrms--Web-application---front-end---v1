@@ -27,6 +27,12 @@
   min-width: 200px;
   align-self: center;
 }
+/* A card too narrow for the one-line key: the stacked key takes what is left beside the donut. */
+.ss-key--stacked {
+  flex: 1 1 0;
+  min-width: 0;
+  max-width: 256px;
+}
 .ss-card {
   flex: 1 1 0;
   min-width: 0;

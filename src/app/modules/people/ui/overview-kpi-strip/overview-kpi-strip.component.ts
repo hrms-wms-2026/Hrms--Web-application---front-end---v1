@@ -34,16 +34,16 @@ const ICONS: Record<string, KpiIcon> = {
 };
 
 const TONE_PALETTES: Record<KpiTone, KpiPalette> = {
-  critical: { tile: 'bg-[var(--color-danger-subtle)] text-[var(--color-danger)]', value: 'text-[var(--color-danger)]', detail: 'text-[var(--color-danger)]' },
-  warning: { tile: 'bg-[var(--color-warning-subtle)] text-[var(--color-warning)]', value: 'text-[var(--color-warning)]', detail: 'text-[var(--color-warning)]' },
+  critical: { tile: 'bg-[var(--color-danger-subtle)] text-[var(--color-danger-text)]', value: 'text-[var(--color-danger-text)]', detail: 'text-[var(--color-danger-text)]' },
+  warning: { tile: 'bg-[var(--color-warning-subtle)] text-[var(--color-warning-text)]', value: 'text-[var(--color-warning-text)]', detail: 'text-[var(--color-warning-text)]' },
   info: { tile: 'bg-[var(--color-accent-subtle)] text-[var(--color-accent)]', value: 'text-[var(--color-accent)]', detail: 'text-[var(--color-accent)]' },
-  baseline: { tile: 'bg-[var(--color-success-subtle)] text-[var(--color-success)]', value: 'text-[var(--color-success)]', detail: 'text-[var(--color-success)]' }
+  baseline: { tile: 'bg-[var(--color-success-subtle)] text-[var(--color-success-text)]', value: 'text-[var(--color-success-text)]', detail: 'text-[var(--color-success-text)]' }
 };
 
 /** Baseline cards are told apart by colour; signal cards always take their severity colour. */
 const BASELINE_PALETTES: Record<string, KpiPalette> = {
   days_attended: { tile: 'bg-[var(--color-accent-subtle)] text-[var(--color-accent)]', value: 'text-[var(--color-accent)]', detail: 'text-[var(--color-accent)]' },
-  on_time_delivery: { tile: 'bg-[var(--color-cat-violet-subtle)] text-[var(--color-cat-violet)]', value: 'text-[var(--color-text-primary)]', detail: 'text-[var(--color-success)]' },
+  on_time_delivery: { tile: 'bg-[var(--color-cat-violet-subtle)] text-[var(--color-cat-violet)]', value: 'text-[var(--color-text-primary)]', detail: 'text-[var(--color-success-text)]' },
   leave_days: { tile: 'bg-sky-50 text-sky-600', value: 'text-sky-600', detail: 'text-[var(--color-text-secondary)]' },
   tasks_in_progress: { tile: 'bg-[var(--color-accent-subtle)] text-[var(--color-accent)]', value: 'text-[var(--color-accent)]', detail: 'text-[var(--color-text-secondary)]' },
   story_points: { tile: 'bg-[var(--color-cat-violet-subtle)] text-[var(--color-cat-violet)]', value: 'text-[var(--color-cat-violet)]', detail: 'text-[var(--color-text-secondary)]' }

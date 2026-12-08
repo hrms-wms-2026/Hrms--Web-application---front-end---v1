@@ -110,7 +110,7 @@ const REHIRE_LABELS: Record<RehireEligibility, string> = {
       height: 3rem;
       border-radius: 50%;
       background: color-mix(in srgb, var(--color-success) 15%, var(--color-surface));
-      color: var(--color-success);
+      color: var(--color-success-text);
       font-size: 1.25rem;
       font-weight: 800;
       margin-bottom: 1rem;
@@ -179,7 +179,7 @@ const REHIRE_LABELS: Record<RehireEligibility, string> = {
     }
     .obs-readiness-chip--ready {
       background: color-mix(in srgb, var(--color-success) 12%, var(--color-surface));
-      color: var(--color-success);
+      color: var(--color-success-text);
     }
     .obs-summary-box__copy {
       margin: 0;

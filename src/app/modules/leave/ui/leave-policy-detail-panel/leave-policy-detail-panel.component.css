@@ -15,7 +15,7 @@
 .lpd-link { margin-left: auto; border: 0; background: none; color: var(--color-danger, #dc2626); font: inherit; font-size: 12px; font-weight: 600; cursor: pointer; }
 
 /* Popup layout: overview tiles, then rule cards (mild card style), each rule with its value and a plain-words note. */
-.lpd-status { margin-left: 4px; padding: 1px 8px; border-radius: 999px; background: color-mix(in srgb, var(--color-success) 16%, transparent); color: var(--color-success); font-size: 11px; font-weight: 700; }
+.lpd-status { margin-left: 4px; padding: 1px 8px; border-radius: 999px; background: color-mix(in srgb, var(--color-success) 16%, transparent); color: var(--color-success-text); font-size: 11px; font-weight: 700; }
 .lpd-status--off { background: var(--color-surface-secondary); color: var(--color-text-secondary); }
 .lpd-groups { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
 .lpd-group { padding: 12px 14px; border: 1px solid transparent; border-radius: 0.75rem; background: var(--color-widget-mild, var(--color-surface)); box-shadow: var(--shadow-widget-tile, 0 1px 2px var(--color-card-shadow)); }

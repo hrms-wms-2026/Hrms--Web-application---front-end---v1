@@ -14,6 +14,15 @@ export const LEAVE_TYPE_LIMITS = {
   documentAfterHoursMin: 0.5,
 } as const;
 
+export const LEAVE_BLACKOUT_LIMITS = {
+  /** `LeaveBlackoutInputValidator`: name required, max `LeaveBlackoutPeriod.NameMaxLength` (100). */
+  nameMax: 100,
+  /** `LeaveBlackoutInputValidator`: reason max `LeaveBlackoutPeriod.ReasonMaxLength` (200). */
+  reasonMax: 200,
+  /** `LeaveBlackoutInputValidator`: the last day is under `LeaveBlackoutLimits.MaxRangeDays` (366) days after the first. */
+  maxSpanDays: 365,
+} as const;
+
 export const LEAVE_REQUEST_LIMITS = {
   /** `SubmitLeaveRequestCommandValidator` allows 2000. The form keeps 500 (stricter, a product decision). */
   reasonMax: 500,

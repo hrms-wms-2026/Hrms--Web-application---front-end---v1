@@ -337,7 +337,7 @@ h2 {
 }
 
 .metric-value--danger {
-  color: var(--color-danger);
+  color: var(--color-danger-text);
 }
 
 .metric-helper {
@@ -507,8 +507,8 @@ h2 {
   align-items: center;
   justify-content: center;
   border-radius: 50%;
-  background: var(--color-warning);
-  color: var(--color-text-inverse);
+  background: var(--color-warning-chip);
+  color: var(--color-warning-text);
   font-size: 0.75rem;
   font-weight: 700;
 }

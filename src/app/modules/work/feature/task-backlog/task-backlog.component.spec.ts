@@ -34,7 +34,7 @@ describe('TaskBacklogComponent', () => {
     status: 'active',
     completedAt: null,
     achievedAt: null,
-    canManage: true
+    canManage: true,
   };
 
   const sprint2: Sprint = {
@@ -47,7 +47,7 @@ describe('TaskBacklogComponent', () => {
     status: 'draft',
     completedAt: null,
     achievedAt: null,
-    canManage: true
+    canManage: true,
   };
 
   function makeTask(id: string, sprintId: string | null): WorkTask {
@@ -66,31 +66,47 @@ describe('TaskBacklogComponent', () => {
       completedHours: 0,
       progressPercent: 0,
       sprintId,
-      assigneeEmployeeIds: [], openClockSessionEmployeeId: null, openClockSessionClockInAt: null, totalLoggedMinutes: 0,
-      attachments: [], assignees: [],
-      parentTaskId: null, subtaskTotalCount: 0, subtaskCompletedCount: 0, subtaskAssigneeEmployeeIds: [],
-      createdAt: new Date('2026-01-01T00:00:00Z'), hasPendingApproval: false
+      assigneeEmployeeIds: [],
+      openClockSessionEmployeeId: null,
+      openClockSessionClockInAt: null,
+      totalLoggedMinutes: 0,
+      attachments: [],
+      assignees: [],
+      parentTaskId: null,
+      subtaskTotalCount: 0,
+      subtaskCompletedCount: 0,
+      subtaskAssigneeEmployeeIds: [],
+      createdAt: new Date('2026-01-01T00:00:00Z'),
+      hasPendingApproval: false,
     };
   }
 
-  function setup(options: {
-    isOwner?: boolean;
-    isEffectiveOwner?: boolean;
-    sprints?: Sprint[];
-    tasks?: WorkTask[];
-    sprintCreate?: ReturnType<typeof vi.fn>;
-    sprintsSignal?: ReturnType<typeof signal<Sprint[]>>;
-    queryParams?: Record<string, string>;
-    sprintErrorSignal?: ReturnType<typeof signal<string | null>>;
-    sprintComplete?: ReturnType<typeof vi.fn>;
-    sprintAchieve?: ReturnType<typeof vi.fn>;
-    taskErrorSignal?: ReturnType<typeof signal<string | null>>;
-    milestones?: { objectiveId: string; title: string; isOwner: boolean; isEffectiveOwner: boolean }[];
-    statuses?: TaskStatusColumn[];
-  } = {}) {
+  function setup(
+    options: {
+      isOwner?: boolean;
+      isEffectiveOwner?: boolean;
+      sprints?: Sprint[];
+      tasks?: WorkTask[];
+      sprintCreate?: ReturnType<typeof vi.fn>;
+      sprintsSignal?: ReturnType<typeof signal<Sprint[]>>;
+      queryParams?: Record<string, string>;
+      sprintErrorSignal?: ReturnType<typeof signal<string | null>>;
+      sprintComplete?: ReturnType<typeof vi.fn>;
+      sprintAchieve?: ReturnType<typeof vi.fn>;
+      taskErrorSignal?: ReturnType<typeof signal<string | null>>;
+      milestones?: {
+        objectiveId: string;
+        title: string;
+        isOwner: boolean;
+        isEffectiveOwner: boolean;
+      }[];
+      statuses?: TaskStatusColumn[];
+    } = {},
+  ) {
     const isOwner = options.isOwner ?? true;
     const isEffectiveOwner = options.isEffectiveOwner ?? isOwner;
-    const sprintsSignal = options.sprintsSignal ?? signal<Sprint[]>(options.sprints ?? [sprint1, sprint2]);
+    const sprintsSignal =
+      options.sprintsSignal ?? signal<Sprint[]>(options.sprints ?? [sprint1, sprint2]);
     const sprintErrorSignal = options.sprintErrorSignal ?? signal<string | null>(null);
     const taskErrorSignal = options.taskErrorSignal ?? signal<string | null>(null);
     const loadBoard = vi.fn().mockResolvedValue(undefined);
@@ -115,38 +131,53 @@ describe('TaskBacklogComponent', () => {
             tasks: () => options.tasks ?? [],
             statuses: () => options.statuses ?? [],
             loading: () => false,
-            error: taskErrorSignal
-          }
+            error: taskErrorSignal,
+          },
         },
         {
           provide: ProjectDetailStore,
           useValue: {
-            milestones: () => options.milestones ?? [{ objectiveId: 'milestone-1', title: 'Milestone One', isOwner, isEffectiveOwner }],
+            milestones: () =>
+              options.milestones ?? [
+                { objectiveId: 'milestone-1', title: 'Milestone One', isOwner, isEffectiveOwner },
+              ],
             project: () => ({ members: [], systemPurpose: null }),
             getMilestoneDetail: vi.fn().mockResolvedValue(null),
             loadProjectMembers,
-            projectMembers: () => []
-          }
+            projectMembers: () => [],
+          },
         },
         {
           provide: TaskApiService,
           useValue: {
             assignTask: vi.fn().mockReturnValue(of(undefined)),
             editTask: vi.fn().mockReturnValue(of({})),
-            getCategories: vi.fn().mockReturnValue(of([]))
-            , bulkMoveStatus: vi.fn(() => of({ items: [], succeeded: 1, failed: 0 }))
-            , bulkAssign: vi.fn(() => of({ items: [], succeeded: 1, failed: 0 }))
-            , bulkSetPriority: vi.fn(() => of({ items: [], succeeded: 1, failed: 0 }))
-            , bulkSetDueDate: vi.fn(() => of({ items: [], succeeded: 1, failed: 0 }))
-            , bulkConvertToSubtask: vi.fn(() => of({ items: [], succeeded: 1, failed: 0 }))
-            , bulkDelete: vi.fn(() => of({ items: [], succeeded: 1, failed: 0 }))
-          }
+            getCategories: vi.fn().mockReturnValue(of([])),
+            bulkMoveStatus: vi.fn(() => of({ items: [], succeeded: 1, failed: 0 })),
+            bulkAssign: vi.fn(() => of({ items: [], succeeded: 1, failed: 0 })),
+            bulkSetPriority: vi.fn(() => of({ items: [], succeeded: 1, failed: 0 })),
+            bulkSetDueDate: vi.fn(() => of({ items: [], succeeded: 1, failed: 0 })),
+            bulkConvertToSubtask: vi.fn(() => of({ items: [], succeeded: 1, failed: 0 })),
+            bulkDelete: vi.fn(() => of({ items: [], succeeded: 1, failed: 0 })),
+          },
         },
-        { provide: ProjectApiService, useValue: { getMyMilestones: vi.fn().mockReturnValue(of([])) } },
-        { provide: SprintApiService, useValue: { setTasks: vi.fn(() => of({})), getByProject: vi.fn().mockReturnValue(of([])) } },
+        {
+          provide: ProjectApiService,
+          useValue: { getMyMilestones: vi.fn().mockReturnValue(of([])) },
+        },
+        {
+          provide: SprintApiService,
+          useValue: {
+            setTasks: vi.fn(() => of({})),
+            getByProject: vi.fn().mockReturnValue(of([])),
+          },
+        },
         {
           provide: EmployeeDirectoryStore,
-          useValue: { get: vi.fn().mockReturnValue(undefined), ensureLoaded: vi.fn().mockResolvedValue(undefined) }
+          useValue: {
+            get: vi.fn().mockReturnValue(undefined),
+            ensureLoaded: vi.fn().mockResolvedValue(undefined),
+          },
         },
         {
           provide: SprintListStore,
@@ -159,27 +190,41 @@ describe('TaskBacklogComponent', () => {
             edit: vi.fn(),
             start: sprintStart,
             complete: sprintComplete,
-            achieve: sprintAchieve
-          }
+            achieve: sprintAchieve,
+          },
         },
         {
           provide: ActivatedRoute,
           useValue: {
             snapshot: {
               paramMap: { get: (key: string) => (key === 'id' ? 'project-1' : null) },
-              queryParamMap: { get: (key: string) => options.queryParams?.[key] ?? null }
-            }
-          }
+              queryParamMap: { get: (key: string) => options.queryParams?.[key] ?? null },
+            },
+          },
         },
         { provide: Router, useValue: { navigate } },
         { provide: TaskDraftApiService, useValue: draftApiStub },
-        { provide: DraftsStore, useValue: draftsStoreStub }
-      ]
+        { provide: DraftsStore, useValue: draftsStoreStub },
+      ],
     });
 
     const fixture = TestBed.createComponent(TaskBacklogComponent);
     fixture.detectChanges();
-    return { fixture, loadBoard, moveTask, loadForProject, sprintCreate, sprintsSignal, sprintErrorSignal, taskErrorSignal, sprintComplete, sprintAchieve, sprintStart, loadProjectMembers, navigate };
+    return {
+      fixture,
+      loadBoard,
+      moveTask,
+      loadForProject,
+      sprintCreate,
+      sprintsSignal,
+      sprintErrorSignal,
+      taskErrorSignal,
+      sprintComplete,
+      sprintAchieve,
+      sprintStart,
+      loadProjectMembers,
+      navigate,
+    };
   }
 
   it('opens the create modal hydrated from ?taskDraftId and clears the param on close', async () => {
@@ -187,14 +232,18 @@ describe('TaskBacklogComponent', () => {
     await fixture.whenStable();
     fixture.detectChanges();
 
-    const modal = fixture.debugElement.query(By.directive(TaskFormModalComponent)).componentInstance as TaskFormModalComponent;
+    const modal = fixture.debugElement.query(By.directive(TaskFormModalComponent))
+      .componentInstance as TaskFormModalComponent;
     expect(modal.open()).toBe(true);
     expect(modal.mode()).toBe('create');
     expect(modal.draftId()).toBe('d1');
 
     modal.closed.emit();
 
-    expect(navigate).toHaveBeenCalledWith([], expect.objectContaining({ queryParams: { taskDraftId: null }, replaceUrl: true }));
+    expect(navigate).toHaveBeenCalledWith(
+      [],
+      expect.objectContaining({ queryParams: { taskDraftId: null }, replaceUrl: true }),
+    );
   });
 
   it('renders one SprintTabComponent per sprint', async () => {
@@ -238,7 +287,9 @@ describe('TaskBacklogComponent', () => {
     fixture.detectChanges();
 
     const tabs = fixture.debugElement.queryAll(By.directive(SprintTabComponent));
-    const sprint1Tab = tabs.find((t) => (t.componentInstance as SprintTabComponent).sprint().id === 'sp-1')!;
+    const sprint1Tab = tabs.find(
+      (t) => (t.componentInstance as SprintTabComponent).sprint().id === 'sp-1',
+    )!;
 
     (sprint1Tab.componentInstance as SprintTabComponent).toggled.emit();
     fixture.detectChanges();
@@ -247,13 +298,15 @@ describe('TaskBacklogComponent', () => {
     expect(fixture.nativeElement.querySelector('[data-testid="task-row-t-2"]')).toBeNull();
   });
 
-  it('the sprint tab\'s + button opens the task modal in create mode', async () => {
+  it("the sprint tab's + button opens the task modal in create mode", async () => {
     const { fixture } = setup();
     await fixture.whenStable();
     fixture.detectChanges();
 
     const tabs = fixture.debugElement.queryAll(By.directive(SprintTabComponent));
-    const sprint1Tab = tabs.find((t) => (t.componentInstance as SprintTabComponent).sprint().id === 'sp-1')!;
+    const sprint1Tab = tabs.find(
+      (t) => (t.componentInstance as SprintTabComponent).sprint().id === 'sp-1',
+    )!;
 
     (sprint1Tab.componentInstance as SprintTabComponent).createTaskRequested.emit();
 
@@ -281,8 +334,9 @@ describe('TaskBacklogComponent', () => {
 
     expect(fixture.debugElement.queryAll(By.directive(SprintTabComponent)).length).toBe(1);
 
-    const createSprintButton = Array.from(fixture.nativeElement.querySelectorAll('button') as HTMLButtonElement[])
-      .find((b) => b.textContent?.includes('Create Sprint'));
+    const createSprintButton = Array.from(
+      fixture.nativeElement.querySelectorAll('button') as HTMLButtonElement[],
+    ).find((b) => b.textContent?.includes('Create Sprint'));
     createSprintButton?.click();
     fixture.detectChanges();
 
@@ -309,28 +363,35 @@ describe('TaskBacklogComponent', () => {
             tasks: () => [],
             statuses: () => [],
             loading: () => false,
-            error: () => null
-          }
+            error: () => null,
+          },
         },
         {
           provide: ProjectDetailStore,
           useValue: {
-            milestones: () => [{ objectiveId: 'milestone-1', title: 'Milestone One', isOwner: true, isEffectiveOwner: true }],
+            milestones: () => [
+              {
+                objectiveId: 'milestone-1',
+                title: 'Milestone One',
+                isOwner: true,
+                isEffectiveOwner: true,
+              },
+            ],
             getMilestoneDetail: vi.fn().mockResolvedValue(null),
             loadProjectMembers,
             projectMembers: () => [
               { employeeId: 'emp-1', name: 'Nevi Peiris', pending: false, isHead: false },
-              { employeeId: 'emp-2', name: null, pending: false, isHead: false }
-            ]
-          }
+              { employeeId: 'emp-2', name: null, pending: false, isHead: false },
+            ],
+          },
         },
         {
           provide: TaskApiService,
           useValue: {
             assignTask: vi.fn().mockReturnValue(of(undefined)),
             editTask: vi.fn().mockReturnValue(of({})),
-            getCategories: vi.fn().mockReturnValue(of([]))
-          }
+            getCategories: vi.fn().mockReturnValue(of([])),
+          },
         },
         { provide: SprintApiService, useValue: { setTasks: vi.fn(() => of({})) } },
         {
@@ -343,17 +404,19 @@ describe('TaskBacklogComponent', () => {
             create: vi.fn(),
             edit: vi.fn(),
             complete: vi.fn(),
-            achieve: vi.fn()
-          }
+            achieve: vi.fn(),
+          },
         },
         {
           provide: ActivatedRoute,
-          useValue: { snapshot: { paramMap: { get: (key: string) => (key === 'id' ? 'project-1' : null) } } }
+          useValue: {
+            snapshot: { paramMap: { get: (key: string) => (key === 'id' ? 'project-1' : null) } },
+          },
         },
         { provide: Router, useValue: { navigate: vi.fn().mockResolvedValue(true) } },
         { provide: TaskDraftApiService, useValue: draftApiStub },
-        { provide: DraftsStore, useValue: draftsStoreStub }
-      ]
+        { provide: DraftsStore, useValue: draftsStoreStub },
+      ],
     });
 
     const fixture = TestBed.createComponent(TaskBacklogComponent);
@@ -362,10 +425,14 @@ describe('TaskBacklogComponent', () => {
     await fixture.whenStable();
 
     expect(loadProjectMembers).toHaveBeenCalledWith('project-1');
-    const members = (fixture.componentInstance as unknown as { assignableMembers: () => { employeeId: string; name: string; avatarUrl: string | null }[] }).assignableMembers();
+    const members = (
+      fixture.componentInstance as unknown as {
+        assignableMembers: () => { employeeId: string; name: string; avatarUrl: string | null }[];
+      }
+    ).assignableMembers();
     expect(members).toEqual([
       { employeeId: 'emp-1', name: 'Nevi Peiris', avatarUrl: null },
-      { employeeId: 'emp-2', name: 'Unknown employee', avatarUrl: null }
+      { employeeId: 'emp-2', name: 'Unknown employee', avatarUrl: null },
     ]);
   });
 
@@ -383,35 +450,44 @@ describe('TaskBacklogComponent', () => {
             tasks: () => [],
             statuses: () => [],
             loading: () => false,
-            error: () => null
-          }
+            error: () => null,
+          },
         },
         {
           provide: ProjectDetailStore,
           useValue: {
-            milestones: () => [{ objectiveId: 'milestone-1', title: 'Milestone One', isOwner: true, isEffectiveOwner: true }],
+            milestones: () => [
+              {
+                objectiveId: 'milestone-1',
+                title: 'Milestone One',
+                isOwner: true,
+                isEffectiveOwner: true,
+              },
+            ],
             getMilestoneDetail: vi.fn().mockResolvedValue(null),
             loadProjectMembers,
             // Only one milestone-scoped member reachable by the current viewer.
-            projectMembers: () => [{ employeeId: 'emp-1', name: 'Nevi Peiris', pending: false, isHead: false }],
+            projectMembers: () => [
+              { employeeId: 'emp-1', name: 'Nevi Peiris', pending: false, isHead: false },
+            ],
             // The project as a whole has more members than the viewer's reachable milestones.
             project: () => ({
               members: [
-                { userId: 'emp-1', displayName: 'Nevi Peiris', avatarFileId: null },
-                { userId: 'emp-2', displayName: 'Kasun Ranasinghe', avatarFileId: null },
-                { userId: 'emp-3', displayName: 'Sithara Nimal', avatarFileId: null }
+                { employeeId: 'emp-1', displayName: 'Nevi Peiris', avatarFileId: null },
+                { employeeId: 'emp-2', displayName: 'Kasun Ranasinghe', avatarFileId: null },
+                { employeeId: 'emp-3', displayName: 'Sithara Nimal', avatarFileId: null },
               ],
-              memberCount: 3
-            })
-          }
+              memberCount: 3,
+            }),
+          },
         },
         {
           provide: TaskApiService,
           useValue: {
             assignTask: vi.fn().mockReturnValue(of(undefined)),
             editTask: vi.fn().mockReturnValue(of({})),
-            getCategories: vi.fn().mockReturnValue(of([]))
-          }
+            getCategories: vi.fn().mockReturnValue(of([])),
+          },
         },
         { provide: SprintApiService, useValue: { setTasks: vi.fn(() => of({})) } },
         {
@@ -424,17 +500,19 @@ describe('TaskBacklogComponent', () => {
             create: vi.fn(),
             edit: vi.fn(),
             complete: vi.fn(),
-            achieve: vi.fn()
-          }
+            achieve: vi.fn(),
+          },
         },
         {
           provide: ActivatedRoute,
-          useValue: { snapshot: { paramMap: { get: (key: string) => (key === 'id' ? 'project-1' : null) } } }
+          useValue: {
+            snapshot: { paramMap: { get: (key: string) => (key === 'id' ? 'project-1' : null) } },
+          },
         },
         { provide: Router, useValue: { navigate: vi.fn().mockResolvedValue(true) } },
         { provide: TaskDraftApiService, useValue: draftApiStub },
-        { provide: DraftsStore, useValue: draftsStoreStub }
-      ]
+        { provide: DraftsStore, useValue: draftsStoreStub },
+      ],
     });
 
     const fixture = TestBed.createComponent(TaskBacklogComponent);
@@ -451,7 +529,7 @@ describe('TaskBacklogComponent', () => {
     expect(instance.projectRosterMembers()).toEqual([
       { employeeId: 'emp-1', name: 'Nevi Peiris', avatarUrl: null },
       { employeeId: 'emp-2', name: 'Kasun Ranasinghe', avatarUrl: null },
-      { employeeId: 'emp-3', name: 'Sithara Nimal', avatarUrl: null }
+      { employeeId: 'emp-3', name: 'Sithara Nimal', avatarUrl: null },
     ]);
   });
 
@@ -467,7 +545,10 @@ describe('TaskBacklogComponent', () => {
     await fixture.whenStable();
     fixture.detectChanges();
 
-    fixture.componentInstance['onTaskStatusChangeRequested']({ taskId: 't-1', newStatusId: 'status-2' });
+    fixture.componentInstance['onTaskStatusChangeRequested']({
+      taskId: 't-1',
+      newStatusId: 'status-2',
+    });
 
     expect(moveTask).toHaveBeenCalledWith('t-1', 'status-2');
   });
@@ -479,7 +560,11 @@ describe('TaskBacklogComponent', () => {
 
     fixture.componentInstance['onTaskViewed'](tasks[0]);
 
-    const inst = fixture.componentInstance as unknown as { taskModalOpen: () => boolean; taskModalMode: () => string; taskModalTaskId: () => string };
+    const inst = fixture.componentInstance as unknown as {
+      taskModalOpen: () => boolean;
+      taskModalMode: () => string;
+      taskModalTaskId: () => string;
+    };
     expect(inst.taskModalOpen()).toBe(true);
     expect(inst.taskModalMode()).toBe('edit');
     expect(inst.taskModalTaskId()).toBe('t-1');
@@ -491,7 +576,9 @@ describe('TaskBacklogComponent', () => {
     fixture.detectChanges();
 
     const tabs = fixture.debugElement.queryAll(By.directive(SprintTabComponent));
-    const tab = tabs.find((t) => (t.componentInstance as SprintTabComponent).sprint().id === 'sp-2')!;
+    const tab = tabs.find(
+      (t) => (t.componentInstance as SprintTabComponent).sprint().id === 'sp-2',
+    )!;
     (tab.componentInstance as SprintTabComponent).startRequested.emit();
     fixture.detectChanges();
 
@@ -506,7 +593,9 @@ describe('TaskBacklogComponent', () => {
     fixture.detectChanges();
 
     const tabs = fixture.debugElement.queryAll(By.directive(SprintTabComponent));
-    const tab = tabs.find((t) => (t.componentInstance as SprintTabComponent).sprint().id === 'sp-1')!;
+    const tab = tabs.find(
+      (t) => (t.componentInstance as SprintTabComponent).sprint().id === 'sp-1',
+    )!;
     (tab.componentInstance as SprintTabComponent).completeRequested.emit();
     fixture.detectChanges();
 
@@ -519,7 +608,14 @@ describe('TaskBacklogComponent', () => {
   // module - only the module task picker inside the form itself is scoped by ownership.
   it('Create Sprint button shows for a member who owns no module', async () => {
     const { fixture } = setup({
-      milestones: [{ objectiveId: 'milestone-1', title: 'Milestone One', isOwner: false, isEffectiveOwner: false }]
+      milestones: [
+        {
+          objectiveId: 'milestone-1',
+          title: 'Milestone One',
+          isOwner: false,
+          isEffectiveOwner: false,
+        },
+      ],
     });
     await fixture.whenStable();
     fixture.detectChanges();
@@ -631,7 +727,10 @@ describe('TaskBacklogComponent', () => {
     (row as HTMLElement).click();
     fixture.detectChanges();
 
-    const inst = fixture.componentInstance as unknown as { taskModalOpen: () => boolean; taskModalTaskId: () => string };
+    const inst = fixture.componentInstance as unknown as {
+      taskModalOpen: () => boolean;
+      taskModalTaskId: () => string;
+    };
     expect(inst.taskModalOpen()).toBe(true);
     expect(inst.taskModalTaskId()).toBe('t-unsorted');
   });
@@ -646,7 +745,11 @@ describe('TaskBacklogComponent', () => {
   });
 
   describe('bulk actions', () => {
-    function makeTaskWithHours(id: string, estimatedHours: number | null, objectiveId = 'milestone-1'): WorkTask {
+    function makeTaskWithHours(
+      id: string,
+      estimatedHours: number | null,
+      objectiveId = 'milestone-1',
+    ): WorkTask {
       return { ...makeTask(id, null), objectiveId, estimatedHours };
     }
 
@@ -658,13 +761,17 @@ describe('TaskBacklogComponent', () => {
 
       expect(fixture.nativeElement.querySelector('[data-testid="bulk-action-bar"]')).toBeNull();
 
-      (fixture.nativeElement.querySelector('[data-testid="task-select-t-a"]') as HTMLInputElement).click();
+      (
+        fixture.nativeElement.querySelector('[data-testid="task-select-t-a"]') as HTMLInputElement
+      ).click();
       fixture.detectChanges();
 
       const bar = fixture.nativeElement.querySelector('[data-testid="bulk-action-bar"]');
       expect(bar).not.toBeNull();
       expect(bar.textContent).toContain('1 task selected');
-      expect(fixture.nativeElement.querySelector('.task-backlog__unsorted-title')?.textContent).toContain('Backlog');
+      expect(
+        fixture.nativeElement.querySelector('.task-backlog__unsorted-title')?.textContent,
+      ).toContain('Backlog');
       expect(fixture.nativeElement.querySelector('.task-backlog__selection-toolbar')).toBeNull();
     });
 
@@ -674,9 +781,15 @@ describe('TaskBacklogComponent', () => {
       await fixture.whenStable();
       fixture.detectChanges();
 
-      (fixture.nativeElement.querySelector('[data-testid="task-select-t-a"]') as HTMLInputElement).click();
+      (
+        fixture.nativeElement.querySelector('[data-testid="task-select-t-a"]') as HTMLInputElement
+      ).click();
       fixture.detectChanges();
-      (fixture.nativeElement.querySelector('[data-testid="bulk-action-clear"]') as HTMLButtonElement).click();
+      (
+        fixture.nativeElement.querySelector(
+          '[data-testid="bulk-action-clear"]',
+        ) as HTMLButtonElement
+      ).click();
       fixture.detectChanges();
 
       expect(fixture.nativeElement.querySelector('[data-testid="bulk-action-bar"]')).toBeNull();
@@ -688,9 +801,13 @@ describe('TaskBacklogComponent', () => {
       await fixture.whenStable();
       fixture.detectChanges();
 
-      (fixture.nativeElement.querySelector('[data-testid="task-select-t-a"]') as HTMLInputElement).click();
+      (
+        fixture.nativeElement.querySelector('[data-testid="task-select-t-a"]') as HTMLInputElement
+      ).click();
       fixture.detectChanges();
-      (fixture.componentInstance as unknown as { onBulkAction(id: string): void }).onBulkAction('move-to-sprint');
+      (fixture.componentInstance as unknown as { onBulkAction(id: string): void }).onBulkAction(
+        'move-to-sprint',
+      );
       fixture.detectChanges();
 
       const inst = fixture.componentInstance as unknown as { moveDialogOpen: () => boolean };
@@ -703,7 +820,9 @@ describe('TaskBacklogComponent', () => {
       await fixture.whenStable();
       fixture.detectChanges();
 
-      (fixture.nativeElement.querySelector('[data-testid="task-select-t-a"]') as HTMLInputElement).click();
+      (
+        fixture.nativeElement.querySelector('[data-testid="task-select-t-a"]') as HTMLInputElement
+      ).click();
       fixture.detectChanges();
 
       const inst = fixture.componentInstance as unknown as {
@@ -716,22 +835,44 @@ describe('TaskBacklogComponent', () => {
     });
 
     it('move targets include draft and active sprints across modules, exclude complete/achieved', async () => {
-      const completeSprint: Sprint = { ...sprint1, id: 'sp-3', name: 'Sprint Three', status: 'complete' };
-      const achievedSprint: Sprint = { ...sprint1, id: 'sp-4', name: 'Sprint Four', status: 'achieved' };
+      const completeSprint: Sprint = {
+        ...sprint1,
+        id: 'sp-3',
+        name: 'Sprint Three',
+        status: 'complete',
+      };
+      const achievedSprint: Sprint = {
+        ...sprint1,
+        id: 'sp-4',
+        name: 'Sprint Four',
+        status: 'achieved',
+      };
       const backlogTasks = [makeTaskWithHours('t-a', 4, 'milestone-2')];
       const sprintTasks = [makeTask('t-in-sprint2', 'sp-2')];
       const { fixture } = setup({
         tasks: [...backlogTasks, ...sprintTasks],
         sprints: [sprint1, sprint2, completeSprint, achievedSprint],
         milestones: [
-          { objectiveId: 'milestone-1', title: 'Milestone One', isOwner: true, isEffectiveOwner: true },
-          { objectiveId: 'milestone-2', title: 'Milestone Two', isOwner: true, isEffectiveOwner: true }
-        ]
+          {
+            objectiveId: 'milestone-1',
+            title: 'Milestone One',
+            isOwner: true,
+            isEffectiveOwner: true,
+          },
+          {
+            objectiveId: 'milestone-2',
+            title: 'Milestone Two',
+            isOwner: true,
+            isEffectiveOwner: true,
+          },
+        ],
       });
       await fixture.whenStable();
       fixture.detectChanges();
 
-      (fixture.nativeElement.querySelector('[data-testid="task-select-t-a"]') as HTMLInputElement).click();
+      (
+        fixture.nativeElement.querySelector('[data-testid="task-select-t-a"]') as HTMLInputElement
+      ).click();
       fixture.detectChanges();
 
       const inst = fixture.componentInstance as unknown as {
@@ -756,9 +897,19 @@ describe('TaskBacklogComponent', () => {
       const { fixture } = setup({
         tasks,
         milestones: [
-          { objectiveId: 'milestone-1', title: 'Milestone One', isOwner: true, isEffectiveOwner: true },
-          { objectiveId: 'milestone-2', title: 'Milestone Two', isOwner: false, isEffectiveOwner: false }
-        ]
+          {
+            objectiveId: 'milestone-1',
+            title: 'Milestone One',
+            isOwner: true,
+            isEffectiveOwner: true,
+          },
+          {
+            objectiveId: 'milestone-2',
+            title: 'Milestone Two',
+            isOwner: false,
+            isEffectiveOwner: false,
+          },
+        ],
       });
       await fixture.whenStable();
       fixture.detectChanges();
@@ -774,22 +925,41 @@ describe('TaskBacklogComponent', () => {
     });
 
     it('move is not blocked when a mixed-module selection is owned in every module', async () => {
-      const tasks = [makeTaskWithHours('t-a', 4, 'milestone-1'), makeTaskWithHours('t-b', 2, 'milestone-2')];
+      const tasks = [
+        makeTaskWithHours('t-a', 4, 'milestone-1'),
+        makeTaskWithHours('t-b', 2, 'milestone-2'),
+      ];
       const { fixture } = setup({
         tasks,
         milestones: [
-          { objectiveId: 'milestone-1', title: 'Milestone One', isOwner: true, isEffectiveOwner: true },
-          { objectiveId: 'milestone-2', title: 'Milestone Two', isOwner: true, isEffectiveOwner: true }
-        ]
+          {
+            objectiveId: 'milestone-1',
+            title: 'Milestone One',
+            isOwner: true,
+            isEffectiveOwner: true,
+          },
+          {
+            objectiveId: 'milestone-2',
+            title: 'Milestone Two',
+            isOwner: true,
+            isEffectiveOwner: true,
+          },
+        ],
       });
       await fixture.whenStable();
       fixture.detectChanges();
 
-      (fixture.nativeElement.querySelector('[data-testid="task-select-t-a"]') as HTMLInputElement).click();
-      (fixture.nativeElement.querySelector('[data-testid="task-select-t-b"]') as HTMLInputElement).click();
+      (
+        fixture.nativeElement.querySelector('[data-testid="task-select-t-a"]') as HTMLInputElement
+      ).click();
+      (
+        fixture.nativeElement.querySelector('[data-testid="task-select-t-b"]') as HTMLInputElement
+      ).click();
       fixture.detectChanges();
 
-      const inst = fixture.componentInstance as unknown as { moveBlockedReason: () => string | null };
+      const inst = fixture.componentInstance as unknown as {
+        moveBlockedReason: () => string | null;
+      };
       expect(inst.moveBlockedReason()).toBeNull();
     });
 
@@ -800,8 +970,12 @@ describe('TaskBacklogComponent', () => {
       fixture.detectChanges();
       loadBoard.mockClear();
 
-      (fixture.nativeElement.querySelector('[data-testid="task-select-t-a"]') as HTMLInputElement).click();
-      (fixture.nativeElement.querySelector('[data-testid="task-select-t-b"]') as HTMLInputElement).click();
+      (
+        fixture.nativeElement.querySelector('[data-testid="task-select-t-a"]') as HTMLInputElement
+      ).click();
+      (
+        fixture.nativeElement.querySelector('[data-testid="task-select-t-b"]') as HTMLInputElement
+      ).click();
       fixture.detectChanges();
 
       const inst = fixture.componentInstance as unknown as {
@@ -812,9 +986,12 @@ describe('TaskBacklogComponent', () => {
       await inst.onTasksMoved('sp-2');
       fixture.detectChanges();
 
-      const sprintApi = TestBed.inject(SprintApiService) as unknown as { setTasks: ReturnType<typeof vi.fn> };
+      const sprintApi = TestBed.inject(SprintApiService) as unknown as {
+        setTasks: ReturnType<typeof vi.fn>;
+      };
       expect(sprintApi.setTasks).toHaveBeenCalledWith('sp-2', {
-        addTaskIds: ['t-a', 't-b'], removeTaskIds: []
+        addTaskIds: ['t-a', 't-b'],
+        removeTaskIds: [],
       });
       expect(inst.selectedTaskIds().size).toBe(0);
       expect(inst.moveUndoBanner()?.message).toContain('2 tasks moved to Sprint Two');
@@ -832,16 +1009,21 @@ describe('TaskBacklogComponent', () => {
         onTasksMoved: (sprintId: string) => Promise<void>;
         undoMove: () => Promise<void>;
       };
-      (fixture.nativeElement.querySelector('[data-testid="task-select-t-a"]') as HTMLInputElement).click();
+      (
+        fixture.nativeElement.querySelector('[data-testid="task-select-t-a"]') as HTMLInputElement
+      ).click();
       fixture.detectChanges();
 
       await inst.onTasksMoved('sp-2');
       fixture.detectChanges();
       await inst.undoMove();
 
-      const sprintApi = TestBed.inject(SprintApiService) as unknown as { setTasks: ReturnType<typeof vi.fn> };
+      const sprintApi = TestBed.inject(SprintApiService) as unknown as {
+        setTasks: ReturnType<typeof vi.fn>;
+      };
       expect(sprintApi.setTasks).toHaveBeenLastCalledWith('sp-2', {
-        addTaskIds: [], removeTaskIds: ['t-a']
+        addTaskIds: [],
+        removeTaskIds: ['t-a'],
       });
     });
 
@@ -854,49 +1036,103 @@ describe('TaskBacklogComponent', () => {
       inst.toggleExpanded('sp-1');
       fixture.detectChanges();
 
-      (fixture.nativeElement.querySelector('[data-testid="task-select-t-in-sprint"]') as HTMLInputElement).click();
-      (fixture.nativeElement.querySelector('[data-testid="task-select-t-a"]') as HTMLInputElement).click();
+      (
+        fixture.nativeElement.querySelector(
+          '[data-testid="task-select-t-in-sprint"]',
+        ) as HTMLInputElement
+      ).click();
+      (
+        fixture.nativeElement.querySelector('[data-testid="task-select-t-a"]') as HTMLInputElement
+      ).click();
       fixture.detectChanges();
 
-      expect(fixture.nativeElement.querySelector('[data-testid="bulk-action-bar"]').textContent)
-        .toContain('2 tasks selected');
+      expect(
+        fixture.nativeElement.querySelector('[data-testid="bulk-action-bar"]').textContent,
+      ).toContain('2 tasks selected');
     });
 
     it('a non-owner can still bulk-change priority (it goes for approval); only sprint moves stay owner-only', async () => {
       const task = makeTaskWithHours('t-a', 4, 'milestone-2');
       const { fixture } = setup({
         tasks: [task],
-        milestones: [{ objectiveId: 'milestone-2', title: 'Milestone Two', isOwner: true, isEffectiveOwner: false }]
+        milestones: [
+          {
+            objectiveId: 'milestone-2',
+            title: 'Milestone Two',
+            isOwner: true,
+            isEffectiveOwner: false,
+          },
+        ],
       });
       await fixture.whenStable();
       fixture.detectChanges();
 
-      (fixture.nativeElement.querySelector('[data-testid="task-select-t-a"]') as HTMLInputElement).click();
+      (
+        fixture.nativeElement.querySelector('[data-testid="task-select-t-a"]') as HTMLInputElement
+      ).click();
       fixture.detectChanges();
 
-      const priority = fixture.nativeElement.querySelector('[data-testid="bulk-action-priority"]') as HTMLButtonElement;
+      const priority = fixture.nativeElement.querySelector(
+        '[data-testid="bulk-action-priority"]',
+      ) as HTMLButtonElement;
       expect(priority.disabled).toBe(false);
-      expect((fixture.nativeElement.querySelector('[data-testid="bulk-action-status"]') as HTMLButtonElement).disabled)
-        .toBe(false);
-      const inst = fixture.componentInstance as unknown as { bulkActions(): { id: string; disabled?: boolean; disabledReason?: string }[] };
+      expect(
+        (
+          fixture.nativeElement.querySelector(
+            '[data-testid="bulk-action-status"]',
+          ) as HTMLButtonElement
+        ).disabled,
+      ).toBe(false);
+      const inst = fixture.componentInstance as unknown as {
+        bulkActions(): { id: string; disabled?: boolean; disabledReason?: string }[];
+      };
       const moveToSprint = inst.bulkActions().find((action) => action.id === 'move-to-sprint')!;
       expect(moveToSprint.disabled).toBe(true);
-      expect(moveToSprint.disabledReason).toBe('You can only do this for tasks in milestones you own.');
+      expect(moveToSprint.disabledReason).toBe(
+        'You can only do this for tasks in milestones you own.',
+      );
     });
 
     it('status picker hides private statuses unless every selected module is owned', async () => {
       const statuses: TaskStatusColumn[] = [
-        { id: 'pub', name: 'Public', displayOrder: 0, requiresApproval: false, marksTaskComplete: false, visibility: 'public', category: 'active', color: '#000' },
-        { id: 'priv', name: 'Private', displayOrder: 1, requiresApproval: false, marksTaskComplete: false, visibility: 'private', category: 'active', color: '#111' }
+        {
+          id: 'pub',
+          name: 'Public',
+          displayOrder: 0,
+          requiresApproval: false,
+          marksTaskComplete: false,
+          visibility: 'public',
+          category: 'active',
+          color: '#000',
+        },
+        {
+          id: 'priv',
+          name: 'Private',
+          displayOrder: 1,
+          requiresApproval: false,
+          marksTaskComplete: false,
+          visibility: 'private',
+          category: 'active',
+          color: '#111',
+        },
       ];
       const { fixture } = setup({
         tasks: [makeTaskWithHours('t-a', 4, 'milestone-2')],
         statuses,
-        milestones: [{ objectiveId: 'milestone-2', title: 'Milestone Two', isOwner: true, isEffectiveOwner: false }]
+        milestones: [
+          {
+            objectiveId: 'milestone-2',
+            title: 'Milestone Two',
+            isOwner: true,
+            isEffectiveOwner: false,
+          },
+        ],
       });
       await fixture.whenStable();
       fixture.detectChanges();
-      (fixture.nativeElement.querySelector('[data-testid="task-select-t-a"]') as HTMLInputElement).click();
+      (
+        fixture.nativeElement.querySelector('[data-testid="task-select-t-a"]') as HTMLInputElement
+      ).click();
       fixture.detectChanges();
 
       const inst = fixture.componentInstance as unknown as { statusOptions(): { value: string }[] };
@@ -904,11 +1140,17 @@ describe('TaskBacklogComponent', () => {
     });
 
     it('applying the existing priority dropdown calls the bulk endpoint, shows results, and clears selection', async () => {
-      const { fixture } = setup({ tasks: [makeTaskWithHours('t-a', 4), makeTaskWithHours('t-b', 6)] });
+      const { fixture } = setup({
+        tasks: [makeTaskWithHours('t-a', 4), makeTaskWithHours('t-b', 6)],
+      });
       await fixture.whenStable();
       fixture.detectChanges();
-      (fixture.nativeElement.querySelector('[data-testid="task-select-t-a"]') as HTMLInputElement).click();
-      (fixture.nativeElement.querySelector('[data-testid="task-select-t-b"]') as HTMLInputElement).click();
+      (
+        fixture.nativeElement.querySelector('[data-testid="task-select-t-a"]') as HTMLInputElement
+      ).click();
+      (
+        fixture.nativeElement.querySelector('[data-testid="task-select-t-b"]') as HTMLInputElement
+      ).click();
       fixture.detectChanges();
 
       const inst = fixture.componentInstance as unknown as {
@@ -918,7 +1160,9 @@ describe('TaskBacklogComponent', () => {
       };
       await inst.applyBulkPriority('high');
 
-      const taskApi = TestBed.inject(TaskApiService) as unknown as { bulkSetPriority: ReturnType<typeof vi.fn> };
+      const taskApi = TestBed.inject(TaskApiService) as unknown as {
+        bulkSetPriority: ReturnType<typeof vi.fn>;
+      };
       expect(taskApi.bulkSetPriority).toHaveBeenCalledWith(['t-a', 't-b'], 'high');
       expect(inst.selection.count()).toBe(0);
       expect(inst.bulkResult()?.title).toBe('Set priority');
@@ -928,14 +1172,18 @@ describe('TaskBacklogComponent', () => {
       const { fixture } = setup({ tasks: [makeTaskWithHours('t-a', 4)] });
       await fixture.whenStable();
       fixture.detectChanges();
-      (fixture.nativeElement.querySelector('[data-testid="task-select-t-a"]') as HTMLInputElement).click();
+      (
+        fixture.nativeElement.querySelector('[data-testid="task-select-t-a"]') as HTMLInputElement
+      ).click();
 
       const inst = fixture.componentInstance as unknown as {
         applyBulkDueDate(value: string): Promise<void>;
       };
       await inst.applyBulkDueDate('');
 
-      const taskApi = TestBed.inject(TaskApiService) as unknown as { bulkSetDueDate: ReturnType<typeof vi.fn> };
+      const taskApi = TestBed.inject(TaskApiService) as unknown as {
+        bulkSetDueDate: ReturnType<typeof vi.fn>;
+      };
       expect(taskApi.bulkSetDueDate).toHaveBeenCalledWith(['t-a'], null);
     });
 
@@ -944,7 +1192,9 @@ describe('TaskBacklogComponent', () => {
       const { fixture } = setup({ tasks: [task] });
       await fixture.whenStable();
       fixture.detectChanges();
-      (fixture.nativeElement.querySelector('[data-testid="task-select-t-a"]') as HTMLInputElement).click();
+      (
+        fixture.nativeElement.querySelector('[data-testid="task-select-t-a"]') as HTMLInputElement
+      ).click();
       fixture.detectChanges();
 
       expect(fixture.nativeElement.querySelector('app-bulk-task-picker-dialog')).toBeNull();
@@ -955,7 +1205,9 @@ describe('TaskBacklogComponent', () => {
       };
       await inst.applyBulkAssignee('new-employee');
 
-      const taskApi = TestBed.inject(TaskApiService) as unknown as { bulkAssign: ReturnType<typeof vi.fn> };
+      const taskApi = TestBed.inject(TaskApiService) as unknown as {
+        bulkAssign: ReturnType<typeof vi.fn>;
+      };
       expect(taskApi.bulkAssign).toHaveBeenCalledWith(['t-a'], 'new-employee');
     });
 
@@ -963,14 +1215,18 @@ describe('TaskBacklogComponent', () => {
       const { fixture } = setup({ tasks: [makeTaskWithHours('t-a', 4)] });
       await fixture.whenStable();
       fixture.detectChanges();
-      (fixture.nativeElement.querySelector('[data-testid="task-select-t-a"]') as HTMLInputElement).click();
+      (
+        fixture.nativeElement.querySelector('[data-testid="task-select-t-a"]') as HTMLInputElement
+      ).click();
 
       const inst = fixture.componentInstance as unknown as {
         onBulkAction(id: string): void;
         onDeleteConfirmed(): Promise<void>;
         deleteConfirmOpen(): boolean;
       };
-      const taskApi = TestBed.inject(TaskApiService) as unknown as { bulkDelete: ReturnType<typeof vi.fn> };
+      const taskApi = TestBed.inject(TaskApiService) as unknown as {
+        bulkDelete: ReturnType<typeof vi.fn>;
+      };
       inst.onBulkAction('delete');
       expect(taskApi.bulkDelete).not.toHaveBeenCalled();
       expect(inst.deleteConfirmOpen()).toBe(true);
@@ -983,7 +1239,7 @@ describe('TaskBacklogComponent', () => {
         makeTask('sp1-a', 'sp-1'),
         makeTask('sp1-b', 'sp-1'),
         makeTask('sp2-a', 'sp-2'),
-        makeTask('backlog', null)
+        makeTask('backlog', null),
       ];
       const { fixture } = setup({ tasks });
       await fixture.whenStable();
@@ -998,12 +1254,16 @@ describe('TaskBacklogComponent', () => {
 
       await inst.onMoveToBacklog();
 
-      const sprintApi = TestBed.inject(SprintApiService) as unknown as { setTasks: ReturnType<typeof vi.fn> };
+      const sprintApi = TestBed.inject(SprintApiService) as unknown as {
+        setTasks: ReturnType<typeof vi.fn>;
+      };
       expect(sprintApi.setTasks).toHaveBeenCalledWith('sp-1', {
-        addTaskIds: [], removeTaskIds: ['sp1-a', 'sp1-b']
+        addTaskIds: [],
+        removeTaskIds: ['sp1-a', 'sp1-b'],
       });
       expect(sprintApi.setTasks).toHaveBeenCalledWith('sp-2', {
-        addTaskIds: [], removeTaskIds: ['sp2-a']
+        addTaskIds: [],
+        removeTaskIds: ['sp2-a'],
       });
 
       inst.onTaskSelectionChanged({ taskId: 'backlog', selected: true });

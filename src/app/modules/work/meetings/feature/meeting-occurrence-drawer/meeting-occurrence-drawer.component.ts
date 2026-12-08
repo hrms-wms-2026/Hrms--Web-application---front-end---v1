@@ -143,7 +143,7 @@ export function meetingDurationLabel(startUtc: string, endUtc: string): string {
                     <button type="button" data-testid="meeting-edit" [class]="actionButton" (click)="formOpen.set(true)">Edit</button>
                   }
                   <button type="button" data-testid="meeting-move" [class]="actionButton" (click)="moveOpen.set(true)">Move</button>
-                  <button type="button" data-testid="meeting-cancel" [class]="actionButton + ' text-[var(--color-danger)]'" (click)="startCancel()">Cancel meeting</button>
+                  <button type="button" data-testid="meeting-cancel" [class]="actionButton + ' text-[var(--color-danger-text)]'" (click)="startCancel()">Cancel meeting</button>
                 }
               </div>
             }
@@ -248,7 +248,7 @@ export function meetingDurationLabel(startUtc: string, endUtc: string): string {
                             {{ attendee.kind === 'guest' ? 'Guest' : responseLabel(attendee.response) }}
                           }
                           @if (canManageAttendees() && attendee.employeeId !== occ.organizer.employeeId) {
-                            <button type="button" data-testid="meeting-attendee-remove" class="font-semibold text-[var(--color-danger)] hover:underline" [attr.aria-label]="'Remove ' + (attendee.name ?? attendee.email)"
+                            <button type="button" data-testid="meeting-attendee-remove" class="font-semibold text-[var(--color-danger-text)] hover:underline" [attr.aria-label]="'Remove ' + (attendee.name ?? attendee.email)"
                               (click)="removeAttendee(attendee)">Remove</button>
                           }
                         </span>

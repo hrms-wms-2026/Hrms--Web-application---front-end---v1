@@ -29,7 +29,7 @@ const STATUS_LABELS: Record<UserAccountStatus, string> = {
 };
 
 const STATUS_CLASSES: Record<UserAccountStatus, string> = {
-  active: 'bg-[color-mix(in_srgb,var(--color-success)_15%,transparent)] text-[var(--color-success)]',
+  active: 'bg-[color-mix(in_srgb,var(--color-success)_15%,transparent)] text-[var(--color-success-text)]',
   suspended: 'bg-[color-mix(in_srgb,var(--color-danger-text)_15%,transparent)] text-[var(--color-danger-text)]',
   invited: 'bg-[color-mix(in_srgb,var(--color-accent)_15%,transparent)] text-[var(--color-accent)]',
   invite_expired: 'bg-[color-mix(in_srgb,var(--color-warning-text)_15%,transparent)] text-[var(--color-warning-text)]',
