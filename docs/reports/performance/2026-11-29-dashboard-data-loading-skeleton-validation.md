@@ -15,15 +15,15 @@ For a known supported widget, the frame now keeps the registry skeleton while th
 
 ## Automated verification
 
-| Check | Result |
-|---|---|
-| TDD RED, Angular widget-frame suite | 2 intended failures, 13 passes: resolved chunks incorrectly rendered while initial state was loading |
-| TDD GREEN, Angular widget-frame suite | 15/15 passed |
-| Reviewer-fix TDD, dashboard store suite | RED: 2 intended failures / 40 passes; GREEN: 42/42 passed |
-| Adjacent widget-frame/store/shell suites | 88/88 passed |
-| `npm run check:warnings` | Clean production build; 0 warnings, 0 errors |
-| `npm test -- --watch=false` | 662 files, 6,304/6,304 tests passed |
-| `npm run lint` | Angular lint, HttpParams gate and hard-coded-colour gate clean |
+| Check                                    | Result                                                                                               |
+| ---------------------------------------- | ---------------------------------------------------------------------------------------------------- |
+| TDD RED, Angular widget-frame suite      | 2 intended failures, 13 passes: resolved chunks incorrectly rendered while initial state was loading |
+| TDD GREEN, Angular widget-frame suite    | 15/15 passed                                                                                         |
+| Reviewer-fix TDD, dashboard store suite  | RED: 2 intended failures / 40 passes; GREEN: 42/42 passed                                            |
+| Adjacent widget-frame/store/shell suites | 88/88 passed                                                                                         |
+| `npm run check:warnings`                 | Clean production build; 0 warnings, 0 errors                                                         |
+| `npm test -- --watch=false`              | 662 files, 6,304/6,304 tests passed                                                                  |
+| `npm run lint`                           | Angular lint, HttpParams gate and hard-coded-colour gate clean                                       |
 
 ## Browser validation
 
@@ -69,12 +69,12 @@ A fresh review found that entering Customize while a provider request was pendin
 
 Using the Phase 4 throttled measurement script, three manager runs produced:
 
-| Run | First meaningful card | Last card | CLS |
-|---:|---:|---:|---:|
-| 1 | 1,329.9 ms | 1,394.0 ms | 0.000024 |
-| 2 | 1,275.2 ms | 1,361.1 ms | 0.000047 |
-| 3 | 1,292.5 ms | 1,366.8 ms | 0.000071 |
-| **Median** | **1,292.5 ms** | **1,366.8 ms** | **0.000047** |
+|        Run | First meaningful card |      Last card |          CLS |
+| ---------: | --------------------: | -------------: | -----------: |
+|          1 |            1,329.9 ms |     1,394.0 ms |     0.000024 |
+|          2 |            1,275.2 ms |     1,361.1 ms |     0.000047 |
+|          3 |            1,292.5 ms |     1,366.8 ms |     0.000071 |
+| **Median** |        **1,292.5 ms** | **1,366.8 ms** | **0.000047** |
 
 The median last-card time is 3.7% slower than the prior Phase 4 manager sample (`1,317.6 ms`) and 18.0% slower than the original Phase 0 baseline (`1,157.9 ms`), remaining within the approved +20% gate. The correction changes presentation only; it does not hold back provider responses or card rendering.
 

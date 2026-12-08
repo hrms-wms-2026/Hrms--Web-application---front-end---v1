@@ -37,6 +37,7 @@
 ### Task 1: Initial reveal coordinator and readiness contract
 
 **Files:**
+
 - Create: `src/app/modules/dashboard/state/dashboard-initial-reveal-coordinator.ts`
 - Create: `src/app/modules/dashboard/state/dashboard-initial-reveal-coordinator.spec.ts`
 - Create: `src/app/modules/dashboard/widgets/widget-initial-ready.ts`
@@ -44,6 +45,7 @@
 - Create: `src/app/modules/dashboard/widgets/widget-registry.spec.ts`
 
 **Interfaces:**
+
 - Produces: `INITIAL_REVEAL_TIMEOUT_MS = 1_500` and `PINNED_QUICK_ACTIONS_REVEAL_ID = 'pinned:quick-actions'`.
 - Produces: `InitialRevealPhase = 'idle' | 'prepared' | 'waiting' | 'complete' | 'timedOut'`.
 - Produces: `DashboardInitialRevealCoordinator.prepare(requiredIds: readonly string[]): number`, `begin(generation: number): void`, `settle(instanceId: string, generation: number): void`, `isSkeletonVisible(instanceId: string, generation: number): boolean`, and `reset(): void`.
@@ -110,6 +112,7 @@ git commit -m "feat(dashboard): coordinate initial widget readiness"
 ### Task 2: Frame, grid, shell, and pinned Quick Actions presentation
 
 **Files:**
+
 - Modify: `src/app/modules/dashboard/ui/widget-frame/widget-frame.component.ts`
 - Modify: `src/app/modules/dashboard/ui/widget-frame/widget-frame.component.spec.ts`
 - Modify: `src/app/modules/dashboard/ui/dashboard-grid/dashboard-grid.component.ts`
@@ -121,6 +124,7 @@ git commit -m "feat(dashboard): coordinate initial widget readiness"
 - Modify: `src/app/modules/dashboard/dashboard-motion.css`
 
 **Interfaces:**
+
 - Consumes all Task 1 interfaces.
 - Produces: `WidgetFrameComponent.initialRevealGeneration` input and `DashboardGridComponent.initialRevealGeneration` input, both `number | null`.
 - Produces: `QuickActionsCardComponent.initialSettled` output, emitted exactly once after its initial today/shift path is presentable.
@@ -191,6 +195,7 @@ git commit -m "feat(dashboard): reveal initial cards together"
 ### Task 3: My Work client-widget readiness
 
 **Files:**
+
 - Modify: `src/app/modules/dashboard/feature/today-at-a-glance-card/today-at-a-glance-card.component.ts`
 - Modify: `src/app/modules/dashboard/feature/today-at-a-glance-card/today-at-a-glance-card.component.spec.ts`
 - Modify: `src/app/modules/dashboard/feature/action-center-card/action-center-card.component.ts`
@@ -199,6 +204,7 @@ git commit -m "feat(dashboard): reveal initial cards together"
 - Modify: `src/app/modules/dashboard/feature/todays-schedule-card/todays-schedule-card.component.spec.ts`
 
 **Interfaces:**
+
 - Consumes `injectDashboardWidgetInitialReady()` from Task 1.
 - Produces no new cross-task interface; each component calls the optional ref exactly once for its first presentable primary state.
 
@@ -238,6 +244,7 @@ git commit -m "feat(dashboard): report my-work card readiness"
 ### Task 4: My Team client-widget readiness and architecture guard
 
 **Files:**
+
 - Modify: `src/app/modules/dashboard/feature/team-plan-today-card/team-plan-today-card.component.ts`
 - Modify: `src/app/modules/dashboard/feature/team-plan-today-card/team-plan-today-card.component.spec.ts`
 - Modify: `src/app/modules/dashboard/feature/team-work-task-card/team-work-task-card.component.ts`
@@ -249,6 +256,7 @@ git commit -m "feat(dashboard): report my-work card readiness"
 - Create: `src/app/modules/dashboard/widgets/widget-initial-readiness.arch.spec.ts`
 
 **Interfaces:**
+
 - Consumes the Task 1 optional readiness ref and registry policy.
 - Produces an architecture test that maps every `initialReadiness='component'` registry entry to a component readiness test, preventing a new visible client widget from silently relying on the timeout.
 
@@ -296,10 +304,12 @@ git commit -m "feat(dashboard): report my-team card readiness"
 ### Task 5: Full verification and live browser acceptance
 
 **Files:**
+
 - Create: `docs/reports/performance/2026-11-30-dashboard-coordinated-reveal-validation.md`
 - Modify only if evidence finds a defect: files owned by Tasks 1–4, with a focused RED test first.
 
 **Interfaces:**
+
 - Consumes the complete coordinated-reveal behavior from Tasks 1–4.
 - Produces the final test/performance/browser evidence and keep/drop recommendation.
 
@@ -352,4 +362,3 @@ git commit -m "docs(dashboard): validate coordinated initial reveal"
 - [ ] **Step 6: Request one fresh whole-branch review**
 
 Review the range from `532b37ec` through the final validation commit against the approved spec and this plan. Important findings receive one TDD fix pass followed by the full repository gates; minor findings are recorded and deferred rather than expanding scope.
-

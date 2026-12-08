@@ -32,10 +32,12 @@
 ### Task 1: Extend the widget-frame skeleton through initial data loading
 
 **Files:**
+
 - Modify: `src/app/modules/dashboard/ui/widget-frame/widget-frame.component.ts`
 - Test: `src/app/modules/dashboard/ui/widget-frame/widget-frame.component.spec.ts`
 
 **Interfaces:**
+
 - Consumes: `BootstrapWidget.dataState.status`, `WidgetRegistryEntry.skeleton`, existing `component()` and `loadFailed()` signals.
 - Produces: `showInitialSkeleton(): boolean`, true only for a known supported widget whose manifest/bootstrap input status is `loading`; template precedence remains unsupported/chunk failure → initial/chunk skeleton → component.
 
@@ -96,10 +98,12 @@ git commit -m "fix(dashboard): show skeleton while card data loads"
 ### Task 2: Verify the visible experience and record the correction
 
 **Files:**
+
 - Create: `docs/reports/performance/2026-11-29-dashboard-data-loading-skeleton-validation.md`
 - Evidence only: `output/playwright/dashboard-data-loading-skeleton/`
 
 **Interfaces:**
+
 - Consumes: Task 1 frame behavior and the existing local backend/frontend trial servers.
 - Produces: validation report containing test results, screenshots, card geometry comparison, CLS, and API/DB change summary.
 

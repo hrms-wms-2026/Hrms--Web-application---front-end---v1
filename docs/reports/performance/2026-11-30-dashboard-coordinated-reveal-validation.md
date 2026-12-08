@@ -15,22 +15,22 @@ Keep the change on the trial branch. Do not merge it yet: a fresh controlled-bro
 
 ## Automated verification
 
-| Check | Result |
-|---|---|
-| Coordinator/readiness focused suite | 15/15 passed |
-| Frame/grid/shell/Quick Actions focused suite | 93/93 passed |
-| My Work readiness focused suite | 85/85 passed |
-| My Team readiness/architecture focused suite | 46/46 passed |
-| Dashboard suite before Development integration | 121 files, 1,257 tests passed |
-| Final shell regression after lint correction | 35/35 passed |
-| Full suite before Development integration | 664 files, 6,341/6,341 tests passed |
-| Post-merge review regressions | 4 files, 84/84 tests passed |
-| Reviewer follow-up Quick Actions regression | RED: 1 intended failure / 15 passes; GREEN: 16/16 passed |
-| Quick Actions plus affected host specs | 3 files, 23/23 tests passed |
-| Final post-merge dashboard suite | 121 files, 1,263/1,263 tests passed |
-| Final post-merge full suite with temporary `maxWorkers: 4` runner config | 668 files, 6,373/6,373 tests passed |
-| `npm run check:warnings` | Clean production build; 0 warnings, 0 errors |
-| `npm run lint` | Angular lint, HttpParams and hard-coded-colour gates clean |
+| Check                                                                    | Result                                                     |
+| ------------------------------------------------------------------------ | ---------------------------------------------------------- |
+| Coordinator/readiness focused suite                                      | 15/15 passed                                               |
+| Frame/grid/shell/Quick Actions focused suite                             | 93/93 passed                                               |
+| My Work readiness focused suite                                          | 85/85 passed                                               |
+| My Team readiness/architecture focused suite                             | 46/46 passed                                               |
+| Dashboard suite before Development integration                           | 121 files, 1,257 tests passed                              |
+| Final shell regression after lint correction                             | 35/35 passed                                               |
+| Full suite before Development integration                                | 664 files, 6,341/6,341 tests passed                        |
+| Post-merge review regressions                                            | 4 files, 84/84 tests passed                                |
+| Reviewer follow-up Quick Actions regression                              | RED: 1 intended failure / 15 passes; GREEN: 16/16 passed   |
+| Quick Actions plus affected host specs                                   | 3 files, 23/23 tests passed                                |
+| Final post-merge dashboard suite                                         | 121 files, 1,263/1,263 tests passed                        |
+| Final post-merge full suite with temporary `maxWorkers: 4` runner config | 668 files, 6,373/6,373 tests passed                        |
+| `npm run check:warnings`                                                 | Clean production build; 0 warnings, 0 errors               |
+| `npm run lint`                                                           | Angular lint, HttpParams and hard-coded-colour gates clean |
 
 The temporary bounded-worker Vitest config was deleted after the run and is not part of the change. The default unbounded fork pool had previously failed inside Vitest with `Worker is already running tests`; no product assertion failed, and the bounded run completed every test.
 
@@ -62,12 +62,12 @@ The authenticated Dapi owner path settled to the expected manager dashboard: Tod
 
 Three warm reload samples started immediately after the browser reload completed. Polling was 25 ms; the first full registry-skeleton sample and the first sample containing all tracked final card groups were:
 
-| Run | First full skeleton | Coordinated final groups | Observed reveal spread |
-|---:|---:|---:|---:|
-| 1 | 690 ms | 1,610 ms | <= 25 ms |
-| 2 | 771 ms | 1,540 ms | <= 25 ms |
-| 3 | 623 ms | 1,462 ms | <= 25 ms |
-| **Median** | **690 ms** | **1,540 ms** | **<= 25 ms** |
+|        Run | First full skeleton | Coordinated final groups | Observed reveal spread |
+| ---------: | ------------------: | -----------------------: | ---------------------: |
+|          1 |              690 ms |                 1,610 ms |               <= 25 ms |
+|          2 |              771 ms |                 1,540 ms |               <= 25 ms |
+|          3 |              623 ms |                 1,462 ms |               <= 25 ms |
+| **Median** |          **690 ms** |             **1,540 ms** |           **<= 25 ms** |
 
 `My weekly progress`, `Action Center` and `Quick Actions` all became present in the same polling sample on each run. These values are post-load sampling values, not navigation-start Performance API values, so they must not be presented as a like-for-like regression percentage against the prior 1,366.8 ms navigation-start median.
 
@@ -97,13 +97,13 @@ Task 1 of the load-time-halving plan added guarded User Timing marks without cha
 
 One warm-up (`1,021.2 ms`) was excluded. The three valid samples were spaced by 20 seconds; every sample completed through the normal coordinated-release path with no API failure or 429 response.
 
-| Metric | Run 1 | Run 2 | Run 3 | Median |
-|---|---:|---:|---:|---:|
+| Metric                           |    Run 1 |    Run 2 |    Run 3 |       Median |
+| -------------------------------- | -------: | -------: | -------: | -----------: |
 | Navigation → coordinated release | 578.3 ms | 676.2 ms | 491.2 ms | **578.3 ms** |
-| Manifest request | 68.0 ms | 109.6 ms | 57.3 ms | **68.0 ms** |
-| Server-widget data | 163.9 ms | 139.7 ms | 136.8 ms | **139.7 ms** |
-| Prepared → released | 181.8 ms | 151.5 ms | 120.3 ms | **151.5 ms** |
-| CLS | 0.000052 | 0.000052 | 0.000052 | **0.000052** |
+| Manifest request                 |  68.0 ms | 109.6 ms |  57.3 ms |  **68.0 ms** |
+| Server-widget data               | 163.9 ms | 139.7 ms | 136.8 ms | **139.7 ms** |
+| Prepared → released              | 181.8 ms | 151.5 ms | 120.3 ms | **151.5 ms** |
+| CLS                              | 0.000052 | 0.000052 | 0.000052 | **0.000052** |
 
 Median phase marks from navigation start were: load requested `206.7 ms`, manifest start `246.0 ms`, manifest end `314.0 ms`, footprint ready `396.4 ms`, data settled `478.1 ms`, reveal prepared `396.5 ms`, and reveal released `578.3 ms`.
 
@@ -115,13 +115,13 @@ Visual evidence: `output/playwright/.playwright-cli/page-2026-12-02T05-27-55-379
 
 The final run used the same seeded plain employee (Roshan Perera), 1920×1080 viewport, feature API on `https://dapi.onexso.com:7229`, and production-optimized manifest-enabled frontend on `https://dapi.onexso.com:4212`. A temporary observer was injected into the built artifact only (not source control) to expose User Timing, resource timing and CLS. One warm-up was excluded and the three valid samples were spaced by 20 seconds. The initial attempt accidentally reached a stale main-clone API bound to IPv6 localhost and returned 404 for the new key-manifest route; that invalid attempt was excluded. The feature API was then made the sole IPv4/IPv6 listener and all recorded runs completed normally without 429 or dashboard errors.
 
-| Metric | Run 1 | Run 2 | Run 3 | Median |
-|---|---:|---:|---:|---:|
+| Metric                           |    Run 1 |    Run 2 |      Run 3 |       Median |
+| -------------------------------- | -------: | -------: | ---------: | -----------: |
 | Navigation → coordinated release | 884.3 ms | 812.9 ms | 1,069.2 ms | **884.3 ms** |
-| Manifest request | 90.7 ms | 75.1 ms | 170.7 ms | **90.7 ms** |
-| Manifest end → data settled | 285.2 ms | 252.0 ms | 361.3 ms | **285.2 ms** |
-| Prepared → released | 348.5 ms | 332.4 ms | 401.8 ms | **348.5 ms** |
-| CLS | 0.000051 | 0.000051 | 0.000051 | **0.000051** |
+| Manifest request                 |  90.7 ms |  75.1 ms |   170.7 ms |  **90.7 ms** |
+| Manifest end → data settled      | 285.2 ms | 252.0 ms |   361.3 ms | **285.2 ms** |
+| Prepared → released              | 348.5 ms | 332.4 ms |   401.8 ms | **348.5 ms** |
+| CLS                              | 0.000051 | 0.000051 |   0.000051 | **0.000051** |
 
 The fixed `526 ms` acceptance gate **failed**: the median is `358.3 ms` over target. Against the like-for-like pre-Pass-1 median of `578.3 ms`, this run is `306.0 ms` / `52.9%` slower. Against the older `1,366.8 ms` polling-era historical observation it appears `35.3%` faster, but that comparison is not like-for-like and is not an acceptance result.
 
@@ -129,17 +129,17 @@ The longest actionable phase is now prepared → released (`348.5 ms` median), f
 
 ### Final verification evidence
 
-| Check | Result |
-|---|---|
-| Task 6 startup/shell focused suite | 10 files, 122/122 passed |
-| Full dashboard frontend suite | 125 files, 1,289/1,289 passed |
-| Full frontend suite (temporary four-worker runner setting, then removed) | 673 files, 6,403/6,403 passed |
-| Calendar date-boundary regression found by full suite | RED 1/6,403; deterministic November setup GREEN 44/44, then full suite GREEN |
-| `npm run check:warnings` | Clean production build; 0 warnings, 0 errors |
-| `npm run lint` | Angular lint, HttpParams and hard-coded-colour gates clean |
-| Backend dashboard unit tests | 287/287 passed |
-| Backend dashboard integration tests | 12/12 passed |
-| Backend API Release build | 0 errors; 6 existing nullable warnings |
+| Check                                                                    | Result                                                                       |
+| ------------------------------------------------------------------------ | ---------------------------------------------------------------------------- |
+| Task 6 startup/shell focused suite                                       | 10 files, 122/122 passed                                                     |
+| Full dashboard frontend suite                                            | 125 files, 1,289/1,289 passed                                                |
+| Full frontend suite (temporary four-worker runner setting, then removed) | 673 files, 6,403/6,403 passed                                                |
+| Calendar date-boundary regression found by full suite                    | RED 1/6,403; deterministic November setup GREEN 44/44, then full suite GREEN |
+| `npm run check:warnings`                                                 | Clean production build; 0 warnings, 0 errors                                 |
+| `npm run lint`                                                           | Angular lint, HttpParams and hard-coded-colour gates clean                   |
+| Backend dashboard unit tests                                             | 287/287 passed                                                               |
+| Backend dashboard integration tests                                      | 12/12 passed                                                                 |
+| Backend API Release build                                                | 0 errors; 6 existing nullable warnings                                       |
 
 NuGet also reported existing high-severity advisories for `SQLitePCLRaw.lib.e_sqlite3` 2.1.11 in unit tests and `SSH.NET` 2025.1.0 in integration tests. They are not introduced by this branch, but remain release hygiene items.
 

@@ -186,4 +186,3 @@ The timeout is a maximum wait, not a minimum display time.
 - Exact class/file split for the coordinator and token.
 - Whether the 120 ms opacity transition is implemented in the frame or grid, provided reduced-motion and no-geometry-animation requirements hold.
 - Mechanical ordering of client-card readiness wiring and tests.
-

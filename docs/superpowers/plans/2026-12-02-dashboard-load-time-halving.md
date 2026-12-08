@@ -33,6 +33,7 @@
 ### Task 1: Instrument and baseline the critical path
 
 **Files:**
+
 - Create: `src/app/modules/dashboard/performance/dashboard-performance.ts`
 - Create: `src/app/modules/dashboard/performance/dashboard-performance.spec.ts`
 - Modify: `src/app/modules/dashboard/feature/dashboard-shell/dashboard-shell.component.ts`
@@ -41,6 +42,7 @@
 - Modify: `docs/reports/performance/2026-11-30-dashboard-coordinated-reveal-validation.md`
 
 **Interfaces:**
+
 - Produces fixed `DashboardPerformanceMarks` and safe `markDashboard(name): void`, `measureDashboard(name, start, end): void` wrappers.
 - Mark names contain no tenant, user, permission, instance, or payload identifiers.
 
@@ -76,6 +78,7 @@ git commit -m "test(dashboard): instrument initial load timing"
 ### Task 2: Add an authorized key-based manifest endpoint
 
 **Files:**
+
 - Modify: `src/ONEVO.Application/Features/Dashboard/Layout/RepositoryInterfaces/IUserDashboardRepository.cs`
 - Modify: `src/ONEVO.Infrastructure/Persistence/Repositories/Dashboard/EfUserDashboardRepository.cs`
 - Modify: `src/ONEVO.Application/Features/Dashboard/Layout/Services/DashboardManifestBuilder.cs`
@@ -88,6 +91,7 @@ git commit -m "test(dashboard): instrument initial load timing"
 - Modify generated contract: `docs/api/openapi/tenant-v1.json`
 
 **Interfaces:**
+
 - Produces `IUserDashboardRepository.GetByKeyAsync(Guid tenantId, Guid userId, string dashboardKey, CancellationToken ct = default)`.
 - Produces `GetDashboardManifestByKeyQuery(string DashboardKey, string Breakpoint)` returning existing `DashboardManifestDto`.
 - Produces `GET /api/v1/dashboards/by-key/{dashboardKey}/manifest?breakpoint=...`.
@@ -124,6 +128,7 @@ git commit -m "perf(dashboard): resolve manifest directly by key"
 ### Task 3: Start immediately and defer the widget catalog
 
 **Files:**
+
 - Modify: `src/app/modules/dashboard/data-access/dashboard-layout-api.service.ts`
 - Modify: `src/app/modules/dashboard/data-access/dashboard-layout-api.service.spec.ts`
 - Modify: `src/app/modules/dashboard/state/dashboard.store.ts`
@@ -136,6 +141,7 @@ git commit -m "perf(dashboard): resolve manifest directly by key"
 - Modify generated types: `src/app/shared/api-types/backend-api.generated.ts`
 
 **Interfaces:**
+
 - Consumes Task 2 route.
 - Produces `manifestByKey(key: DashboardKey, breakpoint: Breakpoint): Observable<DashboardManifest>`.
 - Produces `DashboardStore.load(key: DashboardKey, provisionalBreakpoint?: Breakpoint): Promise<void>` with no initial `listMine()`.
@@ -171,6 +177,7 @@ git commit -m "perf(dashboard): start manifest early and defer catalog"
 ### Task 4: Replace hidden Quick Actions measurement
 
 **Files:**
+
 - Create: `src/app/modules/dashboard/feature/quick-actions-card/quick-actions-footprint.ts`
 - Create: `src/app/modules/dashboard/feature/quick-actions-card/quick-actions-footprint.spec.ts`
 - Modify: `src/app/modules/dashboard/feature/quick-actions-card/quick-actions-card.component.ts`
@@ -181,6 +188,7 @@ git commit -m "perf(dashboard): start manifest early and defer catalog"
 - Modify: `src/app/modules/dashboard/ui/dashboard-grid/dashboard-grid.component.spec.ts`
 
 **Interfaces:**
+
 - Produces a shared permission-to-action-count helper and `quickActionsNaturalSize(actionCount: 2 | 3): PinnedSize` using shared card/tile metrics.
 - Removes hidden measurement component, 500 ms timer, and attendance-dependent geometry gate.
 
@@ -210,6 +218,7 @@ git commit -m "perf(dashboard): make quick actions footprint deterministic"
 ### Task 5: Preload selected chunks and release from one barrier
 
 **Files:**
+
 - Create: `src/app/modules/dashboard/widgets/widget-component-loader.ts`
 - Create: `src/app/modules/dashboard/widgets/widget-component-loader.spec.ts`
 - Modify: `src/app/modules/dashboard/widgets/widget-registry.spec.ts`
@@ -223,6 +232,7 @@ git commit -m "perf(dashboard): make quick actions footprint deterministic"
 - Modify: `src/app/modules/dashboard/ui/widget-frame/widget-frame.component.spec.ts`
 
 **Interfaces:**
+
 - Produces shell-scoped `WidgetComponentLoader.load(widgetKey: string): Promise<Type<unknown>>` and de-duplicated `preload(widgetKeys: readonly string[])` all-settled semantics.
 - Produces grid output `initialSkeletonPainted` once per generation.
 - Coordinator schedules one animation-frame release; timeout remains 1,500 ms from skeleton paint.
@@ -257,6 +267,7 @@ git commit -m "perf(dashboard): preload chunks and unify initial readiness"
 ### Task 6: Defer and de-duplicate non-critical shell work
 
 **Files:**
+
 - Create: `src/app/core/startup/initial-route-ready.service.ts`
 - Create: `src/app/core/startup/initial-route-ready.service.spec.ts`
 - Modify: `src/app/modules/dashboard/feature/dashboard-shell/dashboard-shell.component.ts`
@@ -276,6 +287,7 @@ git commit -m "perf(dashboard): preload chunks and unify initial readiness"
 - Modify: `src/app/modules/inbox/state/inbox.store.spec.ts`
 
 **Interfaces:**
+
 - Produces root `InitialRouteReadyService.ready: Signal<boolean>`, `markReady(): void`, and cancellable `runNonCritical(task: () => void): void` using idle callback with bounded fallback.
 - Dashboard marks ready on complete/timed-out release; non-dashboard routes release after first stable render.
 - `TrayPresenceStore.start()` stays immediate and excluded.
@@ -306,10 +318,12 @@ git commit -m "perf(app): defer non-critical dashboard startup requests"
 ### Task 7: Full verification and the 50% acceptance gate
 
 **Files:**
+
 - Modify: `docs/reports/performance/2026-11-30-dashboard-coordinated-reveal-validation.md`
 - Modify only for verified findings: tests owned by Tasks 1–6
 
 **Interfaces:**
+
 - Consumes Task 1 baseline/timing and all Pass 1 changes.
 - Produces evidence-backed keep/stop result; Pass 2 remains unimplemented without separate approval.
 
@@ -347,10 +361,12 @@ git commit -m "docs(performance): validate dashboard load-time target"
 ### Task 8: Whole-branch review and handoff
 
 **Files:**
+
 - Review every change since the approved design baseline in both feature branches.
 - Modify only files required by verified review findings.
 
 **Interfaces:**
+
 - Produces final finding list, focused fix commits, and API/DB/performance summary.
 
 - [ ] **Step 1: Review security/correctness boundaries**

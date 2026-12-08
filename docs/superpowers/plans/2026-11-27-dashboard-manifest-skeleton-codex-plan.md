@@ -96,6 +96,7 @@ Goal: numbers to compare against (spec section 13, G4).
 ### Phase 1 — Backend (C:\wt\dash-manifest-be)
 
 Current code to understand first:
+
 - `src/ONEVO.Api/Controllers/Tenant/Dashboard/DashboardLayoutController.cs`
 - `src/ONEVO.Application/Features/Dashboard/Layout/Queries/GetDashboardBootstrap/GetDashboardBootstrapQueryHandler.cs`
   (lines 34–79 resolve and persist the layout; line 83 loads all provider data — the slow part)
@@ -106,38 +107,33 @@ Current code to understand first:
 Tasks:
 
 1.1 **Extract the layout builder (G1).** Move lines 31–79 and `ResolveRects` / `InBounds` / `PlacementSize`
-    from the bootstrap handler into one Application service (for example
-    `Services/Layout/DashboardManifestBuilder.cs`, registered in `DependencyInjection.cs`). It loads the
-    dashboard, checks the owner, computes allowed keys, capabilities flag, visible widgets, variant or
-    resolved rects, persists changed rows with `SaveWithVersionAsync` (same lost-race behaviour), and
-    returns a result object (dashboard, version, grid spec, ordered widgets with rects and size limits,
-    allowed key set, hasGated, capabilitiesUnavailable).
-    The bootstrap handler calls the builder and then only does the data load and `ToDto`.
-    Existing bootstrap tests must pass unchanged.
+from the bootstrap handler into one Application service (for example
+`Services/Layout/DashboardManifestBuilder.cs`, registered in `DependencyInjection.cs`). It loads the
+dashboard, checks the owner, computes allowed keys, capabilities flag, visible widgets, variant or
+resolved rects, persists changed rows with `SaveWithVersionAsync` (same lost-race behaviour), and
+returns a result object (dashboard, version, grid spec, ordered widgets with rects and size limits,
+allowed key set, hasGated, capabilitiesUnavailable).
+The bootstrap handler calls the builder and then only does the data load and `ToDto`.
+Existing bootstrap tests must pass unchanged.
 
 1.2 **manifestVersion (G2).** Add a small deterministic helper: SHA-256 (hex) over dashboard id, tenant id,
-    user id, breakpoint, layout version, the sorted allowed key set and the capabilities flag. Compute it
-    after the save attempt. No rectangles in the digest.
+user id, breakpoint, layout version, the sorted allowed key set and the capabilities flag. Compute it
+after the save attempt. No rectangles in the digest.
 
 1.3 **Manifest endpoint.** `GetDashboardManifestQuery(Guid DashboardId, string Breakpoint)` + handler +
-    `DashboardManifestDto` (shape in spec section 7; `dataSource` = `server` for ShownOnWeb widgets with a
-    provider, `client` otherwise, `unsupported` for unknown keys). Controller action
-    `[HttpGet("{id:guid}/manifest")]` mirroring `Bootstrap`. Never calls `IWidgetDataOrchestrator`.
+`DashboardManifestDto` (shape in spec section 7; `dataSource` = `server` for ShownOnWeb widgets with a
+provider, `client` otherwise, `unsupported` for unknown keys). Controller action
+`[HttpGet("{id:guid}/manifest")]` mirroring `Bootstrap`. Never calls `IWidgetDataOrchestrator`.
 
 1.4 **Widget data binding.** `GetWidgetDataQuery` gains optional `string? ManifestVersion`; the controller
-    reads it from the query string. When supplied, after the existing owner and access checks, recompute the
-    digest from the dashboard's current version + allowed keys + capabilities flag (cheap; no layout
-    resolution) and return 409 with code `MANIFEST_STALE` (format it so the controller's `Error()` emits
-    `code`) when it differs. Without the parameter, behaviour is exactly as today.
+reads it from the query string. When supplied, after the existing owner and access checks, recompute the
+digest from the dashboard's current version + allowed keys + capabilities flag (cheap; no layout
+resolution) and return 409 with code `MANIFEST_STALE` (format it so the controller's `Error()` emits
+`code`) when it differs. Without the parameter, behaviour is exactly as today.
 
-1.5 **Tests** (unit, plus integration where the existing suite covers dashboards):
-    - manifest rects equal bootstrap rects for: untouched default (permission variant), customized layout,
-      each breakpoint, employee vs manager allowed sets, unknown/retired key;
-    - manifest never calls the orchestrator;
-    - persistence happens once and `manifestVersion` uses the saved version;
-    - other user's / other tenant's dashboard returns 404;
-    - widget data: matching version → 200, stale version → 409 `MANIFEST_STALE`, no version → unchanged,
-      not-allowed widget → 403 still checked before the version.
+1.5 **Tests** (unit, plus integration where the existing suite covers dashboards): - manifest rects equal bootstrap rects for: untouched default (permission variant), customized layout,
+each breakpoint, employee vs manager allowed sets, unknown/retired key; - manifest never calls the orchestrator; - persistence happens once and `manifestVersion` uses the saved version; - other user's / other tenant's dashboard returns 404; - widget data: matching version → 200, stale version → 409 `MANIFEST_STALE`, no version → unchanged,
+not-allowed widget → 403 still checked before the version.
 
 Checks: `dotnet build src/ONEVO.Api/ONEVO.Api.csproj -c Release`, then
 `dotnet test tests/ONEVO.Tests.Unit/ONEVO.Tests.Unit.csproj -c Release` and
@@ -149,6 +145,7 @@ Run the integration suite too if Docker is running; otherwise say it was not run
 ### Phase 2 — Frontend state (C:\wt\dash-manifest-fe)
 
 Current code to understand first (`src/app/modules/dashboard/`):
+
 - `state/dashboard.store.ts` (`refresh()` at ~line 353, sequence token, editing protection)
 - `data-access/dashboard-layout-api.service.ts`, `models/dashboard-layout.model.ts`
 - `widgets/widget-data.ts` (`WidgetDataStore.bind()` resets data — G3), `widgets/widget-registry.ts`
@@ -158,38 +155,37 @@ Current code to understand first (`src/app/modules/dashboard/`):
 Tasks:
 
 2.1 **Switch (G6).** Add `dashboardManifestLoading: boolean` to the environment files (true in development,
-    false elsewhere until UAT sign-off). With false, the current bootstrap flow runs unchanged.
+false elsewhere until UAT sign-off). With false, the current bootstrap flow runs unchanged.
 
 2.2 **API + types.** `manifest(id, breakpoint)` and `widgetData(instanceId, manifestVersion?)` in the API
-    service; `DashboardManifest` / `ManifestWidget` types (layout only, no payloads).
+service; `DashboardManifest` / `ManifestWidget` types (layout only, no payloads).
 
-2.3 **Store phases.** `manifestLoading → manifestReady → dataLoading → ready` (spec section 7). Load manifest
-    + available widgets together, publish the grid, then run server widgets through a queue of max 4 in flight;
-    apply each response to its card as it arrives. Keep the sequence token, breakpoint race handling and
-    editing protection. Customization stays disabled until the manifest is present.
+2.3 **Store phases.** `manifestLoading → manifestReady → dataLoading → ready` (spec section 7). Load manifest + available widgets together, publish the grid, then run server widgets through a queue of max 4 in flight;
+apply each response to its card as it arrives. Keep the sequence token, breakpoint race handling and
+editing protection. Customization stays disabled until the manifest is present.
 
 2.4 **Keep data on refetch (G3).** On a manifest refetch, an instance with the same `instanceId` and
-    `widgetKey` keeps its data/state; only new instances (or all, when `manifestVersion` changed because the
-    allowed key set changed) are queued. Do not call `bind()` in a way that wipes unchanged cards.
+`widgetKey` keeps its data/state; only new instances (or all, when `manifestVersion` changed because the
+allowed key set changed) are queued. Do not call `bind()` in a way that wipes unchanged cards.
 
 2.5 **409 handling.** On `MANIFEST_STALE`: cancel the queue, refetch the manifest once; a second conflict
-    shows the dashboard-level error with Retry (no loop).
+shows the dashboard-level error with Retry (no loop).
 
 2.6 **Tests** (`*.spec.ts`, HTTP mocked, fixed clock): phase transitions, max 4 concurrent, per-card
-    success/error, stale-response discard on breakpoint change, data kept after save/reset/breakpoint,
-    single retry on 409, flag off = old flow.
+success/error, stale-response discard on breakpoint change, data kept after save/reset/breakpoint,
+single retry on 409, flag off = old flow.
 
 ### Phase 3 — Frontend skeleton rendering
 
 3.1 Registry entries gain `skeleton` metadata (body placeholder only; no coordinates, no permissions).
 3.2 `WidgetFrameComponent` shows that placeholder while the widget chunk lazy-loads; then the card's own
-    loading state takes over. Follow `WIDGET_CREATION_RULES.md`; decorative blocks `aria-hidden`; no animation
-    under `prefers-reduced-motion`.
+loading state takes over. Follow `WIDGET_CREATION_RULES.md`; decorative blocks `aria-hidden`; no animation
+under `prefers-reduced-motion`.
 3.3 Pre-manifest shell: one polite "Loading your dashboard" status, bounded by the store's error path (G6).
 3.4 **Quick Actions gate (G5).** Render the real Quick Actions card first in the top-right; accept
-    `naturalSize` only after permissions are resolved and the first `TimeTrackingStore.loadToday()` result
-    has settled (success or error), with a short upper bound that falls back to a fixed rectangle. Then mount
-    the grid once with that pinned rectangle. Later content changes must not repack the live grid.
+`naturalSize` only after permissions are resolved and the first `TimeTrackingStore.loadToday()` result
+has settled (success or error), with a short upper bound that falls back to a fixed rectangle. Then mount
+the grid once with that pinned rectangle. Later content changes must not repack the live grid.
 3.5 Remove the `CARDS` array and the page-level skeleton when the flag is on (keep the old path for flag off).
 
 Checks: `npm run check:warnings`, `npm test -- --watch=false`, `npm run lint` — all with 0 warnings
