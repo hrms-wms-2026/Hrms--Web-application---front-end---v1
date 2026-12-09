@@ -7,7 +7,7 @@ export const NOTIFICATION_CHANNELS: readonly NotificationChannel[] = ['in_app', 
 export const CHANNEL_LABELS: Record<NotificationChannel, string> = {
   in_app: 'In-app',
   email: 'Email',
-  tray: 'Tray'
+  tray: 'Tray',
 };
 
 export const MODULE_LABELS: Record<string, string> = {
@@ -15,9 +15,10 @@ export const MODULE_LABELS: Record<string, string> = {
   leave: 'Leave',
   time_attendance: 'Time & Attendance',
   calendar: 'Calendar',
+  onboarding: 'Onboarding',
   conversations: 'Conversations',
   monitoring: 'Monitoring',
-  support: 'Support'
+  support: 'Support',
 };
 
 export interface NotificationTemplateOption {
@@ -44,6 +45,18 @@ export interface NotificationSetting {
   readonly revision: number | null;
   /** False while the event is still delivered by its built-in (legacy) path, which ignores these settings. */
   readonly configurable: boolean;
+  /** Settings row this event belongs to. Every event of a group is shown as one row and saved together. */
+  readonly group: string;
+  readonly groupLabel: string;
+  /** The product always emails this event itself (leave decisions, calendar invites), whatever the channels say. */
+  readonly emailAlwaysSent: boolean;
+}
+
+/** An email sent whatever these settings say (account, security and calendar mail); shown read-only. */
+export interface AlwaysSentEmail {
+  readonly key: string;
+  readonly name: string;
+  readonly description: string;
 }
 
 export interface UpdateNotificationSettingRequest {
