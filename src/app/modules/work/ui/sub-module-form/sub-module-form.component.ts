@@ -66,7 +66,7 @@ interface SelectedMember {
       "
       icon="flag"
       size="lg"
-      panelClass="!max-h-[calc(100vh-2rem)]"
+      panelClass="sub-module-form-panel"
       (closed)="closed.emit()"
     >
       <div class="flex flex-col gap-3">
@@ -91,7 +91,7 @@ interface SelectedMember {
             (valueChange)="description.set($event)"
           />
         </span>
-        <div class="grid grid-cols-1 gap-3 sm:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
+        <div class="sub-module-form__row grid grid-cols-1 gap-3">
           <span data-testid="date-range-field" class="flex min-w-0 flex-col gap-1.5">
             <label class="ui-field-label" for="sub-module-date-range"
               >Date range<span class="ui-field-required" aria-hidden="true">*</span></label
@@ -272,6 +272,16 @@ interface SelectedMember {
   `,
   styles: [
     `
+      /* Scoped rather than Tailwind arbitrary values, which would grow the global stylesheet. */
+      /* Taller than the modal's 85vh default so the whole form shows without scrolling. */
+      ::ng-deep .sub-module-form-panel.sub-module-form-panel.modal-dialog--constrained {
+        max-height: calc(100vh - 2rem);
+      }
+      @media (min-width: 640px) {
+        .sub-module-form__row {
+          grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
+        }
+      }
       .sub-module-form__actions ::ng-deep app-button > button {
         width: auto;
         height: 36px;

@@ -21,11 +21,9 @@ function formatSize(bytes: number): string {
   imports: [ButtonComponent],
   template: `
     <div class="flex flex-col gap-2">
-      <div
-        class="asset-dropzone relative flex flex-col items-center justify-center gap-0.5 rounded-[10px] border-[1.5px] border-dashed px-4 py-3.5 text-center"
-      >
+      <div class="asset-dropzone relative flex flex-col items-center justify-center text-center">
         <svg
-          class="mb-0.5 h-6 w-6 text-[var(--color-text-secondary)]"
+          class="h-6 w-6 text-[var(--color-text-secondary)]"
           viewBox="0 0 24 24"
           fill="none"
           stroke="currentColor"
@@ -101,12 +99,20 @@ function formatSize(bytes: number): string {
   `,
   styles: [
     `
+      /* Scoped rather than Tailwind arbitrary values, which would grow the global stylesheet. */
       .asset-dropzone {
+        gap: 0.125rem;
+        padding: 0.875rem 1rem;
+        border: 1.5px dashed;
+        border-radius: 10px;
         border-color: color-mix(in srgb, var(--color-text-secondary) 40%, transparent);
         background: color-mix(in srgb, var(--color-accent) 3%, var(--color-field-bg));
         transition:
           border-color 140ms ease,
           background-color 140ms ease;
+      }
+      .asset-dropzone > svg {
+        margin-bottom: 0.125rem;
       }
       .asset-dropzone:hover {
         border-color: var(--color-accent);
