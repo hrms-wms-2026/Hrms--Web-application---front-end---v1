@@ -322,6 +322,19 @@ export class MilestoneTreeTabComponent implements AfterViewInit, OnDestroy {
   createModalOpen = signal(false);
   createModalParentId = signal('');
   createModalSubmitting = signal(false);
+
+  /** A new milestone's dates must sit inside its parent's (the project root's for a top-level one). */
+  readonly createModalDateLimits = computed(() => this.dateLimitsOf(this.createModalParentId()));
+  /** An edited milestone's dates must stay inside its parent's; the root has no limit. */
+  readonly settingsDateLimits = computed(() =>
+    this.dateLimitsOf(this.settingsInitialValue()?.parentObjectiveId ?? ''),
+  );
+
+  private dateLimitsOf(parentId: string): { min: string; max: string } {
+    const tree = this.store.selectedSubtree();
+    const parent = tree && parentId ? findTreeNode(tree, parentId) : null;
+    return { min: parent?.startDate ?? '', max: parent?.endDate ?? '' };
+  }
   // Not modal-scoped: onCreateModalCreated can close the create dialog and still need to
   // warn about partial asset-upload failures, so this renders inline in the tab itself
   // rather than inside any modal (which would already be closed by then).

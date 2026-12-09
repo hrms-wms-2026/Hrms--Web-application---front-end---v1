@@ -10,15 +10,17 @@ import { DateRangePickerComponent } from './date-range-picker.component';
       [from]="from()"
       [to]="to()"
       [maxDate]="maxDate()"
+      [minDate]="minDate()"
       [align]="align()"
       (rangeChange)="onRangeChange($event)"
     />
-  `
+  `,
 })
 class TestHostComponent {
   readonly from = signal('2026-08-17');
   readonly to = signal('2026-08-23');
   readonly maxDate = signal('');
+  readonly minDate = signal('');
   readonly align = signal<'auto' | 'left' | 'right'>('auto');
   lastEmitted: { from: string; to: string } | null = null;
 
@@ -34,7 +36,7 @@ describe('DateRangePickerComponent', () => {
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
-      imports: [TestHostComponent]
+      imports: [TestHostComponent],
     }).compileComponents();
 
     fixture = TestBed.createComponent(TestHostComponent);
@@ -42,8 +44,12 @@ describe('DateRangePickerComponent', () => {
   });
 
   function dayButton(label: string): HTMLButtonElement {
-    const buttons: HTMLButtonElement[] = Array.from(fixture.nativeElement.querySelectorAll('.drp-day-btn'));
-    const match = buttons.find((b) => !b.classList.contains('drp-day-btn--outside') && b.textContent?.trim() === label);
+    const buttons: HTMLButtonElement[] = Array.from(
+      fixture.nativeElement.querySelectorAll('.drp-day-btn'),
+    );
+    const match = buttons.find(
+      (b) => !b.classList.contains('drp-day-btn--outside') && b.textContent?.trim() === label,
+    );
     if (!match) throw new Error(`day button ${label} not found`);
     return match;
   }
@@ -70,12 +76,16 @@ describe('DateRangePickerComponent', () => {
     trigger.click();
     fixture.detectChanges();
 
-    const nextBtn = fixture.nativeElement.querySelector('.drp-nav-btn:last-of-type') as HTMLButtonElement;
+    const nextBtn = fixture.nativeElement.querySelector(
+      '.drp-nav-btn:last-of-type',
+    ) as HTMLButtonElement;
     nextBtn.click();
     fixture.detectChanges();
     expect(fixture.nativeElement.textContent).toContain('September 2026');
 
-    const prevBtn = fixture.nativeElement.querySelector('.drp-nav-btn:first-of-type') as HTMLButtonElement;
+    const prevBtn = fixture.nativeElement.querySelector(
+      '.drp-nav-btn:first-of-type',
+    ) as HTMLButtonElement;
     prevBtn.click();
     fixture.detectChanges();
     expect(fixture.nativeElement.textContent).toContain('August 2026');
@@ -209,8 +219,23 @@ describe('DateRangePickerComponent', () => {
     trigger.click();
     fixture.detectChanges();
 
-    const nextBtn = fixture.nativeElement.querySelector('.drp-nav-btn:last-of-type') as HTMLButtonElement;
+    const nextBtn = fixture.nativeElement.querySelector(
+      '.drp-nav-btn:last-of-type',
+    ) as HTMLButtonElement;
     expect(nextBtn.disabled).toBe(true);
   });
-});
 
+  it('opens on the minDate month when there is no range and today is before it', () => {
+    fixture.componentInstance.from.set('');
+    fixture.componentInstance.to.set('');
+    fixture.componentInstance.minDate.set('2099-03-10');
+    fixture.detectChanges();
+
+    (fixture.nativeElement.querySelector('.drp-trigger') as HTMLButtonElement).click();
+    fixture.detectChanges();
+
+    expect(fixture.nativeElement.textContent).toContain('March 2099');
+    expect(dayButton('9').disabled).toBe(true);
+    expect(dayButton('10').disabled).toBe(false);
+  });
+});

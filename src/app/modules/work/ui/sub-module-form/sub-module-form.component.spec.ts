@@ -395,4 +395,31 @@ describe('SubModuleFormComponent', () => {
     expect(created).not.toHaveBeenCalled();
     expect(fixture.nativeElement.textContent).toContain('Title is required.');
   });
+
+  it("shows the parent milestone's range and refuses dates outside it", () => {
+    fixture.componentRef.setInput('open', true);
+    fixture.componentRef.setInput('minDate', '2026-02-09');
+    fixture.componentRef.setInput('maxDate', '2027-03-23');
+    fixture.detectChanges();
+    const component = fixture.componentInstance;
+    const created = vi.fn();
+    (component as any).created.subscribe(created);
+
+    expect(fixture.nativeElement.querySelector('[data-testid="date-range-limit"]')).toBeTruthy();
+
+    component.title.set('Sea trials');
+    component.onRangeChange({ from: '2026-01-15', to: '2026-03-01' });
+    component.submit();
+    fixture.detectChanges();
+
+    expect(created).not.toHaveBeenCalled();
+    expect(fixture.nativeElement.textContent).toContain(
+      'Dates must be within the parent milestone',
+    );
+
+    component.onRangeChange({ from: '2026-02-09', to: '2027-03-23' });
+    component.submit();
+
+    expect(created).toHaveBeenCalledTimes(1);
+  });
 });

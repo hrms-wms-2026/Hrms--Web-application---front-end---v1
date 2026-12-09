@@ -293,7 +293,20 @@ export class DateRangePickerComponent {
   }
 
   private syncViewToRangeOrToday(): void {
-    const parsed = parseYYYYMMDD(this.from()) ?? parseYYYYMMDD(this.to());
+    const todayStr = formatYYYYMMDD(
+      this.today.getFullYear(),
+      this.today.getMonth(),
+      this.today.getDate(),
+    );
+    // With no range yet, open on the allowed window when today falls outside it.
+    const outsideBound =
+      this.minDate() && todayStr < this.minDate()
+        ? this.minDate()
+        : this.maxDate() && todayStr > this.maxDate()
+          ? this.maxDate()
+          : '';
+    const parsed =
+      parseYYYYMMDD(this.from()) ?? parseYYYYMMDD(this.to()) ?? parseYYYYMMDD(outsideBound);
     if (parsed) {
       this.viewYear.set(parsed.year);
       this.viewMonth.set(parsed.month);

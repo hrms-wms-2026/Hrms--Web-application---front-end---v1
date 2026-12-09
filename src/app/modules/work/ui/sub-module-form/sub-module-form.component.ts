@@ -34,6 +34,16 @@ import { MonitorWarningCalloutComponent } from '../monitor-warning-callout/monit
 import { TEXT_LIMITS } from '../../../../shared/constants/text-limits';
 import { FieldIconComponent } from '../../../../shared/ui/field-icon/field-icon.component';
 
+function formatLimitDate(value: string): string {
+  const [y, m, d] = value.split('-').map(Number);
+  if (!y || !m || !d) return value;
+  return new Intl.DateTimeFormat(undefined, {
+    month: 'short',
+    day: 'numeric',
+    year: 'numeric',
+  }).format(new Date(y, m - 1, d));
+}
+
 /** How long the form waits after the last change before asking the monitor for warnings. */
 export const MONITOR_CHECK_DEBOUNCE_MS = 400;
 
@@ -101,10 +111,16 @@ interface SelectedMember {
               triggerId="sub-module-date-range"
               [from]="startDate()"
               [to]="endDate()"
+              [minDate]="minDate()"
+              [maxDate]="maxDate()"
               (rangeChange)="onRangeChange($event)"
             />
             @if (errors()['startDate'] || errors()['endDate']) {
               <p class="ui-field-error">{{ errors()['startDate'] || errors()['endDate'] }}</p>
+            } @else if (allowedRangeLabel()) {
+              <p class="ui-field-hint" data-testid="date-range-limit">
+                Within {{ allowedRangeLabel() }}
+              </p>
             }
           </span>
           <span data-testid="allocated-hours-field">
@@ -332,6 +348,18 @@ export class SubModuleFormComponent {
   mode = input<'create' | 'edit'>('create');
   open = input(false);
   parentObjectiveId = input('');
+  /** The parent milestone's dates (the project root's for a top-level milestone): the range must stay inside them. */
+  minDate = input('');
+  maxDate = input('');
+
+  /** "Feb 9, 2026 – Mar 23, 2027", or '' when there is no parent limit. */
+  protected readonly allowedRangeLabel = computed(() => {
+    const min = this.minDate();
+    const max = this.maxDate();
+    if (!min && !max) return '';
+    if (min && max) return `${formatLimitDate(min)} – ${formatLimitDate(max)}`;
+    return min ? `from ${formatLimitDate(min)}` : `until ${formatLimitDate(max)}`;
+  });
   /** Enables the live capacity check (advisory only - it never blocks saving). */
   projectId = input('');
   initialValue = input<ObjectiveDetail | null>(null);
@@ -632,6 +660,12 @@ export class SubModuleFormComponent {
     if (!this.endDate()) errors['endDate'] = 'End date is required.';
     else if (this.startDate() && this.endDate() < this.startDate())
       errors['endDate'] = 'End date cannot be before the start date.';
+    const outsideParent =
+      (this.minDate() && this.startDate() && this.startDate() < this.minDate()) ||
+      (this.maxDate() && this.endDate() && this.endDate() > this.maxDate());
+    if (outsideParent && !errors['startDate'] && !errors['endDate'])
+      errors['startDate'] =
+        `Dates must be within the parent milestone (${this.allowedRangeLabel()}).`;
     if (this.allocatedHours() < 0) errors['allocatedHours'] = 'Allocated hours cannot be negative.';
 
     this.errors.set(errors);
