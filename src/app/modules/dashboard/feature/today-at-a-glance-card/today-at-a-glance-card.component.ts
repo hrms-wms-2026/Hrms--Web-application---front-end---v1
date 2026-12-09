@@ -216,6 +216,25 @@ export class TodayAtAGlanceCardComponent implements OnInit {
     );
   });
 
+  protected readonly actionLoading = this.store.actionLoading;
+  protected readonly activeAction = this.store.activeAction;
+
+  /**
+   * The clock button the card shows: only when the employee's work mode allows clocking in from the web,
+   * and then Clock In before the day starts and Clock Out while clocked in. Null hides the button row.
+   */
+  protected readonly webClockAction = computed<'clockIn' | 'clockOut' | null>(() => {
+    const today = this.today();
+    if (!today?.allowedClockInMethods.web) return null;
+    if (today.canClockIn) return 'clockIn';
+    if (today.canClockOut) return 'clockOut';
+    return null;
+  });
+
+  protected runWebClockAction(action: 'clockIn' | 'clockOut'): void {
+    void (action === 'clockIn' ? this.store.clockIn() : this.store.clockOut());
+  }
+
   protected readonly workedDurationLabel = computed(() =>
     formatMinutes(this.today()?.totalWorkedMinutes ?? null),
   );
