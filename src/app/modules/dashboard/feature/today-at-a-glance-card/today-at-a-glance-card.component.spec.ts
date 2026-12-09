@@ -45,7 +45,8 @@ const baseToday: AttendanceTodayResponse = {
   shouldHaveClockedIn: false,
   canViewCoveredEmployees: false,
   allowedClockInMethods: {
-    web: true,
+    // Off by default so the specs below see the time-left tiles; the web clock row has its own specs.
+    web: false,
     desktopTray: false,
     biometric: false,
     photoRequired: false,
@@ -61,6 +62,10 @@ interface StoreMock {
   todayError: ReturnType<typeof signal<string | null>>;
   todayLoadedAt: ReturnType<typeof signal<Date | null>>;
   loadToday: ReturnType<typeof vi.fn>;
+  actionLoading: ReturnType<typeof signal<boolean>>;
+  activeAction: ReturnType<typeof signal<'clockIn' | 'clockOut' | null>>;
+  clockIn: ReturnType<typeof vi.fn>;
+  clockOut: ReturnType<typeof vi.fn>;
 }
 
 function leave(startAt: string, endAt: string): LeaveRequestListItemResponse {
@@ -88,6 +93,10 @@ describe('TodayAtAGlanceCardComponent', () => {
       todayError: signal(null),
       todayLoadedAt: signal<Date | null>(null),
       loadToday: vi.fn(() => options.loadTodayResult ?? Promise.resolve()),
+      actionLoading: signal(false),
+      activeAction: signal<'clockIn' | 'clockOut' | null>(null),
+      clockIn: vi.fn(() => Promise.resolve()),
+      clockOut: vi.fn(() => Promise.resolve()),
     };
 
     await TestBed.configureTestingModule({
@@ -107,6 +116,61 @@ describe('TodayAtAGlanceCardComponent', () => {
     fixture.detectChanges();
     return { fixture, store, listMine };
   }
+
+  describe('web clock row', () => {
+    const webMethods = { ...baseToday.allowedClockInMethods, web: true };
+    const notClockedIn: Partial<AttendanceTodayResponse> = {
+      allowedClockInMethods: webMethods,
+      attendanceStatus: 'not_clocked_in',
+      clockInAt: null,
+      totalWorkedMinutes: 0,
+      canClockIn: true,
+      canClockOut: false,
+    };
+
+    it('shows Clock In with worked time instead of the time-left tile when web clock-in is allowed', async () => {
+      const { fixture, store } = await setup(notClockedIn);
+      const el: HTMLElement = fixture.nativeElement;
+      expect(el.querySelector('[data-testid="web-clock-row"]')).not.toBeNull();
+      expect(el.querySelector('[data-testid="time-left"]')).toBeNull();
+      expect(el.textContent).toContain('Start your work to begin tracking');
+      const button = el.querySelector<HTMLButtonElement>('[data-testid="glance-clock-in"]')!;
+      expect(button.textContent).toContain('Clock In');
+      button.click();
+      expect(store.clockIn).toHaveBeenCalledTimes(1);
+    });
+
+    it('shows Clock Out while clocked in', async () => {
+      const { fixture, store } = await setup({ allowedClockInMethods: webMethods });
+      const el: HTMLElement = fixture.nativeElement;
+      expect(el.querySelector('[data-testid="glance-clock-in"]')).toBeNull();
+      el.querySelector<HTMLButtonElement>('[data-testid="glance-clock-out"]')!.click();
+      expect(store.clockOut).toHaveBeenCalledTimes(1);
+    });
+
+    it('disables the button while a clock action runs', async () => {
+      const { fixture, store } = await setup(notClockedIn);
+      store.actionLoading.set(true);
+      store.activeAction.set('clockIn');
+      fixture.detectChanges();
+      const button = fixture.nativeElement.querySelector(
+        '[data-testid="glance-clock-in"]',
+      ) as HTMLButtonElement;
+      expect(button.disabled).toBe(true);
+      expect(button.getAttribute('aria-busy')).toBe('true');
+    });
+
+    it('keeps the time-left tiles and no button when the work mode does not allow web clock-in', async () => {
+      const { fixture } = await setup({
+        ...notClockedIn,
+        allowedClockInMethods: { ...webMethods, web: false },
+      });
+      const el: HTMLElement = fixture.nativeElement;
+      expect(el.querySelector('[data-testid="web-clock-row"]')).toBeNull();
+      expect(el.querySelector('[data-testid="glance-clock-in"]')).toBeNull();
+      expect(el.querySelector('[data-testid="time-left"]')).not.toBeNull();
+    });
+  });
 
   it('loads today on init', async () => {
     const { store } = await setup();
