@@ -63,10 +63,16 @@ export class AttendanceTrendCardComponent implements OnInit {
   protected readonly loading = this.store.historyLoading;
 
   // Today's attendance carries the employee's own schedule (their override, else the company hours), so it wins;
-  // company General Settings is only the fallback (e.g. a non-working day with no required minutes).
+  // company General Settings is the fallback (e.g. a non-working day with no scheduled hours). The goal is net of
+  // the break, from the scheduled start, end and break allowance - not requiredWorkMinutes, which may include it.
   protected readonly dailyGoalMinutes = computed(() => {
-    const todayRequired = this.store.today?.()?.requiredWorkMinutes;
-    if (todayRequired && todayRequired > 0) return todayRequired;
+    const today = this.store.today?.();
+    const fromToday = parseNetWorkMinutes(
+      today?.scheduledStartTime,
+      today?.scheduledEndTime,
+      today?.breakAllowanceMinutes,
+    );
+    if (fromToday && fromToday > 0) return fromToday;
 
     const settings = this.generalSettingsStore?.settings();
     const fromSettings = parseNetWorkMinutes(
@@ -75,6 +81,9 @@ export class AttendanceTrendCardComponent implements OnInit {
       settings?.breakDurationMinutes,
     );
     if (fromSettings && fromSettings > 0) return fromSettings;
+
+    const todayRequired = today?.requiredWorkMinutes;
+    if (todayRequired && todayRequired > 0) return todayRequired;
 
     return 8 * 60;
   });

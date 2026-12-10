@@ -193,6 +193,9 @@ describe('AttendanceTrendCardComponent', () => {
         workDate: currentMonday(),
         legalEntityId: 'le-1',
         totalWorkedMinutes: 0,
+        scheduledStartTime: '10:00',
+        scheduledEndTime: '14:00',
+        breakAllowanceMinutes: 0,
         requiredWorkMinutes: 240,
         workingDays: [1, 2, 3],
       } as any,
@@ -206,6 +209,31 @@ describe('AttendanceTrendCardComponent', () => {
     const text = fixture.nativeElement.textContent as string;
     expect(text).toContain('0h / 12h');
     expect(text).toContain('Goal: 4h/day');
+  });
+
+  it("keeps the goal net of the break when today's hours are the company's", async () => {
+    // No override: 09:00-17:00 with a 60 min break is 7h a day, 35h a week - not the 8h gross requiredWorkMinutes.
+    const { fixture } = await setup({
+      today: {
+        workDate: currentMonday(),
+        legalEntityId: 'le-1',
+        totalWorkedMinutes: 0,
+        scheduledStartTime: '09:00',
+        scheduledEndTime: '17:00',
+        breakAllowanceMinutes: 60,
+        requiredWorkMinutes: 480,
+        workingDays: [1, 2, 3, 4, 5],
+      } as any,
+      generalSettings: {
+        workStartTime: '09:00',
+        workEndTime: '17:00',
+        breakDurationMinutes: 60,
+        standardWorkingDays: [1, 2, 3, 4, 5],
+      } as any,
+    });
+    const text = fixture.nativeElement.textContent as string;
+    expect(text).toContain('0h / 35h');
+    expect(text).toContain('Goal: 7h/day');
   });
 
   it('falls back to today attendance requiredWorkMinutes when general settings are unavailable', async () => {
