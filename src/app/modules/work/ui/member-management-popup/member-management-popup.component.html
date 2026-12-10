@@ -249,6 +249,7 @@
                 placeholder="Search for the new owner…"
                 actionLabel="Choose"
                 [excludeIds]="[member.id]"
+                [search]="projectMemberSearch"
                 (picked)="askTransfer($event.id, $event.name)"
                 (dismissed)="transferSearchOpen.set(false)"
               />
