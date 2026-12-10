@@ -1,7 +1,10 @@
 import { signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { describe, expect, it, vi } from 'vitest';
-import { AttendanceHistoryRow, AttendanceTodayResponse } from '../../../attendance/models/time-tracking.model';
+import {
+  AttendanceHistoryRow,
+  AttendanceTodayResponse,
+} from '../../../attendance/models/time-tracking.model';
 import { PermissionService } from '../../../../core/auth/state/permission.service';
 import { TimeTrackingStore } from '../../../attendance/state/time-tracking.store';
 import { LegalEntityGeneralSettings } from '../../../organization/models/legal-entity.model';
@@ -24,7 +27,7 @@ function row(workDate: string, totalWorkedMinutes: number): AttendanceHistoryRow
     canViewDetails: false,
     canRequestCorrection: false,
     canRequestWorkAreaChange: false,
-    canCorrect: false
+    canCorrect: false,
   };
 }
 
@@ -52,12 +55,14 @@ function addDays(dateOnly: string, days: number): string {
 describe('AttendanceTrendCardComponent', () => {
   afterEach(() => TestBed.resetTestingModule());
 
-  async function setup(options: {
-    history?: readonly AttendanceHistoryRow[];
-    today?: AttendanceTodayResponse | null;
-    generalSettings?: Partial<LegalEntityGeneralSettings> | null;
-    canReadCompanySettings?: boolean;
-  } = {}): Promise<{
+  async function setup(
+    options: {
+      history?: readonly AttendanceHistoryRow[];
+      today?: AttendanceTodayResponse | null;
+      generalSettings?: Partial<LegalEntityGeneralSettings> | null;
+      canReadCompanySettings?: boolean;
+    } = {},
+  ): Promise<{
     fixture: ComponentFixture<AttendanceTrendCardComponent>;
     store: StoreMock;
     loadSettings: ReturnType<typeof vi.fn>;
@@ -67,13 +72,13 @@ describe('AttendanceTrendCardComponent', () => {
       historyLoading: signal(false),
       historyError: signal(null),
       today: signal(options.today ?? null),
-      loadMyHistory: vi.fn(() => Promise.resolve())
+      loadMyHistory: vi.fn(() => Promise.resolve()),
     };
 
     const canRead = options.canReadCompanySettings ?? true;
     const providers: any[] = [
       { provide: TimeTrackingStore, useValue: store },
-      { provide: PermissionService, useValue: { hasAnyPermission: () => canRead } }
+      { provide: PermissionService, useValue: { hasAnyPermission: () => canRead } },
     ];
 
     const loadSettings = vi.fn(() => Promise.resolve());
@@ -81,14 +86,14 @@ describe('AttendanceTrendCardComponent', () => {
       const gsMock = {
         settings: signal(options.generalSettings),
         legalEntityId: signal(options.generalSettings ? 'le-1' : null),
-        load: loadSettings
+        load: loadSettings,
       };
       providers.push({ provide: GeneralSettingsStore, useValue: gsMock });
     }
 
     await TestBed.configureTestingModule({
       imports: [AttendanceTrendCardComponent],
-      providers
+      providers,
     }).compileComponents();
 
     const fixture = TestBed.createComponent(AttendanceTrendCardComponent);
@@ -96,15 +101,24 @@ describe('AttendanceTrendCardComponent', () => {
     return { fixture, store, loadSettings };
   }
 
-  const selfServiceToday = { workDate: currentMonday(), legalEntityId: 'le-2', totalWorkedMinutes: 0, requiredWorkMinutes: 540 } as any;
+  const selfServiceToday = {
+    workDate: currentMonday(),
+    legalEntityId: 'le-2',
+    totalWorkedMinutes: 0,
+    requiredWorkMinutes: 540,
+  } as any;
 
   it('loads company General Settings for a user who may read them', async () => {
     const { loadSettings } = await setup({ today: selfServiceToday, generalSettings: null });
     expect(loadSettings).toHaveBeenCalledWith('le-2');
   });
 
-  it('does not request admin-only General Settings for a self-service user, and uses today\'s scheduled minutes', async () => {
-    const { fixture, loadSettings } = await setup({ today: selfServiceToday, generalSettings: null, canReadCompanySettings: false });
+  it("does not request admin-only General Settings for a self-service user, and uses today's scheduled minutes", async () => {
+    const { fixture, loadSettings } = await setup({
+      today: selfServiceToday,
+      generalSettings: null,
+      canReadCompanySettings: false,
+    });
     expect(loadSettings).not.toHaveBeenCalled();
     expect(fixture.nativeElement.textContent as string).toContain('Goal: 9h/day');
   });
@@ -149,8 +163,8 @@ describe('AttendanceTrendCardComponent', () => {
         workStartTime: '06:46',
         workEndTime: '12:46',
         breakDurationMinutes: 0,
-        standardWorkingDays: [1, 2, 3, 4, 5]
-      } as any
+        standardWorkingDays: [1, 2, 3, 4, 5],
+      } as any,
     });
     const text = fixture.nativeElement.textContent as string;
     expect(text).toContain('6h / 30h');
@@ -164,12 +178,34 @@ describe('AttendanceTrendCardComponent', () => {
         workStartTime: '06:46',
         workEndTime: '12:46',
         breakDurationMinutes: 0,
-        standardWorkingDays: [1, 2, 3, 4, 5, 6]
-      } as any
+        standardWorkingDays: [1, 2, 3, 4, 5, 6],
+      } as any,
     });
     const text = fixture.nativeElement.textContent as string;
     expect(text).toContain('0h / 36h');
     expect(text).toContain('Goal: 6h/day');
+  });
+
+  it("prefers the employee's own scheduled minutes and working days over the company settings", async () => {
+    // Company: 8h x 5 days. Employee's own schedule today: 4h (240 min) on Mon-Wed -> 4h * 3 = 12h.
+    const { fixture } = await setup({
+      today: {
+        workDate: currentMonday(),
+        legalEntityId: 'le-1',
+        totalWorkedMinutes: 0,
+        requiredWorkMinutes: 240,
+        workingDays: [1, 2, 3],
+      } as any,
+      generalSettings: {
+        workStartTime: '09:00',
+        workEndTime: '17:00',
+        breakDurationMinutes: 0,
+        standardWorkingDays: [1, 2, 3, 4, 5],
+      } as any,
+    });
+    const text = fixture.nativeElement.textContent as string;
+    expect(text).toContain('0h / 12h');
+    expect(text).toContain('Goal: 4h/day');
   });
 
   it('falls back to today attendance requiredWorkMinutes when general settings are unavailable', async () => {
@@ -192,8 +228,8 @@ describe('AttendanceTrendCardComponent', () => {
         canEndBreak: false,
         canChangeWorkMode: true,
         canRequestCorrection: true,
-        canRequestWorkAreaChange: true
-      } as any
+        canRequestWorkAreaChange: true,
+      } as any,
     });
     const text = fixture.nativeElement.textContent as string;
     expect(text).toContain('2h / 30h');
