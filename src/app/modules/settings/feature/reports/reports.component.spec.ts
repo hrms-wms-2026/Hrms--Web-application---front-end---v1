@@ -7,6 +7,7 @@ import {
   ReportsApiService,
   attendanceSummaryView,
   dailyRegisterView,
+  employeeDirectoryView,
   joinersLeaversView,
   leaveBalanceView,
   leaveTakenView,
@@ -21,6 +22,7 @@ import {
   AttendanceSummaryReport,
   AttendanceSummaryRow,
   DailyRegisterReport,
+  EmployeeDirectoryReport,
   JoinersLeaversReport,
   LeaveBalanceReport,
   DEFAULT_ATTENDANCE_SUMMARY_COLUMNS,
@@ -310,6 +312,45 @@ function projectHoursReport(): ProjectHoursReport {
       noEstimate: 1,
     },
     generatedAt: '2026-11-10T10:00:00Z',
+  };
+}
+
+function directoryReport(): EmployeeDirectoryReport {
+  const base = {
+    position: 'Developer',
+    reportingManager: 'Mia Manager',
+    employmentType: 'Full-Time',
+    legalEntity: 'Acme Ltd',
+    workMode: 'Hybrid',
+    status: 'Active',
+  };
+  return {
+    asOf: '2026-12-11',
+    rows: [
+      {
+        ...base,
+        employeeId: 'e1',
+        employeeNumber: 'UT010020',
+        name: 'Ann Able',
+        department: 'Engineering',
+        email: 'ann@example.test',
+        hireDate: '2024-12-11',
+        tenureYears: 2,
+      },
+      {
+        ...base,
+        employeeId: 'e2',
+        employeeNumber: 'UT010021',
+        name: 'Ben Bold',
+        department: null,
+        email: 'ben@example.test',
+        hireDate: '2026-11-20',
+        tenureYears: 0.1,
+      },
+    ],
+    departments: [{ id: 'd1', name: 'Engineering' }],
+    totals: { employees: 2, departments: 1, recentJoiners: 1 },
+    generatedAt: '2026-12-11T10:00:00Z',
   };
 }
 
@@ -619,9 +660,11 @@ describe('ReportsComponent', () => {
                         ? overtimeView(overtimeReport())
                         : id === 'joiners-leavers'
                           ? joinersLeaversView(joinersReport())
-                          : id === 'project-hours'
-                            ? projectHoursView(projectHoursReport())
-                            : attendanceSummaryView(data),
+                          : id === 'employee-directory'
+                            ? employeeDirectoryView(directoryReport())
+                            : id === 'project-hours'
+                              ? projectHoursView(projectHoursReport())
+                              : attendanceSummaryView(data),
           ),
         ),
       exportReport: vi.fn(),
@@ -1190,10 +1233,52 @@ describe('ReportsComponent', () => {
     );
   });
 
+  it('runs the employee directory with no date range, employment type chips and the summary line', async () => {
+    modules = ['time_attendance', 'core_hr'];
+    await setup();
+    expect(component['reportOptions'].map((o) => o.value)).toContain('employee-directory');
+    component.onReportChange('employee-directory');
+    fixture.detectChanges();
+    const element = fixture.nativeElement as HTMLElement;
+
+    expect(api.run).toHaveBeenLastCalledWith(
+      'employee-directory',
+      expect.objectContaining({ statuses: [], projectId: null, leaveTypeId: null }),
+    );
+    expect(element.querySelector('#report-range')).toBeNull();
+    expect(element.querySelector('[data-testid="report-year"]')).toBeNull();
+    expect(component.rangeError()).toBe('');
+    expect(headers()).toEqual([
+      'Employee no',
+      'Name',
+      'Department',
+      'Position',
+      'Reporting manager',
+      'Employment type',
+      'Work email',
+      'Status',
+      'Hire date',
+      'Tenure (years)',
+    ]);
+    expect(element.textContent).toContain('2 employees');
+    expect(element.textContent).toContain('Employee directory as of');
+    expect(element.textContent).toContain('Employment type');
+    expect(element.querySelector('[data-testid="report-summary"]')?.textContent?.trim()).toBe(
+      '1 department · 1 joined in the last 90 days',
+    );
+
+    element.querySelector<HTMLButtonElement>('[data-testid="report-status-contract"]')!.click();
+    expect(api.run).toHaveBeenLastCalledWith(
+      'employee-directory',
+      expect.objectContaining({ statuses: ['contract'] }),
+    );
+  });
+
   it('offers joiners & leavers only with the core HR module', async () => {
     modules = ['time_attendance', 'leave'];
     await setup();
     expect(component['reportOptions'].map((o) => o.value)).not.toContain('joiners-leavers');
+    expect(component['reportOptions'].map((o) => o.value)).not.toContain('employee-directory');
   });
 
   it('offers leave balance only with the leave module', async () => {

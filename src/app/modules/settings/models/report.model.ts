@@ -2,6 +2,7 @@
 export type ReportId =
   | 'attendance-summary'
   | 'daily-register'
+  | 'employee-directory'
   | 'joiners-leavers'
   | 'leave-balance'
   | 'leave-taken'
@@ -64,6 +65,8 @@ export interface ReportDefinition {
   daysOffFilter: boolean;
   /** A Year picker instead of the date range (reports that cover a whole year). */
   yearFilter: boolean;
+  /** No date range: the report shows things as they are today (the employee directory). */
+  asOfToday?: boolean;
   /** Shows the "Only negative balances" box. */
   negativeFilter: boolean;
   /** Rows per row noun in the totals row ("12 employees", "40 entries"). */
@@ -292,6 +295,36 @@ export const JOINERS_LEAVERS_MOVEMENTS: readonly ReportStatusOption[] = [
   { value: 'leaving', label: 'Leaving' },
 ];
 
+/** Every employee directory column. Matches EmployeeDirectoryReportColumns.All. */
+export const EMPLOYEE_DIRECTORY_COLUMNS: readonly ReportColumn[] = [
+  { key: 'employeeNumber', label: 'Employee no', locked: true, format: 'code' },
+  { key: 'name', label: 'Name', locked: true },
+  { key: 'department', label: 'Department' },
+  { key: 'position', label: 'Position' },
+  { key: 'reportingManager', label: 'Reporting manager' },
+  { key: 'employmentType', label: 'Employment type' },
+  { key: 'legalEntity', label: 'Company' },
+  { key: 'workMode', label: 'Work mode' },
+  { key: 'email', label: 'Work email' },
+  { key: 'status', label: 'Status' },
+  { key: 'hireDate', label: 'Hire date', format: 'date' },
+  { key: 'tenureYears', label: 'Tenure (years)', format: 'number' },
+];
+
+/** Company and work mode are opt-in. */
+export const DEFAULT_EMPLOYEE_DIRECTORY_COLUMNS: readonly string[] =
+  EMPLOYEE_DIRECTORY_COLUMNS.filter((c) => c.key !== 'legalEntity' && c.key !== 'workMode').map(
+    (c) => c.key,
+  );
+
+/** The employment type chips (none ticked = everyone). Keys are the server's employment type codes. */
+export const EMPLOYEE_DIRECTORY_EMPLOYMENT_TYPES: readonly ReportStatusOption[] = [
+  { value: 'full_time', label: 'Full-time' },
+  { value: 'part_time', label: 'Part-time' },
+  { value: 'contract', label: 'Contract' },
+  { value: 'intern', label: 'Intern' },
+];
+
 /** Every project hours column. Matches ProjectHoursReportColumns.All. */
 export const PROJECT_HOURS_COLUMNS: readonly ReportColumn[] = [
   { key: 'project', label: 'Project' },
@@ -365,6 +398,31 @@ export const REPORTS: readonly ReportDefinition[] = [
     rowNoun: ['day', 'days'],
     footnote:
       "Statuses match the attendance summary. Times are in each day's schedule timezone; left early is scheduled end minus clock out.",
+  },
+  {
+    id: 'employee-directory',
+    label: 'Employee directory',
+    description:
+      'Everyone you can see in Employees, as of today: department, position, manager, employment type, hire date and tenure.',
+    // No permission, like the Employees list: what each viewer sees is decided by the server.
+    permissions: [],
+    modules: ['core_hr'],
+    columns: EMPLOYEE_DIRECTORY_COLUMNS,
+    defaultColumns: DEFAULT_EMPLOYEE_DIRECTORY_COLUMNS,
+    columnsStorageKey: 'crownus.reports.employeeDirectory.columns',
+    searchPlaceholder: 'Name, employee no. or email',
+    projectFilter: false,
+    leaveTypeFilter: false,
+    statusOptions: EMPLOYEE_DIRECTORY_EMPLOYMENT_TYPES,
+    statusHeading: 'Employment type',
+    defaultStatuses: [],
+    daysOffFilter: false,
+    yearFilter: false,
+    asOfToday: true,
+    negativeFilter: false,
+    rowNoun: ['employee', 'employees'],
+    footnote:
+      'The same people and details as the Employees list. People who left are in Joiners & leavers. Tenure is years since the hire date.',
   },
   {
     id: 'joiners-leavers',
@@ -823,6 +881,32 @@ export interface JoinersLeaversReport {
     endHeadcount: number | null;
     turnoverPercent: number | null;
   };
+  generatedAt: string;
+}
+
+export interface EmployeeDirectoryRow {
+  employeeId: string;
+  employeeNumber: string;
+  name: string;
+  department: string | null;
+  position: string | null;
+  reportingManager: string | null;
+  employmentType: string | null;
+  legalEntity: string | null;
+  workMode: string | null;
+  email: string;
+  status: string;
+  /** yyyy-MM-dd. */
+  hireDate: string | null;
+  tenureYears: number | null;
+}
+
+export interface EmployeeDirectoryReport {
+  /** yyyy-MM-dd, the day the report describes. */
+  asOf: string;
+  rows: readonly EmployeeDirectoryRow[];
+  departments: readonly ReportOption[];
+  totals: { employees: number; departments: number; recentJoiners: number };
   generatedAt: string;
 }
 
