@@ -11,6 +11,11 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { DatePipe } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
 import { Subscription } from 'rxjs';
+import { ColumnPickerComponent } from '../../../../shared/ui/column-picker/column-picker.component';
+import {
+  loadColumnChoice,
+  saveColumnChoice,
+} from '../../../../shared/ui/column-picker/column-choice.storage';
 import { BreadcrumbHeaderComponent } from '../../../../shared/ui/breadcrumb-header/breadcrumb-header.component';
 import { ButtonComponent } from '../../../../shared/ui/button/button.component';
 import { DateRangePickerComponent } from '../../../../shared/ui/date-range-picker/date-range-picker.component';
@@ -35,25 +40,6 @@ import {
 
 const SEARCH_DEBOUNCE_MS = 300;
 const DAY_MS = 24 * 60 * 60 * 1000;
-
-/** Each user's chosen attendance summary columns, on this browser. */
-export const ATTENDANCE_SUMMARY_COLUMNS_STORAGE_KEY = REPORTS[0].columnsStorageKey;
-
-/** The saved column keys that still exist, locked ones always included; the defaults when nothing valid is saved. */
-export function readSavedColumns(
-  raw: string | null,
-  definition: ReportDefinition = REPORTS[0],
-): string[] {
-  let saved: unknown;
-  try {
-    saved = raw ? JSON.parse(raw) : null;
-  } catch {
-    saved = null;
-  }
-  const keys = new Set(Array.isArray(saved) ? saved.filter((k) => typeof k === 'string') : []);
-  if (keys.size === 0) return [...definition.defaultColumns];
-  return definition.columns.filter((c) => c.locked || keys.has(c.key)).map((c) => c.key);
-}
 
 /** Inclusive day count between two yyyy-MM-dd dates. */
 export function rangeDays(from: string, to: string): number {
@@ -84,6 +70,7 @@ export function formatCell(
   imports: [
     BreadcrumbHeaderComponent,
     ButtonComponent,
+    ColumnPickerComponent,
     DatePipe,
     DateRangePickerComponent,
     EmptyStateComponent,
@@ -144,18 +131,14 @@ export class ReportsComponent implements OnInit {
     const definition = this.definition();
     return (
       this.columnChoices()[definition.id] ??
-      readSavedColumns(readStorage(definition.columnsStorageKey), definition)
+      loadColumnChoice(definition.columnsStorageKey, definition.columns, definition.defaultColumns)
     );
   });
-  readonly columnsOpen = signal(false);
   /** The shown columns in table/file order: the preview and the download both use this. */
   readonly visibleColumns = computed(() => {
     const keys = new Set(this.columnKeys());
     return this.definition().columns.filter((c) => c.locked || keys.has(c.key));
   });
-  readonly hiddenCount = computed(
-    () => this.definition().columns.length - this.visibleColumns().length,
-  );
 
   readonly maxDate = computed(() => dateOnly(this.today));
   readonly rangeError = computed(() => {
@@ -204,7 +187,6 @@ export class ReportsComponent implements OnInit {
     if (!next || next.id === this.reportId()) return;
     this.reportId.set(next.id);
     this.projectId.set(null);
-    this.columnsOpen.set(false);
     this.report.set(null);
     this.load();
   }
@@ -279,22 +261,11 @@ export class ReportsComponent implements OnInit {
       });
   }
 
-  isColumnShown(key: string): boolean {
-    return this.visibleColumns().some((c) => c.key === key);
-  }
-
-  /** Locked columns (employee no, name) cannot be turned off. */
-  toggleColumn(key: string): void {
-    const columns = this.definition().columns;
-    if (columns.find((c) => c.key === key)?.locked) return;
-    const next = new Set(this.columnKeys());
-    if (next.has(key)) next.delete(key);
-    else next.add(key);
-    this.saveColumns(columns.filter((c) => c.locked || next.has(c.key)).map((c) => c.key));
-  }
-
-  resetColumns(): void {
-    this.saveColumns([...this.definition().defaultColumns]);
+  /** From the shared column picker: applies to the preview and the download, and is kept on this browser. */
+  onColumnsChange(keys: string[]): void {
+    const definition = this.definition();
+    this.columnChoices.update((choices) => ({ ...choices, [definition.id]: keys }));
+    saveColumnChoice(definition.columnsStorageKey, keys);
   }
 
   cellText(row: Readonly<Record<string, string | number | null>>, column: ReportColumn): string {
@@ -310,16 +281,6 @@ export class ReportsComponent implements OnInit {
     return column.format === 'number' || column.format === 'percent' || column.format === 'hours';
   }
 
-  private saveColumns(keys: string[]): void {
-    const definition = this.definition();
-    this.columnChoices.update((choices) => ({ ...choices, [definition.id]: keys }));
-    try {
-      localStorage.setItem(definition.columnsStorageKey, JSON.stringify(keys));
-    } catch {
-      // Private mode or a full quota: the choice still applies for this visit.
-    }
-  }
-
   private filters(): ReportFilters {
     return {
       from: this.from(),
@@ -328,14 +289,6 @@ export class ReportsComponent implements OnInit {
       projectId: this.definition().projectFilter ? this.projectId() : null,
       search: this.search(),
     };
-  }
-}
-
-function readStorage(key: string): string | null {
-  try {
-    return localStorage.getItem(key);
-  } catch {
-    return null;
   }
 }
 

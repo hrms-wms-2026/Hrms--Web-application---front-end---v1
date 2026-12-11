@@ -1,70 +1,13 @@
 <header class="mb-4 flex flex-wrap items-center justify-between gap-3">
   <app-breadcrumb-header parentLabel="Settings" currentLabel="Reports" icon="settings" />
   <div class="flex flex-wrap items-center gap-2">
-    <div class="relative">
-      <button
-        type="button"
-        class="inline-flex items-center gap-1.5 rounded-lg border border-[var(--color-border)] bg-[var(--color-surface)] px-3 py-2 text-sm font-medium text-[var(--color-text-primary)] hover:bg-[var(--color-surface-muted)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-focus-ring)]"
-        aria-haspopup="true"
-        aria-controls="report-columns-panel"
-        data-testid="report-columns-toggle"
-        [attr.aria-expanded]="columnsOpen()"
-        (click)="columnsOpen.set(!columnsOpen())"
-      >
-        Columns
-        @if (hiddenCount() > 0) {
-          <span class="text-xs text-[var(--color-text-secondary)]"
-            >({{ hiddenCount() }} hidden)</span
-          >
-        }
-      </button>
-
-      @if (columnsOpen()) {
-        <div class="fixed inset-0 z-30" role="presentation" (click)="columnsOpen.set(false)"></div>
-        <div
-          id="report-columns-panel"
-          class="absolute right-0 z-40 mt-2 w-64 rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] p-3 shadow-[var(--shadow-popover)]"
-          role="group"
-          aria-label="Columns to show and export"
-          data-testid="report-columns-panel"
-          (keydown.escape)="columnsOpen.set(false)"
-        >
-          <p class="mb-2 text-xs text-[var(--color-text-secondary)]">
-            Ticked columns show here and go into the file.
-          </p>
-          <ul class="flex flex-col gap-1">
-            @for (column of definition().columns; track column.key) {
-              <li>
-                <label
-                  class="flex items-center gap-2 rounded-md px-1 py-1 text-sm text-[var(--color-text-primary)]"
-                  [class.cursor-pointer]="!column.locked"
-                  [class.opacity-70]="column.locked"
-                  [attr.title]="column.locked ? 'Always included' : null"
-                >
-                  <input
-                    type="checkbox"
-                    class="h-4 w-4 accent-[var(--color-accent)]"
-                    [attr.data-testid]="'report-column-' + column.key"
-                    [checked]="isColumnShown(column.key)"
-                    [disabled]="column.locked"
-                    (change)="toggleColumn(column.key)"
-                  />
-                  {{ column.label }}
-                </label>
-              </li>
-            }
-          </ul>
-          <button
-            type="button"
-            class="mt-2 text-xs text-[var(--color-text-secondary)] hover:text-[var(--color-accent)]"
-            data-testid="report-columns-reset"
-            (click)="resetColumns()"
-          >
-            Reset to default
-          </button>
-        </div>
-      }
-    </div>
+    <app-column-picker
+      hint="Ticked columns show here and go into the file."
+      [columns]="definition().columns"
+      [selected]="columnKeys()"
+      [defaults]="definition().defaultColumns"
+      (selectedChange)="onColumnsChange($event)"
+    />
 
     <app-button
       variant="secondary"

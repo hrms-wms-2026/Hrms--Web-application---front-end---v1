@@ -2,12 +2,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { HttpErrorResponse } from '@angular/common/http';
 import { of, throwError } from 'rxjs';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import {
-  ATTENDANCE_SUMMARY_COLUMNS_STORAGE_KEY,
-  ReportsComponent,
-  rangeDays,
-  readSavedColumns,
-} from './reports.component';
+import { ReportsComponent, rangeDays } from './reports.component';
 import {
   ReportsApiService,
   attendanceSummaryView,
@@ -23,7 +18,9 @@ import {
   TimesheetReport,
   TimesheetRow,
 } from '../../models/report.model';
+import { toggleColumnKey } from '../../../../shared/ui/column-picker/column-picker.model';
 
+const ATTENDANCE_SUMMARY_COLUMNS_STORAGE_KEY = REPORTS[0].columnsStorageKey;
 const TIMESHEET_STORAGE_KEY = REPORTS[1].columnsStorageKey;
 
 function timesheetRow(overrides: Partial<TimesheetRow> = {}): TimesheetRow {
@@ -118,6 +115,13 @@ describe('ReportsComponent', () => {
     localStorage.removeItem(TIMESHEET_STORAGE_KEY);
   });
 
+  /** What the shared picker emits when a box is clicked. */
+  function toggle(key: string): void {
+    component.onColumnsChange(
+      toggleColumnKey(component.definition().columns, component.columnKeys(), key),
+    );
+  }
+
   function headers(): string[] {
     return Array.from(
       (fixture.nativeElement as HTMLElement).querySelectorAll('thead th'),
@@ -147,8 +151,8 @@ describe('ReportsComponent', () => {
     api.exportReport.mockReturnValue(of({ blob, fileName: 'a.csv' }));
     component.saveFile = vi.fn();
 
-    component.toggleColumn('department');
-    component.toggleColumn('lateDays');
+    toggle('department');
+    toggle('lateDays');
     fixture.detectChanges();
 
     expect(headers()).not.toContain('Department');
@@ -173,34 +177,28 @@ describe('ReportsComponent', () => {
     ).not.toContain('department');
   });
 
-  it('never drops the employee no or name', async () => {
-    await setup();
-    component.toggleColumn('name');
-    component.toggleColumn('employeeNumber');
-    expect(component.visibleColumns().map((c) => c.key)).toContain('name');
-    expect(component.visibleColumns().map((c) => c.key)).toContain('employeeNumber');
-  });
-
   it('opens the column panel with locked boxes disabled, and resets to default', async () => {
     await setup();
     (fixture.nativeElement as HTMLElement)
-      .querySelector<HTMLButtonElement>('[data-testid="report-columns-toggle"]')!
+      .querySelector<HTMLButtonElement>('[data-testid="column-picker-toggle"]')!
       .click();
     fixture.detectChanges();
     const nameBox = (fixture.nativeElement as HTMLElement).querySelector<HTMLInputElement>(
-      '[data-testid="report-column-name"]',
+      '[data-testid="column-picker-name"]',
     )!;
     expect(nameBox.disabled).toBe(true);
     expect(nameBox.checked).toBe(true);
 
     const positionBox = (fixture.nativeElement as HTMLElement).querySelector<HTMLInputElement>(
-      '[data-testid="report-column-position"]',
+      '[data-testid="column-picker-position"]',
     )!;
     positionBox.click();
     fixture.detectChanges();
     expect(headers()).toContain('Position');
 
-    component.resetColumns();
+    (fixture.nativeElement as HTMLElement)
+      .querySelector<HTMLButtonElement>('[data-testid="column-picker-reset"]')!
+      .click();
     fixture.detectChanges();
     expect(headers()).not.toContain('Position');
   });
@@ -213,11 +211,6 @@ describe('ReportsComponent', () => {
     await setup();
     expect(headers()).toEqual(['Employee no', 'Name', 'Absent']);
     expect(fixture.nativeElement.textContent).toContain('1 employee');
-  });
-
-  it('falls back to the defaults when the saved choice is unreadable', () => {
-    expect(readSavedColumns('not json')).toEqual([...DEFAULT_ATTENDANCE_SUMMARY_COLUMNS]);
-    expect(readSavedColumns(null)).toEqual([...DEFAULT_ATTENDANCE_SUMMARY_COLUMNS]);
   });
 
   async function setup(
@@ -401,10 +394,10 @@ describe('ReportsComponent', () => {
 
   it("keeps each report's column choice apart", async () => {
     await setup();
-    component.toggleColumn('department');
+    toggle('department');
     component.onReportChange('timesheet');
     expect(component.visibleColumns().map((c) => c.key)).toContain('department');
-    component.toggleColumn('taskId');
+    toggle('taskId');
     expect(JSON.parse(localStorage.getItem(TIMESHEET_STORAGE_KEY) ?? '[]')).not.toContain('taskId');
     component.onReportChange('attendance-summary');
     expect(component.visibleColumns().map((c) => c.key)).not.toContain('department');
