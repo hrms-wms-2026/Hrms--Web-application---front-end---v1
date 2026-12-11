@@ -14,7 +14,7 @@ import { CREATE_TAB_LABELS, CREATE_TAB_ORDER, CreateSlot, CreateTab, SharedCreat
   imports: [StopClickPropagationDirective],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <div role="presentation" class="pcp-backdrop" data-testid="create-popover-backdrop" (click)="closed.emit()"></div>
+    <button type="button" class="pcp-backdrop" data-testid="create-popover-backdrop" aria-label="Close create panel" (click)="closed.emit()"></button>
     <section class="pcp-panel" [class.pcp-panel--wide]="active() === 'meeting' || active() === 'workItem'" data-testid="create-popover-panel" role="dialog" aria-label="Create" appStopClickPropagation>
       <header class="pcp-tabs">
         <div role="tablist" class="pcp-tablist">
@@ -36,7 +36,7 @@ import { CREATE_TAB_LABELS, CREATE_TAB_ORDER, CreateSlot, CreateTab, SharedCreat
   `,
   styles: [`
     :host { position: fixed; inset: 0; z-index: 60; }
-    .pcp-backdrop { position: absolute; inset: 0; background: transparent; }
+    .pcp-backdrop { position: absolute; inset: 0; padding: 0; border: 0; background: transparent; }
     .pcp-panel {
       position: absolute; left: 50%; top: 12vh; transform: translateX(-50%); width: min(560px, calc(100vw - 32px));
       max-height: 76vh; overflow: auto; border: 1px solid var(--color-border); border-radius: 14px;

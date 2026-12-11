@@ -107,16 +107,22 @@ const STATUS_LABELS: Record<string, string> = {
       background: color-mix(in srgb, var(--color-surface) 85%, transparent);
       box-shadow: none;
     }
+    /* One radial fade from the top-right corner, so the scene melts into the card on every side. Two straight
+       linear fades left a visible horizontal cut where a dark scene (evening, night) met the box's edge. */
     @container (min-width: 32rem) {
       .greeting-art {
-        -webkit-mask-image:
-          linear-gradient(to right, transparent, #000 45%),
-          linear-gradient(to bottom, #000 50%, transparent);
-        -webkit-mask-composite: source-in;
-        mask-image:
-          linear-gradient(to right, transparent, #000 45%),
-          linear-gradient(to bottom, #000 50%, transparent);
-        mask-composite: intersect;
+        -webkit-mask-image: radial-gradient(
+          ellipse 95% 90% at 95% 10%,
+          #000 35%,
+          rgb(0 0 0 / 0.6) 60%,
+          transparent 92%
+        );
+        mask-image: radial-gradient(
+          ellipse 95% 90% at 95% 10%,
+          #000 35%,
+          rgb(0 0 0 / 0.6) 60%,
+          transparent 92%
+        );
       }
     }
   `,

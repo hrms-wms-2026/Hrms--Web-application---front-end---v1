@@ -72,6 +72,14 @@ describe('PlannerCreatePopoverComponent', () => {
     expect(fixture.componentInstance.closed).toHaveBeenCalledTimes(3);
   });
 
+  it('uses an accessible native button for the backdrop close target', () => {
+    const { q } = setup();
+    const backdrop = q('create-popover-backdrop')!;
+
+    expect(backdrop.tagName).toBe('BUTTON');
+    expect(backdrop.getAttribute('aria-label')).toBe('Close create panel');
+  });
+
   it('a click inside the panel does not close it', () => {
     const { fixture, q } = setup();
     q('create-popover-panel')!.click();
