@@ -84,6 +84,42 @@
     [value]="search()"
     (valueChange)="onSearchChange($event)"
   />
+
+  @if (definition().statusFilter) {
+    <div class="col-span-full flex flex-wrap items-center gap-2">
+      <span class="text-sm font-medium text-[var(--color-text-primary)]">Status</span>
+      <div class="flex flex-wrap gap-1.5" role="group" aria-label="Show only these statuses">
+        @for (option of statusOptions; track option.value) {
+          <button
+            type="button"
+            class="rounded-full border px-3 py-1 text-xs font-medium focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-focus-ring)]"
+            [class.border-[var(--color-accent)]]="isStatusOn(option.value)"
+            [class.bg-[var(--color-accent-subtle)]]="isStatusOn(option.value)"
+            [class.text-[var(--color-accent)]]="isStatusOn(option.value)"
+            [class.border-[var(--color-border)]]="!isStatusOn(option.value)"
+            [class.text-[var(--color-text-secondary)]]="!isStatusOn(option.value)"
+            [attr.aria-pressed]="isStatusOn(option.value)"
+            [attr.data-testid]="'report-status-' + option.value"
+            (click)="toggleStatus(option.value)"
+          >
+            {{ option.label }}
+          </button>
+        }
+      </div>
+      <label
+        class="ml-auto flex cursor-pointer items-center gap-2 text-sm text-[var(--color-text-primary)]"
+      >
+        <input
+          type="checkbox"
+          class="h-4 w-4 accent-[var(--color-accent)]"
+          data-testid="report-days-off"
+          [checked]="includeDaysOff()"
+          (change)="onIncludeDaysOffChange($any($event.target).checked)"
+        />
+        Show weekends and holidays
+      </label>
+    </div>
+  }
 </section>
 
 <p class="mb-2 text-xs text-[var(--color-text-secondary)]">{{ definition().description }}</p>
@@ -110,7 +146,9 @@
       [description]="
         definition().projectFilter
           ? 'Try a different date range, department, project or search.'
-          : 'Try a different date range, department or search.'
+          : definition().statusFilter
+            ? 'Try a different date range, department, status or search.'
+            : 'Try a different date range, department or search.'
       "
     />
   } @else {

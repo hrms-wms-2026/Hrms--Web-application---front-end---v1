@@ -6,6 +6,7 @@ import { ReportsComponent, rangeDays } from './reports.component';
 import {
   ReportsApiService,
   attendanceSummaryView,
+  dailyRegisterView,
   timesheetView,
 } from '../../data-access/reports-api.service';
 import { PermissionService } from '../../../../core/auth/state/permission.service';
@@ -13,6 +14,7 @@ import { NotificationService } from '../../../../core/services/notification.serv
 import {
   AttendanceSummaryReport,
   AttendanceSummaryRow,
+  DailyRegisterReport,
   DEFAULT_ATTENDANCE_SUMMARY_COLUMNS,
   REPORTS,
   TimesheetReport,
@@ -21,7 +23,40 @@ import {
 import { toggleColumnKey } from '../../../../shared/ui/column-picker/column-picker.model';
 
 const ATTENDANCE_SUMMARY_COLUMNS_STORAGE_KEY = REPORTS[0].columnsStorageKey;
-const TIMESHEET_STORAGE_KEY = REPORTS[1].columnsStorageKey;
+const TIMESHEET_STORAGE_KEY = REPORTS.find((r) => r.id === 'timesheet')!.columnsStorageKey;
+
+function registerReport(): DailyRegisterReport {
+  return {
+    from: '2026-11-01',
+    to: '2026-11-10',
+    rows: [
+      {
+        employeeId: 'e1',
+        employeeNumber: 'UT010020',
+        name: 'Suntharalingam Sutharsan',
+        department: 'Engineering',
+        date: '2026-11-03',
+        dayType: 'Working day',
+        statusKey: 'late',
+        status: 'Late',
+        scheduledIn: '09:00',
+        scheduledOut: '17:00',
+        clockIn: '09:30',
+        clockOut: '16:15',
+        workedHours: 6.75,
+        breakMinutes: 30,
+        lateMinutes: 30,
+        leftEarlyMinutes: 45,
+        workMode: 'Office',
+        clockedInFrom: 'Web',
+      },
+    ],
+    totalRows: 1,
+    departments: [{ id: 'd1', name: 'Engineering' }],
+    totals: { employees: 1, days: 1, workedHours: 6.75, lateMinutes: 30, leftEarlyMinutes: 45 },
+    generatedAt: '2026-11-10T10:00:00Z',
+  };
+}
 
 function timesheetRow(overrides: Partial<TimesheetRow> = {}): TimesheetRow {
   return {
@@ -221,7 +256,13 @@ describe('ReportsComponent', () => {
       run: vi
         .fn()
         .mockImplementation((id: string) =>
-          of(id === 'timesheet' ? timesheetView(timesheetData) : attendanceSummaryView(data)),
+          of(
+            id === 'timesheet'
+              ? timesheetView(timesheetData)
+              : id === 'daily-register'
+                ? dailyRegisterView(registerReport())
+                : attendanceSummaryView(data),
+          ),
         ),
       exportReport: vi.fn(),
     };
@@ -256,6 +297,8 @@ describe('ReportsComponent', () => {
       departmentId: null,
       projectId: null,
       search: '',
+      statuses: [],
+      includeDaysOff: false,
     });
     const text: string = fixture.nativeElement.textContent;
     expect(text).toContain('UT010020');
@@ -356,7 +399,10 @@ describe('ReportsComponent', () => {
   it('offers the timesheet only when the company has work management', async () => {
     modules = ['time_attendance'];
     await setup();
-    expect(component['reportOptions'].map((o) => o.value)).toEqual(['attendance-summary']);
+    expect(component['reportOptions'].map((o) => o.value)).toEqual([
+      'attendance-summary',
+      'daily-register',
+    ]);
   });
 
   it('switches to the timesheet with its own columns, project filter and totals', async () => {
@@ -429,5 +475,59 @@ describe('ReportsComponent', () => {
       '[data-testid="report-preview-limit"]',
     );
     expect(note?.textContent).toContain('first 1 of 812 rows');
+  });
+
+  it('runs the daily register with status chips and the days-off box', async () => {
+    await setup();
+    component.onReportChange('daily-register');
+    fixture.detectChanges();
+
+    expect(headers()).toEqual([
+      'Employee no',
+      'Name',
+      'Department',
+      'Date',
+      'Day type',
+      'Status',
+      'Scheduled in',
+      'Scheduled out',
+      'Clock in',
+      'Clock out',
+      'Worked hours',
+      'Late (min)',
+      'Left early (min)',
+    ]);
+    const text: string = fixture.nativeElement.textContent;
+    expect(text).toContain('09:30');
+    expect(text).toContain('6.75');
+    expect(text).toContain('1 day');
+
+    (fixture.nativeElement as HTMLElement)
+      .querySelector<HTMLButtonElement>('[data-testid="report-status-absent"]')!
+      .click();
+    component.toggleStatus('late');
+    expect(api.run).toHaveBeenLastCalledWith(
+      'daily-register',
+      expect.objectContaining({ statuses: ['late', 'absent'], includeDaysOff: false }),
+    );
+
+    component.onIncludeDaysOffChange(true);
+    expect(api.run).toHaveBeenLastCalledWith(
+      'daily-register',
+      expect.objectContaining({ includeDaysOff: true }),
+    );
+  });
+
+  it('never sends register filters for other reports', async () => {
+    await setup();
+    component.toggleStatus('late');
+    component.onIncludeDaysOffChange(true);
+    expect(api.run).toHaveBeenLastCalledWith(
+      'attendance-summary',
+      expect.objectContaining({ statuses: [], includeDaysOff: false }),
+    );
+    expect(
+      (fixture.nativeElement as HTMLElement).querySelector('[data-testid="report-status-late"]'),
+    ).toBeNull();
   });
 });
