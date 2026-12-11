@@ -75,6 +75,23 @@ export const DEFAULT_EMPLOYEE_COLUMNS: readonly EmployeeColumnKey[] = [
 
 const STORAGE_KEY = 'employee_list_columns';
 
+/** Every column key, as plain names: only these are ever saved, never anything from an employee. */
+const EMPLOYEE_COLUMN_KEYS: ReadonlySet<string> = new Set<EmployeeColumnKey>([
+  'employee',
+  'position',
+  'department',
+  'employmentType',
+  'reportingManager',
+  'company',
+  'workMode',
+  'email',
+  'status',
+]);
+
+export function isEmployeeColumnKey(key: string): key is EmployeeColumnKey {
+  return EMPLOYEE_COLUMN_KEYS.has(key);
+}
+
 /** Per-browser preference; always canonical order, always includes the locked Employee column. */
 export function loadEmployeeColumns(): EmployeeColumnKey[] {
   try {

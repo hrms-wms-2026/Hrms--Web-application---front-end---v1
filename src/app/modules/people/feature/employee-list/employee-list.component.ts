@@ -29,6 +29,7 @@ import { EMPLOYMENT_TYPE_OPTIONS } from '../../models/employment-type-options';
 import {
   EMPLOYEE_COLUMNS,
   EmployeeColumnKey,
+  isEmployeeColumnKey,
   loadEmployeeColumns,
   saveEmployeeColumns,
 } from '../../models/employee-columns';
@@ -427,7 +428,8 @@ export class EmployeeListComponent {
   }
 
   onColumnsApplied(keys: readonly string[]): void {
-    const chosen = EMPLOYEE_COLUMNS.filter((c) => keys.includes(c.key)).map((c) => c.key);
+    // The fields panel emits keys in column order; keep only known column names.
+    const chosen = keys.filter(isEmployeeColumnKey);
     this.visibleColumnKeys.set(chosen);
     saveEmployeeColumns(chosen);
   }
