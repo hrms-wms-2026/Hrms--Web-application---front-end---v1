@@ -21,6 +21,10 @@ import { EmployeeColumnPickerComponent } from '../../../people/ui/employee-colum
 import { loadReportColumns, saveReportColumns } from '../../models/report-columns.storage';
 import { BreadcrumbHeaderComponent } from '../../../../shared/ui/breadcrumb-header/breadcrumb-header.component';
 import { ButtonComponent } from '../../../../shared/ui/button/button.component';
+import {
+  DropdownMenuComponent,
+  MenuItem,
+} from '../../../../shared/ui/dropdown-menu/dropdown-menu.component';
 import { DateRangePickerComponent } from '../../../../shared/ui/date-range-picker/date-range-picker.component';
 import { EmptyStateComponent } from '../../../../shared/ui/empty-state/empty-state.component';
 import { ErrorStateComponent } from '../../../../shared/ui/error-state/error-state.component';
@@ -78,6 +82,7 @@ export function formatCell(
     DataTableHeaderDirective,
     DatePipe,
     DateRangePickerComponent,
+    DropdownMenuComponent,
     EmptyStateComponent,
     EmployeeColumnPickerComponent,
     ErrorStateComponent,
@@ -191,6 +196,12 @@ export class ReportsComponent implements OnInit {
     const keys = new Set(this.columnKeys());
     return this.definition().columns.filter((c) => c.locked || keys.has(c.key));
   });
+
+  /** The Export button's menu. */
+  protected readonly exportItems: MenuItem[] = [
+    { id: 'xlsx', label: 'Export Excel' },
+    { id: 'csv', label: 'Export CSV' },
+  ];
 
   /** The employee list's fields panel, reused for the report's columns. */
   readonly fieldsPanelOpen = signal(false);
@@ -362,6 +373,10 @@ export class ReportsComponent implements OnInit {
           this.loading.set(false);
         },
       });
+  }
+
+  onExportChosen(id: string): void {
+    if (id === 'xlsx' || id === 'csv') this.export(id);
   }
 
   export(format: ReportExportFormat): void {

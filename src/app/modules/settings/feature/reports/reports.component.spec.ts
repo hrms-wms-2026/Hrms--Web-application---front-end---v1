@@ -667,4 +667,26 @@ describe('ReportsComponent', () => {
     await setup();
     expect(component['reportOptions'].map((o) => o.value)).not.toContain('leave-taken');
   });
+
+  it('has one Export button whose menu offers Excel and CSV', async () => {
+    await setup();
+    api.exportReport.mockReturnValue(of({ blob: new Blob(['x']), fileName: 'a.csv' }));
+    component.saveFile = vi.fn();
+    const element = fixture.nativeElement as HTMLElement;
+
+    expect(element.textContent).not.toContain('Export CSV');
+    element.querySelector<HTMLButtonElement>('[data-testid="report-export"] button')!.click();
+    fixture.detectChanges();
+    expect(element.querySelector('[data-testid="menu-item-xlsx"]')!.textContent).toContain(
+      'Export Excel',
+    );
+    element.querySelector<HTMLButtonElement>('[data-testid="menu-item-csv"]')!.click();
+
+    expect(api.exportReport).toHaveBeenLastCalledWith(
+      'attendance-summary',
+      expect.anything(),
+      'csv',
+      expect.anything(),
+    );
+  });
 });

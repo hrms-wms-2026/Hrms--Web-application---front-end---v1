@@ -1,21 +1,27 @@
 <header class="app-page-header flex flex-wrap items-center justify-between gap-3">
   <app-breadcrumb-header parentLabel="Settings" currentLabel="Reports" icon="settings" />
   <div class="flex flex-wrap items-center gap-2">
-    <app-button
-      variant="secondary"
-      [disabled]="!canExport()"
-      [loading]="exporting() === 'csv'"
-      (pressed)="export('csv')"
-    >
-      Export CSV
-    </app-button>
-    <app-button
-      [disabled]="!canExport()"
-      [loading]="exporting() === 'xlsx'"
-      (pressed)="export('xlsx')"
-    >
-      Export Excel
-    </app-button>
+    <app-dropdown-menu [items]="exportItems" ariaLabel="Export" (selected)="onExportChosen($event)">
+      <app-button
+        menu-trigger
+        data-testid="report-export"
+        [disabled]="!canExport()"
+        [loading]="exporting() !== null"
+      >
+        Export
+        <svg
+          class="ml-1 h-4 w-4"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+          stroke-linecap="round"
+          aria-hidden="true"
+        >
+          <path d="m6 9 6 6 6-6" />
+        </svg>
+      </app-button>
+    </app-dropdown-menu>
   </div>
 </header>
 
