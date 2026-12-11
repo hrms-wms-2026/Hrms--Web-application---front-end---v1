@@ -25,6 +25,8 @@ export interface AttendanceTodayResponse {
   scheduledStartTime: string | null;
   scheduledEndTime: string | null;
   requiredWorkMinutes: number | null;
+  /** ISO weekdays (1 = Monday) of the employee's schedule today: their own hours, else the company's. */
+  workingDays?: number[] | null;
   breakAllowanceMinutes: number | null;
   breakUsedMinutes: number;
   breakRemainingMinutes: number | null;

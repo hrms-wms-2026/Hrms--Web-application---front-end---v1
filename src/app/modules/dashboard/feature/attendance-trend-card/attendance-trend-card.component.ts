@@ -1,7 +1,17 @@
-import { ChangeDetectionStrategy, Component, OnInit, computed, effect, inject } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  OnInit,
+  computed,
+  effect,
+  inject,
+} from '@angular/core';
 import { PermissionService } from '../../../../core/auth/state/permission.service';
 import { CardComponent } from '../../../../shared/ui/card/card.component';
-import { AttendanceHistoryRow, TimeTrackingRange } from '../../../attendance/models/time-tracking.model';
+import {
+  AttendanceHistoryRow,
+  TimeTrackingRange,
+} from '../../../attendance/models/time-tracking.model';
 import { TimeTrackingStore } from '../../../attendance/state/time-tracking.store';
 import { GeneralSettingsStore } from '../../../organization/state/general-settings.store';
 import { LegalEntityStore } from '../../../organization/state/legal-entity.store';
@@ -22,7 +32,7 @@ export interface DayBar {
   standalone: true,
   imports: [CardComponent],
   templateUrl: './attendance-trend-card.component.html',
-  changeDetection: ChangeDetectionStrategy.OnPush
+  changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class AttendanceTrendCardComponent implements OnInit {
   private readonly store = inject(TimeTrackingStore);
@@ -30,13 +40,21 @@ export class AttendanceTrendCardComponent implements OnInit {
   private readonly legalEntityStore = inject(LegalEntityStore, { optional: true });
   // Company General Settings is an admin endpoint (legal_entity:read/update) - a self-service
   // user would get a 403, so they use today's requiredWorkMinutes fallback instead.
-  private readonly canReadCompanySettings = inject(PermissionService).hasAnyPermission(['legal_entity:read', 'legal_entity:update']);
+  private readonly canReadCompanySettings = inject(PermissionService).hasAnyPermission([
+    'legal_entity:read',
+    'legal_entity:update',
+  ]);
 
   constructor() {
     effect(() => {
       if (!this.canReadCompanySettings) return;
-      const legalEntityId = this.store.today?.()?.legalEntityId || this.legalEntityStore?.selectedLegalEntityId();
-      if (legalEntityId && this.generalSettingsStore && this.generalSettingsStore.legalEntityId() !== legalEntityId) {
+      const legalEntityId =
+        this.store.today?.()?.legalEntityId || this.legalEntityStore?.selectedLegalEntityId();
+      if (
+        legalEntityId &&
+        this.generalSettingsStore &&
+        this.generalSettingsStore.legalEntityId() !== legalEntityId
+      ) {
         void this.generalSettingsStore.load(legalEntityId);
       }
     });
@@ -44,18 +62,36 @@ export class AttendanceTrendCardComponent implements OnInit {
 
   protected readonly loading = this.store.historyLoading;
 
+  // Today's attendance carries the employee's own schedule (their override, else the company hours), so it wins;
+  // company General Settings is the fallback (e.g. a non-working day with no scheduled hours). The goal is net of
+  // the break, from the scheduled start, end and break allowance - not requiredWorkMinutes, which may include it.
   protected readonly dailyGoalMinutes = computed(() => {
+    const today = this.store.today?.();
+    const fromToday = parseNetWorkMinutes(
+      today?.scheduledStartTime,
+      today?.scheduledEndTime,
+      today?.breakAllowanceMinutes,
+    );
+    if (fromToday && fromToday > 0) return fromToday;
+
     const settings = this.generalSettingsStore?.settings();
-    const fromSettings = parseNetWorkMinutes(settings?.workStartTime, settings?.workEndTime, settings?.breakDurationMinutes);
+    const fromSettings = parseNetWorkMinutes(
+      settings?.workStartTime,
+      settings?.workEndTime,
+      settings?.breakDurationMinutes,
+    );
     if (fromSettings && fromSettings > 0) return fromSettings;
 
-    const todayRequired = this.store.today?.()?.requiredWorkMinutes;
+    const todayRequired = today?.requiredWorkMinutes;
     if (todayRequired && todayRequired > 0) return todayRequired;
 
     return 8 * 60;
   });
 
   protected readonly workingDaysCount = computed(() => {
+    const todayDays = this.store.today?.()?.workingDays;
+    if (todayDays && todayDays.length > 0) return todayDays.length;
+
     const settings = this.generalSettingsStore?.settings();
     if (settings?.standardWorkingDays && settings.standardWorkingDays.length > 0) {
       return settings.standardWorkingDays.length;
@@ -113,12 +149,17 @@ export class AttendanceTrendCardComponent implements OnInit {
 export function parseNetWorkMinutes(
   startTime: string | null | undefined,
   endTime: string | null | undefined,
-  breakMinutes: number | null | undefined
+  breakMinutes: number | null | undefined,
 ): number | null {
   if (!startTime || !endTime) return null;
   const startParts = startTime.split(':').map(Number);
   const endParts = endTime.split(':').map(Number);
-  if (startParts.length !== 2 || endParts.length !== 2 || isNaN(startParts[0]) || isNaN(endParts[0])) {
+  if (
+    startParts.length !== 2 ||
+    endParts.length !== 2 ||
+    isNaN(startParts[0]) ||
+    isNaN(endParts[0])
+  ) {
     return null;
   }
   const startMins = startParts[0] * 60 + startParts[1];
@@ -132,7 +173,7 @@ export function parseNetWorkMinutes(
 function buildWeekBars(
   history: readonly AttendanceHistoryRow[],
   today?: { workDate?: string; totalWorkedMinutes?: number } | null,
-  scaleHours = 10
+  scaleHours = 10,
 ): DayBar[] {
   const minutesByDate = new Map(history.map((row) => [row.workDate, row.totalWorkedMinutes]));
   if (today?.workDate && typeof today.totalWorkedMinutes === 'number') {
@@ -155,7 +196,7 @@ function buildWeekBars(
       minutes,
       hours,
       hoursLabel: formatHours(minutes),
-      heightPercent: Math.min(100, (hours / scaleHours) * 100)
+      heightPercent: Math.min(100, (hours / scaleHours) * 100),
     };
   });
 }
