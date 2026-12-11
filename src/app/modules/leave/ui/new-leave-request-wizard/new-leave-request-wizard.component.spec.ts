@@ -2,6 +2,8 @@ import { openSelect } from '../../../../shared/ui/select/select.testing';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { By } from '@angular/platform-browser';
+import { ModalComponent } from '../../../../shared/ui/modal/modal.component';
 import { LeaveBalanceResponse } from '../../models/leave-balance.model';
 import { LeaveRequestResponse } from '../../models/leave-request.model';
 import { LeaveTypeResponse } from '../../models/leave-type.model';
@@ -105,6 +107,15 @@ describe('NewLeaveRequestWizardComponent', () => {
     expect(text).not.toContain('To time');
     expect(text).not.toContain('Step 1 of 5');
     expect(submitButton().textContent).toContain('Submit Request');
+  });
+
+  it('constrains the completed form to the viewport and keeps its actions sticky', () => {
+    fixture.detectChanges();
+    const modal = fixture.debugElement.query(By.directive(ModalComponent)).componentInstance as ModalComponent;
+    const actions = fixture.nativeElement.querySelector('.nlw-actions') as HTMLElement;
+
+    expect(modal.dialogClass()).toContain('modal-dialog--constrained');
+    expect(getComputedStyle(actions).position).toBe('sticky');
   });
 
   it('shows only the leading calendar icon on the date fields, no calendar button', () => {

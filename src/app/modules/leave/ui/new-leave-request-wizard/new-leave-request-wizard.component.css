@@ -44,11 +44,16 @@
 .nlw-conflicts { color: var(--color-text-secondary); font-size: 0.8rem; }
 
 .nlw-actions {
+  position: sticky;
+  bottom: calc(-1 * var(--popup-pad, 1.5rem));
+  z-index: 1;
   display: flex;
   justify-content: flex-end;
   gap: 0.75rem;
-  padding-top: 0.875rem;
+  margin: 0 calc(-1 * var(--popup-pad, 1.5rem)) calc(-1 * var(--popup-pad, 1.5rem));
+  padding: 0.875rem var(--popup-pad, 1.5rem) var(--popup-pad, 1.5rem);
   border-top: 1px solid var(--color-border);
+  background: var(--color-surface);
 }
 
 @media (max-width: 480px) {
