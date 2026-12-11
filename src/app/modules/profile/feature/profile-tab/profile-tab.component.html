@@ -25,6 +25,7 @@
         <app-emergency-contacts-panel
           #contactsPanel
           [contacts]="profile.emergencyContacts"
+          [phoneCountry]="phoneCountry()"
           [serverError]="serverErrorFor('emergencyContact')"
           [saving]="store.saving()"
           (add)="onAddEmergencyContact($event)"
@@ -36,15 +37,22 @@
         <app-dependents-panel
           #dependentsPanel
           [dependents]="profile.dependents"
+          [phoneCountry]="phoneCountry()"
           [serverError]="serverErrorFor('dependent')"
           [saving]="store.saving()"
           (add)="onAddDependent($event)"
           (remove)="onRemoveDependent($event)"
         />
       </section>
-      <div class="preferences-footer" [class.preferences-footer--hidden]="!emergencyHasDraft()" [attr.aria-hidden]="!emergencyHasDraft() || null">
+      <div
+        class="preferences-footer"
+        [class.preferences-footer--hidden]="!emergencyHasDraft()"
+        [attr.aria-hidden]="!emergencyHasDraft() || null"
+      >
         <app-button variant="secondary" (pressed)="discardEmergencyDrafts()">Cancel</app-button>
-        <app-button [disabled]="store.saving()" (pressed)="onSaveEmergency()">Save changes</app-button>
+        <app-button [disabled]="store.saving()" (pressed)="onSaveEmergency()"
+          >Save changes</app-button
+        >
       </div>
     }
     @if (activeSubTab() === 'job') {
@@ -72,7 +80,12 @@
       }
     }
     @if (activeSubTab() === 'payroll') {
-      <app-payroll-panel [payroll]="profile.payroll" [saving]="store.saving()" [serverError]="serverErrorFor('payroll')" (save)="onSavePayroll($event)" />
+      <app-payroll-panel
+        [payroll]="profile.payroll"
+        [saving]="store.saving()"
+        [serverError]="serverErrorFor('payroll')"
+        (save)="onSavePayroll($event)"
+      />
     }
     @if (activeSubTab() === 'security') {
       <app-security-panel
