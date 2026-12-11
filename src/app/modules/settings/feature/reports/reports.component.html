@@ -1,0 +1,198 @@
+<header class="mb-4 flex flex-wrap items-center justify-between gap-3">
+  <app-breadcrumb-header parentLabel="Settings" currentLabel="Reports" icon="settings" />
+  <div class="flex flex-wrap items-center gap-2">
+    <app-column-picker
+      hint="Ticked columns show here and go into the file."
+      [columns]="definition().columns"
+      [selected]="columnKeys()"
+      [defaults]="definition().defaultColumns"
+      (selectedChange)="onColumnsChange($event)"
+    />
+
+    <app-button
+      variant="secondary"
+      [disabled]="!canExport()"
+      [loading]="exporting() === 'csv'"
+      (pressed)="export('csv')"
+    >
+      Export CSV
+    </app-button>
+    <app-button
+      [disabled]="!canExport()"
+      [loading]="exporting() === 'xlsx'"
+      (pressed)="export('xlsx')"
+    >
+      Export Excel
+    </app-button>
+  </div>
+</header>
+
+<p class="mb-4 max-w-3xl text-sm text-[var(--color-text-secondary)]">
+  Check the report below, then download it. Only the people you are allowed to see are included.
+</p>
+
+<section
+  class="mb-4 grid gap-3 rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] p-4 sm:grid-cols-2"
+  [class.xl:grid-cols-4]="!definition().projectFilter"
+  [class.xl:grid-cols-5]="definition().projectFilter"
+  aria-label="Report filters"
+>
+  <app-select
+    label="Report"
+    [options]="reportOptions"
+    [searchable]="false"
+    [value]="reportId()"
+    (valueChange)="onReportChange($event)"
+  />
+
+  <div class="flex flex-col gap-1">
+    <span id="report-range-label" class="text-sm font-medium text-[var(--color-text-primary)]"
+      >Date range</span
+    >
+    <app-date-range-picker
+      appearance="field"
+      triggerId="report-range"
+      [from]="from()"
+      [to]="to()"
+      [maxDate]="maxDate()"
+      (rangeChange)="onRangeChange($event)"
+    />
+    @if (rangeError(); as message) {
+      <p class="text-xs text-[var(--color-danger-text)]" role="alert">{{ message }}</p>
+    }
+  </div>
+
+  <app-select
+    label="Department"
+    [options]="departmentOptions()"
+    [value]="departmentId() ?? ''"
+    (valueChange)="onDepartmentChange($event)"
+  />
+
+  @if (definition().projectFilter) {
+    <app-select
+      label="Project"
+      [options]="projectOptions()"
+      [value]="projectId() ?? ''"
+      (valueChange)="onProjectChange($event)"
+    />
+  }
+
+  <app-input
+    label="Search"
+    [placeholder]="definition().searchPlaceholder"
+    [value]="search()"
+    (valueChange)="onSearchChange($event)"
+  />
+</section>
+
+<p class="mb-2 text-xs text-[var(--color-text-secondary)]">{{ definition().description }}</p>
+
+@if (reports.length === 0) {
+  <app-empty-state
+    title="No reports available."
+    description="Your role or your company's plan doesn't include any of these reports."
+  />
+} @else if (error(); as message) {
+  <app-error-state [message]="message" [retryable]="true" (retry)="load()" />
+} @else if (loading() && !report()) {
+  <p class="py-10 text-center text-sm text-[var(--color-text-secondary)]" role="status">
+    Loading the report…
+  </p>
+} @else if (report(); as data) {
+  @if (data.rows.length === 0) {
+    <app-empty-state
+      [title]="
+        definition().id === 'timesheet'
+          ? 'No time clocked for these filters.'
+          : 'Nobody to show for these filters.'
+      "
+      [description]="
+        definition().projectFilter
+          ? 'Try a different date range, department, project or search.'
+          : 'Try a different date range, department or search.'
+      "
+    />
+  } @else {
+    <div
+      class="overflow-x-auto rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)]"
+      [class.opacity-60]="loading()"
+      [attr.aria-busy]="loading()"
+    >
+      <table class="w-full text-left text-sm">
+        <caption class="sr-only">
+          {{
+            definition().label
+          }}
+          from
+          {{
+            data.from | date: 'mediumDate'
+          }}
+          to
+          {{
+            data.to | date: 'mediumDate'
+          }}
+        </caption>
+        <thead
+          class="bg-[var(--color-surface-muted)] text-xs uppercase text-[var(--color-text-secondary)]"
+        >
+          <tr>
+            @for (column of visibleColumns(); track column.key) {
+              <th
+                scope="col"
+                class="whitespace-nowrap px-3 py-2 font-medium"
+                [class.text-right]="isNumeric(column)"
+              >
+                {{ column.label }}
+              </th>
+            }
+          </tr>
+        </thead>
+        <tbody>
+          @for (row of data.rows; track $index) {
+            <tr class="border-t border-[var(--color-border)]">
+              @for (column of visibleColumns(); track column.key) {
+                <td
+                  class="px-3 py-2"
+                  [class.whitespace-nowrap]="column.format === 'date'"
+                  [class.text-right]="isNumeric(column)"
+                  [class.tabular-nums]="isNumeric(column)"
+                  [class.font-mono]="column.format === 'code'"
+                  [class.text-xs]="column.format === 'code'"
+                >
+                  {{ cellText(row, column) }}
+                </td>
+              }
+            </tr>
+          }
+        </tbody>
+        <tfoot class="border-t border-[var(--color-border)] font-medium">
+          <tr>
+            @for (column of visibleColumns(); track column.key; let first = $first) {
+              @if (first) {
+                <th scope="row" class="whitespace-nowrap px-3 py-2 text-left">
+                  {{ totalLabel() }}
+                </th>
+              } @else {
+                <td
+                  class="px-3 py-2"
+                  [class.text-right]="isNumeric(column)"
+                  [class.tabular-nums]="isNumeric(column)"
+                >
+                  {{ totalText(data, column) }}
+                </td>
+              }
+            }
+          </tr>
+        </tfoot>
+      </table>
+    </div>
+    @if (data.rows.length < data.totalRows) {
+      <p class="mt-2 text-xs text-[var(--color-text-primary)]" data-testid="report-preview-limit">
+        Showing the first {{ data.rows.length }} of {{ data.totalRows }} rows. The download has all
+        of them; the totals above already count every row.
+      </p>
+    }
+    <p class="mt-2 text-xs text-[var(--color-text-secondary)]">{{ definition().footnote }}</p>
+  }
+}
