@@ -6,7 +6,7 @@
     data-testid="column-picker-toggle"
     [attr.aria-controls]="panelId"
     [attr.aria-expanded]="open()"
-    (click)="open.set(!open())"
+    (click)="setOpen(!open())"
   >
     Columns
     @if (hiddenCount() > 0) {
@@ -15,18 +15,29 @@
   </button>
 
   @if (open()) {
-    <div class="fixed inset-0 z-30" role="presentation" (click)="open.set(false)"></div>
+    <div class="fixed inset-0 z-30" role="presentation" (click)="setOpen(false)"></div>
     <div
       class="absolute right-0 z-40 mt-2 w-64 rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] p-3 shadow-[var(--shadow-popover)]"
       role="group"
       data-testid="column-picker-panel"
       [id]="panelId"
       [attr.aria-label]="hint()"
-      (keydown.escape)="open.set(false)"
+      (keydown.escape)="setOpen(false)"
     >
       <p class="mb-2 text-xs text-[var(--color-text-secondary)]">{{ hint() }}</p>
+      @if (searchable()) {
+        <input
+          type="search"
+          class="mb-2 w-full rounded-md border border-[var(--color-border)] bg-transparent px-2 py-1.5 text-sm text-[var(--color-text-primary)] outline-none focus:border-[var(--color-accent)]"
+          placeholder="Search fields"
+          aria-label="Search fields"
+          data-testid="column-picker-search"
+          [value]="search()"
+          (input)="search.set($any($event.target).value)"
+        />
+      }
       <ul class="flex max-h-80 flex-col gap-1 overflow-y-auto">
-        @for (column of columns(); track column.key) {
+        @for (column of listed(); track column.key) {
           <li>
             <label
               class="flex items-center gap-2 rounded-md px-1 py-1 text-sm text-[var(--color-text-primary)]"
@@ -42,9 +53,14 @@
                 [disabled]="column.locked"
                 (change)="toggle(column.key)"
               />
+              @if (column.icon) {
+                <app-field-icon class="text-[var(--color-text-secondary)]" [name]="column.icon" />
+              }
               {{ column.label }}
             </label>
           </li>
+        } @empty {
+          <li class="px-1 py-1 text-xs text-[var(--color-text-secondary)]">No matching fields</li>
         }
       </ul>
       @if (defaults().length > 0) {
