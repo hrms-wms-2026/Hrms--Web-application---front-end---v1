@@ -1,4 +1,4 @@
-<header class="report-page-header mb-4 flex flex-wrap items-center justify-between gap-3">
+<header class="app-page-header flex flex-wrap items-center justify-between gap-3">
   <app-breadcrumb-header parentLabel="Settings" currentLabel="Reports" icon="settings" />
   <div class="flex flex-wrap items-center gap-2">
     <app-button
@@ -215,7 +215,7 @@
 @if (fieldsPanelOpen()) {
   <app-employee-column-picker
     title="Report fields"
-    headerSelector=".report-page-header"
+    headerSelector=".app-page-header"
     [columns]="definition().columns"
     [defaults]="definition().defaultColumns"
     [visible]="columnKeys()"
