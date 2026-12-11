@@ -14,6 +14,7 @@ import {
   overtimeView,
   productivityView,
   projectHoursView,
+  taskDeliveryView,
   timesheetView,
 } from '../../data-access/reports-api.service';
 import { PermissionService } from '../../../../core/auth/state/permission.service';
@@ -30,6 +31,7 @@ import {
   OvertimeReport,
   ProductivityReport,
   ProjectHoursReport,
+  TaskDeliveryReport,
   REPORTS,
   TimesheetReport,
   TimesheetRow,
@@ -354,6 +356,62 @@ function directoryReport(): EmployeeDirectoryReport {
   };
 }
 
+function taskDeliveryReport(): TaskDeliveryReport {
+  const row = {
+    department: 'Engineering',
+    noDueDate: 0,
+  };
+  return {
+    from: '2026-11-01',
+    to: '2026-11-10',
+    rows: [
+      {
+        ...row,
+        employeeId: 'e1',
+        employeeNumber: 'UT010020',
+        name: 'Ann Able',
+        completed: 4,
+        onTime: 2,
+        late: 2,
+        onTimePercent: 50,
+        averageDaysLate: 1.5,
+        openTasks: 3,
+        overdueNow: 1,
+        storyPoints: 8,
+      },
+      {
+        ...row,
+        employeeId: 'e2',
+        employeeNumber: 'UT010021',
+        name: 'Ben Bold',
+        completed: 1,
+        onTime: 1,
+        late: 0,
+        onTimePercent: 100,
+        averageDaysLate: null,
+        openTasks: 0,
+        overdueNow: 0,
+        storyPoints: 2,
+      },
+    ],
+    departments: [],
+    projects: [{ id: 'p1', name: 'Payroll revamp' }],
+    totals: {
+      employees: 2,
+      completed: 5,
+      onTime: 3,
+      late: 2,
+      noDueDate: 0,
+      onTimePercent: 60,
+      averageDaysLate: 1.5,
+      openTasks: 3,
+      overdueNow: 1,
+      storyPoints: 10,
+    },
+    generatedAt: '2026-11-10T10:00:00Z',
+  };
+}
+
 function joinersReport(): JoinersLeaversReport {
   const base = {
     department: 'Engineering',
@@ -664,7 +722,9 @@ describe('ReportsComponent', () => {
                             ? employeeDirectoryView(directoryReport())
                             : id === 'project-hours'
                               ? projectHoursView(projectHoursReport())
-                              : attendanceSummaryView(data),
+                              : id === 'task-delivery'
+                                ? taskDeliveryView(taskDeliveryReport())
+                                : attendanceSummaryView(data),
           ),
         ),
       exportReport: vi.fn(),
@@ -1272,6 +1332,58 @@ describe('ReportsComponent', () => {
       'employee-directory',
       expect.objectContaining({ statuses: ['contract'] }),
     );
+  });
+
+  it('runs task delivery with show chips, project filter, red late and overdue counts and the summary line', async () => {
+    await setup();
+    expect(component['reportOptions'].map((o) => o.value)).toContain('task-delivery');
+    component.onReportChange('task-delivery');
+    fixture.detectChanges();
+    const element = fixture.nativeElement as HTMLElement;
+
+    expect(api.run).toHaveBeenLastCalledWith(
+      'task-delivery',
+      expect.objectContaining({ statuses: [], projectId: null, leaveTypeId: null }),
+    );
+    expect(headers()).toEqual([
+      'Employee no',
+      'Name',
+      'Department',
+      'Completed',
+      'On time',
+      'Late',
+      'On time %',
+      'Avg days late',
+      'Open now',
+      'Overdue now',
+    ]);
+    expect(element.textContent).toContain('2 employees');
+    const red = Array.from(
+      element.querySelectorAll('tbody span.text-\\[var\\(--color-danger-text\\)\\]'),
+      (span) => span.textContent?.trim(),
+    );
+    // Ann's 2 late and 1 overdue, and the totals row's 2 late and 1 overdue; zeros stay plain.
+    expect(red).toEqual(['2', '1', '2', '1']);
+    expect(element.querySelector('[data-testid="report-summary"]')?.textContent?.trim()).toBe(
+      '5 completed · 60% on time · 1 overdue now',
+    );
+
+    element.querySelector<HTMLButtonElement>('[data-testid="report-status-overdue"]')!.click();
+    expect(api.run).toHaveBeenLastCalledWith(
+      'task-delivery',
+      expect.objectContaining({ statuses: ['overdue'] }),
+    );
+    component.onProjectChange('p1');
+    expect(api.run).toHaveBeenLastCalledWith(
+      'task-delivery',
+      expect.objectContaining({ projectId: 'p1' }),
+    );
+  });
+
+  it('offers task delivery only with time and attendance and work management', async () => {
+    modules = ['time_attendance'];
+    await setup();
+    expect(component['reportOptions'].map((o) => o.value)).not.toContain('task-delivery');
   });
 
   it('offers joiners & leavers only with the core HR module', async () => {
