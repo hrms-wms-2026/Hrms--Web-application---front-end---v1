@@ -28,7 +28,6 @@ import { NotificationService } from '../../../../core/services/notification.serv
 import { PermissionService } from '../../../../core/auth/state/permission.service';
 import { ReportsApiService } from '../../data-access/reports-api.service';
 import {
-  DAILY_REGISTER_STATUSES,
   REPORTS,
   REPORT_MAX_RANGE_DAYS,
   ReportColumn,
@@ -118,10 +117,10 @@ export class ReportsComponent implements OnInit {
   readonly departmentId = signal<string | null>(null);
   readonly projectId = signal<string | null>(null);
   readonly search = signal('');
-  /** Daily register: status keys to keep (none = all). */
-  readonly statuses = signal<readonly string[]>([]);
+  readonly leaveTypeId = signal<string | null>(null);
+  /** The ticked status chips of the open report (none = all). */
+  readonly statuses = signal<readonly string[]>(this.reports[0]?.defaultStatuses ?? []);
   readonly includeDaysOff = signal(false);
-  protected readonly statusOptions = DAILY_REGISTER_STATUSES;
 
   readonly loading = signal(false);
   readonly error = signal<string | null>(null);
@@ -160,6 +159,14 @@ export class ReportsComponent implements OnInit {
     { value: '', label: 'All projects' },
     ...(this.report()?.projects ?? []).map((p) => ({ value: p.id, label: p.name })),
   ]);
+  readonly leaveTypeOptions = computed<readonly SelectOption[]>(() => [
+    { value: '', label: 'All leave types' },
+    ...(this.report()?.leaveTypes ?? []).map((t) => ({ value: t.id, label: t.name })),
+  ]);
+  /** A project or leave type filter is shown, so the grid gets a fifth column on large screens. */
+  readonly hasExtraFilter = computed(
+    () => this.definition().projectFilter || this.definition().leaveTypeFilter,
+  );
   readonly canExport = computed(
     () => !this.rangeError() && !this.loading() && (this.report()?.rows.length ?? 0) > 0,
   );
@@ -192,6 +199,8 @@ export class ReportsComponent implements OnInit {
     if (!next || next.id === this.reportId()) return;
     this.reportId.set(next.id);
     this.projectId.set(null);
+    this.leaveTypeId.set(null);
+    this.statuses.set(next.defaultStatuses);
     this.report.set(null);
     this.load();
   }
@@ -212,7 +221,11 @@ export class ReportsComponent implements OnInit {
     const next = new Set(this.statuses());
     if (next.has(status)) next.delete(status);
     else next.add(status);
-    this.statuses.set(DAILY_REGISTER_STATUSES.map((s) => s.value).filter((v) => next.has(v)));
+    this.statuses.set(
+      this.definition()
+        .statusOptions.map((s) => s.value)
+        .filter((v) => next.has(v)),
+    );
     this.load();
   }
 
@@ -222,6 +235,11 @@ export class ReportsComponent implements OnInit {
 
   onIncludeDaysOffChange(value: boolean): void {
     this.includeDaysOff.set(value);
+    this.load();
+  }
+
+  onLeaveTypeChange(value: string): void {
+    this.leaveTypeId.set(value || null);
     this.load();
   }
 
@@ -310,9 +328,10 @@ export class ReportsComponent implements OnInit {
       to: this.to(),
       departmentId: this.departmentId(),
       projectId: this.definition().projectFilter ? this.projectId() : null,
+      leaveTypeId: this.definition().leaveTypeFilter ? this.leaveTypeId() : null,
       search: this.search(),
-      statuses: this.definition().statusFilter ? this.statuses() : [],
-      includeDaysOff: this.definition().statusFilter && this.includeDaysOff(),
+      statuses: this.definition().statusOptions.length > 0 ? this.statuses() : [],
+      includeDaysOff: this.definition().daysOffFilter && this.includeDaysOff(),
     };
   }
 }
