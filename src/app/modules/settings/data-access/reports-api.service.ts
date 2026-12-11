@@ -6,6 +6,7 @@ import { toHttpParams } from '../../../shared/data-access/api-params';
 import {
   AttendanceSummaryReport,
   DailyRegisterReport,
+  JoinersLeaversReport,
   LeaveBalanceReport,
   LeaveTakenReport,
   OvertimeReport,
@@ -43,6 +44,8 @@ export class ReportsApiService {
         return this.productivity(filters).pipe(map(productivityView));
       case 'overtime':
         return this.overtime(filters).pipe(map(overtimeView));
+      case 'joiners-leavers':
+        return this.joinersLeavers(filters).pipe(map(joinersLeaversView));
       default:
         return this.attendanceSummary(filters).pipe(map(attendanceSummaryView));
     }
@@ -107,6 +110,13 @@ export class ReportsApiService {
     });
   }
 
+  /** One row per movement; a range holds few enough to need no preview cap. */
+  joinersLeavers(filters: ReportFilters): Observable<JoinersLeaversReport> {
+    return this.http.get<JoinersLeaversReport>(`${this.baseUrl}/joiners-leavers`, {
+      params: toHttpParams({ ...paramValues(filters), ...joinersLeaversParams(filters) }),
+    });
+  }
+
   /** `columns` are the column keys to write (repeated `columns=` params); the server always adds no + name. */
   exportReport(
     reportId: ReportId,
@@ -122,7 +132,9 @@ export class ReportsApiService {
           ? leaveTakenParams(filters)
           : reportId === 'overtime'
             ? overtimeParams(filters)
-            : {};
+            : reportId === 'joiners-leavers'
+              ? joinersLeaversParams(filters)
+              : {};
     const params =
       reportId === 'leave-balance'
         ? { ...leaveBalanceParams(filters), format, columns }
@@ -176,6 +188,11 @@ function overtimeParams(filters: ReportFilters) {
   return { hours: [...filters.statuses] };
 }
 
+/** The chip keys (joined, left, leaving) repeat as `movements=`. */
+function joinersLeaversParams(filters: ReportFilters) {
+  return { movements: [...filters.statuses] };
+}
+
 /** The year replaces the date range; `negativeOnly` is only sent when on. */
 function leaveBalanceParams(filters: ReportFilters) {
   return {
@@ -205,6 +222,30 @@ export function leaveBalanceView(report: LeaveBalanceReport): ReportView {
     departments: report.departments,
     projects: [],
     leaveTypes: report.leaveTypes,
+  };
+}
+
+export function joinersLeaversView(report: JoinersLeaversReport): ReportView {
+  const t = report.totals;
+  const net = t.netChange > 0 ? `+${t.netChange}` : `${t.netChange}`;
+  const summary = report.formerStaffIncluded
+    ? `${t.joined} joined · ${t.left} left · ${t.leaving} leaving · net ${net}` +
+      (t.startHeadcount !== null && t.endHeadcount !== null
+        ? ` · headcount ${t.startHeadcount} → ${t.endHeadcount}`
+        : '') +
+      (t.turnoverPercent !== null ? ` · turnover ${t.turnoverPercent}%` : '')
+    : `${t.joined} joined. People who left or are leaving are shown only to those who see the whole company or can offboard employees.`;
+  return {
+    from: report.from,
+    to: report.to,
+    rows: report.rows.map((row) => ({ ...row })),
+    totalRows: report.rows.length,
+    totalCount: t.rows,
+    totals: {},
+    departments: report.departments,
+    projects: [],
+    leaveTypes: [],
+    summary,
   };
 }
 

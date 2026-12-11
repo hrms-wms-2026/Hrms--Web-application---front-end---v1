@@ -253,6 +253,11 @@
         of them; the totals above already count every row.
       </p>
     }
+    @if (data.summary) {
+      <p class="mt-2 text-sm text-[var(--color-text-primary)]" data-testid="report-summary">
+        {{ data.summary }}
+      </p>
+    }
     <p class="mt-2 text-xs text-[var(--color-text-secondary)]">{{ definition().footnote }}</p>
   }
 }

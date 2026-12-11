@@ -2,6 +2,7 @@
 export type ReportId =
   | 'attendance-summary'
   | 'daily-register'
+  | 'joiners-leavers'
   | 'leave-balance'
   | 'leave-taken'
   | 'overtime'
@@ -261,6 +262,33 @@ export const OVERTIME_HOURS: readonly ReportStatusOption[] = [
   { value: 'short', label: 'With short hours' },
 ];
 
+/** Every joiners & leavers column. Matches JoinersLeaversReportColumns.All. */
+export const JOINERS_LEAVERS_COLUMNS: readonly ReportColumn[] = [
+  { key: 'employeeNumber', label: 'Employee no', locked: true, format: 'code' },
+  { key: 'name', label: 'Name', locked: true },
+  { key: 'department', label: 'Department' },
+  { key: 'position', label: 'Position' },
+  { key: 'employmentType', label: 'Employment type' },
+  { key: 'movement', label: 'Movement' },
+  { key: 'date', label: 'Date', format: 'date' },
+  { key: 'status', label: 'Status' },
+  { key: 'reason', label: 'Reason' },
+  { key: 'rehireEligible', label: 'Rehire eligible' },
+  { key: 'tenureYears', label: 'Tenure (years)', format: 'number' },
+];
+
+/** Rehire eligibility is opt-in. */
+export const DEFAULT_JOINERS_LEAVERS_COLUMNS: readonly string[] = JOINERS_LEAVERS_COLUMNS.filter(
+  (c) => c.key !== 'rehireEligible',
+).map((c) => c.key);
+
+/** The movement chips (none ticked = all). */
+export const JOINERS_LEAVERS_MOVEMENTS: readonly ReportStatusOption[] = [
+  { value: 'joined', label: 'Joined' },
+  { value: 'left', label: 'Left' },
+  { value: 'leaving', label: 'Leaving' },
+];
+
 export const REPORTS: readonly ReportDefinition[] = [
   {
     id: 'attendance-summary',
@@ -304,6 +332,30 @@ export const REPORTS: readonly ReportDefinition[] = [
     rowNoun: ['day', 'days'],
     footnote:
       "Statuses match the attendance summary. Times are in each day's schedule timezone; left early is scheduled end minus clock out.",
+  },
+  {
+    id: 'joiners-leavers',
+    label: 'Joiners & leavers',
+    description:
+      'Who joined, left or is leaving in the date range, with the reason and tenure, plus headcount and turnover.',
+    // No permission, like the Employees list: what each viewer sees is decided by the server.
+    permissions: [],
+    modules: ['core_hr'],
+    columns: JOINERS_LEAVERS_COLUMNS,
+    defaultColumns: DEFAULT_JOINERS_LEAVERS_COLUMNS,
+    columnsStorageKey: 'crownus.reports.joinersLeavers.columns',
+    searchPlaceholder: 'Name or employee no.',
+    projectFilter: false,
+    leaveTypeFilter: false,
+    statusOptions: JOINERS_LEAVERS_MOVEMENTS,
+    statusHeading: 'Movement',
+    defaultStatuses: [],
+    daysOffFilter: false,
+    yearFilter: false,
+    negativeFilter: false,
+    rowNoun: ['movement', 'movements'],
+    footnote:
+      'Joined is the hire date; left and leaving use the last working day. People who left or are leaving are shown only to those who see the whole company or can offboard employees. Turnover is people who left ÷ the average of the start and end headcount.',
   },
   {
     id: 'leave-balance',
@@ -681,6 +733,43 @@ export interface OvertimeReport {
   generatedAt: string;
 }
 
+export interface JoinersLeaversRow {
+  employeeId: string;
+  employeeNumber: string;
+  name: string;
+  department: string | null;
+  position: string | null;
+  employmentType: string | null;
+  movementKey: string;
+  movement: string;
+  /** yyyy-MM-dd: hire date, or last working day for leavers. */
+  date: string;
+  status: string;
+  reason: string | null;
+  rehireEligible: string | null;
+  tenureYears: number | null;
+}
+
+export interface JoinersLeaversReport {
+  from: string;
+  to: string;
+  /** Whether people who left or are leaving are included (company-wide viewers and offboarders). */
+  formerStaffIncluded: boolean;
+  rows: readonly JoinersLeaversRow[];
+  departments: readonly ReportOption[];
+  totals: {
+    rows: number;
+    joined: number;
+    left: number;
+    leaving: number;
+    netChange: number;
+    startHeadcount: number | null;
+    endHeadcount: number | null;
+    turnoverPercent: number | null;
+  };
+  generatedAt: string;
+}
+
 export interface LeaveBalanceRow {
   entitlementId: string;
   employeeId: string;
@@ -731,6 +820,8 @@ export interface ReportView {
   departments: readonly ReportOption[];
   projects: readonly ReportOption[];
   leaveTypes: readonly ReportOption[];
+  /** A one-line summary under the table, for reports whose totals are not per column. */
+  summary?: string;
 }
 
 export interface ReportFile {
