@@ -7,6 +7,7 @@ export type ReportId =
   | 'leave-taken'
   | 'overtime'
   | 'productivity'
+  | 'project-hours'
   | 'timesheet';
 
 export type ReportExportFormat = 'xlsx' | 'csv';
@@ -25,6 +26,8 @@ export interface ReportColumn {
   negativeIsDanger?: boolean;
   /** A value above zero is shown in the danger colour (short hours). */
   positiveIsDanger?: boolean;
+  /** A value above this is shown in the danger colour (more than 100% of an estimate used). */
+  dangerAbove?: number;
 }
 
 export interface ReportStatusOption {
@@ -289,6 +292,36 @@ export const JOINERS_LEAVERS_MOVEMENTS: readonly ReportStatusOption[] = [
   { value: 'leaving', label: 'Leaving' },
 ];
 
+/** Every project hours column. Matches ProjectHoursReportColumns.All. */
+export const PROJECT_HOURS_COLUMNS: readonly ReportColumn[] = [
+  { key: 'project', label: 'Project' },
+  { key: 'taskId', label: 'Task ID', locked: true, format: 'code' },
+  { key: 'task', label: 'Task', locked: true },
+  { key: 'sprint', label: 'Sprint' },
+  { key: 'assignee', label: 'Assignee' },
+  { key: 'status', label: 'Status' },
+  { key: 'dueDate', label: 'Due date', format: 'date' },
+  { key: 'completedOn', label: 'Completed on', format: 'date' },
+  { key: 'estimatedHours', label: 'Estimated hours', format: 'hours' },
+  { key: 'loggedHours', label: 'Logged in range', format: 'hours' },
+  { key: 'totalLoggedHours', label: 'Total logged', format: 'hours' },
+  { key: 'remainingHours', label: 'Hours left', format: 'hours' },
+  { key: 'usedPercent', label: '% of estimate', format: 'percent', dangerAbove: 100 },
+  { key: 'budget', label: 'Budget' },
+];
+
+/** Sprint and completed date are opt-in. */
+export const DEFAULT_PROJECT_HOURS_COLUMNS: readonly string[] = PROJECT_HOURS_COLUMNS.filter(
+  (c) => c.key !== 'sprint' && c.key !== 'completedOn',
+).map((c) => c.key);
+
+/** The budget chips (none ticked = every task). */
+export const PROJECT_HOURS_BUDGETS: readonly ReportStatusOption[] = [
+  { value: 'over', label: 'Over estimate' },
+  { value: 'within', label: 'Within estimate' },
+  { value: 'none', label: 'No estimate' },
+];
+
 export const REPORTS: readonly ReportDefinition[] = [
   {
     id: 'attendance-summary',
@@ -466,6 +499,29 @@ export const REPORTS: readonly ReportDefinition[] = [
     rowNoun: ['entry', 'entries'],
     footnote:
       "Days follow each person's own timezone. A session past midnight is split across both days; a session still running counts up to now.",
+  },
+  {
+    id: 'project-hours',
+    label: 'Project hours',
+    description:
+      'Each task your people worked on in the date range: estimate, hours logged and how much of the estimate is used.',
+    permissions: ['attendance:read'],
+    modules: ['time_attendance', 'work_management'],
+    columns: PROJECT_HOURS_COLUMNS,
+    defaultColumns: DEFAULT_PROJECT_HOURS_COLUMNS,
+    columnsStorageKey: 'crownus.reports.projectHours.columns',
+    searchPlaceholder: 'Project, task, task ID or assignee',
+    projectFilter: true,
+    leaveTypeFilter: false,
+    statusOptions: PROJECT_HOURS_BUDGETS,
+    statusHeading: 'Budget',
+    defaultStatuses: [],
+    daysOffFilter: false,
+    yearFilter: false,
+    negativeFilter: false,
+    rowNoun: ['task', 'tasks'],
+    footnote:
+      "A task is listed when someone you can see clocked time on it in the range. Logged in range is their time on it, in each person's own days; total logged is everyone's time on the task ever, and is what the estimate is compared with. A session still running counts up to now.",
   },
 ];
 
@@ -766,6 +822,46 @@ export interface JoinersLeaversReport {
     startHeadcount: number | null;
     endHeadcount: number | null;
     turnoverPercent: number | null;
+  };
+  generatedAt: string;
+}
+
+export interface ProjectHoursRow {
+  id: string;
+  project: string;
+  taskId: string;
+  task: string;
+  sprint: string | null;
+  /** The assignee's name, "Not in your view", or null when unassigned. */
+  assignee: string | null;
+  status: string | null;
+  /** yyyy-MM-dd. */
+  dueDate: string | null;
+  /** yyyy-MM-dd (UTC). */
+  completedOn: string | null;
+  estimatedHours: number | null;
+  loggedHours: number;
+  totalLoggedHours: number;
+  remainingHours: number | null;
+  usedPercent: number | null;
+  budgetKey: string;
+  budget: string;
+}
+
+export interface ProjectHoursReport {
+  from: string;
+  to: string;
+  rows: readonly ProjectHoursRow[];
+  departments: readonly ReportOption[];
+  projects: readonly ReportOption[];
+  totals: {
+    tasks: number;
+    estimatedHours: number;
+    loggedHours: number;
+    totalLoggedHours: number;
+    overEstimate: number;
+    withinEstimate: number;
+    noEstimate: number;
   };
   generatedAt: string;
 }

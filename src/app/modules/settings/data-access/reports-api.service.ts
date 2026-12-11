@@ -11,6 +11,7 @@ import {
   LeaveTakenReport,
   OvertimeReport,
   ProductivityReport,
+  ProjectHoursReport,
   ReportExportFormat,
   ReportFile,
   ReportFilters,
@@ -46,6 +47,8 @@ export class ReportsApiService {
         return this.overtime(filters).pipe(map(overtimeView));
       case 'joiners-leavers':
         return this.joinersLeavers(filters).pipe(map(joinersLeaversView));
+      case 'project-hours':
+        return this.projectHours(filters).pipe(map(projectHoursView));
       default:
         return this.attendanceSummary(filters).pipe(map(attendanceSummaryView));
     }
@@ -111,6 +114,12 @@ export class ReportsApiService {
   }
 
   /** One row per movement; a range holds few enough to need no preview cap. */
+  projectHours(filters: ReportFilters): Observable<ProjectHoursReport> {
+    return this.http.get<ProjectHoursReport>(`${this.baseUrl}/project-hours`, {
+      params: toHttpParams({ ...paramValues(filters), ...projectHoursParams(filters) }),
+    });
+  }
+
   joinersLeavers(filters: ReportFilters): Observable<JoinersLeaversReport> {
     return this.http.get<JoinersLeaversReport>(`${this.baseUrl}/joiners-leavers`, {
       params: toHttpParams({ ...paramValues(filters), ...joinersLeaversParams(filters) }),
@@ -124,7 +133,8 @@ export class ReportsApiService {
     format: ReportExportFormat,
     columns: readonly string[],
   ): Observable<ReportFile> {
-    const projectId = reportId === 'timesheet' ? (filters.projectId ?? '') : '';
+    const projectId =
+      reportId === 'timesheet' || reportId === 'project-hours' ? (filters.projectId ?? '') : '';
     const extra =
       reportId === 'daily-register'
         ? registerParams(filters)
@@ -134,7 +144,9 @@ export class ReportsApiService {
             ? overtimeParams(filters)
             : reportId === 'joiners-leavers'
               ? joinersLeaversParams(filters)
-              : {};
+              : reportId === 'project-hours'
+                ? { budget: [...filters.statuses] }
+                : {};
     const params =
       reportId === 'leave-balance'
         ? { ...leaveBalanceParams(filters), format, columns }
@@ -193,6 +205,11 @@ function joinersLeaversParams(filters: ReportFilters) {
   return { movements: [...filters.statuses] };
 }
 
+/** The project filter, and the chip keys (over, within, none) repeated as `budget=`. */
+function projectHoursParams(filters: ReportFilters) {
+  return { projectId: filters.projectId ?? '', budget: [...filters.statuses] };
+}
+
 /** The year replaces the date range; `negativeOnly` is only sent when on. */
 function leaveBalanceParams(filters: ReportFilters) {
   return {
@@ -222,6 +239,26 @@ export function leaveBalanceView(report: LeaveBalanceReport): ReportView {
     departments: report.departments,
     projects: [],
     leaveTypes: report.leaveTypes,
+  };
+}
+
+export function projectHoursView(report: ProjectHoursReport): ReportView {
+  const t = report.totals;
+  return {
+    from: report.from,
+    to: report.to,
+    rows: report.rows.map((row) => ({ ...row })),
+    totalRows: report.rows.length,
+    totalCount: t.tasks,
+    totals: {
+      estimatedHours: t.estimatedHours,
+      loggedHours: t.loggedHours,
+      totalLoggedHours: t.totalLoggedHours,
+    },
+    departments: report.departments,
+    projects: report.projects,
+    leaveTypes: [],
+    summary: `${t.overEstimate} over estimate · ${t.withinEstimate} within estimate · ${t.noEstimate} with no estimate`,
   };
 }
 

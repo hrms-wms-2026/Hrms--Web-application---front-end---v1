@@ -441,12 +441,14 @@ export class ReportsComponent implements OnInit {
     return column.key in report.totals ? formatCell(column, report.totals[column.key]) : '';
   }
 
-  /** A value on the bad side of a column that marks it: remaining leave below zero, short hours above zero. */
+  /** A value on the bad side of a column that marks it: remaining leave below zero, short hours above zero, more
+   * than 100% of an estimate used. */
   isDanger(column: ReportColumn, value: string | number | null | undefined): boolean {
     if (typeof value !== 'number') return false;
     return (
       (column.negativeIsDanger === true && value < 0) ||
-      (column.positiveIsDanger === true && value > 0)
+      (column.positiveIsDanger === true && value > 0) ||
+      (column.dangerAbove !== undefined && value > column.dangerAbove)
     );
   }
 

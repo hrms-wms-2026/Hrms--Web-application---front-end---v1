@@ -292,6 +292,55 @@ describe('ReportsApiService', () => {
     expect(view?.summary).toContain('shown only to those who see the whole company');
   });
 
+  it('asks for project hours with the project filter and the chips as budget=', () => {
+    let view: ReportView | undefined;
+    service
+      .run('project-hours', {
+        ...filters,
+        projectId: 'p1',
+        statuses: ['over', 'none'],
+        leaveTypeId: 't1',
+      })
+      .subscribe((v) => (view = v));
+    const req = http.expectOne((r) => r.url.endsWith('/reports/project-hours'));
+    expect(req.request.params.get('projectId')).toBe('p1');
+    expect(req.request.params.getAll('budget')).toEqual(['over', 'none']);
+    expect(req.request.params.has('statuses')).toBe(false);
+    expect(req.request.params.has('leaveTypeId')).toBe(false);
+    req.flush({
+      from: '2026-11-01',
+      to: '2026-11-30',
+      rows: [],
+      departments: [],
+      projects: [{ id: 'p1', name: 'Payroll revamp' }],
+      totals: {
+        tasks: 3,
+        estimatedHours: 10,
+        loggedHours: 4,
+        totalLoggedHours: 12,
+        overEstimate: 1,
+        withinEstimate: 1,
+        noEstimate: 1,
+      },
+      generatedAt: '2026-11-10T00:00:00Z',
+    });
+    expect(view?.totalCount).toBe(3);
+    expect(view?.projects).toEqual([{ id: 'p1', name: 'Payroll revamp' }]);
+    expect(view?.totals).toEqual({ estimatedHours: 10, loggedHours: 4, totalLoggedHours: 12 });
+    expect(view?.summary).toBe('1 over estimate · 1 within estimate · 1 with no estimate');
+  });
+
+  it('exports project hours with its project and chips', () => {
+    service
+      .exportReport('project-hours', { ...filters, projectId: 'p1', statuses: ['over'] }, 'csv', [])
+      .subscribe();
+    const req = http.expectOne((r) => r.url.endsWith('/reports/project-hours/export'));
+    expect(req.request.params.get('projectId')).toBe('p1');
+    expect(req.request.params.getAll('budget')).toEqual(['over']);
+    expect(req.request.params.get('format')).toBe('csv');
+    req.flush(new Blob(['x']));
+  });
+
   it('exports joiners & leavers with its chips', () => {
     service
       .exportReport('joiners-leavers', { ...filters, statuses: ['joined'] }, 'xlsx', ['reason'])
