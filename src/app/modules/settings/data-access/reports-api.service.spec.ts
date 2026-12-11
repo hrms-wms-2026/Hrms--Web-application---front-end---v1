@@ -14,6 +14,8 @@ describe('ReportsApiService', () => {
     departmentId: null,
     projectId: null,
     search: '  ann ',
+    statuses: [] as string[],
+    includeDaysOff: false,
   };
 
   beforeEach(() => {
@@ -73,6 +75,40 @@ describe('ReportsApiService', () => {
     service.exportReport('timesheet', { ...filters, projectId: 'p1' }, 'xlsx', []).subscribe();
     const req = http.expectOne((r) => r.url.endsWith('/reports/timesheet/export'));
     expect(req.request.params.get('projectId')).toBe('p1');
+    req.flush(new Blob(['x']));
+  });
+
+  it('sends register statuses and days off only for the daily register', () => {
+    service
+      .dailyRegister({ ...filters, statuses: ['late', 'absent'], includeDaysOff: true })
+      .subscribe();
+    const req = http.expectOne((r) => r.url.endsWith('/reports/daily-register'));
+    expect(req.request.params.getAll('statuses')).toEqual(['late', 'absent']);
+    expect(req.request.params.get('includeDaysOff')).toBe('true');
+    expect(req.request.params.get('previewLimit')).toBe('500');
+    req.flush({});
+
+    service.dailyRegister(filters).subscribe();
+    const plain = http.expectOne((r) => r.url.endsWith('/reports/daily-register'));
+    expect(plain.request.params.has('statuses')).toBe(false);
+    expect(plain.request.params.has('includeDaysOff')).toBe(false);
+    plain.flush({});
+
+    service
+      .exportReport('attendance-summary', { ...filters, statuses: ['late'] }, 'csv', [])
+      .subscribe();
+    const other = http.expectOne((r) => r.url.endsWith('/reports/attendance-summary/export'));
+    expect(other.request.params.has('statuses')).toBe(false);
+    other.flush(new Blob(['x']));
+  });
+
+  it('exports the daily register with its filters', () => {
+    service
+      .exportReport('daily-register', { ...filters, statuses: ['absent'] }, 'xlsx', ['date'])
+      .subscribe();
+    const req = http.expectOne((r) => r.url.endsWith('/reports/daily-register/export'));
+    expect(req.request.params.getAll('statuses')).toEqual(['absent']);
+    expect(req.request.params.getAll('columns')).toEqual(['date']);
     req.flush(new Blob(['x']));
   });
 

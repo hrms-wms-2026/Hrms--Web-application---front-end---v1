@@ -5,12 +5,13 @@ import { environment } from '../../../../environments/environment';
 import { toHttpParams } from '../../../shared/data-access/api-params';
 import {
   AttendanceSummaryReport,
+  DailyRegisterReport,
   ReportExportFormat,
   ReportFile,
   ReportFilters,
   ReportId,
   ReportView,
-  TIMESHEET_PREVIEW_LIMIT,
+  REPORT_PREVIEW_LIMIT,
   TimesheetReport,
 } from '../models/report.model';
 
@@ -25,9 +26,14 @@ export class ReportsApiService {
 
   /** Any report as table rows. */
   run(reportId: ReportId, filters: ReportFilters): Observable<ReportView> {
-    return reportId === 'timesheet'
-      ? this.timesheet(filters).pipe(map(timesheetView))
-      : this.attendanceSummary(filters).pipe(map(attendanceSummaryView));
+    switch (reportId) {
+      case 'timesheet':
+        return this.timesheet(filters).pipe(map(timesheetView));
+      case 'daily-register':
+        return this.dailyRegister(filters).pipe(map(dailyRegisterView));
+      default:
+        return this.attendanceSummary(filters).pipe(map(attendanceSummaryView));
+    }
   }
 
   attendanceSummary(filters: ReportFilters): Observable<AttendanceSummaryReport> {
@@ -36,13 +42,24 @@ export class ReportsApiService {
     });
   }
 
-  /** The first TIMESHEET_PREVIEW_LIMIT rows; totals cover every row. */
+  /** The first REPORT_PREVIEW_LIMIT rows; totals cover every row. */
   timesheet(filters: ReportFilters): Observable<TimesheetReport> {
     return this.http.get<TimesheetReport>(`${this.baseUrl}/timesheet`, {
       params: toHttpParams({
         ...paramValues(filters),
         projectId: filters.projectId ?? '',
-        previewLimit: TIMESHEET_PREVIEW_LIMIT,
+        previewLimit: REPORT_PREVIEW_LIMIT,
+      }),
+    });
+  }
+
+  /** The first REPORT_PREVIEW_LIMIT days; totals cover every row. */
+  dailyRegister(filters: ReportFilters): Observable<DailyRegisterReport> {
+    return this.http.get<DailyRegisterReport>(`${this.baseUrl}/daily-register`, {
+      params: toHttpParams({
+        ...paramValues(filters),
+        ...registerParams(filters),
+        previewLimit: REPORT_PREVIEW_LIMIT,
       }),
     });
   }
@@ -55,9 +72,10 @@ export class ReportsApiService {
     columns: readonly string[],
   ): Observable<ReportFile> {
     const projectId = reportId === 'timesheet' ? (filters.projectId ?? '') : '';
+    const register = reportId === 'daily-register' ? registerParams(filters) : {};
     return this.http
       .get(`${this.baseUrl}/${reportId}/export`, {
-        params: toHttpParams({ ...paramValues(filters), projectId, format, columns }),
+        params: toHttpParams({ ...paramValues(filters), ...register, projectId, format, columns }),
         responseType: 'blob',
         observe: 'response',
       })
@@ -78,6 +96,32 @@ function paramValues(filters: ReportFilters) {
     to: filters.to,
     departmentId: filters.departmentId ?? '',
     search: filters.search.trim(),
+  };
+}
+
+/** Status keys repeat as `statuses=`; `includeDaysOff` is only sent when on. */
+function registerParams(filters: ReportFilters) {
+  return {
+    statuses: [...filters.statuses],
+    includeDaysOff: filters.includeDaysOff ? 'true' : '',
+  };
+}
+
+export function dailyRegisterView(report: DailyRegisterReport): ReportView {
+  const t = report.totals;
+  return {
+    from: report.from,
+    to: report.to,
+    rows: report.rows.map((row) => ({ ...row })),
+    totalRows: report.totalRows,
+    totalCount: report.totalRows,
+    totals: {
+      workedHours: t.workedHours,
+      lateMinutes: t.lateMinutes,
+      leftEarlyMinutes: t.leftEarlyMinutes,
+    },
+    departments: report.departments,
+    projects: [],
   };
 }
 

@@ -28,6 +28,7 @@ import { NotificationService } from '../../../../core/services/notification.serv
 import { PermissionService } from '../../../../core/auth/state/permission.service';
 import { ReportsApiService } from '../../data-access/reports-api.service';
 import {
+  DAILY_REGISTER_STATUSES,
   REPORTS,
   REPORT_MAX_RANGE_DAYS,
   ReportColumn,
@@ -117,6 +118,10 @@ export class ReportsComponent implements OnInit {
   readonly departmentId = signal<string | null>(null);
   readonly projectId = signal<string | null>(null);
   readonly search = signal('');
+  /** Daily register: status keys to keep (none = all). */
+  readonly statuses = signal<readonly string[]>([]);
+  readonly includeDaysOff = signal(false);
+  protected readonly statusOptions = DAILY_REGISTER_STATUSES;
 
   readonly loading = signal(false);
   readonly error = signal<string | null>(null);
@@ -199,6 +204,24 @@ export class ReportsComponent implements OnInit {
 
   onDepartmentChange(value: string): void {
     this.departmentId.set(value || null);
+    this.load();
+  }
+
+  /** Ticks or unticks one status chip. */
+  toggleStatus(status: string): void {
+    const next = new Set(this.statuses());
+    if (next.has(status)) next.delete(status);
+    else next.add(status);
+    this.statuses.set(DAILY_REGISTER_STATUSES.map((s) => s.value).filter((v) => next.has(v)));
+    this.load();
+  }
+
+  isStatusOn(status: string): boolean {
+    return this.statuses().includes(status);
+  }
+
+  onIncludeDaysOffChange(value: boolean): void {
+    this.includeDaysOff.set(value);
     this.load();
   }
 
@@ -288,6 +311,8 @@ export class ReportsComponent implements OnInit {
       departmentId: this.departmentId(),
       projectId: this.definition().projectFilter ? this.projectId() : null,
       search: this.search(),
+      statuses: this.definition().statusFilter ? this.statuses() : [],
+      includeDaysOff: this.definition().statusFilter && this.includeDaysOff(),
     };
   }
 }
