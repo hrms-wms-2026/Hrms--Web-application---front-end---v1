@@ -389,6 +389,60 @@ describe('ReportsApiService', () => {
     expect(file?.fileName).toBe('employee-directory.csv');
   });
 
+  it('asks for task delivery with the project filter and the chips as show=', () => {
+    let view: ReportView | undefined;
+    service
+      .run('task-delivery', {
+        ...filters,
+        projectId: 'p1',
+        statuses: ['overdue'],
+        leaveTypeId: 't1',
+      })
+      .subscribe((v) => (view = v));
+    const req = http.expectOne((r) => r.url.endsWith('/reports/task-delivery'));
+    expect(req.request.params.get('projectId')).toBe('p1');
+    expect(req.request.params.getAll('show')).toEqual(['overdue']);
+    expect(req.request.params.has('statuses')).toBe(false);
+    expect(req.request.params.has('leaveTypeId')).toBe(false);
+    req.flush({
+      from: '2026-12-01',
+      to: '2026-12-10',
+      rows: [],
+      departments: [],
+      projects: [{ id: 'p1', name: 'Payroll revamp' }],
+      totals: {
+        employees: 4,
+        completed: 12,
+        onTime: 9,
+        late: 3,
+        noDueDate: 0,
+        onTimePercent: 75,
+        averageDaysLate: 2,
+        openTasks: 7,
+        overdueNow: 2,
+        storyPoints: 20,
+      },
+      generatedAt: '2026-12-12T10:00:00Z',
+    });
+    expect(view?.totalCount).toBe(4);
+    expect(view?.projects).toEqual([{ id: 'p1', name: 'Payroll revamp' }]);
+    expect(view?.totals['completed']).toBe(12);
+    expect(view?.summary).toBe('12 completed · 75% on time · 2 overdue now');
+  });
+
+  it('exports task delivery with its project and chips', () => {
+    service
+      .exportReport('task-delivery', { ...filters, projectId: 'p1', statuses: ['late'] }, 'xlsx', [
+        'late',
+      ])
+      .subscribe();
+    const req = http.expectOne((r) => r.url.endsWith('/reports/task-delivery/export'));
+    expect(req.request.params.get('projectId')).toBe('p1');
+    expect(req.request.params.getAll('show')).toEqual(['late']);
+    expect(req.request.params.getAll('columns')).toEqual(['late']);
+    req.flush(new Blob(['x']));
+  });
+
   it('exports joiners & leavers with its chips', () => {
     service
       .exportReport('joiners-leavers', { ...filters, statuses: ['joined'] }, 'xlsx', ['reason'])

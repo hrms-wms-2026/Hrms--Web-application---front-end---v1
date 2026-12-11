@@ -9,6 +9,7 @@ export type ReportId =
   | 'overtime'
   | 'productivity'
   | 'project-hours'
+  | 'task-delivery'
   | 'timesheet';
 
 export type ReportExportFormat = 'xlsx' | 'csv';
@@ -355,6 +356,33 @@ export const PROJECT_HOURS_BUDGETS: readonly ReportStatusOption[] = [
   { value: 'none', label: 'No estimate' },
 ];
 
+/** Every task delivery column. Matches TaskDeliveryReportColumns.All. */
+export const TASK_DELIVERY_COLUMNS: readonly ReportColumn[] = [
+  { key: 'employeeNumber', label: 'Employee no', locked: true, format: 'code' },
+  { key: 'name', label: 'Name', locked: true },
+  { key: 'department', label: 'Department' },
+  { key: 'completed', label: 'Completed', format: 'number' },
+  { key: 'onTime', label: 'On time', format: 'number' },
+  { key: 'late', label: 'Late', format: 'number', positiveIsDanger: true },
+  { key: 'noDueDate', label: 'No due date', format: 'number' },
+  { key: 'onTimePercent', label: 'On time %', format: 'percent' },
+  { key: 'averageDaysLate', label: 'Avg days late', format: 'number' },
+  { key: 'openTasks', label: 'Open now', format: 'number' },
+  { key: 'overdueNow', label: 'Overdue now', format: 'number', positiveIsDanger: true },
+  { key: 'storyPoints', label: 'Story points done', format: 'number' },
+];
+
+/** "No due date" and story points are opt-in. */
+export const DEFAULT_TASK_DELIVERY_COLUMNS: readonly string[] = TASK_DELIVERY_COLUMNS.filter(
+  (c) => c.key !== 'noDueDate' && c.key !== 'storyPoints',
+).map((c) => c.key);
+
+/** The chips: keep people with overdue tasks and/or late completions (none ticked = everyone). */
+export const TASK_DELIVERY_SHOW: readonly ReportStatusOption[] = [
+  { value: 'overdue', label: 'With overdue tasks' },
+  { value: 'late', label: 'With late completions' },
+];
+
 export const REPORTS: readonly ReportDefinition[] = [
   {
     id: 'attendance-summary',
@@ -557,6 +585,29 @@ export const REPORTS: readonly ReportDefinition[] = [
     rowNoun: ['entry', 'entries'],
     footnote:
       "Days follow each person's own timezone. A session past midnight is split across both days; a session still running counts up to now.",
+  },
+  {
+    id: 'task-delivery',
+    label: 'Task delivery',
+    description:
+      'Tasks each person completed in the date range, on time or late, with what is open and overdue now.',
+    permissions: ['attendance:read'],
+    modules: ['time_attendance', 'work_management'],
+    columns: TASK_DELIVERY_COLUMNS,
+    defaultColumns: DEFAULT_TASK_DELIVERY_COLUMNS,
+    columnsStorageKey: 'crownus.reports.taskDelivery.columns',
+    searchPlaceholder: 'Name or employee no.',
+    projectFilter: true,
+    leaveTypeFilter: false,
+    statusOptions: TASK_DELIVERY_SHOW,
+    statusHeading: 'Show only',
+    defaultStatuses: [],
+    daysOffFilter: false,
+    yearFilter: false,
+    negativeFilter: false,
+    rowNoun: ['employee', 'employees'],
+    footnote:
+      "On time means finished on or before the due date, in the person's own day; tasks with no due date are not in on time %. Open and overdue are as of now, whatever the range. A task counts for whoever it is assigned to now; meetings and onboarding checklist items are left out.",
   },
   {
     id: 'project-hours',
@@ -946,6 +997,43 @@ export interface ProjectHoursReport {
     overEstimate: number;
     withinEstimate: number;
     noEstimate: number;
+  };
+  generatedAt: string;
+}
+
+export interface TaskDeliveryRow {
+  employeeId: string;
+  employeeNumber: string;
+  name: string;
+  department: string | null;
+  completed: number;
+  onTime: number;
+  late: number;
+  noDueDate: number;
+  onTimePercent: number | null;
+  averageDaysLate: number | null;
+  openTasks: number;
+  overdueNow: number;
+  storyPoints: number;
+}
+
+export interface TaskDeliveryReport {
+  from: string;
+  to: string;
+  rows: readonly TaskDeliveryRow[];
+  departments: readonly ReportOption[];
+  projects: readonly ReportOption[];
+  totals: {
+    employees: number;
+    completed: number;
+    onTime: number;
+    late: number;
+    noDueDate: number;
+    onTimePercent: number | null;
+    averageDaysLate: number | null;
+    openTasks: number;
+    overdueNow: number;
+    storyPoints: number;
   };
   generatedAt: string;
 }
