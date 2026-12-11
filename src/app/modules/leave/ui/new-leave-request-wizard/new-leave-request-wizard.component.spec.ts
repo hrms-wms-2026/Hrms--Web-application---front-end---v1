@@ -111,7 +111,8 @@ describe('NewLeaveRequestWizardComponent', () => {
 
   it('constrains the completed form to the viewport and keeps its actions sticky', () => {
     fixture.detectChanges();
-    const modal = fixture.debugElement.query(By.directive(ModalComponent)).componentInstance as ModalComponent;
+    const modal = fixture.debugElement.query(By.directive(ModalComponent))
+      .componentInstance as ModalComponent;
     const actions = fixture.nativeElement.querySelector('.nlw-actions') as HTMLElement;
 
     expect(modal.dialogClass()).toContain('modal-dialog--constrained');
