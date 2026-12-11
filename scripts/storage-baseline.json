@@ -29,13 +29,13 @@
   "src/app/modules/organization/state/legal-entity.store.ts": {
     "storageCalls": 4
   },
-  "src/app/modules/people/models/employee-columns.ts": {
-    "storageCalls": 2
-  },
   "src/app/modules/work/feature/project-list/project-list.component.ts": {
     "storageCalls": 2
   },
   "src/app/modules/work/ui/sprint-start-dialog/sprint-start-dialog.component.ts": {
     "storageCalls": 1
+  },
+  "src/app/shared/ui/column-picker/column-choice.storage.ts": {
+    "storageCalls": 2
   }
 }
