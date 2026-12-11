@@ -11,13 +11,20 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { DatePipe } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
 import { Subscription } from 'rxjs';
-import { ColumnPickerComponent } from '../../../../shared/ui/column-picker/column-picker.component';
 import {
-  loadColumnChoice,
-  saveColumnChoice,
-} from '../../../../shared/ui/column-picker/column-choice.storage';
+  DataTableCellDirective,
+  DataTableColumn,
+  DataTableComponent,
+  DataTableHeaderDirective,
+} from '../../../../shared/ui/data-table/data-table.component';
+import { EmployeeColumnPickerComponent } from '../../../people/ui/employee-column-picker/employee-column-picker.component';
+import { loadReportColumns, saveReportColumns } from '../../models/report-columns.storage';
 import { BreadcrumbHeaderComponent } from '../../../../shared/ui/breadcrumb-header/breadcrumb-header.component';
 import { ButtonComponent } from '../../../../shared/ui/button/button.component';
+import {
+  DropdownMenuComponent,
+  MenuItem,
+} from '../../../../shared/ui/dropdown-menu/dropdown-menu.component';
 import { DateRangePickerComponent } from '../../../../shared/ui/date-range-picker/date-range-picker.component';
 import { EmptyStateComponent } from '../../../../shared/ui/empty-state/empty-state.component';
 import { ErrorStateComponent } from '../../../../shared/ui/error-state/error-state.component';
@@ -70,15 +77,61 @@ export function formatCell(
   imports: [
     BreadcrumbHeaderComponent,
     ButtonComponent,
-    ColumnPickerComponent,
+    DataTableCellDirective,
+    DataTableComponent,
+    DataTableHeaderDirective,
     DatePipe,
     DateRangePickerComponent,
+    DropdownMenuComponent,
     EmptyStateComponent,
+    EmployeeColumnPickerComponent,
     ErrorStateComponent,
     InputComponent,
     SelectComponent,
   ],
   templateUrl: './reports.component.html',
+  styles: [
+    `
+      /* Same ⊕ button as the employee list's fields trigger. */
+      .report-fields-trigger {
+        display: inline-grid;
+        place-items: center;
+        width: 26px;
+        height: 26px;
+        padding: 0;
+        border: 0;
+        border-radius: 6px;
+        background: transparent;
+        color: var(--color-text-secondary);
+        cursor: pointer;
+        transition:
+          background-color 120ms ease,
+          color 120ms ease;
+      }
+      .report-fields-trigger:hover,
+      .report-fields-trigger[aria-expanded='true'] {
+        background: color-mix(in srgb, var(--color-text-primary) 6%, transparent);
+        color: var(--color-text-primary);
+      }
+      .report-fields-trigger:focus-visible {
+        outline: 2px solid var(--color-accent);
+        outline-offset: 1px;
+      }
+      .report-fields-trigger svg {
+        width: 16px;
+        height: 16px;
+        fill: none;
+        stroke: currentColor;
+        stroke-width: 1.75;
+        stroke-linecap: round;
+      }
+      /* The totals row is the shared table's last row (it has no footer slot). */
+      :host ::ng-deep .report-total-row td {
+        font-weight: 600;
+        background: var(--color-surface-muted);
+      }
+    `,
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ReportsComponent implements OnInit {
@@ -135,7 +188,7 @@ export class ReportsComponent implements OnInit {
     const definition = this.definition();
     return (
       this.columnChoices()[definition.id] ??
-      loadColumnChoice(definition.columnsStorageKey, definition.columns, definition.defaultColumns)
+      loadReportColumns(definition.columnsStorageKey, definition.columns, definition.defaultColumns)
     );
   });
   /** The shown columns in table/file order: the preview and the download both use this. */
@@ -143,6 +196,49 @@ export class ReportsComponent implements OnInit {
     const keys = new Set(this.columnKeys());
     return this.definition().columns.filter((c) => c.locked || keys.has(c.key));
   });
+
+  /** The Export button's menu. */
+  protected readonly exportItems: MenuItem[] = [
+    { id: 'xlsx', label: 'Export Excel' },
+    { id: 'csv', label: 'Export CSV' },
+  ];
+
+  /** The employee list's fields panel, reused for the report's columns. */
+  readonly fieldsPanelOpen = signal(false);
+  /** The shared table's columns: the shown report columns plus the ⊕ fields button column. */
+  readonly tableColumns = computed<readonly DataTableColumn[]>(() => [
+    ...this.visibleColumns().map((c) => ({
+      key: c.key,
+      label: c.label,
+      align: this.isNumeric(c) ? ('end' as const) : undefined,
+    })),
+    { key: 'fields', label: 'Fields', hideLabel: true, shrink: true },
+  ]);
+  /** Preview rows as text, then the totals row. */
+  readonly tableRows = computed<readonly ReportTableRow[]>(() => {
+    const report = this.report();
+    if (!report) return [];
+    const columns = this.visibleColumns();
+    const rows: ReportTableRow[] = report.rows.map((row, index) => ({
+      id: `row-${index}`,
+      total: false,
+      cells: Object.fromEntries(columns.map((c) => [c.key, this.cellText(row, c)])),
+    }));
+    rows.push({
+      id: 'total',
+      total: true,
+      cells: Object.fromEntries(
+        columns.map((c, index) => [
+          c.key,
+          index === 0 ? this.totalLabel() : this.totalText(report, c),
+        ]),
+      ),
+    });
+    return rows;
+  });
+  protected readonly trackRow = (row: ReportTableRow): string => row.id;
+  protected readonly rowClass = (row: ReportTableRow): string =>
+    row.total ? 'report-total-row' : '';
 
   readonly maxDate = computed(() => dateOnly(this.today));
   readonly rangeError = computed(() => {
@@ -279,6 +375,10 @@ export class ReportsComponent implements OnInit {
       });
   }
 
+  onExportChosen(id: string): void {
+    if (id === 'xlsx' || id === 'csv') this.export(id);
+  }
+
   export(format: ReportExportFormat): void {
     if (!this.canExport() || this.exporting()) return;
     this.exporting.set(format);
@@ -303,10 +403,10 @@ export class ReportsComponent implements OnInit {
   }
 
   /** From the shared column picker: applies to the preview and the download, and is kept on this browser. */
-  onColumnsChange(keys: string[]): void {
+  onColumnsChange(keys: readonly string[]): void {
     const definition = this.definition();
-    this.columnChoices.update((choices) => ({ ...choices, [definition.id]: keys }));
-    saveColumnChoice(definition.columnsStorageKey, keys);
+    this.columnChoices.update((choices) => ({ ...choices, [definition.id]: [...keys] }));
+    saveReportColumns(definition.columnsStorageKey, keys);
   }
 
   cellText(row: Readonly<Record<string, string | number | null>>, column: ReportColumn): string {
@@ -334,6 +434,13 @@ export class ReportsComponent implements OnInit {
       includeDaysOff: this.definition().daysOffFilter && this.includeDaysOff(),
     };
   }
+}
+
+/** One row of the shared table: cell text by column key. */
+interface ReportTableRow {
+  id: string;
+  total: boolean;
+  cells: Readonly<Record<string, string>>;
 }
 
 /** Up to one decimal place, no trailing ".0" (52.4, 100). */

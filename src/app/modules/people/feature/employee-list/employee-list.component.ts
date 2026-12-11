@@ -20,7 +20,6 @@ import {
 import { ButtonComponent } from '../../../../shared/ui/button/button.component';
 import { MenuItem } from '../../../../shared/ui/dropdown-menu/dropdown-menu.component';
 import { ErrorStateComponent } from '../../../../shared/ui/error-state/error-state.component';
-import { ColumnPickerComponent } from '../../../../shared/ui/column-picker/column-picker.component';
 import { LoaderComponent } from '../../../../shared/ui/loader/loader.component';
 import { SelectionModel } from '../../../../shared/utils/selection-model';
 import { LegalEntityStore } from '../../../organization/state/legal-entity.store';
@@ -28,7 +27,6 @@ import { DataTableColumnFilter } from '../../../../shared/ui/data-table/data-tab
 import { EmployeeFilterOptionsStore } from '../../data-access/employee-filter-options.store';
 import { EMPLOYMENT_TYPE_OPTIONS } from '../../models/employment-type-options';
 import {
-  DEFAULT_EMPLOYEE_COLUMNS,
   EMPLOYEE_COLUMNS,
   EmployeeColumnKey,
   loadEmployeeColumns,
@@ -47,6 +45,7 @@ import { BulkEmploymentTypeModalComponent } from '../../ui/bulk-employee-actions
 import { BulkStartOffboardingModalComponent } from '../../ui/bulk-employee-actions/bulk-start-offboarding-modal.component';
 import { StartOffboardingModalComponent } from '../../ui/start-offboarding-modal/start-offboarding-modal.component';
 import { ChangePositionModalComponent } from '../../ui/change-position-modal/change-position-modal.component';
+import { EmployeeColumnPickerComponent } from '../../ui/employee-column-picker/employee-column-picker.component';
 import { EmployeeDirectoryTableComponent } from '../../ui/employee-directory-table/employee-directory-table.component';
 import { EmployeeFilterPopoverComponent } from '../../ui/employee-filter-popover/employee-filter-popover.component';
 import { downloadCsv, toEmployeeCsv } from '../../utils/employee-csv';
@@ -73,7 +72,7 @@ const TERMINAL_STATUSES = ['resigned', 'terminated'];
     ErrorStateComponent,
     LoaderComponent,
     EmployeeDirectoryTableComponent,
-    ColumnPickerComponent,
+    EmployeeColumnPickerComponent,
     EmployeeFilterPopoverComponent,
     ChangePositionModalComponent,
     BulkEmploymentTypeModalComponent,
@@ -173,8 +172,7 @@ export class EmployeeListComponent {
   });
 
   /** The docked Employee fields panel (opened from the ⊕ in the table header). */
-  protected readonly employeeColumns = EMPLOYEE_COLUMNS;
-  protected readonly defaultEmployeeColumns = DEFAULT_EMPLOYEE_COLUMNS;
+  readonly columnsPanelOpen = signal(false);
   readonly visibleColumns = computed(() =>
     EMPLOYEE_COLUMNS.filter((c) => this.visibleColumnKeys().includes(c.key)),
   );
@@ -428,11 +426,10 @@ export class EmployeeListComponent {
     this.navigate({ ...filtersToQueryParams(filters), page: 1 });
   }
 
-  onColumnsApplied(keys: string[]): void {
-    // The picker only emits keys of EMPLOYEE_COLUMNS.
-    const columns = keys as EmployeeColumnKey[];
-    this.visibleColumnKeys.set(columns);
-    saveEmployeeColumns(columns);
+  onColumnsApplied(keys: readonly string[]): void {
+    const chosen = EMPLOYEE_COLUMNS.filter((c) => keys.includes(c.key)).map((c) => c.key);
+    this.visibleColumnKeys.set(chosen);
+    saveEmployeeColumns(chosen);
   }
 
   onBulkAction(actionId: string): void {
