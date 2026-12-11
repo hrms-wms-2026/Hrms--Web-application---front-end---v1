@@ -8,6 +8,7 @@ import {
   attendanceSummaryView,
   dailyRegisterView,
   leaveTakenView,
+  productivityView,
   timesheetView,
 } from '../../data-access/reports-api.service';
 import { PermissionService } from '../../../../core/auth/state/permission.service';
@@ -18,6 +19,7 @@ import {
   DailyRegisterReport,
   DEFAULT_ATTENDANCE_SUMMARY_COLUMNS,
   LeaveTakenReport,
+  ProductivityReport,
   REPORTS,
   TimesheetReport,
   TimesheetRow,
@@ -25,6 +27,67 @@ import {
 
 const ATTENDANCE_SUMMARY_COLUMNS_STORAGE_KEY = REPORTS[0].columnsStorageKey;
 const TIMESHEET_STORAGE_KEY = REPORTS.find((r) => r.id === 'timesheet')!.columnsStorageKey;
+
+function productivityReport(): ProductivityReport {
+  return {
+    from: '2026-11-01',
+    to: '2026-11-10',
+    countedTo: '2026-11-09',
+    rows: [
+      {
+        employeeId: 'e1',
+        employeeNumber: 'UT010020',
+        name: 'Suntharalingam Sutharsan',
+        department: 'Engineering',
+        daysWithData: 6,
+        workedHours: 48,
+        activeHours: 35.5,
+        idleHours: 8.5,
+        meetingHours: 4,
+        focusHours: 20,
+        workAppHours: 30,
+        personalAppHours: 2,
+        unknownAppHours: 3.5,
+        activePercent: 80.7,
+        activityScore: 62.4,
+        dataCoverage: 91,
+      },
+      {
+        employeeId: 'e2',
+        employeeNumber: 'UT010021',
+        name: 'Nimal Perera',
+        department: 'Engineering',
+        daysWithData: 0,
+        workedHours: null,
+        activeHours: null,
+        idleHours: null,
+        meetingHours: null,
+        focusHours: null,
+        workAppHours: null,
+        personalAppHours: null,
+        unknownAppHours: null,
+        activePercent: null,
+        activityScore: null,
+        dataCoverage: null,
+      },
+    ],
+    departments: [{ id: 'd1', name: 'Engineering' }],
+    totals: {
+      employees: 2,
+      daysWithData: 6,
+      workedHours: 48,
+      activeHours: 35.5,
+      idleHours: 8.5,
+      meetingHours: 4,
+      focusHours: 20,
+      workAppHours: 30,
+      personalAppHours: 2,
+      unknownAppHours: 3.5,
+      activePercent: 80.7,
+    },
+    generatedAt: '2026-11-10T10:00:00Z',
+  };
+}
 
 function leaveReport(): LeaveTakenReport {
   return {
@@ -187,7 +250,7 @@ describe('ReportsComponent', () => {
   let modules: string[];
 
   beforeEach(() => {
-    modules = ['time_attendance', 'work_management', 'leave'];
+    modules = ['time_attendance', 'work_management', 'leave', 'activity_monitoring'];
     localStorage.removeItem(ATTENDANCE_SUMMARY_COLUMNS_STORAGE_KEY);
     localStorage.removeItem(TIMESHEET_STORAGE_KEY);
   });
@@ -326,7 +389,9 @@ describe('ReportsComponent', () => {
                 ? dailyRegisterView(registerReport())
                 : id === 'leave-taken'
                   ? leaveTakenView(leaveReport())
-                  : attendanceSummaryView(data),
+                  : id === 'productivity'
+                    ? productivityView(productivityReport())
+                    : attendanceSummaryView(data),
           ),
         ),
       exportReport: vi.fn(),
@@ -688,5 +753,41 @@ describe('ReportsComponent', () => {
       'csv',
       expect.anything(),
     );
+  });
+
+  it('runs the productivity summary with its columns, blanks for no data and totals', async () => {
+    await setup();
+    component.onReportChange('productivity');
+    fixture.detectChanges();
+
+    expect(api.run).toHaveBeenLastCalledWith(
+      'productivity',
+      expect.objectContaining({ statuses: [], leaveTypeId: null, projectId: null }),
+    );
+    expect(headers()).toEqual([
+      'Employee no',
+      'Name',
+      'Department',
+      'Days with data',
+      'Worked hours',
+      'Active hours',
+      'Meeting hours',
+      'Focus hours',
+      'Work app hours',
+      'Active %',
+      'Activity score',
+    ]);
+    const element = fixture.nativeElement as HTMLElement;
+    expect(element.textContent).toContain('35.50');
+    expect(element.textContent).toContain('80.7%');
+    expect(element.textContent).toContain('2 employees');
+    expect(element.textContent).toContain('—');
+    expect(element.querySelector('[data-testid="report-status-approved"]')).toBeNull();
+  });
+
+  it('offers the productivity summary only with activity monitoring', async () => {
+    modules = ['time_attendance', 'leave'];
+    await setup();
+    expect(component['reportOptions'].map((o) => o.value)).not.toContain('productivity');
   });
 });
