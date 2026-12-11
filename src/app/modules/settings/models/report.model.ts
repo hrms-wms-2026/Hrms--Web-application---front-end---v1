@@ -1,6 +1,11 @@
 /** Settings → Reports. One entry per report the page can run; new reports are added here. */
 export type ReportId =
-  'attendance-summary' | 'daily-register' | 'leave-taken' | 'productivity' | 'timesheet';
+  | 'attendance-summary'
+  | 'daily-register'
+  | 'leave-balance'
+  | 'leave-taken'
+  | 'productivity'
+  | 'timesheet';
 
 export type ReportExportFormat = 'xlsx' | 'csv';
 
@@ -14,6 +19,8 @@ export interface ReportColumn {
   /** Always shown and exported, so every row says who it is. */
   locked?: boolean;
   format?: ReportColumnFormat;
+  /** A value below zero is shown in the danger colour (a negative leave balance). */
+  negativeIsDanger?: boolean;
 }
 
 export interface ReportStatusOption {
@@ -46,6 +53,10 @@ export interface ReportDefinition {
   defaultStatuses: readonly string[];
   /** Shows the "Show weekends and holidays" box. */
   daysOffFilter: boolean;
+  /** A Year picker instead of the date range (reports that cover a whole year). */
+  yearFilter: boolean;
+  /** Shows the "Only negative balances" box. */
+  negativeFilter: boolean;
   /** Rows per row noun in the totals row ("12 employees", "40 entries"). */
   rowNoun: [singular: string, plural: string];
   footnote: string;
@@ -196,6 +207,26 @@ export const DEFAULT_PRODUCTIVITY_COLUMNS: readonly string[] = PRODUCTIVITY_COLU
   (c) => !['idleHours', 'personalAppHours', 'unknownAppHours', 'dataCoverage'].includes(c.key),
 ).map((c) => c.key);
 
+/** Every leave balance column. Matches LeaveBalanceReportColumns.All. */
+export const LEAVE_BALANCE_COLUMNS: readonly ReportColumn[] = [
+  { key: 'employeeNumber', label: 'Employee no', locked: true, format: 'code' },
+  { key: 'name', label: 'Name', locked: true },
+  { key: 'department', label: 'Department' },
+  { key: 'legalEntity', label: 'Legal entity' },
+  { key: 'leaveType', label: 'Leave type' },
+  { key: 'entitledHours', label: 'Entitled (hours)', format: 'hours' },
+  { key: 'carriedForwardHours', label: 'Carried forward (hours)', format: 'hours' },
+  { key: 'usedHours', label: 'Used (hours)', format: 'hours' },
+  { key: 'pendingHours', label: 'Pending (hours)', format: 'hours' },
+  { key: 'remainingHours', label: 'Remaining (hours)', format: 'hours', negativeIsDanger: true },
+  { key: 'source', label: 'Source' },
+];
+
+/** Legal entity and source are opt-in. */
+export const DEFAULT_LEAVE_BALANCE_COLUMNS: readonly string[] = LEAVE_BALANCE_COLUMNS.filter(
+  (c) => c.key !== 'legalEntity' && c.key !== 'source',
+).map((c) => c.key);
+
 export const REPORTS: readonly ReportDefinition[] = [
   {
     id: 'attendance-summary',
@@ -212,6 +243,8 @@ export const REPORTS: readonly ReportDefinition[] = [
     statusOptions: [],
     defaultStatuses: [],
     daysOffFilter: false,
+    yearFilter: false,
+    negativeFilter: false,
     rowNoun: ['employee', 'employees'],
     footnote:
       'Present includes late days. Attendance is present ÷ (present + absent); leave is not counted against it.',
@@ -232,9 +265,33 @@ export const REPORTS: readonly ReportDefinition[] = [
     statusOptions: DAILY_REGISTER_STATUSES,
     defaultStatuses: [],
     daysOffFilter: true,
+    yearFilter: false,
+    negativeFilter: false,
     rowNoun: ['day', 'days'],
     footnote:
       "Statuses match the attendance summary. Times are in each day's schedule timezone; left early is scheduled end minus clock out.",
+  },
+  {
+    id: 'leave-balance',
+    label: 'Leave balance',
+    description:
+      'Each employee and leave type for a year: entitled, carried forward, used, pending and remaining hours.',
+    permissions: ['leave:read'],
+    modules: ['leave'],
+    columns: LEAVE_BALANCE_COLUMNS,
+    defaultColumns: DEFAULT_LEAVE_BALANCE_COLUMNS,
+    columnsStorageKey: 'crownus.reports.leaveBalance.columns',
+    searchPlaceholder: 'Name, employee no. or leave type',
+    projectFilter: false,
+    leaveTypeFilter: true,
+    statusOptions: [],
+    defaultStatuses: [],
+    daysOffFilter: false,
+    yearFilter: true,
+    negativeFilter: true,
+    rowNoun: ['balance', 'balances'],
+    footnote:
+      'Hours as on Leave → Entitlements. Remaining is entitled + carried forward − used − pending; below zero is shown in red. A leave type someone has no entitlement for is not listed.',
   },
   {
     id: 'leave-taken',
@@ -252,6 +309,8 @@ export const REPORTS: readonly ReportDefinition[] = [
     statusOptions: LEAVE_TAKEN_STATUSES,
     defaultStatuses: ['approved', 'partly_cancelled'],
     daysOffFilter: false,
+    yearFilter: false,
+    negativeFilter: false,
     rowNoun: ['request', 'requests'],
     footnote:
       'Days and hours are what is booked now, after partial cancels or date changes. "In range" counts only the days between the chosen dates, so a leave that crosses the start or end still shows its full dates.',
@@ -272,6 +331,8 @@ export const REPORTS: readonly ReportDefinition[] = [
     statusOptions: [],
     defaultStatuses: [],
     daysOffFilter: false,
+    yearFilter: false,
+    negativeFilter: false,
     rowNoun: ['employee', 'employees'],
     footnote:
       'Counts up to yesterday: the daily figures are written overnight. Active % is active ÷ (active + idle) over the whole range; activity score and data coverage are averaged over days with data. A dash means no monitoring data.',
@@ -291,6 +352,8 @@ export const REPORTS: readonly ReportDefinition[] = [
     statusOptions: [],
     defaultStatuses: [],
     daysOffFilter: false,
+    yearFilter: false,
+    negativeFilter: false,
     rowNoun: ['entry', 'entries'],
     footnote:
       "Days follow each person's own timezone. A session past midnight is split across both days; a session still running counts up to now.",
@@ -316,6 +379,10 @@ export interface ReportFilters {
   statuses: readonly string[];
   /** Daily register only: include weekends and holidays. */
   includeDaysOff: boolean;
+  /** Year reports only (leave balance). */
+  year: number;
+  /** Leave balance only: keep only balances below zero. */
+  negativeOnly: boolean;
 }
 
 export interface ReportOption {
@@ -513,6 +580,43 @@ export interface ProductivityReport {
     personalAppHours: number;
     unknownAppHours: number;
     activePercent: number | null;
+  };
+  generatedAt: string;
+}
+
+export interface LeaveBalanceRow {
+  entitlementId: string;
+  employeeId: string;
+  employeeNumber: string;
+  name: string;
+  department: string | null;
+  legalEntity: string | null;
+  leaveType: string;
+  entitledHours: number;
+  carriedForwardHours: number;
+  usedHours: number;
+  pendingHours: number;
+  remainingHours: number;
+  source: string;
+}
+
+export interface LeaveBalanceReport {
+  year: number;
+  /** Capped at the preview limit. */
+  rows: readonly LeaveBalanceRow[];
+  /** Every row the filters match; the download has all of them. */
+  totalRows: number;
+  departments: readonly ReportOption[];
+  leaveTypes: readonly ReportOption[];
+  totals: {
+    rows: number;
+    employees: number;
+    entitledHours: number;
+    carriedForwardHours: number;
+    usedHours: number;
+    pendingHours: number;
+    remainingHours: number;
+    negativeRows: number;
   };
   generatedAt: string;
 }

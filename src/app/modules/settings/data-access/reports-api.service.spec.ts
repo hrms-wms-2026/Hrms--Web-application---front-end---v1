@@ -17,6 +17,8 @@ describe('ReportsApiService', () => {
     search: '  ann ',
     statuses: [] as string[],
     includeDaysOff: false,
+    year: 2026,
+    negativeOnly: false,
   };
 
   beforeEach(() => {
@@ -214,5 +216,67 @@ describe('ReportsApiService', () => {
   it('falls back to a built file name when the header is hidden', () => {
     expect(fileNameFrom(null)).toBeNull();
     expect(fileNameFrom('attachment; filename="a b.xlsx"')).toBe('a b.xlsx');
+  });
+
+  it('asks for a capped leave balance preview by year, without the date range', () => {
+    let view: ReportView | undefined;
+    service
+      .run('leave-balance', {
+        ...filters,
+        leaveTypeId: 't1',
+        negativeOnly: true,
+        statuses: ['approved'],
+      })
+      .subscribe((v) => (view = v));
+    const req = http.expectOne((r) => r.url.endsWith('/reports/leave-balance'));
+    expect(req.request.params.get('year')).toBe('2026');
+    expect(req.request.params.get('leaveTypeId')).toBe('t1');
+    expect(req.request.params.get('negativeOnly')).toBe('true');
+    expect(req.request.params.get('search')).toBe('ann');
+    expect(req.request.params.get('previewLimit')).toBe('500');
+    expect(req.request.params.has('from')).toBe(false);
+    expect(req.request.params.has('statuses')).toBe(false);
+    req.flush({
+      year: 2026,
+      rows: [],
+      totalRows: 3,
+      departments: [],
+      leaveTypes: [{ id: 't1', name: 'Annual leave' }],
+      totals: {
+        rows: 3,
+        employees: 2,
+        entitledHours: 280,
+        carriedForwardHours: 16,
+        usedHours: 104,
+        pendingHours: 8,
+        remainingHours: 184,
+        negativeRows: 1,
+      },
+      generatedAt: '2026-12-01T00:00:00Z',
+    });
+    expect(view?.from).toBe('2026-01-01');
+    expect(view?.to).toBe('2026-12-31');
+    expect(view?.totalCount).toBe(3);
+    expect(view?.totals).toEqual({
+      entitledHours: 280,
+      carriedForwardHours: 16,
+      usedHours: 104,
+      pendingHours: 8,
+      remainingHours: 184,
+    });
+  });
+
+  it('exports leave balance by year with its own file name fallback', () => {
+    let file: ReportFile | undefined;
+    service
+      .exportReport('leave-balance', filters, 'xlsx', ['remainingHours'])
+      .subscribe((f) => (file = f));
+    const req = http.expectOne((r) => r.url.endsWith('/reports/leave-balance/export'));
+    expect(req.request.params.get('year')).toBe('2026');
+    expect(req.request.params.has('negativeOnly')).toBe(false);
+    expect(req.request.params.has('from')).toBe(false);
+    expect(req.request.params.getAll('columns')).toEqual(['remainingHours']);
+    req.flush(new Blob(['x']));
+    expect(file?.fileName).toBe('leave-balance-2026.xlsx');
   });
 });

@@ -43,22 +43,33 @@
     (valueChange)="onReportChange($event)"
   />
 
-  <div class="flex flex-col gap-1">
-    <span id="report-range-label" class="text-sm font-medium text-[var(--color-text-primary)]"
-      >Date range</span
-    >
-    <app-date-range-picker
-      appearance="field"
-      triggerId="report-range"
-      [from]="from()"
-      [to]="to()"
-      [maxDate]="maxDate()"
-      (rangeChange)="onRangeChange($event)"
+  @if (definition().yearFilter) {
+    <app-select
+      label="Year"
+      data-testid="report-year"
+      [options]="yearOptions"
+      [searchable]="false"
+      [value]="'' + year()"
+      (valueChange)="onYearChange($event)"
     />
-    @if (rangeError(); as message) {
-      <p class="text-xs text-[var(--color-danger-text)]" role="alert">{{ message }}</p>
-    }
-  </div>
+  } @else {
+    <div class="flex flex-col gap-1">
+      <span id="report-range-label" class="text-sm font-medium text-[var(--color-text-primary)]"
+        >Date range</span
+      >
+      <app-date-range-picker
+        appearance="field"
+        triggerId="report-range"
+        [from]="from()"
+        [to]="to()"
+        [maxDate]="maxDate()"
+        (rangeChange)="onRangeChange($event)"
+      />
+      @if (rangeError(); as message) {
+        <p class="text-xs text-[var(--color-danger-text)]" role="alert">{{ message }}</p>
+      }
+    </div>
+  }
 
   <app-select
     label="Department"
@@ -129,6 +140,21 @@
       }
     </div>
   }
+
+  @if (definition().negativeFilter) {
+    <label
+      class="col-span-full flex cursor-pointer items-center gap-2 text-sm text-[var(--color-text-primary)]"
+    >
+      <input
+        type="checkbox"
+        class="h-4 w-4 accent-[var(--color-accent)]"
+        data-testid="report-negative-only"
+        [checked]="negativeOnly()"
+        (change)="onNegativeOnlyChange($any($event.target).checked)"
+      />
+      Only negative balances
+    </label>
+  }
 </section>
 
 <p class="mb-2 text-xs text-[var(--color-text-secondary)]">{{ definition().description }}</p>
@@ -152,16 +178,20 @@
           ? 'No time clocked for these filters.'
           : definition().id === 'leave-taken'
             ? 'No leave for these filters.'
-            : 'Nobody to show for these filters.'
+            : definition().id === 'leave-balance'
+              ? 'No leave balances for these filters.'
+              : 'Nobody to show for these filters.'
       "
       [description]="
-        definition().projectFilter
-          ? 'Try a different date range, department, project or search.'
-          : definition().leaveTypeFilter
-            ? 'Try a different date range, department, leave type, status or search.'
-            : definition().statusOptions.length > 0
-              ? 'Try a different date range, department, status or search.'
-              : 'Try a different date range, department or search.'
+        definition().yearFilter
+          ? 'Try a different year, department, leave type or search. Balances appear once entitlements are generated in Leave → Entitlements.'
+          : definition().projectFilter
+            ? 'Try a different date range, department, project or search.'
+            : definition().leaveTypeFilter
+              ? 'Try a different date range, department, leave type, status or search.'
+              : definition().statusOptions.length > 0
+                ? 'Try a different date range, department, status or search.'
+                : 'Try a different date range, department or search.'
       "
     />
   } @else {
@@ -173,11 +203,13 @@
         [rowClass]="rowClass"
         [stickyEndColumn]="true"
         [caption]="
-          definition().label +
-          ' from ' +
-          (data.from | date: 'mediumDate') +
-          ' to ' +
-          (data.to | date: 'mediumDate')
+          definition().yearFilter
+            ? definition().label + ' for ' + year()
+            : definition().label +
+              ' from ' +
+              (data.from | date: 'mediumDate') +
+              ' to ' +
+              (data.to | date: 'mediumDate')
         "
       >
         <ng-template appDataTableHeader="fields">
@@ -202,6 +234,7 @@
               [class.font-mono]="column.format === 'code'"
               [class.text-xs]="column.format === 'code'"
               [class.tabular-nums]="isNumeric(column)"
+              [class.text-[var(--color-danger-text)]]="row.danger.includes(column.key)"
               >{{ row.cells[column.key] }}</span
             >
           </ng-template>
