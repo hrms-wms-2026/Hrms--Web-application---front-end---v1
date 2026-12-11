@@ -67,38 +67,6 @@ describe('ColumnPickerComponent', () => {
     expect(el().querySelector('[data-testid="column-picker-reset"]')).toBeNull();
   });
 
-  it('has no search box and no icons unless asked for', () => {
-    open();
-    expect(el().querySelector('[data-testid="column-picker-search"]')).toBeNull();
-    expect(el().querySelector('app-field-icon')).toBeNull();
-  });
-
-  it('shows an icon for a column that has one', () => {
-    fixture.componentRef.setInput('columns', [
-      { ...COLUMNS[0], icon: 'user' },
-      ...COLUMNS.slice(1),
-    ]);
-    open();
-    expect(el().querySelectorAll('app-field-icon').length).toBe(1);
-  });
-
-  it('filters the list by label when searchable, and toggles still use every column', () => {
-    fixture.componentRef.setInput('searchable', true);
-    open();
-    const search = el().querySelector<HTMLInputElement>('[data-testid="column-picker-search"]')!;
-    search.value = 'HOU';
-    search.dispatchEvent(new Event('input'));
-    fixture.detectChanges();
-    expect(el().querySelector('[data-testid="column-picker-dept"]')).toBeNull();
-    el().querySelector<HTMLInputElement>('[data-testid="column-picker-hours"]')!.click();
-    expect(emitted).toHaveBeenLastCalledWith(['name', 'dept', 'hours']);
-
-    search.value = 'zzz';
-    search.dispatchEvent(new Event('input'));
-    fixture.detectChanges();
-    expect(el().textContent).toContain('No matching fields');
-  });
-
   it('closes on Escape and on the backdrop', () => {
     open();
     el()

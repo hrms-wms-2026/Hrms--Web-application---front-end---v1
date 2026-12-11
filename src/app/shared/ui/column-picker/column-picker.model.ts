@@ -1,13 +1,9 @@
-import type { FieldIcon } from '../field-icon/field-icon.component';
-
 /** A column the user can show or hide. `key` is whatever the table and the server use for it. */
 export interface PickerColumn {
   key: string;
   label: string;
   /** Always shown: the user cannot untick it (for example the name that says who a row is). */
   locked?: boolean;
-  /** Optional icon beside the label in the picker. */
-  icon?: FieldIcon;
 }
 
 /** The given keys in column order, unknown keys dropped and locked columns always included. */

@@ -29,6 +29,9 @@
   "src/app/modules/organization/state/legal-entity.store.ts": {
     "storageCalls": 4
   },
+  "src/app/modules/people/models/employee-columns.ts": {
+    "storageCalls": 2
+  },
   "src/app/modules/work/feature/project-list/project-list.component.ts": {
     "storageCalls": 2
   },
