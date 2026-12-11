@@ -11,19 +11,27 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { DatePipe } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
 import { Subscription } from 'rxjs';
-import { ColumnPickerComponent } from '../../../../shared/ui/column-picker/column-picker.component';
 import {
-  loadColumnChoice,
-  saveColumnChoice,
-} from '../../../../shared/ui/column-picker/column-choice.storage';
+  DataTableCellDirective,
+  DataTableColumn,
+  DataTableComponent,
+  DataTableHeaderDirective,
+} from '../../../../shared/ui/data-table/data-table.component';
+import { EmployeeColumnPickerComponent } from '../../../people/ui/employee-column-picker/employee-column-picker.component';
+import { loadReportColumns, saveReportColumns } from '../../models/report-columns.storage';
 import { BreadcrumbHeaderComponent } from '../../../../shared/ui/breadcrumb-header/breadcrumb-header.component';
 import { ButtonComponent } from '../../../../shared/ui/button/button.component';
+import {
+  DropdownMenuComponent,
+  MenuItem,
+} from '../../../../shared/ui/dropdown-menu/dropdown-menu.component';
 import { DateRangePickerComponent } from '../../../../shared/ui/date-range-picker/date-range-picker.component';
 import { EmptyStateComponent } from '../../../../shared/ui/empty-state/empty-state.component';
 import { ErrorStateComponent } from '../../../../shared/ui/error-state/error-state.component';
 import { InputComponent } from '../../../../shared/ui/input/input.component';
 import { SelectComponent, SelectOption } from '../../../../shared/ui/select/select.component';
 import { dateOnly } from '../../../../shared/data-access/api-params';
+import { yearOptions } from '../../../leave/utils/leave-year-options';
 import { NotificationService } from '../../../../core/services/notification.service';
 import { PermissionService } from '../../../../core/auth/state/permission.service';
 import { ReportsApiService } from '../../data-access/reports-api.service';
@@ -70,15 +78,61 @@ export function formatCell(
   imports: [
     BreadcrumbHeaderComponent,
     ButtonComponent,
-    ColumnPickerComponent,
+    DataTableCellDirective,
+    DataTableComponent,
+    DataTableHeaderDirective,
     DatePipe,
     DateRangePickerComponent,
+    DropdownMenuComponent,
     EmptyStateComponent,
+    EmployeeColumnPickerComponent,
     ErrorStateComponent,
     InputComponent,
     SelectComponent,
   ],
   templateUrl: './reports.component.html',
+  styles: [
+    `
+      /* Same ⊕ button as the employee list's fields trigger. */
+      .report-fields-trigger {
+        display: inline-grid;
+        place-items: center;
+        width: 26px;
+        height: 26px;
+        padding: 0;
+        border: 0;
+        border-radius: 6px;
+        background: transparent;
+        color: var(--color-text-secondary);
+        cursor: pointer;
+        transition:
+          background-color 120ms ease,
+          color 120ms ease;
+      }
+      .report-fields-trigger:hover,
+      .report-fields-trigger[aria-expanded='true'] {
+        background: color-mix(in srgb, var(--color-text-primary) 6%, transparent);
+        color: var(--color-text-primary);
+      }
+      .report-fields-trigger:focus-visible {
+        outline: 2px solid var(--color-accent);
+        outline-offset: 1px;
+      }
+      .report-fields-trigger svg {
+        width: 16px;
+        height: 16px;
+        fill: none;
+        stroke: currentColor;
+        stroke-width: 1.75;
+        stroke-linecap: round;
+      }
+      /* The totals row is the shared table's last row (it has no footer slot). */
+      :host ::ng-deep .report-total-row td {
+        font-weight: 600;
+        background: var(--color-surface-muted);
+      }
+    `,
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ReportsComponent implements OnInit {
@@ -121,6 +175,9 @@ export class ReportsComponent implements OnInit {
   /** The ticked status chips of the open report (none = all). */
   readonly statuses = signal<readonly string[]>(this.reports[0]?.defaultStatuses ?? []);
   readonly includeDaysOff = signal(false);
+  /** Year reports (leave balance): the year shown, this year until changed. */
+  readonly year = signal(new Date().getFullYear());
+  readonly negativeOnly = signal(false);
 
   readonly loading = signal(false);
   readonly error = signal<string | null>(null);
@@ -135,7 +192,7 @@ export class ReportsComponent implements OnInit {
     const definition = this.definition();
     return (
       this.columnChoices()[definition.id] ??
-      loadColumnChoice(definition.columnsStorageKey, definition.columns, definition.defaultColumns)
+      loadReportColumns(definition.columnsStorageKey, definition.columns, definition.defaultColumns)
     );
   });
   /** The shown columns in table/file order: the preview and the download both use this. */
@@ -144,8 +201,56 @@ export class ReportsComponent implements OnInit {
     return this.definition().columns.filter((c) => c.locked || keys.has(c.key));
   });
 
+  /** The Export button's menu. */
+  protected readonly exportItems: MenuItem[] = [
+    { id: 'xlsx', label: 'Export Excel' },
+    { id: 'csv', label: 'Export CSV' },
+  ];
+
+  /** The employee list's fields panel, reused for the report's columns. */
+  readonly fieldsPanelOpen = signal(false);
+  /** The shared table's columns: the shown report columns plus the ⊕ fields button column. */
+  readonly tableColumns = computed<readonly DataTableColumn[]>(() => [
+    ...this.visibleColumns().map((c) => ({
+      key: c.key,
+      label: c.label,
+      align: this.isNumeric(c) ? ('end' as const) : undefined,
+    })),
+    { key: 'fields', label: 'Fields', hideLabel: true, shrink: true },
+  ]);
+  /** Preview rows as text, then the totals row. */
+  readonly tableRows = computed<readonly ReportTableRow[]>(() => {
+    const report = this.report();
+    if (!report) return [];
+    const columns = this.visibleColumns();
+    const rows: ReportTableRow[] = report.rows.map((row, index) => ({
+      id: `row-${index}`,
+      total: false,
+      cells: Object.fromEntries(columns.map((c) => [c.key, this.cellText(row, c)])),
+      danger: columns.filter((c) => this.isDanger(c, row[c.key])).map((c) => c.key),
+    }));
+    rows.push({
+      id: 'total',
+      total: true,
+      cells: Object.fromEntries(
+        columns.map((c, index) => [
+          c.key,
+          index === 0 ? this.totalLabel() : this.totalText(report, c),
+        ]),
+      ),
+      danger: columns.filter((c) => this.isDanger(c, report.totals[c.key])).map((c) => c.key),
+    });
+    return rows;
+  });
+  protected readonly trackRow = (row: ReportTableRow): string => row.id;
+  protected readonly rowClass = (row: ReportTableRow): string =>
+    row.total ? 'report-total-row' : '';
+
   readonly maxDate = computed(() => dateOnly(this.today));
+  /** Last year, this year and next year, as on Leave → Entitlements. */
+  protected yearOptions: readonly SelectOption[] = yearOptions();
   readonly rangeError = computed(() => {
+    if (this.definition().yearFilter) return '';
     if (!this.from() || !this.to()) return 'Pick a date range.';
     return rangeDays(this.from(), this.to()) > REPORT_MAX_RANGE_DAYS
       ? `Pick a range of ${REPORT_MAX_RANGE_DAYS} days or fewer.`
@@ -191,6 +296,8 @@ export class ReportsComponent implements OnInit {
     const start = new Date(this.today.getFullYear(), this.today.getMonth(), 1);
     this.from.set(dateOnly(start));
     this.to.set(dateOnly(this.today));
+    this.year.set(this.today.getFullYear());
+    this.yearOptions = yearOptions(this.today);
     this.load();
   }
 
@@ -208,6 +315,18 @@ export class ReportsComponent implements OnInit {
   onRangeChange(range: { from: string; to: string }): void {
     this.from.set(range.from);
     this.to.set(range.to);
+    this.load();
+  }
+
+  onYearChange(value: string): void {
+    const year = Number(value);
+    if (!Number.isInteger(year) || year === this.year()) return;
+    this.year.set(year);
+    this.load();
+  }
+
+  onNegativeOnlyChange(value: boolean): void {
+    this.negativeOnly.set(value);
     this.load();
   }
 
@@ -279,6 +398,10 @@ export class ReportsComponent implements OnInit {
       });
   }
 
+  onExportChosen(id: string): void {
+    if (id === 'xlsx' || id === 'csv') this.export(id);
+  }
+
   export(format: ReportExportFormat): void {
     if (!this.canExport() || this.exporting()) return;
     this.exporting.set(format);
@@ -303,10 +426,10 @@ export class ReportsComponent implements OnInit {
   }
 
   /** From the shared column picker: applies to the preview and the download, and is kept on this browser. */
-  onColumnsChange(keys: string[]): void {
+  onColumnsChange(keys: readonly string[]): void {
     const definition = this.definition();
-    this.columnChoices.update((choices) => ({ ...choices, [definition.id]: keys }));
-    saveColumnChoice(definition.columnsStorageKey, keys);
+    this.columnChoices.update((choices) => ({ ...choices, [definition.id]: [...keys] }));
+    saveReportColumns(definition.columnsStorageKey, keys);
   }
 
   cellText(row: Readonly<Record<string, string | number | null>>, column: ReportColumn): string {
@@ -316,6 +439,11 @@ export class ReportsComponent implements OnInit {
   /** The totals-row cell for a column: blank for columns without a total. */
   totalText(report: ReportView, column: ReportColumn): string {
     return column.key in report.totals ? formatCell(column, report.totals[column.key]) : '';
+  }
+
+  /** A negative value in a column that marks it (remaining leave below zero). */
+  isDanger(column: ReportColumn, value: string | number | null | undefined): boolean {
+    return column.negativeIsDanger === true && typeof value === 'number' && value < 0;
   }
 
   isNumeric(column: ReportColumn): boolean {
@@ -332,8 +460,19 @@ export class ReportsComponent implements OnInit {
       search: this.search(),
       statuses: this.definition().statusOptions.length > 0 ? this.statuses() : [],
       includeDaysOff: this.definition().daysOffFilter && this.includeDaysOff(),
+      year: this.year(),
+      negativeOnly: this.definition().negativeFilter && this.negativeOnly(),
     };
   }
+}
+
+/** One row of the shared table: cell text by column key. */
+interface ReportTableRow {
+  id: string;
+  total: boolean;
+  cells: Readonly<Record<string, string>>;
+  /** Column keys whose value is shown in the danger colour. */
+  danger: readonly string[];
 }
 
 /** Up to one decimal place, no trailing ".0" (52.4, 100). */

@@ -1,29 +1,27 @@
-<header class="mb-4 flex flex-wrap items-center justify-between gap-3">
+<header class="app-page-header flex flex-wrap items-center justify-between gap-3">
   <app-breadcrumb-header parentLabel="Settings" currentLabel="Reports" icon="settings" />
   <div class="flex flex-wrap items-center gap-2">
-    <app-column-picker
-      hint="Ticked columns show here and go into the file."
-      [columns]="definition().columns"
-      [selected]="columnKeys()"
-      [defaults]="definition().defaultColumns"
-      (selectedChange)="onColumnsChange($event)"
-    />
-
-    <app-button
-      variant="secondary"
-      [disabled]="!canExport()"
-      [loading]="exporting() === 'csv'"
-      (pressed)="export('csv')"
-    >
-      Export CSV
-    </app-button>
-    <app-button
-      [disabled]="!canExport()"
-      [loading]="exporting() === 'xlsx'"
-      (pressed)="export('xlsx')"
-    >
-      Export Excel
-    </app-button>
+    <app-dropdown-menu [items]="exportItems" ariaLabel="Export" (selected)="onExportChosen($event)">
+      <app-button
+        menu-trigger
+        data-testid="report-export"
+        [disabled]="!canExport()"
+        [loading]="exporting() !== null"
+      >
+        Export
+        <svg
+          class="ml-1 h-4 w-4"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+          stroke-linecap="round"
+          aria-hidden="true"
+        >
+          <path d="m6 9 6 6 6-6" />
+        </svg>
+      </app-button>
+    </app-dropdown-menu>
   </div>
 </header>
 
@@ -45,22 +43,33 @@
     (valueChange)="onReportChange($event)"
   />
 
-  <div class="flex flex-col gap-1">
-    <span id="report-range-label" class="text-sm font-medium text-[var(--color-text-primary)]"
-      >Date range</span
-    >
-    <app-date-range-picker
-      appearance="field"
-      triggerId="report-range"
-      [from]="from()"
-      [to]="to()"
-      [maxDate]="maxDate()"
-      (rangeChange)="onRangeChange($event)"
+  @if (definition().yearFilter) {
+    <app-select
+      label="Year"
+      data-testid="report-year"
+      [options]="yearOptions"
+      [searchable]="false"
+      [value]="'' + year()"
+      (valueChange)="onYearChange($event)"
     />
-    @if (rangeError(); as message) {
-      <p class="text-xs text-[var(--color-danger-text)]" role="alert">{{ message }}</p>
-    }
-  </div>
+  } @else {
+    <div class="flex flex-col gap-1">
+      <span id="report-range-label" class="text-sm font-medium text-[var(--color-text-primary)]"
+        >Date range</span
+      >
+      <app-date-range-picker
+        appearance="field"
+        triggerId="report-range"
+        [from]="from()"
+        [to]="to()"
+        [maxDate]="maxDate()"
+        (rangeChange)="onRangeChange($event)"
+      />
+      @if (rangeError(); as message) {
+        <p class="text-xs text-[var(--color-danger-text)]" role="alert">{{ message }}</p>
+      }
+    </div>
+  }
 
   <app-select
     label="Department"
@@ -131,6 +140,21 @@
       }
     </div>
   }
+
+  @if (definition().negativeFilter) {
+    <label
+      class="col-span-full flex cursor-pointer items-center gap-2 text-sm text-[var(--color-text-primary)]"
+    >
+      <input
+        type="checkbox"
+        class="h-4 w-4 accent-[var(--color-accent)]"
+        data-testid="report-negative-only"
+        [checked]="negativeOnly()"
+        (change)="onNegativeOnlyChange($any($event.target).checked)"
+      />
+      Only negative balances
+    </label>
+  }
 </section>
 
 <p class="mb-2 text-xs text-[var(--color-text-secondary)]">{{ definition().description }}</p>
@@ -154,91 +178,68 @@
           ? 'No time clocked for these filters.'
           : definition().id === 'leave-taken'
             ? 'No leave for these filters.'
-            : 'Nobody to show for these filters.'
+            : definition().id === 'leave-balance'
+              ? 'No leave balances for these filters.'
+              : 'Nobody to show for these filters.'
       "
       [description]="
-        definition().projectFilter
-          ? 'Try a different date range, department, project or search.'
-          : definition().leaveTypeFilter
-            ? 'Try a different date range, department, leave type, status or search.'
-            : definition().statusOptions.length > 0
-              ? 'Try a different date range, department, status or search.'
-              : 'Try a different date range, department or search.'
+        definition().yearFilter
+          ? 'Try a different year, department, leave type or search. Balances appear once entitlements are generated in Leave → Entitlements.'
+          : definition().projectFilter
+            ? 'Try a different date range, department, project or search.'
+            : definition().leaveTypeFilter
+              ? 'Try a different date range, department, leave type, status or search.'
+              : definition().statusOptions.length > 0
+                ? 'Try a different date range, department, status or search.'
+                : 'Try a different date range, department or search.'
       "
     />
   } @else {
-    <div
-      class="overflow-x-auto rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)]"
-      [class.opacity-60]="loading()"
-      [attr.aria-busy]="loading()"
-    >
-      <table class="w-full text-left text-sm">
-        <caption class="sr-only">
-          {{
-            definition().label
-          }}
-          from
-          {{
-            data.from | date: 'mediumDate'
-          }}
-          to
-          {{
-            data.to | date: 'mediumDate'
-          }}
-        </caption>
-        <thead
-          class="bg-[var(--color-surface-muted)] text-xs uppercase text-[var(--color-text-secondary)]"
-        >
-          <tr>
-            @for (column of visibleColumns(); track column.key) {
-              <th
-                scope="col"
-                class="whitespace-nowrap px-3 py-2 font-medium"
-                [class.text-right]="isNumeric(column)"
-              >
-                {{ column.label }}
-              </th>
-            }
-          </tr>
-        </thead>
-        <tbody>
-          @for (row of data.rows; track $index) {
-            <tr class="border-t border-[var(--color-border)]">
-              @for (column of visibleColumns(); track column.key) {
-                <td
-                  class="px-3 py-2"
-                  [class.whitespace-nowrap]="column.format === 'date'"
-                  [class.text-right]="isNumeric(column)"
-                  [class.tabular-nums]="isNumeric(column)"
-                  [class.font-mono]="column.format === 'code'"
-                  [class.text-xs]="column.format === 'code'"
-                >
-                  {{ cellText(row, column) }}
-                </td>
-              }
-            </tr>
-          }
-        </tbody>
-        <tfoot class="border-t border-[var(--color-border)] font-medium">
-          <tr>
-            @for (column of visibleColumns(); track column.key; let first = $first) {
-              @if (first) {
-                <th scope="row" class="whitespace-nowrap px-3 py-2 text-left">
-                  {{ totalLabel() }}
-                </th>
-              } @else {
-                <td
-                  class="px-3 py-2"
-                  [class.text-right]="isNumeric(column)"
-                  [class.tabular-nums]="isNumeric(column)"
-                >
-                  {{ totalText(data, column) }}
-                </td>
-              }
-            }
-          </tr>
-        </tfoot>
-      </table>
+    <div [class.opacity-60]="loading()" [attr.aria-busy]="loading()">
+      <app-data-table
+        [columns]="tableColumns()"
+        [rows]="tableRows()"
+        [trackBy]="trackRow"
+        [rowClass]="rowClass"
+        [stickyEndColumn]="true"
+        [caption]="
+          definition().yearFilter
+            ? definition().label + ' for ' + year()
+            : definition().label +
+              ' from ' +
+              (data.from | date: 'mediumDate') +
+              ' to ' +
+              (data.to | date: 'mediumDate')
+        "
+      >
+        <ng-template appDataTableHeader="fields">
+          <button
+            type="button"
+            class="report-fields-trigger"
+            data-testid="columns-trigger"
+            aria-label="Show or hide fields"
+            title="Fields"
+            [attr.aria-expanded]="fieldsPanelOpen()"
+            (click)="fieldsPanelOpen.set(!fieldsPanelOpen())"
+          >
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <circle cx="12" cy="12" r="9" />
+              <path d="M12 8v8M8 12h8" />
+            </svg>
+          </button>
+        </ng-template>
+        @for (column of visibleColumns(); track column.key) {
+          <ng-template [appDataTableCell]="column.key" let-row>
+            <span
+              [class.font-mono]="column.format === 'code'"
+              [class.text-xs]="column.format === 'code'"
+              [class.tabular-nums]="isNumeric(column)"
+              [class.text-[var(--color-danger-text)]]="row.danger.includes(column.key)"
+              >{{ row.cells[column.key] }}</span
+            >
+          </ng-template>
+        }
+      </app-data-table>
     </div>
     @if (data.rows.length < data.totalRows) {
       <p class="mt-2 text-xs text-[var(--color-text-primary)]" data-testid="report-preview-limit">
@@ -248,4 +249,16 @@
     }
     <p class="mt-2 text-xs text-[var(--color-text-secondary)]">{{ definition().footnote }}</p>
   }
+}
+
+@if (fieldsPanelOpen()) {
+  <app-employee-column-picker
+    title="Report fields"
+    headerSelector=".app-page-header"
+    [columns]="definition().columns"
+    [defaults]="definition().defaultColumns"
+    [visible]="columnKeys()"
+    (applied)="onColumnsChange($event)"
+    (closed)="fieldsPanelOpen.set(false)"
+  />
 }

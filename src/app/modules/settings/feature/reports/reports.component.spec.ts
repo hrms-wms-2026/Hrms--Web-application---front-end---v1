@@ -7,7 +7,9 @@ import {
   ReportsApiService,
   attendanceSummaryView,
   dailyRegisterView,
+  leaveBalanceView,
   leaveTakenView,
+  productivityView,
   timesheetView,
 } from '../../data-access/reports-api.service';
 import { PermissionService } from '../../../../core/auth/state/permission.service';
@@ -16,16 +18,78 @@ import {
   AttendanceSummaryReport,
   AttendanceSummaryRow,
   DailyRegisterReport,
+  LeaveBalanceReport,
   DEFAULT_ATTENDANCE_SUMMARY_COLUMNS,
   LeaveTakenReport,
+  ProductivityReport,
   REPORTS,
   TimesheetReport,
   TimesheetRow,
 } from '../../models/report.model';
-import { toggleColumnKey } from '../../../../shared/ui/column-picker/column-picker.model';
 
 const ATTENDANCE_SUMMARY_COLUMNS_STORAGE_KEY = REPORTS[0].columnsStorageKey;
 const TIMESHEET_STORAGE_KEY = REPORTS.find((r) => r.id === 'timesheet')!.columnsStorageKey;
+
+function productivityReport(): ProductivityReport {
+  return {
+    from: '2026-11-01',
+    to: '2026-11-10',
+    countedTo: '2026-11-09',
+    rows: [
+      {
+        employeeId: 'e1',
+        employeeNumber: 'UT010020',
+        name: 'Suntharalingam Sutharsan',
+        department: 'Engineering',
+        daysWithData: 6,
+        workedHours: 48,
+        activeHours: 35.5,
+        idleHours: 8.5,
+        meetingHours: 4,
+        focusHours: 20,
+        workAppHours: 30,
+        personalAppHours: 2,
+        unknownAppHours: 3.5,
+        activePercent: 80.7,
+        activityScore: 62.4,
+        dataCoverage: 91,
+      },
+      {
+        employeeId: 'e2',
+        employeeNumber: 'UT010021',
+        name: 'Nimal Perera',
+        department: 'Engineering',
+        daysWithData: 0,
+        workedHours: null,
+        activeHours: null,
+        idleHours: null,
+        meetingHours: null,
+        focusHours: null,
+        workAppHours: null,
+        personalAppHours: null,
+        unknownAppHours: null,
+        activePercent: null,
+        activityScore: null,
+        dataCoverage: null,
+      },
+    ],
+    departments: [{ id: 'd1', name: 'Engineering' }],
+    totals: {
+      employees: 2,
+      daysWithData: 6,
+      workedHours: 48,
+      activeHours: 35.5,
+      idleHours: 8.5,
+      meetingHours: 4,
+      focusHours: 20,
+      workAppHours: 30,
+      personalAppHours: 2,
+      unknownAppHours: 3.5,
+      activePercent: 80.7,
+    },
+    generatedAt: '2026-11-10T10:00:00Z',
+  };
+}
 
 function leaveReport(): LeaveTakenReport {
   return {
@@ -139,6 +203,54 @@ function timesheet(
   };
 }
 
+function balanceReport(): LeaveBalanceReport {
+  const base = {
+    employeeId: 'e1',
+    employeeNumber: 'UT010020',
+    name: 'Suntharalingam Sutharsan',
+    department: 'Engineering',
+    legalEntity: 'Crownus Ltd',
+    carriedForwardHours: 0,
+    pendingHours: 0,
+    source: 'Auto',
+  };
+  return {
+    year: 2026,
+    rows: [
+      {
+        ...base,
+        entitlementId: 'n1',
+        leaveType: 'Annual leave',
+        entitledHours: 112,
+        usedHours: 40,
+        remainingHours: 72,
+      },
+      {
+        ...base,
+        entitlementId: 'n2',
+        leaveType: 'Sick leave',
+        entitledHours: 56,
+        usedHours: 64,
+        remainingHours: -8,
+      },
+    ],
+    totalRows: 2,
+    departments: [{ id: 'd1', name: 'Engineering' }],
+    leaveTypes: [{ id: 't1', name: 'Annual leave' }],
+    totals: {
+      rows: 2,
+      employees: 1,
+      entitledHours: 168,
+      carriedForwardHours: 0,
+      usedHours: 104,
+      pendingHours: 0,
+      remainingHours: 64,
+      negativeRows: 1,
+    },
+    generatedAt: '2026-11-10T10:00:00Z',
+  };
+}
+
 function row(overrides: Partial<AttendanceSummaryRow> = {}): AttendanceSummaryRow {
   return {
     employeeId: 'e1',
@@ -188,7 +300,7 @@ describe('ReportsComponent', () => {
   let modules: string[];
 
   beforeEach(() => {
-    modules = ['time_attendance', 'work_management', 'leave'];
+    modules = ['time_attendance', 'work_management', 'leave', 'activity_monitoring'];
     localStorage.removeItem(ATTENDANCE_SUMMARY_COLUMNS_STORAGE_KEY);
     localStorage.removeItem(TIMESHEET_STORAGE_KEY);
   });
@@ -198,18 +310,25 @@ describe('ReportsComponent', () => {
     localStorage.removeItem(TIMESHEET_STORAGE_KEY);
   });
 
-  /** What the shared picker emits when a box is clicked. */
+  /** What the fields panel emits when a switch is flipped. */
   function toggle(key: string): void {
+    const keys = new Set(component.columnKeys());
+    if (keys.has(key)) keys.delete(key);
+    else keys.add(key);
     component.onColumnsChange(
-      toggleColumnKey(component.definition().columns, component.columnKeys(), key),
+      component
+        .definition()
+        .columns.filter((c) => c.locked || keys.has(c.key))
+        .map((c) => c.key),
     );
   }
 
+  /** The report's column headers (the trailing ⊕ fields column is left out). */
   function headers(): string[] {
     return Array.from(
       (fixture.nativeElement as HTMLElement).querySelectorAll('thead th'),
       (th) => th.textContent?.trim() ?? '',
-    );
+    ).filter((text) => text !== '' && text !== 'Fields');
   }
 
   it('shows the default columns, hiding position and not-yet-recorded', async () => {
@@ -225,7 +344,6 @@ describe('ReportsComponent', () => {
       'Leave',
       'Attendance %',
     ]);
-    expect(fixture.nativeElement.textContent).toContain('(2 hidden)');
   });
 
   it('removes a column from the preview and the export, and remembers it', async () => {
@@ -260,30 +378,40 @@ describe('ReportsComponent', () => {
     ).not.toContain('department');
   });
 
-  it('opens the column panel with locked boxes disabled, and resets to default', async () => {
+  it('opens the employee list fields panel from the ⊕ header button, and resets to default', async () => {
     await setup();
-    (fixture.nativeElement as HTMLElement)
-      .querySelector<HTMLButtonElement>('[data-testid="column-picker-toggle"]')!
-      .click();
+    const element = fixture.nativeElement as HTMLElement;
+    element.querySelector<HTMLButtonElement>('[data-testid="columns-trigger"]')!.click();
     fixture.detectChanges();
-    const nameBox = (fixture.nativeElement as HTMLElement).querySelector<HTMLInputElement>(
-      '[data-testid="column-picker-name"]',
-    )!;
-    expect(nameBox.disabled).toBe(true);
-    expect(nameBox.checked).toBe(true);
 
-    const positionBox = (fixture.nativeElement as HTMLElement).querySelector<HTMLInputElement>(
-      '[data-testid="column-picker-position"]',
+    expect(element.querySelector('app-employee-column-picker')).not.toBeNull();
+    expect(element.querySelector('.ecp__title')!.textContent).toContain('Report fields');
+    const nameSwitch = element.querySelector<HTMLButtonElement>(
+      '[data-testid="column-toggle-name"]',
     )!;
-    positionBox.click();
+    expect(nameSwitch.disabled).toBe(true);
+    expect(nameSwitch.getAttribute('aria-checked')).toBe('true');
+
+    element.querySelector<HTMLButtonElement>('[data-testid="column-toggle-position"]')!.click();
     fixture.detectChanges();
     expect(headers()).toContain('Position');
 
-    (fixture.nativeElement as HTMLElement)
-      .querySelector<HTMLButtonElement>('[data-testid="column-picker-reset"]')!
-      .click();
+    element.querySelector<HTMLButtonElement>('[data-testid="columns-reset"]')!.click();
     fixture.detectChanges();
     expect(headers()).not.toContain('Position');
+
+    element.querySelector<HTMLButtonElement>('[data-testid="columns-close"]')!.click();
+    fixture.detectChanges();
+    expect(element.querySelector('app-employee-column-picker')).toBeNull();
+  });
+
+  it('shows the rows in the shared data table with a totals row last', async () => {
+    await setup();
+    const element = fixture.nativeElement as HTMLElement;
+    expect(element.querySelector('app-data-table')).not.toBeNull();
+    const rows = element.querySelectorAll('tbody tr');
+    expect(rows[rows.length - 1].classList).toContain('report-total-row');
+    expect(rows[rows.length - 1].textContent).toContain('1 employee');
   });
 
   it('restores a saved choice and ignores unknown keys', async () => {
@@ -311,7 +439,11 @@ describe('ReportsComponent', () => {
                 ? dailyRegisterView(registerReport())
                 : id === 'leave-taken'
                   ? leaveTakenView(leaveReport())
-                  : attendanceSummaryView(data),
+                  : id === 'leave-balance'
+                    ? leaveBalanceView(balanceReport())
+                    : id === 'productivity'
+                      ? productivityView(productivityReport())
+                      : attendanceSummaryView(data),
           ),
         ),
       exportReport: vi.fn(),
@@ -350,6 +482,8 @@ describe('ReportsComponent', () => {
       search: '',
       statuses: [],
       includeDaysOff: false,
+      year: 2026,
+      negativeOnly: false,
     });
     const text: string = fixture.nativeElement.textContent;
     expect(text).toContain('UT010020');
@@ -651,5 +785,112 @@ describe('ReportsComponent', () => {
     modules = ['time_attendance', 'work_management'];
     await setup();
     expect(component['reportOptions'].map((o) => o.value)).not.toContain('leave-taken');
+  });
+
+  it('has one Export button whose menu offers Excel and CSV', async () => {
+    await setup();
+    api.exportReport.mockReturnValue(of({ blob: new Blob(['x']), fileName: 'a.csv' }));
+    component.saveFile = vi.fn();
+    const element = fixture.nativeElement as HTMLElement;
+
+    expect(element.textContent).not.toContain('Export CSV');
+    element.querySelector<HTMLButtonElement>('[data-testid="report-export"] button')!.click();
+    fixture.detectChanges();
+    expect(element.querySelector('[data-testid="menu-item-xlsx"]')!.textContent).toContain(
+      'Export Excel',
+    );
+    element.querySelector<HTMLButtonElement>('[data-testid="menu-item-csv"]')!.click();
+
+    expect(api.exportReport).toHaveBeenLastCalledWith(
+      'attendance-summary',
+      expect.anything(),
+      'csv',
+      expect.anything(),
+    );
+  });
+
+  it('runs the productivity summary with its columns, blanks for no data and totals', async () => {
+    await setup();
+    component.onReportChange('productivity');
+    fixture.detectChanges();
+
+    expect(api.run).toHaveBeenLastCalledWith(
+      'productivity',
+      expect.objectContaining({ statuses: [], leaveTypeId: null, projectId: null }),
+    );
+    expect(headers()).toEqual([
+      'Employee no',
+      'Name',
+      'Department',
+      'Days with data',
+      'Worked hours',
+      'Active hours',
+      'Meeting hours',
+      'Focus hours',
+      'Work app hours',
+      'Active %',
+      'Activity score',
+    ]);
+    const element = fixture.nativeElement as HTMLElement;
+    expect(element.textContent).toContain('35.50');
+    expect(element.textContent).toContain('80.7%');
+    expect(element.textContent).toContain('2 employees');
+    expect(element.textContent).toContain('—');
+    expect(element.querySelector('[data-testid="report-status-approved"]')).toBeNull();
+  });
+
+  it('offers the productivity summary only with activity monitoring', async () => {
+    modules = ['time_attendance', 'leave'];
+    await setup();
+    expect(component['reportOptions'].map((o) => o.value)).not.toContain('productivity');
+  });
+
+  it('runs leave balance for a year, with negative balances in red and a negative-only box', async () => {
+    await setup();
+    component.onReportChange('leave-balance');
+    fixture.detectChanges();
+    const element = fixture.nativeElement as HTMLElement;
+
+    expect(api.run).toHaveBeenLastCalledWith(
+      'leave-balance',
+      expect.objectContaining({ year: 2026, negativeOnly: false, statuses: [] }),
+    );
+    expect(element.querySelector('[data-testid="report-year"]')).not.toBeNull();
+    expect(element.querySelector('#report-range')).toBeNull();
+    expect(headers()).toEqual([
+      'Employee no',
+      'Name',
+      'Department',
+      'Leave type',
+      'Entitled (hours)',
+      'Carried forward (hours)',
+      'Used (hours)',
+      'Pending (hours)',
+      'Remaining (hours)',
+    ]);
+    const red = Array.from(
+      element.querySelectorAll('tbody span.text-\\[var\\(--color-danger-text\\)\\]'),
+      (span) => span.textContent?.trim(),
+    );
+    expect(red).toEqual(['-8.00']);
+    expect(element.textContent).toContain('2 balances');
+    expect(element.textContent).toContain('Leave balance for 2026');
+
+    element.querySelector<HTMLInputElement>('[data-testid="report-negative-only"]')!.click();
+    expect(api.run).toHaveBeenLastCalledWith(
+      'leave-balance',
+      expect.objectContaining({ negativeOnly: true }),
+    );
+    component.onYearChange('2025');
+    expect(api.run).toHaveBeenLastCalledWith(
+      'leave-balance',
+      expect.objectContaining({ year: 2025 }),
+    );
+  });
+
+  it('offers leave balance only with the leave module', async () => {
+    modules = ['time_attendance'];
+    await setup();
+    expect(component['reportOptions'].map((o) => o.value)).not.toContain('leave-balance');
   });
 });

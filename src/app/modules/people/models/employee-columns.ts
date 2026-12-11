@@ -1,8 +1,4 @@
 import type { FieldIcon } from '../../../shared/ui/field-icon/field-icon.component';
-import {
-  loadColumnChoice,
-  saveColumnChoice,
-} from '../../../shared/ui/column-picker/column-choice.storage';
 import { EmployeeListItemResponse, EmployeeSortKey } from './employee.model';
 
 export type EmployeeColumnKey =
@@ -79,16 +75,40 @@ export const DEFAULT_EMPLOYEE_COLUMNS: readonly EmployeeColumnKey[] = [
 
 const STORAGE_KEY = 'employee_list_columns';
 
+/** Every column key, as plain names: only these are ever saved, never anything from an employee. */
+const EMPLOYEE_COLUMN_KEYS: ReadonlySet<string> = new Set<EmployeeColumnKey>([
+  'employee',
+  'position',
+  'department',
+  'employmentType',
+  'reportingManager',
+  'company',
+  'workMode',
+  'email',
+  'status',
+]);
+
+export function isEmployeeColumnKey(key: string): key is EmployeeColumnKey {
+  return EMPLOYEE_COLUMN_KEYS.has(key);
+}
+
 /** Per-browser preference; always canonical order, always includes the locked Employee column. */
 export function loadEmployeeColumns(): EmployeeColumnKey[] {
-  // Keys come back filtered to EMPLOYEE_COLUMNS, so the cast is safe.
-  return loadColumnChoice(
-    STORAGE_KEY,
-    EMPLOYEE_COLUMNS,
-    DEFAULT_EMPLOYEE_COLUMNS,
-  ) as EmployeeColumnKey[];
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (!raw) return [...DEFAULT_EMPLOYEE_COLUMNS];
+    const parsed: unknown = JSON.parse(raw);
+    if (!Array.isArray(parsed)) return [...DEFAULT_EMPLOYEE_COLUMNS];
+    return EMPLOYEE_COLUMNS.filter((c) => c.locked || parsed.includes(c.key)).map((c) => c.key);
+  } catch {
+    return [...DEFAULT_EMPLOYEE_COLUMNS];
+  }
 }
 
 export function saveEmployeeColumns(keys: readonly EmployeeColumnKey[]): void {
-  saveColumnChoice(STORAGE_KEY, keys);
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(keys));
+  } catch {
+    // Storage blocked (private mode etc.) - the choice just won't persist.
+  }
 }

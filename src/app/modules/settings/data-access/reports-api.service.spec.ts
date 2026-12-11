@@ -17,6 +17,8 @@ describe('ReportsApiService', () => {
     search: '  ann ',
     statuses: [] as string[],
     includeDaysOff: false,
+    year: 2026,
+    negativeOnly: false,
   };
 
   beforeEach(() => {
@@ -167,8 +169,114 @@ describe('ReportsApiService', () => {
     other.flush(new Blob(['x']));
   });
 
+  it("asks for the productivity summary without other reports' filters", () => {
+    let view: ReportView | undefined;
+    service
+      .run('productivity', { ...filters, statuses: ['approved'], leaveTypeId: 't1' })
+      .subscribe((v) => (view = v));
+    const req = http.expectOne((r) => r.url.endsWith('/reports/productivity'));
+    expect(req.request.params.get('search')).toBe('ann');
+    expect(req.request.params.has('statuses')).toBe(false);
+    expect(req.request.params.has('leaveTypeId')).toBe(false);
+    expect(req.request.params.has('previewLimit')).toBe(false);
+    req.flush({
+      from: '2026-11-01',
+      to: '2026-11-30',
+      countedTo: '2026-11-09',
+      rows: [],
+      departments: [],
+      totals: {
+        employees: 4,
+        daysWithData: 20,
+        workedHours: 160,
+        activeHours: 120,
+        idleHours: 30,
+        meetingHours: 10,
+        focusHours: 60,
+        workAppHours: 100,
+        personalAppHours: 5,
+        unknownAppHours: 15,
+        activePercent: 80,
+      },
+      generatedAt: '2026-11-10T00:00:00Z',
+    });
+    expect(view?.totalCount).toBe(4);
+    expect(view?.totals['activePercent']).toBe(80);
+    expect(view?.totals['employees']).toBeUndefined();
+  });
+
+  it('exports the productivity summary from its own endpoint', () => {
+    service.exportReport('productivity', filters, 'xlsx', ['activeHours']).subscribe();
+    const req = http.expectOne((r) => r.url.endsWith('/reports/productivity/export'));
+    expect(req.request.params.getAll('columns')).toEqual(['activeHours']);
+    expect(req.request.params.get('format')).toBe('xlsx');
+    req.flush(new Blob(['x']));
+  });
+
   it('falls back to a built file name when the header is hidden', () => {
     expect(fileNameFrom(null)).toBeNull();
     expect(fileNameFrom('attachment; filename="a b.xlsx"')).toBe('a b.xlsx');
+  });
+
+  it('asks for a capped leave balance preview by year, without the date range', () => {
+    let view: ReportView | undefined;
+    service
+      .run('leave-balance', {
+        ...filters,
+        leaveTypeId: 't1',
+        negativeOnly: true,
+        statuses: ['approved'],
+      })
+      .subscribe((v) => (view = v));
+    const req = http.expectOne((r) => r.url.endsWith('/reports/leave-balance'));
+    expect(req.request.params.get('year')).toBe('2026');
+    expect(req.request.params.get('leaveTypeId')).toBe('t1');
+    expect(req.request.params.get('negativeOnly')).toBe('true');
+    expect(req.request.params.get('search')).toBe('ann');
+    expect(req.request.params.get('previewLimit')).toBe('500');
+    expect(req.request.params.has('from')).toBe(false);
+    expect(req.request.params.has('statuses')).toBe(false);
+    req.flush({
+      year: 2026,
+      rows: [],
+      totalRows: 3,
+      departments: [],
+      leaveTypes: [{ id: 't1', name: 'Annual leave' }],
+      totals: {
+        rows: 3,
+        employees: 2,
+        entitledHours: 280,
+        carriedForwardHours: 16,
+        usedHours: 104,
+        pendingHours: 8,
+        remainingHours: 184,
+        negativeRows: 1,
+      },
+      generatedAt: '2026-12-01T00:00:00Z',
+    });
+    expect(view?.from).toBe('2026-01-01');
+    expect(view?.to).toBe('2026-12-31');
+    expect(view?.totalCount).toBe(3);
+    expect(view?.totals).toEqual({
+      entitledHours: 280,
+      carriedForwardHours: 16,
+      usedHours: 104,
+      pendingHours: 8,
+      remainingHours: 184,
+    });
+  });
+
+  it('exports leave balance by year with its own file name fallback', () => {
+    let file: ReportFile | undefined;
+    service
+      .exportReport('leave-balance', filters, 'xlsx', ['remainingHours'])
+      .subscribe((f) => (file = f));
+    const req = http.expectOne((r) => r.url.endsWith('/reports/leave-balance/export'));
+    expect(req.request.params.get('year')).toBe('2026');
+    expect(req.request.params.has('negativeOnly')).toBe(false);
+    expect(req.request.params.has('from')).toBe(false);
+    expect(req.request.params.getAll('columns')).toEqual(['remainingHours']);
+    req.flush(new Blob(['x']));
+    expect(file?.fileName).toBe('leave-balance-2026.xlsx');
   });
 });

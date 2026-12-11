@@ -6,7 +6,9 @@ import { toHttpParams } from '../../../shared/data-access/api-params';
 import {
   AttendanceSummaryReport,
   DailyRegisterReport,
+  LeaveBalanceReport,
   LeaveTakenReport,
+  ProductivityReport,
   ReportExportFormat,
   ReportFile,
   ReportFilters,
@@ -34,6 +36,10 @@ export class ReportsApiService {
         return this.dailyRegister(filters).pipe(map(dailyRegisterView));
       case 'leave-taken':
         return this.leaveTaken(filters).pipe(map(leaveTakenView));
+      case 'leave-balance':
+        return this.leaveBalance(filters).pipe(map(leaveBalanceView));
+      case 'productivity':
+        return this.productivity(filters).pipe(map(productivityView));
       default:
         return this.attendanceSummary(filters).pipe(map(attendanceSummaryView));
     }
@@ -78,6 +84,19 @@ export class ReportsApiService {
     });
   }
 
+  /** The first REPORT_PREVIEW_LIMIT balances of the year; totals cover every row. */
+  leaveBalance(filters: ReportFilters): Observable<LeaveBalanceReport> {
+    return this.http.get<LeaveBalanceReport>(`${this.baseUrl}/leave-balance`, {
+      params: toHttpParams({ ...leaveBalanceParams(filters), previewLimit: REPORT_PREVIEW_LIMIT }),
+    });
+  }
+
+  productivity(filters: ReportFilters): Observable<ProductivityReport> {
+    return this.http.get<ProductivityReport>(`${this.baseUrl}/productivity`, {
+      params: toHttpParams(paramValues(filters)),
+    });
+  }
+
   /** `columns` are the column keys to write (repeated `columns=` params); the server always adds no + name. */
   exportReport(
     reportId: ReportId,
@@ -92,9 +111,13 @@ export class ReportsApiService {
         : reportId === 'leave-taken'
           ? leaveTakenParams(filters)
           : {};
+    const params =
+      reportId === 'leave-balance'
+        ? { ...leaveBalanceParams(filters), format, columns }
+        : { ...paramValues(filters), ...extra, projectId, format, columns };
     return this.http
       .get(`${this.baseUrl}/${reportId}/export`, {
-        params: toHttpParams({ ...paramValues(filters), ...extra, projectId, format, columns }),
+        params: toHttpParams(params),
         responseType: 'blob',
         observe: 'response',
       })
@@ -103,7 +126,9 @@ export class ReportsApiService {
           blob: response.body ?? new Blob(),
           fileName:
             fileNameFrom(response.headers.get('Content-Disposition')) ??
-            `${reportId}-${filters.from}-to-${filters.to}.${format}`,
+            (reportId === 'leave-balance'
+              ? `leave-balance-${filters.year}.${format}`
+              : `${reportId}-${filters.from}-to-${filters.to}.${format}`),
         })),
       );
   }
@@ -131,6 +156,53 @@ function leaveTakenParams(filters: ReportFilters) {
   return {
     leaveTypeId: filters.leaveTypeId ?? '',
     statuses: [...filters.statuses],
+  };
+}
+
+/** The year replaces the date range; `negativeOnly` is only sent when on. */
+function leaveBalanceParams(filters: ReportFilters) {
+  return {
+    year: filters.year,
+    departmentId: filters.departmentId ?? '',
+    leaveTypeId: filters.leaveTypeId ?? '',
+    search: filters.search.trim(),
+    negativeOnly: filters.negativeOnly ? 'true' : '',
+  };
+}
+
+export function leaveBalanceView(report: LeaveBalanceReport): ReportView {
+  const t = report.totals;
+  return {
+    from: `${report.year}-01-01`,
+    to: `${report.year}-12-31`,
+    rows: report.rows.map((row) => ({ ...row })),
+    totalRows: report.totalRows,
+    totalCount: report.totalRows,
+    totals: {
+      entitledHours: t.entitledHours,
+      carriedForwardHours: t.carriedForwardHours,
+      usedHours: t.usedHours,
+      pendingHours: t.pendingHours,
+      remainingHours: t.remainingHours,
+    },
+    departments: report.departments,
+    projects: [],
+    leaveTypes: report.leaveTypes,
+  };
+}
+
+export function productivityView(report: ProductivityReport): ReportView {
+  const { employees, ...totals } = report.totals;
+  return {
+    from: report.from,
+    to: report.to,
+    rows: report.rows.map((row) => ({ ...row })),
+    totalRows: report.rows.length,
+    totalCount: employees,
+    totals,
+    departments: report.departments,
+    projects: [],
+    leaveTypes: [],
   };
 }
 
