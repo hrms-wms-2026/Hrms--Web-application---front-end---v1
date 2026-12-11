@@ -1,5 +1,10 @@
 import { CSRF_ERROR_TYPE } from '../auth/auth-cookie-names';
-import { HttpContextToken, HttpErrorResponse, HttpHeaders, HttpInterceptorFn } from '@angular/common/http';
+import {
+  HttpContextToken,
+  HttpErrorResponse,
+  HttpHeaders,
+  HttpInterceptorFn,
+} from '@angular/common/http';
 import { inject } from '@angular/core';
 import { catchError, retry, throwError, timer } from 'rxjs';
 import { clearSingleHostTenant, isSingleHostMode } from '../auth/utils/single-host-tenant';
@@ -22,7 +27,7 @@ export const NO_EMPLOYEE_DETAIL = 'No employee record for the current user.';
 /** The same answer as worded by the Leave features. */
 const NO_EMPLOYEE_DETAILS: ReadonlySet<string> = new Set([
   NO_EMPLOYEE_DETAIL,
-  'No employee record is linked to the current user.'
+  'No employee record is linked to the current user.',
 ]);
 const SESSION_EXEMPT_PATH_FRAGMENTS = ['/auth/login', '/auth/me'];
 
@@ -44,7 +49,6 @@ function isActiveTrayRequired(error: HttpErrorResponse): boolean {
 }
 
 function isCsrfError(error: HttpErrorResponse): boolean {
-
   return error.status === 403 && error.error?.type === CSRF_ERROR_TYPE;
 }
 
@@ -56,7 +60,9 @@ function isCsrfError(error: HttpErrorResponse): boolean {
 const TENANT_MISMATCH_DETAIL = 'Token tenant does not match request host tenant.';
 
 function isTenantMismatchError(error: HttpErrorResponse): boolean {
-  return isSingleHostMode() && error.status === 403 && error.error?.detail === TENANT_MISMATCH_DETAIL;
+  return (
+    isSingleHostMode() && error.status === 403 && error.error?.detail === TENANT_MISMATCH_DETAIL
+  );
 }
 
 const CORRELATION_HEADER = 'X-Correlation-Id';
@@ -68,10 +74,15 @@ const REFERENCE_PATTERN = /^[A-Za-z0-9-]{1,100}$/;
  *  before this one, and the backend logs under the id it received). Controller `Problem(...)` bodies carry no
  *  `correlationId` and CORS may hide the response header, so the request's own id is the usual source for
  *  400/404/409. Null when none is there or the value is not a plain id. */
-export function correlationIdOf(error: HttpErrorResponse, requestHeaders?: HttpHeaders): string | null {
+export function correlationIdOf(
+  error: HttpErrorResponse,
+  requestHeaders?: HttpHeaders,
+): string | null {
   const body: unknown = error.error;
   const fromBody =
-    body && typeof body === 'object' && typeof (body as { correlationId?: unknown }).correlationId === 'string'
+    body &&
+    typeof body === 'object' &&
+    typeof (body as { correlationId?: unknown }).correlationId === 'string'
       ? (body as { correlationId: string }).correlationId.trim()
       : '';
   const candidate =
@@ -98,7 +109,7 @@ export const errorInterceptor: HttpInterceptorFn = (req, next) => {
           return timer(RETRY_DELAYS_MS[attempt - 1] ?? 1000);
         }
         throw error;
-      }
+      },
     }),
     catchError((error: HttpErrorResponse) => {
       // The correlation interceptor runs first, so this is the id the backend logged the request under.
@@ -113,7 +124,6 @@ export const errorInterceptor: HttpInterceptorFn = (req, next) => {
       }
 
       if (error.status === 401 && isSessionExempt(req.url)) {
-
         return throwError(() => error);
       }
 
@@ -135,10 +145,16 @@ export const errorInterceptor: HttpInterceptorFn = (req, next) => {
       if (!req.context.get(SILENT_HTTP_ERRORS) && !NO_EMPLOYEE_DETAILS.has(error.error?.detail)) {
         const reference = correlationIdOf(error, req.headers);
         // Only failures the user is told about: these are what a support ticket is raised over.
-        if (reference) failedRequests.record({ correlationId: reference, method: req.method, url: req.url, status: error.status });
+        if (reference)
+          failedRequests.record({
+            correlationId: reference,
+            method: req.method,
+            url: req.url,
+            status: error.status,
+          });
         errorHandler.handle(error, reference ?? undefined);
       }
       return throwError(() => error);
-    })
+    }),
   );
 };

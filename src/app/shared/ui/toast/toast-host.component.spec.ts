@@ -10,7 +10,7 @@ describe('ToastHostComponent', () => {
   beforeEach(async () => {
     await TestBed.configureTestingModule({
       imports: [ToastHostComponent],
-      providers: [NotificationService]
+      providers: [NotificationService],
     }).compileComponents();
 
     fixture = TestBed.createComponent(ToastHostComponent);
@@ -124,7 +124,8 @@ describe('ToastHostComponent', () => {
       notificationService.error('Something went wrong.', ID);
       fixture.detectChanges();
 
-      const ref = fixture.debugElement.query(By.css('.toast-item__reference')).nativeElement as HTMLElement;
+      const ref = fixture.debugElement.query(By.css('.toast-item__reference'))
+        .nativeElement as HTMLElement;
       expect(ref.textContent).toContain('Reference: 0f8c2a1b');
       expect(ref.querySelector('code')?.textContent).toBe('0f8c2a1b');
     });
@@ -135,14 +136,18 @@ describe('ToastHostComponent', () => {
       notificationService.error('Something went wrong.', ID);
       fixture.detectChanges();
 
-      (fixture.debugElement.query(By.css('.toast-item__copy')).nativeElement as HTMLButtonElement).click();
+      (
+        fixture.debugElement.query(By.css('.toast-item__copy')).nativeElement as HTMLButtonElement
+      ).click();
       await Promise.resolve();
       fixture.detectChanges();
 
       expect(writeText).toHaveBeenCalledWith(ID);
-      expect((fixture.debugElement.query(By.css('.toast-item__copy')).nativeElement as HTMLElement).textContent?.trim()).toBe(
-        'Copied'
-      );
+      expect(
+        (
+          fixture.debugElement.query(By.css('.toast-item__copy')).nativeElement as HTMLElement
+        ).textContent?.trim(),
+      ).toBe('Copied');
     });
 
     it('shows no reference line when there is none', () => {
