@@ -6,6 +6,7 @@ import { toHttpParams } from '../../../shared/data-access/api-params';
 import {
   AttendanceSummaryReport,
   DailyRegisterReport,
+  EmployeeDirectoryReport,
   JoinersLeaversReport,
   LeaveBalanceReport,
   LeaveTakenReport,
@@ -47,6 +48,8 @@ export class ReportsApiService {
         return this.overtime(filters).pipe(map(overtimeView));
       case 'joiners-leavers':
         return this.joinersLeavers(filters).pipe(map(joinersLeaversView));
+      case 'employee-directory':
+        return this.employeeDirectory(filters).pipe(map(employeeDirectoryView));
       case 'project-hours':
         return this.projectHours(filters).pipe(map(projectHoursView));
       default:
@@ -126,6 +129,13 @@ export class ReportsApiService {
     });
   }
 
+  /** Everyone in the caller's Employees list scope as of today; no date range. */
+  employeeDirectory(filters: ReportFilters): Observable<EmployeeDirectoryReport> {
+    return this.http.get<EmployeeDirectoryReport>(`${this.baseUrl}/employee-directory`, {
+      params: toHttpParams(employeeDirectoryParams(filters)),
+    });
+  }
+
   /** `columns` are the column keys to write (repeated `columns=` params); the server always adds no + name. */
   exportReport(
     reportId: ReportId,
@@ -150,7 +160,9 @@ export class ReportsApiService {
     const params =
       reportId === 'leave-balance'
         ? { ...leaveBalanceParams(filters), format, columns }
-        : { ...paramValues(filters), ...extra, projectId, format, columns };
+        : reportId === 'employee-directory'
+          ? { ...employeeDirectoryParams(filters), format, columns }
+          : { ...paramValues(filters), ...extra, projectId, format, columns };
     return this.http
       .get(`${this.baseUrl}/${reportId}/export`, {
         params: toHttpParams(params),
@@ -164,7 +176,9 @@ export class ReportsApiService {
             fileNameFrom(response.headers.get('Content-Disposition')) ??
             (reportId === 'leave-balance'
               ? `leave-balance-${filters.year}.${format}`
-              : `${reportId}-${filters.from}-to-${filters.to}.${format}`),
+              : reportId === 'employee-directory'
+                ? `employee-directory.${format}`
+                : `${reportId}-${filters.from}-to-${filters.to}.${format}`),
         })),
       );
   }
@@ -208,6 +222,15 @@ function joinersLeaversParams(filters: ReportFilters) {
 /** The project filter, and the chip keys (over, within, none) repeated as `budget=`. */
 function projectHoursParams(filters: ReportFilters) {
   return { projectId: filters.projectId ?? '', budget: [...filters.statuses] };
+}
+
+/** No date range; the chip keys (full_time, part_time, contract, intern) repeat as `employmentTypes=`. */
+function employeeDirectoryParams(filters: ReportFilters) {
+  return {
+    departmentId: filters.departmentId ?? '',
+    search: filters.search.trim(),
+    employmentTypes: [...filters.statuses],
+  };
 }
 
 /** The year replaces the date range; `negativeOnly` is only sent when on. */
@@ -259,6 +282,23 @@ export function projectHoursView(report: ProjectHoursReport): ReportView {
     projects: report.projects,
     leaveTypes: [],
     summary: `${t.overEstimate} over estimate · ${t.withinEstimate} within estimate · ${t.noEstimate} with no estimate`,
+  };
+}
+
+export function employeeDirectoryView(report: EmployeeDirectoryReport): ReportView {
+  const t = report.totals;
+  const departments = t.departments === 1 ? '1 department' : `${t.departments} departments`;
+  return {
+    from: report.asOf,
+    to: report.asOf,
+    rows: report.rows.map((row) => ({ ...row })),
+    totalRows: report.rows.length,
+    totalCount: t.employees,
+    totals: {},
+    departments: report.departments,
+    projects: [],
+    leaveTypes: [],
+    summary: `${departments} · ${t.recentJoiners} joined in the last 90 days`,
   };
 }
 

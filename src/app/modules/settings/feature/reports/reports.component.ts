@@ -250,7 +250,7 @@ export class ReportsComponent implements OnInit {
   /** Last year, this year and next year, as on Leave → Entitlements. */
   protected yearOptions: readonly SelectOption[] = yearOptions();
   readonly rangeError = computed(() => {
-    if (this.definition().yearFilter) return '';
+    if (this.definition().yearFilter || this.definition().asOfToday) return '';
     if (!this.from() || !this.to()) return 'Pick a date range.';
     return rangeDays(this.from(), this.to()) > REPORT_MAX_RANGE_DAYS
       ? `Pick a range of ${REPORT_MAX_RANGE_DAYS} days or fewer.`

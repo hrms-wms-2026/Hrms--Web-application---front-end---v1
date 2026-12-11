@@ -341,6 +341,54 @@ describe('ReportsApiService', () => {
     req.flush(new Blob(['x']));
   });
 
+  it('asks for the employee directory without a date range, chips as employmentTypes=', () => {
+    let view: ReportView | undefined;
+    service
+      .run('employee-directory', {
+        ...filters,
+        departmentId: 'd1',
+        search: ' ann ',
+        statuses: ['contract', 'intern'],
+        projectId: 'p1',
+      })
+      .subscribe((v) => (view = v));
+    const req = http.expectOne((r) => r.url.endsWith('/reports/employee-directory'));
+    expect(req.request.params.get('departmentId')).toBe('d1');
+    expect(req.request.params.get('search')).toBe('ann');
+    expect(req.request.params.getAll('employmentTypes')).toEqual(['contract', 'intern']);
+    for (const name of ['from', 'to', 'statuses', 'projectId']) {
+      expect(req.request.params.has(name)).toBe(false);
+    }
+    req.flush({
+      asOf: '2026-12-11',
+      rows: [],
+      departments: [{ id: 'd1', name: 'Engineering' }],
+      totals: { employees: 12, departments: 1, recentJoiners: 2 },
+      generatedAt: '2026-12-11T10:00:00Z',
+    });
+    expect(view?.from).toBe('2026-12-11');
+    expect(view?.to).toBe('2026-12-11');
+    expect(view?.totalCount).toBe(12);
+    expect(view?.departments).toEqual([{ id: 'd1', name: 'Engineering' }]);
+    expect(view?.summary).toBe('1 department · 2 joined in the last 90 days');
+  });
+
+  it('exports the employee directory with its chips and no date range', () => {
+    let file: { fileName: string } | undefined;
+    service
+      .exportReport('employee-directory', { ...filters, statuses: ['full_time'] }, 'csv', [
+        'hireDate',
+      ])
+      .subscribe((f) => (file = f));
+    const req = http.expectOne((r) => r.url.endsWith('/reports/employee-directory/export'));
+    expect(req.request.params.getAll('employmentTypes')).toEqual(['full_time']);
+    expect(req.request.params.getAll('columns')).toEqual(['hireDate']);
+    expect(req.request.params.get('format')).toBe('csv');
+    expect(req.request.params.has('from')).toBe(false);
+    req.flush(new Blob(['x']));
+    expect(file?.fileName).toBe('employee-directory.csv');
+  });
+
   it('exports joiners & leavers with its chips', () => {
     service
       .exportReport('joiners-leavers', { ...filters, statuses: ['joined'] }, 'xlsx', ['reason'])
