@@ -105,8 +105,14 @@
 
   @if (definition().statusOptions.length > 0) {
     <div class="col-span-full flex flex-wrap items-center gap-2">
-      <span class="text-sm font-medium text-[var(--color-text-primary)]">Status</span>
-      <div class="flex flex-wrap gap-1.5" role="group" aria-label="Show only these statuses">
+      <span class="text-sm font-medium text-[var(--color-text-primary)]">{{
+        definition().statusHeading ?? 'Status'
+      }}</span>
+      <div
+        class="flex flex-wrap gap-1.5"
+        role="group"
+        [attr.aria-label]="definition().statusHeading ?? 'Show only these statuses'"
+      >
         @for (option of definition().statusOptions; track option.value) {
           <button
             type="button"

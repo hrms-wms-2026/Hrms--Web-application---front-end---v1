@@ -213,6 +213,53 @@ describe('ReportsApiService', () => {
     req.flush(new Blob(['x']));
   });
 
+  it('asks for overtime with the chips as hours=, and no other filters', () => {
+    let view: ReportView | undefined;
+    service
+      .run('overtime', { ...filters, statuses: ['overtime', 'short'], leaveTypeId: 't1' })
+      .subscribe((v) => (view = v));
+    const req = http.expectOne((r) => r.url.endsWith('/reports/overtime'));
+    expect(req.request.params.getAll('hours')).toEqual(['overtime', 'short']);
+    expect(req.request.params.has('statuses')).toBe(false);
+    expect(req.request.params.has('leaveTypeId')).toBe(false);
+    expect(req.request.params.has('previewLimit')).toBe(false);
+    req.flush({
+      from: '2026-11-01',
+      to: '2026-11-30',
+      rows: [],
+      departments: [],
+      totals: {
+        employees: 3,
+        requiredHours: 24,
+        workedHours: 26,
+        overtimeHours: 3,
+        shortHours: 1,
+        netHours: 2,
+        overtimeDays: 2,
+        shortDays: 1,
+        daysOffWorkedHours: 0,
+        absentDays: 0,
+        leaveDays: 1,
+        missingClockOutDays: 0,
+      },
+      generatedAt: '2026-11-10T00:00:00Z',
+    });
+    expect(view?.totalCount).toBe(3);
+    expect(view?.totals['overtimeHours']).toBe(3);
+    expect(view?.totals['employees']).toBeUndefined();
+  });
+
+  it('exports overtime with its chips', () => {
+    service
+      .exportReport('overtime', { ...filters, statuses: ['short'] }, 'csv', ['shortHours'])
+      .subscribe();
+    const req = http.expectOne((r) => r.url.endsWith('/reports/overtime/export'));
+    expect(req.request.params.getAll('hours')).toEqual(['short']);
+    expect(req.request.params.getAll('columns')).toEqual(['shortHours']);
+    expect(req.request.params.has('statuses')).toBe(false);
+    req.flush(new Blob(['x']));
+  });
+
   it('falls back to a built file name when the header is hidden', () => {
     expect(fileNameFrom(null)).toBeNull();
     expect(fileNameFrom('attachment; filename="a b.xlsx"')).toBe('a b.xlsx');
