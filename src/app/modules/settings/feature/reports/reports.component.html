@@ -1,14 +1,6 @@
-<header class="mb-4 flex flex-wrap items-center justify-between gap-3">
+<header class="report-page-header mb-4 flex flex-wrap items-center justify-between gap-3">
   <app-breadcrumb-header parentLabel="Settings" currentLabel="Reports" icon="settings" />
   <div class="flex flex-wrap items-center gap-2">
-    <app-column-picker
-      hint="Ticked columns show here and go into the file."
-      [columns]="definition().columns"
-      [selected]="columnKeys()"
-      [defaults]="definition().defaultColumns"
-      (selectedChange)="onColumnsChange($event)"
-    />
-
     <app-button
       variant="secondary"
       [disabled]="!canExport()"
@@ -167,78 +159,48 @@
       "
     />
   } @else {
-    <div
-      class="overflow-x-auto rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)]"
-      [class.opacity-60]="loading()"
-      [attr.aria-busy]="loading()"
-    >
-      <table class="w-full text-left text-sm">
-        <caption class="sr-only">
-          {{
-            definition().label
-          }}
-          from
-          {{
-            data.from | date: 'mediumDate'
-          }}
-          to
-          {{
-            data.to | date: 'mediumDate'
-          }}
-        </caption>
-        <thead
-          class="bg-[var(--color-surface-muted)] text-xs uppercase text-[var(--color-text-secondary)]"
-        >
-          <tr>
-            @for (column of visibleColumns(); track column.key) {
-              <th
-                scope="col"
-                class="whitespace-nowrap px-3 py-2 font-medium"
-                [class.text-right]="isNumeric(column)"
-              >
-                {{ column.label }}
-              </th>
-            }
-          </tr>
-        </thead>
-        <tbody>
-          @for (row of data.rows; track $index) {
-            <tr class="border-t border-[var(--color-border)]">
-              @for (column of visibleColumns(); track column.key) {
-                <td
-                  class="px-3 py-2"
-                  [class.whitespace-nowrap]="column.format === 'date'"
-                  [class.text-right]="isNumeric(column)"
-                  [class.tabular-nums]="isNumeric(column)"
-                  [class.font-mono]="column.format === 'code'"
-                  [class.text-xs]="column.format === 'code'"
-                >
-                  {{ cellText(row, column) }}
-                </td>
-              }
-            </tr>
-          }
-        </tbody>
-        <tfoot class="border-t border-[var(--color-border)] font-medium">
-          <tr>
-            @for (column of visibleColumns(); track column.key; let first = $first) {
-              @if (first) {
-                <th scope="row" class="whitespace-nowrap px-3 py-2 text-left">
-                  {{ totalLabel() }}
-                </th>
-              } @else {
-                <td
-                  class="px-3 py-2"
-                  [class.text-right]="isNumeric(column)"
-                  [class.tabular-nums]="isNumeric(column)"
-                >
-                  {{ totalText(data, column) }}
-                </td>
-              }
-            }
-          </tr>
-        </tfoot>
-      </table>
+    <div [class.opacity-60]="loading()" [attr.aria-busy]="loading()">
+      <app-data-table
+        [columns]="tableColumns()"
+        [rows]="tableRows()"
+        [trackBy]="trackRow"
+        [rowClass]="rowClass"
+        [stickyEndColumn]="true"
+        [caption]="
+          definition().label +
+          ' from ' +
+          (data.from | date: 'mediumDate') +
+          ' to ' +
+          (data.to | date: 'mediumDate')
+        "
+      >
+        <ng-template appDataTableHeader="fields">
+          <button
+            type="button"
+            class="report-fields-trigger"
+            data-testid="columns-trigger"
+            aria-label="Show or hide fields"
+            title="Fields"
+            [attr.aria-expanded]="fieldsPanelOpen()"
+            (click)="fieldsPanelOpen.set(!fieldsPanelOpen())"
+          >
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <circle cx="12" cy="12" r="9" />
+              <path d="M12 8v8M8 12h8" />
+            </svg>
+          </button>
+        </ng-template>
+        @for (column of visibleColumns(); track column.key) {
+          <ng-template [appDataTableCell]="column.key" let-row>
+            <span
+              [class.font-mono]="column.format === 'code'"
+              [class.text-xs]="column.format === 'code'"
+              [class.tabular-nums]="isNumeric(column)"
+              >{{ row.cells[column.key] }}</span
+            >
+          </ng-template>
+        }
+      </app-data-table>
     </div>
     @if (data.rows.length < data.totalRows) {
       <p class="mt-2 text-xs text-[var(--color-text-primary)]" data-testid="report-preview-limit">
@@ -248,4 +210,16 @@
     }
     <p class="mt-2 text-xs text-[var(--color-text-secondary)]">{{ definition().footnote }}</p>
   }
+}
+
+@if (fieldsPanelOpen()) {
+  <app-employee-column-picker
+    title="Report fields"
+    headerSelector=".report-page-header"
+    [columns]="definition().columns"
+    [defaults]="definition().defaultColumns"
+    [visible]="columnKeys()"
+    (applied)="onColumnsChange($event)"
+    (closed)="fieldsPanelOpen.set(false)"
+  />
 }

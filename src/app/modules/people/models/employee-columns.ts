@@ -2,8 +2,15 @@ import type { FieldIcon } from '../../../shared/ui/field-icon/field-icon.compone
 import { EmployeeListItemResponse, EmployeeSortKey } from './employee.model';
 
 export type EmployeeColumnKey =
-  | 'employee' | 'position' | 'department' | 'employmentType'
-  | 'reportingManager' | 'company' | 'workMode' | 'email' | 'status';
+  | 'employee'
+  | 'position'
+  | 'department'
+  | 'employmentType'
+  | 'reportingManager'
+  | 'company'
+  | 'workMode'
+  | 'email'
+  | 'status';
 
 export interface EmployeeColumnDef {
   readonly key: EmployeeColumnKey;
@@ -16,19 +23,55 @@ export interface EmployeeColumnDef {
 }
 
 export const EMPLOYEE_COLUMNS: readonly EmployeeColumnDef[] = [
-  { key: 'employee', label: 'Employee', icon: 'user', sortKey: 'name', locked: true, value: (e) => e.fullName },
-  { key: 'position', label: 'Position', icon: 'id-card', sortKey: 'position', value: (e) => e.positionName ?? '' },
-  { key: 'department', label: 'Department', icon: 'layers', sortKey: 'department', value: (e) => e.departmentName ?? '' },
-  { key: 'employmentType', label: 'Employment', icon: 'briefcase', sortKey: 'employmentType', value: (e) => e.employmentTypeLabel },
-  { key: 'reportingManager', label: 'Reporting Manager', icon: 'users', sortKey: 'manager', value: (e) => e.reportingManagerName ?? '' },
+  {
+    key: 'employee',
+    label: 'Employee',
+    icon: 'user',
+    sortKey: 'name',
+    locked: true,
+    value: (e) => e.fullName,
+  },
+  {
+    key: 'position',
+    label: 'Position',
+    icon: 'id-card',
+    sortKey: 'position',
+    value: (e) => e.positionName ?? '',
+  },
+  {
+    key: 'department',
+    label: 'Department',
+    icon: 'layers',
+    sortKey: 'department',
+    value: (e) => e.departmentName ?? '',
+  },
+  {
+    key: 'employmentType',
+    label: 'Employment',
+    icon: 'briefcase',
+    sortKey: 'employmentType',
+    value: (e) => e.employmentTypeLabel,
+  },
+  {
+    key: 'reportingManager',
+    label: 'Reporting Manager',
+    icon: 'users',
+    sortKey: 'manager',
+    value: (e) => e.reportingManagerName ?? '',
+  },
   { key: 'company', label: 'Company', icon: 'building', value: (e) => e.legalEntityName ?? '' },
   { key: 'workMode', label: 'Work Mode', icon: 'map-pin', value: (e) => e.workModeLabel ?? '' },
   { key: 'email', label: 'Email', icon: 'mail', value: (e) => e.email },
-  { key: 'status', label: 'Status', icon: 'status', value: (e) => e.status }
+  { key: 'status', label: 'Status', icon: 'status', value: (e) => e.status },
 ];
 
-export const DEFAULT_EMPLOYEE_COLUMNS: readonly EmployeeColumnKey[] =
-  ['employee', 'position', 'department', 'employmentType', 'reportingManager'];
+export const DEFAULT_EMPLOYEE_COLUMNS: readonly EmployeeColumnKey[] = [
+  'employee',
+  'position',
+  'department',
+  'employmentType',
+  'reportingManager',
+];
 
 const STORAGE_KEY = 'employee_list_columns';
 

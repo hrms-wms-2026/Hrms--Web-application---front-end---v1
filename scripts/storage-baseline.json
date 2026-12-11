@@ -38,7 +38,7 @@
   "src/app/modules/work/ui/sprint-start-dialog/sprint-start-dialog.component.ts": {
     "storageCalls": 1
   },
-  "src/app/shared/ui/column-picker/column-choice.storage.ts": {
+  "src/app/modules/settings/models/report-columns.storage.ts": {
     "storageCalls": 2
   }
 }

@@ -22,7 +22,6 @@ import {
   TimesheetReport,
   TimesheetRow,
 } from '../../models/report.model';
-import { toggleColumnKey } from '../../../../shared/ui/column-picker/column-picker.model';
 
 const ATTENDANCE_SUMMARY_COLUMNS_STORAGE_KEY = REPORTS[0].columnsStorageKey;
 const TIMESHEET_STORAGE_KEY = REPORTS.find((r) => r.id === 'timesheet')!.columnsStorageKey;
@@ -198,18 +197,25 @@ describe('ReportsComponent', () => {
     localStorage.removeItem(TIMESHEET_STORAGE_KEY);
   });
 
-  /** What the shared picker emits when a box is clicked. */
+  /** What the fields panel emits when a switch is flipped. */
   function toggle(key: string): void {
+    const keys = new Set(component.columnKeys());
+    if (keys.has(key)) keys.delete(key);
+    else keys.add(key);
     component.onColumnsChange(
-      toggleColumnKey(component.definition().columns, component.columnKeys(), key),
+      component
+        .definition()
+        .columns.filter((c) => c.locked || keys.has(c.key))
+        .map((c) => c.key),
     );
   }
 
+  /** The report's column headers (the trailing ⊕ fields column is left out). */
   function headers(): string[] {
     return Array.from(
       (fixture.nativeElement as HTMLElement).querySelectorAll('thead th'),
       (th) => th.textContent?.trim() ?? '',
-    );
+    ).filter((text) => text !== '' && text !== 'Fields');
   }
 
   it('shows the default columns, hiding position and not-yet-recorded', async () => {
@@ -225,7 +231,6 @@ describe('ReportsComponent', () => {
       'Leave',
       'Attendance %',
     ]);
-    expect(fixture.nativeElement.textContent).toContain('(2 hidden)');
   });
 
   it('removes a column from the preview and the export, and remembers it', async () => {
@@ -260,30 +265,40 @@ describe('ReportsComponent', () => {
     ).not.toContain('department');
   });
 
-  it('opens the column panel with locked boxes disabled, and resets to default', async () => {
+  it('opens the employee list fields panel from the ⊕ header button, and resets to default', async () => {
     await setup();
-    (fixture.nativeElement as HTMLElement)
-      .querySelector<HTMLButtonElement>('[data-testid="column-picker-toggle"]')!
-      .click();
+    const element = fixture.nativeElement as HTMLElement;
+    element.querySelector<HTMLButtonElement>('[data-testid="columns-trigger"]')!.click();
     fixture.detectChanges();
-    const nameBox = (fixture.nativeElement as HTMLElement).querySelector<HTMLInputElement>(
-      '[data-testid="column-picker-name"]',
-    )!;
-    expect(nameBox.disabled).toBe(true);
-    expect(nameBox.checked).toBe(true);
 
-    const positionBox = (fixture.nativeElement as HTMLElement).querySelector<HTMLInputElement>(
-      '[data-testid="column-picker-position"]',
+    expect(element.querySelector('app-employee-column-picker')).not.toBeNull();
+    expect(element.querySelector('.ecp__title')!.textContent).toContain('Report fields');
+    const nameSwitch = element.querySelector<HTMLButtonElement>(
+      '[data-testid="column-toggle-name"]',
     )!;
-    positionBox.click();
+    expect(nameSwitch.disabled).toBe(true);
+    expect(nameSwitch.getAttribute('aria-checked')).toBe('true');
+
+    element.querySelector<HTMLButtonElement>('[data-testid="column-toggle-position"]')!.click();
     fixture.detectChanges();
     expect(headers()).toContain('Position');
 
-    (fixture.nativeElement as HTMLElement)
-      .querySelector<HTMLButtonElement>('[data-testid="column-picker-reset"]')!
-      .click();
+    element.querySelector<HTMLButtonElement>('[data-testid="columns-reset"]')!.click();
     fixture.detectChanges();
     expect(headers()).not.toContain('Position');
+
+    element.querySelector<HTMLButtonElement>('[data-testid="columns-close"]')!.click();
+    fixture.detectChanges();
+    expect(element.querySelector('app-employee-column-picker')).toBeNull();
+  });
+
+  it('shows the rows in the shared data table with a totals row last', async () => {
+    await setup();
+    const element = fixture.nativeElement as HTMLElement;
+    expect(element.querySelector('app-data-table')).not.toBeNull();
+    const rows = element.querySelectorAll('tbody tr');
+    expect(rows[rows.length - 1].classList).toContain('report-total-row');
+    expect(rows[rows.length - 1].textContent).toContain('1 employee');
   });
 
   it('restores a saved choice and ignores unknown keys', async () => {
