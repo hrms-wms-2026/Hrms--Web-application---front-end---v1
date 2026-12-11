@@ -12,6 +12,7 @@ import {
   leaveTakenView,
   overtimeView,
   productivityView,
+  projectHoursView,
   timesheetView,
 } from '../../data-access/reports-api.service';
 import { PermissionService } from '../../../../core/auth/state/permission.service';
@@ -26,6 +27,7 @@ import {
   LeaveTakenReport,
   OvertimeReport,
   ProductivityReport,
+  ProjectHoursReport,
   REPORTS,
   TimesheetReport,
   TimesheetRow,
@@ -250,6 +252,62 @@ function balanceReport(): LeaveBalanceReport {
       pendingHours: 0,
       remainingHours: 64,
       negativeRows: 1,
+    },
+    generatedAt: '2026-11-10T10:00:00Z',
+  };
+}
+
+function projectHoursReport(): ProjectHoursReport {
+  const base = {
+    project: 'Payroll revamp',
+    sprint: 'Sprint 4',
+    status: 'In progress',
+    dueDate: '2026-11-20',
+    completedOn: null,
+  };
+  return {
+    from: '2026-11-01',
+    to: '2026-11-10',
+    rows: [
+      {
+        ...base,
+        id: 't1',
+        taskId: 'PAY-12',
+        task: 'Payslip PDF',
+        assignee: 'Ann',
+        estimatedHours: 4,
+        loggedHours: 2.5,
+        totalLoggedHours: 5.5,
+        remainingHours: 0,
+        usedPercent: 137.5,
+        budgetKey: 'over',
+        budget: 'Over estimate',
+      },
+      {
+        ...base,
+        id: 't2',
+        taskId: 'PAY-13',
+        task: 'Tax table',
+        assignee: null,
+        estimatedHours: null,
+        loggedHours: 1,
+        totalLoggedHours: 1,
+        remainingHours: null,
+        usedPercent: null,
+        budgetKey: 'none',
+        budget: 'No estimate',
+      },
+    ],
+    departments: [{ id: 'd1', name: 'Engineering' }],
+    projects: [{ id: 'p1', name: 'Payroll revamp' }],
+    totals: {
+      tasks: 2,
+      estimatedHours: 4,
+      loggedHours: 3.5,
+      totalLoggedHours: 6.5,
+      overEstimate: 1,
+      withinEstimate: 0,
+      noEstimate: 1,
     },
     generatedAt: '2026-11-10T10:00:00Z',
   };
@@ -561,7 +619,9 @@ describe('ReportsComponent', () => {
                         ? overtimeView(overtimeReport())
                         : id === 'joiners-leavers'
                           ? joinersLeaversView(joinersReport())
-                          : attendanceSummaryView(data),
+                          : id === 'project-hours'
+                            ? projectHoursView(projectHoursReport())
+                            : attendanceSummaryView(data),
           ),
         ),
       exportReport: vi.fn(),
@@ -1079,6 +1139,54 @@ describe('ReportsComponent', () => {
     expect(api.run).toHaveBeenLastCalledWith(
       'joiners-leavers',
       expect.objectContaining({ statuses: ['left'] }),
+    );
+  });
+
+  it('runs project hours with budget chips, project filter, red overruns and the summary line', async () => {
+    await setup();
+    expect(component['reportOptions'].map((o) => o.value)).toContain('project-hours');
+    component.onReportChange('project-hours');
+    fixture.detectChanges();
+    const element = fixture.nativeElement as HTMLElement;
+
+    expect(api.run).toHaveBeenLastCalledWith(
+      'project-hours',
+      expect.objectContaining({ statuses: [], projectId: null, leaveTypeId: null }),
+    );
+    expect(headers()).toEqual([
+      'Project',
+      'Task ID',
+      'Task',
+      'Assignee',
+      'Status',
+      'Due date',
+      'Estimated hours',
+      'Logged in range',
+      'Total logged',
+      'Hours left',
+      '% of estimate',
+      'Budget',
+    ]);
+    expect(element.textContent).toContain('2 tasks');
+    expect(element.textContent).toContain('Budget');
+    const red = Array.from(
+      element.querySelectorAll('tbody span.text-\\[var\\(--color-danger-text\\)\\]'),
+      (span) => span.textContent?.trim(),
+    );
+    expect(red).toEqual(['137.5%']);
+    expect(element.querySelector('[data-testid="report-summary"]')?.textContent?.trim()).toBe(
+      '1 over estimate · 0 within estimate · 1 with no estimate',
+    );
+
+    element.querySelector<HTMLButtonElement>('[data-testid="report-status-over"]')!.click();
+    expect(api.run).toHaveBeenLastCalledWith(
+      'project-hours',
+      expect.objectContaining({ statuses: ['over'] }),
+    );
+    component.onProjectChange('p1');
+    expect(api.run).toHaveBeenLastCalledWith(
+      'project-hours',
+      expect.objectContaining({ projectId: 'p1' }),
     );
   });
 
