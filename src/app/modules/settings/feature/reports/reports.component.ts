@@ -31,6 +31,7 @@ import { ErrorStateComponent } from '../../../../shared/ui/error-state/error-sta
 import { InputComponent } from '../../../../shared/ui/input/input.component';
 import { SelectComponent, SelectOption } from '../../../../shared/ui/select/select.component';
 import { dateOnly } from '../../../../shared/data-access/api-params';
+import { yearOptions } from '../../../leave/utils/leave-year-options';
 import { NotificationService } from '../../../../core/services/notification.service';
 import { PermissionService } from '../../../../core/auth/state/permission.service';
 import { ReportsApiService } from '../../data-access/reports-api.service';
@@ -174,6 +175,9 @@ export class ReportsComponent implements OnInit {
   /** The ticked status chips of the open report (none = all). */
   readonly statuses = signal<readonly string[]>(this.reports[0]?.defaultStatuses ?? []);
   readonly includeDaysOff = signal(false);
+  /** Year reports (leave balance): the year shown, this year until changed. */
+  readonly year = signal(new Date().getFullYear());
+  readonly negativeOnly = signal(false);
 
   readonly loading = signal(false);
   readonly error = signal<string | null>(null);
@@ -223,6 +227,7 @@ export class ReportsComponent implements OnInit {
       id: `row-${index}`,
       total: false,
       cells: Object.fromEntries(columns.map((c) => [c.key, this.cellText(row, c)])),
+      danger: columns.filter((c) => this.isDanger(c, row[c.key])).map((c) => c.key),
     }));
     rows.push({
       id: 'total',
@@ -233,6 +238,7 @@ export class ReportsComponent implements OnInit {
           index === 0 ? this.totalLabel() : this.totalText(report, c),
         ]),
       ),
+      danger: columns.filter((c) => this.isDanger(c, report.totals[c.key])).map((c) => c.key),
     });
     return rows;
   });
@@ -241,7 +247,10 @@ export class ReportsComponent implements OnInit {
     row.total ? 'report-total-row' : '';
 
   readonly maxDate = computed(() => dateOnly(this.today));
+  /** Last year, this year and next year, as on Leave → Entitlements. */
+  protected yearOptions: readonly SelectOption[] = yearOptions();
   readonly rangeError = computed(() => {
+    if (this.definition().yearFilter) return '';
     if (!this.from() || !this.to()) return 'Pick a date range.';
     return rangeDays(this.from(), this.to()) > REPORT_MAX_RANGE_DAYS
       ? `Pick a range of ${REPORT_MAX_RANGE_DAYS} days or fewer.`
@@ -287,6 +296,8 @@ export class ReportsComponent implements OnInit {
     const start = new Date(this.today.getFullYear(), this.today.getMonth(), 1);
     this.from.set(dateOnly(start));
     this.to.set(dateOnly(this.today));
+    this.year.set(this.today.getFullYear());
+    this.yearOptions = yearOptions(this.today);
     this.load();
   }
 
@@ -304,6 +315,18 @@ export class ReportsComponent implements OnInit {
   onRangeChange(range: { from: string; to: string }): void {
     this.from.set(range.from);
     this.to.set(range.to);
+    this.load();
+  }
+
+  onYearChange(value: string): void {
+    const year = Number(value);
+    if (!Number.isInteger(year) || year === this.year()) return;
+    this.year.set(year);
+    this.load();
+  }
+
+  onNegativeOnlyChange(value: boolean): void {
+    this.negativeOnly.set(value);
     this.load();
   }
 
@@ -418,6 +441,11 @@ export class ReportsComponent implements OnInit {
     return column.key in report.totals ? formatCell(column, report.totals[column.key]) : '';
   }
 
+  /** A negative value in a column that marks it (remaining leave below zero). */
+  isDanger(column: ReportColumn, value: string | number | null | undefined): boolean {
+    return column.negativeIsDanger === true && typeof value === 'number' && value < 0;
+  }
+
   isNumeric(column: ReportColumn): boolean {
     return column.format === 'number' || column.format === 'percent' || column.format === 'hours';
   }
@@ -432,6 +460,8 @@ export class ReportsComponent implements OnInit {
       search: this.search(),
       statuses: this.definition().statusOptions.length > 0 ? this.statuses() : [],
       includeDaysOff: this.definition().daysOffFilter && this.includeDaysOff(),
+      year: this.year(),
+      negativeOnly: this.definition().negativeFilter && this.negativeOnly(),
     };
   }
 }
@@ -441,6 +471,8 @@ interface ReportTableRow {
   id: string;
   total: boolean;
   cells: Readonly<Record<string, string>>;
+  /** Column keys whose value is shown in the danger colour. */
+  danger: readonly string[];
 }
 
 /** Up to one decimal place, no trailing ".0" (52.4, 100). */

@@ -7,6 +7,7 @@ import {
   ReportsApiService,
   attendanceSummaryView,
   dailyRegisterView,
+  leaveBalanceView,
   leaveTakenView,
   productivityView,
   timesheetView,
@@ -17,6 +18,7 @@ import {
   AttendanceSummaryReport,
   AttendanceSummaryRow,
   DailyRegisterReport,
+  LeaveBalanceReport,
   DEFAULT_ATTENDANCE_SUMMARY_COLUMNS,
   LeaveTakenReport,
   ProductivityReport,
@@ -197,6 +199,54 @@ function timesheet(
     departments: [{ id: 'd1', name: 'Engineering' }],
     projects: [{ id: 'p1', name: 'Payroll revamp' }],
     totals: { employees: 1, tasks: rows.length, minutes, hours: minutes / 60 },
+    generatedAt: '2026-11-10T10:00:00Z',
+  };
+}
+
+function balanceReport(): LeaveBalanceReport {
+  const base = {
+    employeeId: 'e1',
+    employeeNumber: 'UT010020',
+    name: 'Suntharalingam Sutharsan',
+    department: 'Engineering',
+    legalEntity: 'Crownus Ltd',
+    carriedForwardHours: 0,
+    pendingHours: 0,
+    source: 'Auto',
+  };
+  return {
+    year: 2026,
+    rows: [
+      {
+        ...base,
+        entitlementId: 'n1',
+        leaveType: 'Annual leave',
+        entitledHours: 112,
+        usedHours: 40,
+        remainingHours: 72,
+      },
+      {
+        ...base,
+        entitlementId: 'n2',
+        leaveType: 'Sick leave',
+        entitledHours: 56,
+        usedHours: 64,
+        remainingHours: -8,
+      },
+    ],
+    totalRows: 2,
+    departments: [{ id: 'd1', name: 'Engineering' }],
+    leaveTypes: [{ id: 't1', name: 'Annual leave' }],
+    totals: {
+      rows: 2,
+      employees: 1,
+      entitledHours: 168,
+      carriedForwardHours: 0,
+      usedHours: 104,
+      pendingHours: 0,
+      remainingHours: 64,
+      negativeRows: 1,
+    },
     generatedAt: '2026-11-10T10:00:00Z',
   };
 }
@@ -389,9 +439,11 @@ describe('ReportsComponent', () => {
                 ? dailyRegisterView(registerReport())
                 : id === 'leave-taken'
                   ? leaveTakenView(leaveReport())
-                  : id === 'productivity'
-                    ? productivityView(productivityReport())
-                    : attendanceSummaryView(data),
+                  : id === 'leave-balance'
+                    ? leaveBalanceView(balanceReport())
+                    : id === 'productivity'
+                      ? productivityView(productivityReport())
+                      : attendanceSummaryView(data),
           ),
         ),
       exportReport: vi.fn(),
@@ -430,6 +482,8 @@ describe('ReportsComponent', () => {
       search: '',
       statuses: [],
       includeDaysOff: false,
+      year: 2026,
+      negativeOnly: false,
     });
     const text: string = fixture.nativeElement.textContent;
     expect(text).toContain('UT010020');
@@ -789,5 +843,54 @@ describe('ReportsComponent', () => {
     modules = ['time_attendance', 'leave'];
     await setup();
     expect(component['reportOptions'].map((o) => o.value)).not.toContain('productivity');
+  });
+
+  it('runs leave balance for a year, with negative balances in red and a negative-only box', async () => {
+    await setup();
+    component.onReportChange('leave-balance');
+    fixture.detectChanges();
+    const element = fixture.nativeElement as HTMLElement;
+
+    expect(api.run).toHaveBeenLastCalledWith(
+      'leave-balance',
+      expect.objectContaining({ year: 2026, negativeOnly: false, statuses: [] }),
+    );
+    expect(element.querySelector('[data-testid="report-year"]')).not.toBeNull();
+    expect(element.querySelector('#report-range')).toBeNull();
+    expect(headers()).toEqual([
+      'Employee no',
+      'Name',
+      'Department',
+      'Leave type',
+      'Entitled (hours)',
+      'Carried forward (hours)',
+      'Used (hours)',
+      'Pending (hours)',
+      'Remaining (hours)',
+    ]);
+    const red = Array.from(
+      element.querySelectorAll('tbody span.text-\\[var\\(--color-danger-text\\)\\]'),
+      (span) => span.textContent?.trim(),
+    );
+    expect(red).toEqual(['-8.00']);
+    expect(element.textContent).toContain('2 balances');
+    expect(element.textContent).toContain('Leave balance for 2026');
+
+    element.querySelector<HTMLInputElement>('[data-testid="report-negative-only"]')!.click();
+    expect(api.run).toHaveBeenLastCalledWith(
+      'leave-balance',
+      expect.objectContaining({ negativeOnly: true }),
+    );
+    component.onYearChange('2025');
+    expect(api.run).toHaveBeenLastCalledWith(
+      'leave-balance',
+      expect.objectContaining({ year: 2025 }),
+    );
+  });
+
+  it('offers leave balance only with the leave module', async () => {
+    modules = ['time_attendance'];
+    await setup();
+    expect(component['reportOptions'].map((o) => o.value)).not.toContain('leave-balance');
   });
 });
