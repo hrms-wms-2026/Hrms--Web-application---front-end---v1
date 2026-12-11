@@ -1,0 +1,188 @@
+{
+  "src/app/core/auth/data-access/google-identity.service.ts": {
+    "unremovedListener": 2
+  },
+  "src/app/core/clock/clock.service.ts": {
+    "uncheckedInterval": 1
+  },
+  "src/app/core/tray-presence/state/tray-presence.store.ts": {
+    "unguardedSubscribe": 1
+  },
+  "src/app/layouts/main-layout/nav/navigation-state.service.ts": {
+    "unguardedSubscribe": 1
+  },
+  "src/app/modules/calendar/ui/calendar-event-attendance/calendar-event-attendance.component.ts": {
+    "unguardedSubscribe": 1
+  },
+  "src/app/modules/calendar/ui/calendar-event-meeting-status/calendar-event-meeting-status.component.ts": {
+    "unguardedSubscribe": 1
+  },
+  "src/app/modules/calendar/ui/calendar-participant-picker/calendar-participant-picker.component.ts": {
+    "unguardedSubscribe": 2
+  },
+  "src/app/modules/calendar/ui/planner-focus-panel/planner-focus-panel.component.ts": {
+    "unremovedListener": 1
+  },
+  "src/app/modules/dashboard/feature/activity-timeline-page/activity-timeline-page.component.ts": {
+    "unguardedSubscribe": 1
+  },
+  "src/app/modules/dashboard/feature/my-tasks-card/my-tasks-card.component.ts": {
+    "unguardedSubscribe": 1
+  },
+  "src/app/modules/dashboard/feature/task-progress-card/task-progress-card.component.ts": {
+    "unguardedSubscribe": 1
+  },
+  "src/app/modules/dashboard/feature/team-attendance-card/team-attendance-card.component.ts": {
+    "unguardedSubscribe": 2
+  },
+  "src/app/modules/dashboard/feature/team-attendance-detail-dialog/team-attendance-detail-dialog.component.ts": {
+    "unguardedSubscribe": 1
+  },
+  "src/app/modules/dashboard/feature/team-employee-forecast-detail-dialog/team-employee-forecast-detail-dialog.component.ts": {
+    "unguardedSubscribe": 1
+  },
+  "src/app/modules/dashboard/feature/team-module-forecast-detail-dialog/team-module-forecast-detail-dialog.component.ts": {
+    "unguardedSubscribe": 1
+  },
+  "src/app/modules/dashboard/feature/team-progress-detail-dialog/team-progress-detail-dialog.component.ts": {
+    "unguardedSubscribe": 1
+  },
+  "src/app/modules/dashboard/feature/team-status-card/team-status-card.component.ts": {
+    "unguardedSubscribe": 1
+  },
+  "src/app/modules/dashboard/feature/team-status-detail-dialog/team-status-detail-dialog.component.ts": {
+    "unguardedSubscribe": 3
+  },
+  "src/app/modules/dashboard/feature/today-at-a-glance-card/today-at-a-glance-card.component.ts": {
+    "unguardedSubscribe": 1
+  },
+  "src/app/modules/dashboard/feature/todays-schedule-card/todays-schedule-card.component.ts": {
+    "unguardedSubscribe": 4
+  },
+  "src/app/modules/dashboard/feature/wellbeing-carousel-card/wellbeing-carousel-card.component.ts": {
+    "unguardedSubscribe": 1
+  },
+  "src/app/modules/dashboard/feature/work-pattern-card/work-pattern-card.component.ts": {
+    "unguardedSubscribe": 1
+  },
+  "src/app/modules/dashboard/state/my-team-led-progress.store.ts": {
+    "unguardedSubscribe": 1
+  },
+  "src/app/modules/dashboard/state/team-attendance.store.ts": {
+    "unguardedSubscribe": 1
+  },
+  "src/app/modules/dashboard/state/team-employee-forecast.store.ts": {
+    "unguardedSubscribe": 2
+  },
+  "src/app/modules/dashboard/state/team-module-forecast.store.ts": {
+    "unguardedSubscribe": 2
+  },
+  "src/app/modules/dashboard/state/team-schedule-week.store.ts": {
+    "unguardedSubscribe": 1
+  },
+  "src/app/modules/dashboard/state/team-schedule.store.ts": {
+    "unguardedSubscribe": 1
+  },
+  "src/app/modules/dashboard/state/team-work-task.store.ts": {
+    "unguardedSubscribe": 1
+  },
+  "src/app/modules/dashboard/widgets/widget-data.ts": {
+    "unguardedSubscribe": 1
+  },
+  "src/app/modules/inbox/state/conversation.store.ts": {
+    "unguardedSubscribe": 8
+  },
+  "src/app/modules/inbox/state/inbox-chats.store.ts": {
+    "unguardedSubscribe": 1
+  },
+  "src/app/modules/inbox/state/inbox.store.ts": {
+    "unguardedSubscribe": 2
+  },
+  "src/app/modules/inbox/ui/chat-info-panel/chat-info-panel.component.ts": {
+    "unguardedSubscribe": 1
+  },
+  "src/app/modules/inbox/ui/conversation-panel/conversation-panel.component.ts": {
+    "unguardedSubscribe": 1
+  },
+  "src/app/modules/inbox/ui/new-group-dialog/new-group-dialog.component.ts": {
+    "unguardedSubscribe": 1
+  },
+  "src/app/modules/people/data-access/employee-filter-options.store.ts": {
+    "unguardedSubscribe": 1
+  },
+  "src/app/modules/people/feature/add-employee-wizard/add-employee-wizard.component.ts": {
+    "unguardedSubscribe": 5
+  },
+  "src/app/modules/people/feature/bulk-onboarding/bulk-onboarding.component.ts": {
+    "unguardedSubscribe": 1
+  },
+  "src/app/modules/people/feature/employee-detail/employee-detail.component.ts": {
+    "unguardedSubscribe": 5
+  },
+  "src/app/modules/people/feature/employee-detail/employment-tab.component.ts": {
+    "unguardedSubscribe": 2
+  },
+  "src/app/modules/people/feature/offboarding/offboarding-overview.component.ts": {
+    "unguardedSubscribe": 1
+  },
+  "src/app/modules/people/ui/bulk-employee-actions/bulk-employment-type-modal.component.ts": {
+    "unguardedSubscribe": 1
+  },
+  "src/app/modules/people/ui/bulk-employee-actions/bulk-start-offboarding-modal.component.ts": {
+    "unguardedSubscribe": 1
+  },
+  "src/app/modules/people/ui/change-position-modal/change-position-modal.component.ts": {
+    "unguardedSubscribe": 4
+  },
+  "src/app/modules/people/ui/employee-job-info/employee-job-info.component.ts": {
+    "unguardedSubscribe": 1
+  },
+  "src/app/modules/people/ui/employee-payroll/employee-payroll.component.ts": {
+    "unguardedSubscribe": 1
+  },
+  "src/app/modules/profile/ui/personal-info-form/personal-info-form.component.ts": {
+    "unguardedSubscribe": 1
+  },
+  "src/app/modules/settings/feature/users/users.component.ts": {
+    "unguardedSubscribe": 2
+  },
+  "src/app/modules/settings/state/work-mode.store.ts": {
+    "unguardedSubscribe": 3
+  },
+  "src/app/modules/settings/ui/user-sessions-modal/user-sessions-modal.component.ts": {
+    "unguardedSubscribe": 2
+  },
+  "src/app/modules/work/feature/milestone-tree-tab/milestone-tree-tab.component.ts": {
+    "unguardedSubscribe": 1
+  },
+  "src/app/modules/work/feature/project-network-view/project-network-view.component.ts": {
+    "unguardedSubscribe": 1
+  },
+  "src/app/modules/work/feature/task-board/task-board.component.ts": {
+    "unguardedSubscribe": 1
+  },
+  "src/app/modules/work/meetings/ui/meeting-form-modal/meeting-form-modal.component.ts": {
+    "unguardedSubscribe": 2
+  },
+  "src/app/modules/work/ui/board-structure-editor/board-structure-editor.component.ts": {
+    "unguardedSubscribe": 1
+  },
+  "src/app/modules/work/ui/member-management-popup/member-management-popup.component.ts": {
+    "unguardedSubscribe": 1
+  },
+  "src/app/modules/work/ui/member-management-popup/member-search.component.ts": {
+    "unguardedSubscribe": 1
+  },
+  "src/app/modules/work/ui/sprint-task-picker/sprint-task-picker.component.ts": {
+    "unguardedSubscribe": 1
+  },
+  "src/app/shared/ui/person-picker-dialog/person-picker-dialog.component.ts": {
+    "unguardedSubscribe": 1
+  },
+  "src/app/shared/ui/rich-text-editor/rich-text-editor.component.ts": {
+    "unguardedSubscribe": 1
+  },
+  "src/app/shared/ui/widget-card/widget-loader.ts": {
+    "unguardedSubscribe": 1
+  }
+}

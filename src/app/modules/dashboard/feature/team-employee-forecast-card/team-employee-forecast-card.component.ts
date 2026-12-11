@@ -64,6 +64,7 @@ import { teamEmployeeForecastSummaryCards } from '../../utils/team-employee-fore
 import { injectWidgetDataFeed } from '../../widgets/widget-data-feed';
 import { TeamEmployeeForecastDetailDialogComponent } from '../team-employee-forecast-detail-dialog/team-employee-forecast-detail-dialog.component';
 import { injectHostSize } from '../../utils/host-size.util';
+import { injectDashboardWidgetInitialReady } from '../../widgets/widget-initial-ready';
 
 /**
  * My Team "Employee overtime forecast" (design 2026-11-08). Predicts, from the team's task rate over the last 4 weeks,
@@ -101,6 +102,9 @@ export class TeamEmployeeForecastCardComponent implements OnInit {
   });
   private readonly destroyRef = inject(DestroyRef);
   private readonly hostSize = injectHostSize();
+  private readonly initialReady = injectDashboardWidgetInitialReady();
+  private initialLoadStarted = false;
+  private didSettleInitial = false;
 
   private readonly visibilityHandler = (): void => this.onVisibilityChange();
   private measured = false;
@@ -207,6 +211,10 @@ export class TeamEmployeeForecastCardComponent implements OnInit {
   }
 
   constructor() {
+    effect(() => {
+      const state = this.widgetState();
+      if (this.initialLoadStarted && state !== 'loading') this.settleInitialOnce();
+    });
     // The host size feeds the layout. 0x0 = not measured yet (never measured under tests, where specs call applySize).
     effect(() => {
       const size = this.hostSize();
@@ -216,11 +224,19 @@ export class TeamEmployeeForecastCardComponent implements OnInit {
   }
 
   ngOnInit(): void {
+    this.initialLoadStarted = true;
     this.feed.start();
+    if (this.widgetState() !== 'loading') this.settleInitialOnce();
     document.addEventListener('visibilitychange', this.visibilityHandler);
     this.destroyRef.onDestroy(() => {
       document.removeEventListener('visibilitychange', this.visibilityHandler);
     });
+  }
+
+  private settleInitialOnce(): void {
+    if (!this.initialReady || this.didSettleInitial) return;
+    this.didSettleInitial = true;
+    this.initialReady.settle();
   }
 
   retry(): void {

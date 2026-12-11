@@ -100,7 +100,7 @@
       <span data-testid="planner-focus-path" class="font-medium">{{ pathOf(t.card.item) }}</span>
       <span>{{ t.card.item.title }}</span>
       @if (t.card.age || t.card.rest) {
-        <span data-testid="planner-focus-meta" class="text-[var(--color-text-secondary)]">@if (t.card.age) {<span data-testid="meta-age" class="text-[var(--color-danger)]">{{ t.card.age }}</span>}@if (t.card.age && t.card.rest) { · }{{ t.card.rest }}</span>
+        <span data-testid="planner-focus-meta" class="text-[var(--color-text-secondary)]">@if (t.card.age) {<span data-testid="meta-age" class="text-[var(--color-danger-text)]">{{ t.card.age }}</span>}@if (t.card.age && t.card.rest) { · }{{ t.card.rest }}</span>
       }
     </div>
   }

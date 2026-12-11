@@ -13,6 +13,7 @@ export const environment = {
   apiUrl: buildApiUrl(protocol, hostname),
   wsUrl: buildWsUrl(protocol, hostname),
   enableDebugLogs: false,
+  dashboardManifestLoading: true,
   appName: 'CROWNUS HRMS',
   tenancyMode: 'subdomain',
 } as const satisfies RuntimeConfig;

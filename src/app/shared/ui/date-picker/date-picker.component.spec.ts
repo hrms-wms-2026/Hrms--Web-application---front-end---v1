@@ -2,7 +2,7 @@ import { Component } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
 import { vi } from 'vitest';
-import { DatePickerComponent } from './date-picker.component';
+import { DatePickerComponent, formatTypedDate } from './date-picker.component';
 
 @Component({
   standalone: true,
@@ -251,5 +251,125 @@ describe('DatePickerComponent (chip variant)', () => {
     expect(cells[0].getAttribute('title')).toBe('Blackout: Audit week');
     expect(cells[0].disabled).toBe(false);
     marked.destroy();
+  });
+
+  describe('birthdate mode', () => {
+    @Component({
+      standalone: true,
+      imports: [DatePickerComponent],
+      template: `<app-date-picker label="Date of birth" mode="birthdate" [value]="val" (valueChange)="val = $event" />`
+    })
+    class BirthHostComponent {
+      val = '';
+    }
+
+    let birth: ComponentFixture<BirthHostComponent>;
+
+    beforeEach(() => {
+      vi.useFakeTimers({ toFake: ['Date'] });
+      vi.setSystemTime(new Date(2026, 11, 4, 9, 0, 0));
+      TestBed.configureTestingModule({ imports: [BirthHostComponent] });
+      birth = TestBed.createComponent(BirthHostComponent);
+      birth.detectChanges();
+    });
+
+    afterEach(() => {
+      birth.destroy();
+      vi.useRealTimers();
+    });
+
+    const openCalendar = () => {
+      (birth.nativeElement.querySelector('.dp-addon-btn') as HTMLButtonElement).click();
+      birth.detectChanges();
+    };
+
+    it('formats typed digits as YYYY-MM-DD', () => {
+      expect(formatTypedDate('19950615')).toBe('1995-06-15');
+      expect(formatTypedDate('1995/06')).toBe('1995-06');
+      expect(formatTypedDate('199')).toBe('199');
+    });
+
+    it('drops typed digits that cannot make a real date', () => {
+      // Month above 12 and days past the month's end are refused (the screenshot case 1980-56-78).
+      expect(formatTypedDate('19805678')).toBe('1980-05-06');
+      expect(formatTypedDate('198013')).toBe('1980-1');
+      expect(formatTypedDate('1980123')).toBe('1980-12-3');
+      expect(formatTypedDate('19801232')).toBe('1980-12-3');
+      expect(formatTypedDate('19800231')).toBe('1980-02-03');
+      expect(formatTypedDate('19800229')).toBe('1980-02-29');
+      expect(formatTypedDate('19810229')).toBe('1981-02-2');
+      expect(formatTypedDate('19800431')).toBe('1980-04-3');
+      expect(formatTypedDate('198000')).toBe('1980-0');
+      // A month or day digit too big to be a tens digit is padded.
+      expect(formatTypedDate('198057')).toBe('1980-05-07');
+      expect(formatTypedDate('1980024')).toBe('1980-02-04');
+      // The year must fit the allowed range.
+      expect(formatTypedDate('3000', 1900, 2026)).toBe('');
+      expect(formatTypedDate('18', 1900, 2026)).toBe('1');
+      expect(formatTypedDate('2027', 1900, 2026)).toBe('202');
+      expect(formatTypedDate('2026', 1900, 2026)).toBe('2026');
+    });
+
+    it('lets the user type a date and does not open the calendar on a click in the text', () => {
+      const inputEl = birth.nativeElement.querySelector('input') as HTMLInputElement;
+      expect(inputEl.readOnly).toBe(false);
+      inputEl.click();
+      birth.detectChanges();
+      expect(document.body.querySelector('.dp-popover')).toBeNull();
+
+      inputEl.value = '19950615';
+      inputEl.dispatchEvent(new Event('input'));
+      birth.detectChanges();
+      expect(birth.componentInstance.val).toBe('1995-06-15');
+      expect(inputEl.value).toBe('1995-06-15');
+
+      inputEl.value = '2099';
+      inputEl.dispatchEvent(new Event('input'));
+      birth.detectChanges();
+      expect(inputEl.value).toBe('20');
+    });
+
+    it('steps year -> month -> day from the calendar button and hides the Today presets', () => {
+      openCalendar();
+      const popover = document.body.querySelector('.dp-popover') as HTMLElement;
+      expect(popover.textContent).toContain('Select a year');
+      expect(popover.querySelector('.dp-quick-row')).toBeNull();
+      expect(popover.querySelector('.dp-today-link')).toBeNull();
+
+      const years: HTMLButtonElement[] = Array.from(popover.querySelectorAll('.dp-year-btn'));
+      expect(years[0].textContent?.trim()).toBe('2026');
+      expect(years[years.length - 1].textContent?.trim()).toBe('1900');
+      years.find((b) => b.textContent?.trim() === '1995')!.click();
+      birth.detectChanges();
+      expect(popover.textContent).toContain('Select a month');
+      expect(popover.querySelector('.dp-month-grid')).toBeTruthy();
+
+      const months: HTMLButtonElement[] = Array.from(popover.querySelectorAll('.dp-month-btn'));
+      months[5].click();
+      birth.detectChanges();
+      expect(popover.textContent).toContain('June 1995');
+
+      const day = Array.from(popover.querySelectorAll<HTMLButtonElement>('.dp-day-btn:not(.dp-day-btn--outside)')).find(
+        (b) => b.textContent?.trim() === '15'
+      )!;
+      day.click();
+      birth.detectChanges();
+      expect(birth.componentInstance.val).toBe('1995-06-15');
+    });
+
+    it('disables days and months after today', () => {
+      openCalendar();
+      (Array.from(document.body.querySelectorAll<HTMLButtonElement>('.dp-year-btn')).find((b) => b.textContent?.trim() === '2026'))!.click();
+      birth.detectChanges();
+      const months: HTMLButtonElement[] = Array.from(document.body.querySelectorAll('.dp-month-btn'));
+      expect(months[10].disabled).toBe(false);
+      months[11].click();
+      birth.detectChanges();
+      const dec5 = Array.from(document.body.querySelectorAll<HTMLButtonElement>('.dp-day-btn:not(.dp-day-btn--outside)')).find(
+        (b) => b.textContent?.trim() === '5'
+      )!;
+      expect(dec5.disabled).toBe(true);
+      expect((document.body.querySelector('[aria-label="Next month"]') as HTMLButtonElement).disabled).toBe(true);
+    });
   });
 });

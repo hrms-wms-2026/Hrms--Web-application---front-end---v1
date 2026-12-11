@@ -80,10 +80,10 @@
   </div>
 
   @if (store.loadError()) {
-    <p class="text-sm text-[var(--color-danger)]">{{ store.loadError() }}</p>
+    <p class="text-sm text-[var(--color-danger-text)]">{{ store.loadError() }}</p>
   }
   @if (planner.active() && !planner.range() && planner.error()) {
-    <p data-testid="planner-load-error" class="text-sm text-[var(--color-danger)]">{{ planner.error() }}</p>
+    <p data-testid="planner-load-error" class="text-sm text-[var(--color-danger-text)]">{{ planner.error() }}</p>
   }
 
   @if (planner.active() && view() === 'day') {

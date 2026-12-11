@@ -51,6 +51,29 @@ export interface DashboardBootstrap {
   capabilitiesUnavailable: boolean;
 }
 
+export type WidgetDataSource = 'server' | 'client' | 'unsupported';
+
+export interface ManifestWidget {
+  instanceId: string;
+  widgetKey: string;
+  title: string;
+  layout: GridRect;
+  size: WidgetSize;
+  dataSource: WidgetDataSource;
+}
+
+export interface DashboardManifest {
+  id: string;
+  key: DashboardKey;
+  title: string;
+  layoutVersion: number;
+  manifestVersion: string;
+  grid: GridSpec;
+  widgets: ManifestWidget[];
+  hasAllowedGatedWidgets: boolean;
+  capabilitiesUnavailable: boolean;
+}
+
 export interface DashboardSummary {
   id: string;
   key: DashboardKey;
@@ -97,11 +120,14 @@ export interface LayoutProblem {
 
 /** Reads the ProblemDetails `code`, `codes` and `currentVersion` the layout API attaches to 409/422 errors. */
 export function readLayoutProblem(err: HttpErrorResponse): LayoutProblem {
-  const body = err.error && typeof err.error === 'object' ? (err.error as Record<string, unknown>) : {};
+  const body =
+    err.error && typeof err.error === 'object' ? (err.error as Record<string, unknown>) : {};
   return {
     status: err.status,
     code: typeof body['code'] === 'string' ? body['code'] : null,
-    codes: Array.isArray(body['codes']) ? (body['codes'] as unknown[]).filter((c): c is string => typeof c === 'string') : [],
-    currentVersion: typeof body['currentVersion'] === 'number' ? body['currentVersion'] : null
+    codes: Array.isArray(body['codes'])
+      ? (body['codes'] as unknown[]).filter((c): c is string => typeof c === 'string')
+      : [],
+    currentVersion: typeof body['currentVersion'] === 'number' ? body['currentVersion'] : null,
   };
 }

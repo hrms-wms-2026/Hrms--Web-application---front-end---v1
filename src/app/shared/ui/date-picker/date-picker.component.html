@@ -14,24 +14,46 @@
       [class.ui-field--sm]="size() === 'sm'"
       [class.ui-field--error]="!!error()"
       [class.ui-field--disabled]="disabled()"
-      (click)="togglePopover($event)"
+      [class.dp-input-wrapper--typeable]="typeable()"
+      (click)="typeable() ? null : togglePopover($event)"
     >
-      <span class="ui-field__addon" aria-hidden="true">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-          <path d="M4 6a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v13a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z M16 2v4M8 2v4M4 10h16" />
-        </svg>
-      </span>
+      @if (typeable()) {
+        <!-- Typing goes in the box; this button opens the calendar. -->
+        <button
+          type="button"
+          class="ui-field__addon dp-addon-btn"
+          [disabled]="disabled()"
+          [attr.aria-label]="'Open calendar' + (label() ? ' for ' + label() : '')"
+          aria-haspopup="dialog"
+          [attr.aria-expanded]="isOpen()"
+          title="Open calendar"
+          (click)="togglePopover($event)"
+        >
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M4 6a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v13a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z M16 2v4M8 2v4M4 10h16" />
+          </svg>
+        </button>
+      } @else {
+        <span class="ui-field__addon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M4 6a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v13a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z M16 2v4M8 2v4M4 10h16" />
+          </svg>
+        </span>
+      }
       <input
         [id]="inputId"
         type="text"
         [placeholder]="placeholder()"
         [disabled]="disabled()"
-        [readonly]="readonlyInput()"
+        [readonly]="!typeable()"
         [value]="value()"
         (input)="onInputText($event)"
         (keydown)="onInputKeydown($event)"
-        aria-haspopup="dialog"
-        [attr.aria-expanded]="isOpen()"
+        (blur)="onInputBlur()"
+        [attr.inputmode]="typeable() ? 'numeric' : null"
+        [attr.autocomplete]="typeable() ? 'off' : null"
+        [attr.aria-haspopup]="typeable() ? null : 'dialog'"
+        [attr.aria-expanded]="typeable() ? null : isOpen()"
         [attr.name]="name() || null"
         [attr.maxlength]="10"
         [attr.aria-label]="ariaLabel() || label() || null"
@@ -92,12 +114,13 @@
     <div
       class="dp-popover task-card__popover task-card__due-date-popover task-table__popover task-table__due-date-popover"
       [class.dp-popover--up]="openUpward()"
+      [class.dp-popover--stepped]="isBirthdate()"
       role="dialog"
       [attr.aria-label]="panelLabel()"
       appStopClickPropagation
       (wheel)="onWheel($event)"
     >
-      @if (showQuickPresets()) {
+      @if (showPresets()) {
         <div class="dp-quick-row task-card__quick-row task-table__quick-row">
           <button type="button" class="dp-quick-btn task-card__quick-btn task-table__quick-btn" (click)="setQuickDate('today')">Today</button>
           <button type="button" class="dp-quick-btn task-card__quick-btn task-table__quick-btn" (click)="setQuickDate('tomorrow')">Tomorrow</button>
@@ -105,50 +128,114 @@
         </div>
       }
 
-      <div class="dp-header">
-        <button type="button" class="dp-nav-btn" (click)="prevMonth()" title="Previous month" aria-label="Previous month">
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
-            <path d="m15 18-6-6 6-6"/>
-          </svg>
-        </button>
+      @if (isBirthdate()) {
+        <div class="dp-step-bar">
+          <span class="dp-step-title" aria-live="polite">{{ stepTitle() }}</span>
+          <div class="dp-step-pills" role="group" aria-label="Choose by">
+            <button type="button" class="dp-step-pill" [class.dp-step-pill--active]="step() === 'year'" [attr.aria-pressed]="step() === 'year'" (click)="setStep('year')">Year</button>
+            <button type="button" class="dp-step-pill" [class.dp-step-pill--active]="step() === 'month'" [attr.aria-pressed]="step() === 'month'" (click)="setStep('month')">Month</button>
+            <button type="button" class="dp-step-pill" [class.dp-step-pill--active]="step() === 'day'" [attr.aria-pressed]="step() === 'day'" (click)="setStep('day')">Day</button>
+          </div>
+        </div>
+      }
 
-        <span class="dp-month-title">{{ currentMonthLabel() }}</span>
-
-        <button type="button" class="dp-nav-btn" (click)="nextMonth()" title="Next month" aria-label="Next month">
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
-            <path d="m9 18 6-6-6-6"/>
-          </svg>
-        </button>
-      </div>
-
-      <div class="dp-weekdays">
-        @for (wd of weekdayNames; track wd) {
-          <span class="dp-weekday">{{ wd }}</span>
-        }
-      </div>
-
-      <div class="dp-grid">
-        @for (day of calendarDays(); track day.formattedDate) {
-          <button
-            type="button"
-            class="dp-day-btn"
-            [class.dp-day-btn--outside]="!day.isCurrentMonth"
-            [class.dp-day-btn--today]="day.isToday"
-            [class.dp-day-btn--selected]="day.isSelected"
-            [class.dp-day-btn--disabled]="day.isDisabled"
-            [class.dp-day-btn--marked]="!!markedDates()[day.formattedDate]"
-            [attr.title]="markedDates()[day.formattedDate] ?? null"
-            [attr.aria-label]="markedDates()[day.formattedDate] ? day.formattedDate + ', ' + markedDates()[day.formattedDate] : null"
-            [disabled]="day.isDisabled"
-            (click)="selectDay(day)"
-          >
-            <span>{{ day.date }}</span>
-            @if (day.isToday && !day.isSelected) {
-              <span class="dp-today-dot"></span>
+      @switch (step()) {
+        @case ('year') {
+          <div #yearList class="dp-step dp-year-list" role="listbox" aria-label="Year">
+            @for (y of calendarYears(); track y.year) {
+              <button
+                type="button"
+                role="option"
+                class="dp-year-btn"
+                [class.dp-year-btn--selected]="y.isSelected"
+                [class.dp-year-btn--current]="y.isCurrent"
+                [attr.aria-selected]="y.isSelected"
+                (click)="selectYear(y.year)"
+              >{{ y.year }}</button>
             }
-          </button>
+          </div>
         }
-      </div>
+        @case ('month') {
+          <div class="dp-step">
+            <div class="dp-header">
+              <button type="button" class="dp-nav-btn" (click)="prevYear()" [disabled]="!canGoPrevYear()" title="Previous year" aria-label="Previous year">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg>
+              </button>
+              <button type="button" class="dp-month-title dp-title-btn" (click)="setStep('year')" title="Choose another year">{{ viewYear() }}</button>
+              <button type="button" class="dp-nav-btn" (click)="nextYear()" [disabled]="!canGoNextYear()" title="Next year" aria-label="Next year">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg>
+              </button>
+            </div>
+            <div class="dp-month-grid">
+              @for (m of calendarMonths(); track m.month) {
+                <button
+                  type="button"
+                  class="dp-month-btn"
+                  [class.dp-month-btn--selected]="m.isSelected"
+                  [disabled]="m.isDisabled"
+                  (click)="selectMonth(m)"
+                >
+                  <span class="dp-month-btn__name">{{ m.label }}</span>
+                  <span class="dp-month-btn__year">{{ viewYear() }}</span>
+                </button>
+              }
+            </div>
+          </div>
+        }
+        @default {
+          <div class="dp-step">
+        <div class="dp-header">
+          <button type="button" class="dp-nav-btn" (click)="prevMonth()" [disabled]="!canGoPrev()" title="Previous month" aria-label="Previous month">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+              <path d="m15 18-6-6 6-6"/>
+            </svg>
+          </button>
+
+          @if (isBirthdate()) {
+            <button type="button" class="dp-month-title dp-title-btn" (click)="setStep('month')" title="Choose another month">{{ currentMonthLabel() }}</button>
+          } @else {
+            <span class="dp-month-title">{{ currentMonthLabel() }}</span>
+          }
+
+          <button type="button" class="dp-nav-btn" (click)="nextMonth()" [disabled]="!canGoNext()" title="Next month" aria-label="Next month">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+              <path d="m9 18 6-6-6-6"/>
+            </svg>
+          </button>
+        </div>
+
+        <div class="dp-weekdays">
+          @for (wd of weekdayNames; track wd) {
+            <span class="dp-weekday">{{ wd }}</span>
+          }
+        </div>
+
+        <div class="dp-grid">
+          @for (day of calendarDays(); track day.formattedDate) {
+            <button
+              type="button"
+              class="dp-day-btn"
+              [class.dp-day-btn--outside]="!day.isCurrentMonth"
+              [class.dp-day-btn--today]="day.isToday"
+              [class.dp-day-btn--selected]="day.isSelected"
+              [class.dp-day-btn--disabled]="day.isDisabled"
+              [class.dp-day-btn--marked]="!!markedDates()[day.formattedDate]"
+              [attr.title]="markedDates()[day.formattedDate] ?? null"
+              [attr.aria-label]="markedDates()[day.formattedDate] ? day.formattedDate + ', ' + markedDates()[day.formattedDate] : null"
+              [disabled]="day.isDisabled"
+              (click)="selectDay(day)"
+            >
+              <span>{{ day.date }}</span>
+              @if (day.isToday && !day.isSelected) {
+                <span class="dp-today-dot"></span>
+              }
+            </button>
+          }
+        </div>
+
+          </div>
+        }
+      }
 
       <div class="dp-footer">
         @if (showClear()) {
@@ -156,7 +243,9 @@
         } @else {
           <span></span>
         }
-        <button type="button" class="dp-today-link" (click)="goToToday()">Today</button>
+        @if (!isBirthdate()) {
+          <button type="button" class="dp-today-link" (click)="goToToday()">Today</button>
+        }
       </div>
     </div>
   </ng-template>

@@ -122,7 +122,7 @@ import { OffboardingWizardStore } from '../../../state/offboarding-wizard.store'
     }
     .obs-status-tag--done {
       background: color-mix(in srgb, var(--color-success) 12%, var(--color-surface));
-      color: var(--color-success);
+      color: var(--color-success-text);
     }
     .obs-task-card__actions {
       display: flex;

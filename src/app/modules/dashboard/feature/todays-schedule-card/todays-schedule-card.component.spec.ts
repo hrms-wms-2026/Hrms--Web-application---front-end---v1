@@ -1,17 +1,30 @@
 import { Router, provideRouter } from '@angular/router';
 import { Component, input, output } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { Observable, of, throwError } from 'rxjs';
+import { Observable, of, Subject, throwError } from 'rxjs';
 import { describe, expect, it, vi } from 'vitest';
 import { CalendarEventApiService } from '../../../calendar/data-access/calendar-event-api.service';
-import { CalendarEventResponse, CalendarEventsResponse } from '../../../calendar/models/calendar-event.model';
+import {
+  CalendarEventResponse,
+  CalendarEventsResponse,
+} from '../../../calendar/models/calendar-event.model';
 import { TodaysScheduleCardComponent, joinLinkOf } from './todays-schedule-card.component';
 import { MeetingApiService } from '../../../work/meetings/data-access/meeting-api.service';
-import { MeetingListItem, MeetingSeriesLinkResponse } from '../../../work/meetings/models/meeting.models';
+import {
+  MeetingListItem,
+  MeetingSeriesLinkResponse,
+} from '../../../work/meetings/models/meeting.models';
 import { PlannerApiService } from '../../../work/planner/data-access/planner-api.service';
-import { PlannerRangeBlockView, PlannerRangeResponse } from '../../../work/planner/models/planner.models';
+import {
+  PlannerRangeBlockView,
+  PlannerRangeResponse,
+} from '../../../work/planner/models/planner.models';
 import { ProjectDetailStore } from '../../../work/state/project-detail.store';
 import { TaskFormModalComponent } from '../../../work/ui/task-form-modal/task-form-modal.component';
+import {
+  DASHBOARD_WIDGET_INITIAL_READY,
+  DashboardWidgetInitialReadyRef,
+} from '../../widgets/widget-initial-ready';
 
 /** Stands in for the task popup, which needs the whole work module behind it. */
 @Component({ selector: 'app-task-form-modal', standalone: true, template: '' })
@@ -40,13 +53,33 @@ function useTestDoubles(projects = projectsStub()) {
   });
 }
 
-function event(partial: Partial<CalendarEventResponse> & { id: string; title: string; startDate: string; endDate: string }): CalendarEventResponse {
+function event(
+  partial: Partial<CalendarEventResponse> & {
+    id: string;
+    title: string;
+    startDate: string;
+    endDate: string;
+  },
+): CalendarEventResponse {
   return {
-    description: null, sourceType: 'manual', color: null, recurrence: 'none', isAllDay: false,
-    timezone: null, eventStatus: null, isPrivate: false, location: null, meetingLink: null,
-    externalSource: null, createdById: 'creator-1', isRecurringOccurrence: false, recurrenceMasterId: null,
-    originalStart: null, participants: null, hasConflict: false,
-    ...partial
+    description: null,
+    sourceType: 'manual',
+    color: null,
+    recurrence: 'none',
+    isAllDay: false,
+    timezone: null,
+    eventStatus: null,
+    isPrivate: false,
+    location: null,
+    meetingLink: null,
+    externalSource: null,
+    createdById: 'creator-1',
+    isRecurringOccurrence: false,
+    recurrenceMasterId: null,
+    originalStart: null,
+    participants: null,
+    hasConflict: false,
+    ...partial,
   };
 }
 
@@ -57,14 +90,18 @@ describe('TodaysScheduleCardComponent', () => {
   afterEach(() => TestBed.resetTestingModule());
 
   async function setup(
-    events: CalendarEventsResponse | 'error' = { events: [] },
-    timezone = 'Asia/Colombo'
+    events: CalendarEventsResponse | 'error' | Observable<CalendarEventsResponse> = { events: [] },
+    timezone = 'Asia/Colombo',
+    initialReady?: DashboardWidgetInitialReadyRef,
   ): Promise<{
     fixture: ComponentFixture<TodaysScheduleCardComponent>;
     getEvents: ReturnType<typeof vi.fn>;
     getMyTimezone: ReturnType<typeof vi.fn>;
   }> {
-    const getEvents = vi.fn(() => (events === 'error' ? throwError(() => new Error('network error')) : of(events)));
+    const getEvents = vi.fn(() => {
+      if (events === 'error') return throwError(() => new Error('network error'));
+      return events instanceof Observable ? events : of(events);
+    });
     const getMyTimezone = vi.fn(() => of({ timezone }));
 
     await TestBed.configureTestingModule({
@@ -72,9 +109,15 @@ describe('TodaysScheduleCardComponent', () => {
       providers: [
         provideRouter([]),
         { provide: CalendarEventApiService, useValue: { getEvents, getMyTimezone } },
-        { provide: MeetingApiService, useValue: { list: vi.fn(() => of([])), getLink: vi.fn(() => of({ joinUrl: null })) } },
-        { provide: PlannerApiService, useValue: { getRange: vi.fn(() => of(noPlan)) } }
-      ]
+        {
+          provide: MeetingApiService,
+          useValue: { list: vi.fn(() => of([])), getLink: vi.fn(() => of({ joinUrl: null })) },
+        },
+        { provide: PlannerApiService, useValue: { getRange: vi.fn(() => of(noPlan)) } },
+        ...(initialReady
+          ? [{ provide: DASHBOARD_WIDGET_INITIAL_READY, useValue: initialReady }]
+          : []),
+      ],
     }).compileComponents();
 
     const fixture = TestBed.createComponent(TodaysScheduleCardComponent);
@@ -91,6 +134,24 @@ describe('TodaysScheduleCardComponent', () => {
     expect(getEvents).toHaveBeenCalledTimes(2);
   });
 
+  it('settles_initial_readiness_after_the_primary_events_and_planner_join_finishes', async () => {
+    const pending = new Subject<CalendarEventsResponse>();
+    const initialReady = { settle: vi.fn() };
+    const { fixture } = await setup(pending, 'UTC', initialReady);
+    expect(initialReady.settle).not.toHaveBeenCalled();
+
+    pending.next({ events: [] });
+    pending.complete();
+    fixture.detectChanges();
+    expect(initialReady.settle).toHaveBeenCalledOnce();
+  });
+
+  it('settles_initial_readiness_when_the_primary_events_request_fails', async () => {
+    const initialReady = { settle: vi.fn() };
+    await setup('error', 'UTC', initialReady);
+    expect(initialReady.settle).toHaveBeenCalledOnce();
+  });
+
   it('resolves the viewer timezone before fetching events, and requests a UTC range covering today', async () => {
     const { getEvents, getMyTimezone } = await setup();
     expect(getMyTimezone).toHaveBeenCalledOnce();
@@ -104,26 +165,36 @@ describe('TodaysScheduleCardComponent', () => {
     const text = fixture.nativeElement.textContent as string;
     expect(text).toContain('No events scheduled today');
     expect(text).toContain('Your calendar is clear for the day.');
-    expect(fixture.nativeElement.querySelector('[data-testid="todays-schedule-empty"]')).not.toBeNull();
+    expect(
+      fixture.nativeElement.querySelector('[data-testid="todays-schedule-empty"]'),
+    ).not.toBeNull();
   });
 
   it('lists events in time order with Completed / In Progress / Upcoming chips', async () => {
     const at = (minutes: number): string => new Date(Date.now() + minutes * 60_000).toISOString();
     const { fixture } = await setup({
       events: [
-        event({ id: 'later', title: 'Later review', startDate: at(90), endDate: at(120), description: 'Review PR' }),
+        event({
+          id: 'later',
+          title: 'Later review',
+          startDate: at(90),
+          endDate: at(120),
+          description: 'Review PR',
+        }),
         event({ id: 'past', title: 'Past standup', startDate: at(-120), endDate: at(-90) }),
-        event({ id: 'now', title: 'Running sync', startDate: at(-10), endDate: at(20) })
-      ]
+        event({ id: 'now', title: 'Running sync', startDate: at(-10), endDate: at(20) }),
+      ],
     });
 
-    const rows: HTMLElement[] = Array.from(fixture.nativeElement.querySelectorAll('[data-testid="todays-schedule-item"]'));
+    const rows: HTMLElement[] = Array.from(
+      fixture.nativeElement.querySelectorAll('[data-testid="todays-schedule-item"]'),
+    );
     expect(rows.map((r) => r.dataset['status'])).toEqual(['completed', 'inProgress', 'upcoming']);
-    expect(rows.map((r) => r.querySelector('[data-testid="todays-schedule-status"]')!.textContent!.trim())).toEqual([
-      'Completed',
-      'In progress',
-      'Upcoming'
-    ]);
+    expect(
+      rows.map((r) =>
+        r.querySelector('[data-testid="todays-schedule-status"]')!.textContent!.trim(),
+      ),
+    ).toEqual(['Completed', 'In progress', 'Upcoming']);
     expect(rows[2].textContent).toContain('Review PR');
   });
 
@@ -134,8 +205,8 @@ describe('TodaysScheduleCardComponent', () => {
         id: `evt-${i}`,
         title: `Event ${i}`,
         startDate: new Date(now.getTime() + (i + 1) * 15 * 60_000).toISOString(),
-        endDate: new Date(now.getTime() + (i + 1) * 15 * 60_000).toISOString()
-      })
+        endDate: new Date(now.getTime() + (i + 1) * 15 * 60_000).toISOString(),
+      }),
     );
 
     const { fixture } = await setup({ events });
@@ -150,7 +221,9 @@ describe('TodaysScheduleCardComponent', () => {
 
   it('links "View Calendar" to /calendar', async () => {
     const { fixture } = await setup();
-    const link: HTMLAnchorElement = fixture.nativeElement.querySelector('[data-testid="todays-schedule-view-link"]');
+    const link: HTMLAnchorElement = fixture.nativeElement.querySelector(
+      '[data-testid="todays-schedule-view-link"]',
+    );
     expect(link.getAttribute('href')).toBe('/calendar');
   });
 
@@ -165,12 +238,14 @@ describe('TodaysScheduleCardComponent', () => {
           startDate: soon,
           endDate: soon,
           meetingLink: 'https://us05web.zoom.us/j/81793600600',
-          isOrganizer: true
-        })
-      ]
+          isOrganizer: true,
+        }),
+      ],
     });
 
-    const btn: HTMLAnchorElement = fixture.nativeElement.querySelector('[data-testid="todays-schedule-meeting-btn"]');
+    const btn: HTMLAnchorElement = fixture.nativeElement.querySelector(
+      '[data-testid="todays-schedule-meeting-btn"]',
+    );
     expect(btn).not.toBeNull();
     expect(btn.textContent!.trim()).toBe('Start');
     expect(btn.title).toBe('Start Zoom Meeting');
@@ -188,12 +263,14 @@ describe('TodaysScheduleCardComponent', () => {
           startDate: soon,
           endDate: soon,
           meetingLink: 'https://teams.microsoft.com/l/meetup-join/123',
-          isOrganizer: false
-        })
-      ]
+          isOrganizer: false,
+        }),
+      ],
     });
 
-    const btn: HTMLAnchorElement = fixture.nativeElement.querySelector('[data-testid="todays-schedule-meeting-btn"]');
+    const btn: HTMLAnchorElement = fixture.nativeElement.querySelector(
+      '[data-testid="todays-schedule-meeting-btn"]',
+    );
     expect(btn).not.toBeNull();
     expect(btn.textContent!.trim()).toBe('Join');
     expect(btn.title).toBe('Join Teams Meeting');
@@ -204,10 +281,22 @@ describe('TodaysScheduleCardComponent', () => {
     const at = (minutes: number): string => new Date(Date.now() + minutes * 60_000).toISOString();
     const { fixture } = await setup({
       events: [
-        event({ id: 'e1', title: 'Daily standup', startDate: at(-60), endDate: at(-30), meetingLink: 'https://zoom.us/j/1' }),
-        event({ id: 'e2', title: 'Sprint planning', startDate: at(0), endDate: at(60), meetingLink: 'https://teams.microsoft.com/l/2' }),
-        event({ id: 'e3', title: 'Feature development', startDate: at(90), endDate: at(150) })
-      ]
+        event({
+          id: 'e1',
+          title: 'Daily standup',
+          startDate: at(-60),
+          endDate: at(-30),
+          meetingLink: 'https://zoom.us/j/1',
+        }),
+        event({
+          id: 'e2',
+          title: 'Sprint planning',
+          startDate: at(0),
+          endDate: at(60),
+          meetingLink: 'https://teams.microsoft.com/l/2',
+        }),
+        event({ id: 'e3', title: 'Feature development', startDate: at(90), endDate: at(150) }),
+      ],
     });
 
     const text = fixture.nativeElement.textContent as string;
@@ -221,7 +310,9 @@ describe('TodaysScheduleCardComponent', () => {
   it('a calendar event is a Meeting only when it has a meeting link, never from its title', async () => {
     const at = (minutes: number): string => new Date(Date.now() + minutes * 60_000).toISOString();
     const { fixture } = await setup({
-      events: [event({ id: 'e1', title: 'Code review meeting', startDate: at(30), endDate: at(60) })]
+      events: [
+        event({ id: 'e1', title: 'Code review meeting', startDate: at(30), endDate: at(60) }),
+      ],
     });
 
     const text = fixture.nativeElement.textContent as string;
@@ -231,7 +322,9 @@ describe('TodaysScheduleCardComponent', () => {
 
   it('an empty day offers only Add Quick Event, no sample schedule', async () => {
     const { fixture } = await setup();
-    const empty: HTMLElement = fixture.nativeElement.querySelector('[data-testid="todays-schedule-empty"]');
+    const empty: HTMLElement = fixture.nativeElement.querySelector(
+      '[data-testid="todays-schedule-empty"]',
+    );
 
     expect(empty).not.toBeNull();
     expect(empty.textContent).toContain('Add Quick Event');
@@ -240,7 +333,9 @@ describe('TodaysScheduleCardComponent', () => {
 
   it('renders Open planner link with calendar path and text', async () => {
     const { fixture } = await setup();
-    const link: HTMLAnchorElement = fixture.nativeElement.querySelector('[data-testid="todays-schedule-view-link"]');
+    const link: HTMLAnchorElement = fixture.nativeElement.querySelector(
+      '[data-testid="todays-schedule-view-link"]',
+    );
     expect(link.getAttribute('href')).toBe('/calendar');
     expect(link.textContent).toContain('Open planner');
   });
@@ -252,13 +347,27 @@ describe('TodaysScheduleCardComponent - meetings', () => {
 
   const at = (minutes: number): string => new Date(Date.now() + minutes * 60_000).toISOString();
   const meeting = (id: string, title: string, start: string, end: string): MeetingListItem => ({
-    taskId: id, shortId: `ACME-${id}`, seriesId: `s-${id}`, originalStart: start, startAt: start, endAt: end, isAllDay: false,
-    title, status: 'scheduled', isPrivate: false, projectId: 'p1', objectiveId: 'o1', myRole: 'attendee', myResponse: 'accepted',
+    taskId: id,
+    shortId: `ACME-${id}`,
+    seriesId: `s-${id}`,
+    originalStart: start,
+    startAt: start,
+    endAt: end,
+    isAllDay: false,
+    title,
+    status: 'scheduled',
+    isPrivate: false,
+    projectId: 'p1',
+    objectiveId: 'o1',
+    myRole: 'attendee',
+    myResponse: 'accepted',
   });
 
   async function setup(
-    events: CalendarEventResponse[], meetings: MeetingListItem[],
-    getLink: (seriesId: string) => Observable<MeetingSeriesLinkResponse> = () => of({ joinUrl: null })
+    events: CalendarEventResponse[],
+    meetings: MeetingListItem[],
+    getLink: (seriesId: string) => Observable<MeetingSeriesLinkResponse> = () =>
+      of({ joinUrl: null }),
   ) {
     const list = vi.fn(() => of(meetings));
     const getLinkSpy = vi.fn(getLink);
@@ -266,10 +375,16 @@ describe('TodaysScheduleCardComponent - meetings', () => {
       imports: [TodaysScheduleCardComponent],
       providers: [
         provideRouter([]),
-        { provide: CalendarEventApiService, useValue: { getEvents: vi.fn(() => of({ events })), getMyTimezone: vi.fn(() => of({ timezone: 'UTC' })) } },
+        {
+          provide: CalendarEventApiService,
+          useValue: {
+            getEvents: vi.fn(() => of({ events })),
+            getMyTimezone: vi.fn(() => of({ timezone: 'UTC' })),
+          },
+        },
         { provide: MeetingApiService, useValue: { list, getLink: getLinkSpy } },
-        { provide: PlannerApiService, useValue: { getRange: vi.fn(() => of(noPlan)) } }
-      ]
+        { provide: PlannerApiService, useValue: { getRange: vi.fn(() => of(noPlan)) } },
+      ],
     }).compileComponents();
     const fixture = TestBed.createComponent(TodaysScheduleCardComponent);
     fixture.detectChanges();
@@ -280,54 +395,101 @@ describe('TodaysScheduleCardComponent - meetings', () => {
 
   it("today's meetings lists only today's items, sorted by start", async () => {
     const today = new Date();
-    const todayAt = (h: number) => new Date(Date.UTC(today.getUTCFullYear(), today.getUTCMonth(), today.getUTCDate(), h)).toISOString();
-    const tomorrow = new Date(Date.UTC(today.getUTCFullYear(), today.getUTCMonth(), today.getUTCDate() + 1, 9)).toISOString();
-    const { fixture, list } = await setup([], [
-      meeting('b', 'Afternoon review', todayAt(15), todayAt(16)),
-      meeting('x', 'Tomorrow planning', tomorrow, tomorrow),
-      meeting('a', 'Morning standup', todayAt(9), todayAt(10)),
-    ]);
+    const todayAt = (h: number) =>
+      new Date(
+        Date.UTC(today.getUTCFullYear(), today.getUTCMonth(), today.getUTCDate(), h),
+      ).toISOString();
+    const tomorrow = new Date(
+      Date.UTC(today.getUTCFullYear(), today.getUTCMonth(), today.getUTCDate() + 1, 9),
+    ).toISOString();
+    const { fixture, list } = await setup(
+      [],
+      [
+        meeting('b', 'Afternoon review', todayAt(15), todayAt(16)),
+        meeting('x', 'Tomorrow planning', tomorrow, tomorrow),
+        meeting('a', 'Morning standup', todayAt(9), todayAt(10)),
+      ],
+    );
 
     expect(list).toHaveBeenCalledOnce();
-    const rows: HTMLElement[] = Array.from(fixture.nativeElement.querySelectorAll('[data-testid="todays-meetings-item"]'));
-    expect(rows.map((r) => r.querySelector('[data-testid="meeting-card-title"]')?.textContent?.trim()))
-      .toEqual(['Morning standup', 'Afternoon review']);
+    const rows: HTMLElement[] = Array.from(
+      fixture.nativeElement.querySelectorAll('[data-testid="todays-meetings-item"]'),
+    );
+    expect(
+      rows.map((r) => r.querySelector('[data-testid="meeting-card-title"]')?.textContent?.trim()),
+    ).toEqual(['Morning standup', 'Afternoon review']);
   });
 
   it('legacy events are labelled Calendar event', async () => {
-    const { fixture } = await setup([event({ id: 'e1', title: 'Dentist', startDate: at(60), endDate: at(90) })], []);
-    const row: HTMLElement = fixture.nativeElement.querySelector('[data-testid="todays-schedule-item"]');
-    expect(row.querySelector('[data-testid="todays-schedule-kind"]')?.textContent?.trim()).toBe('Calendar event');
+    const { fixture } = await setup(
+      [event({ id: 'e1', title: 'Dentist', startDate: at(60), endDate: at(90) })],
+      [],
+    );
+    const row: HTMLElement = fixture.nativeElement.querySelector(
+      '[data-testid="todays-schedule-item"]',
+    );
+    expect(row.querySelector('[data-testid="todays-schedule-kind"]')?.textContent?.trim()).toBe(
+      'Calendar event',
+    );
   });
 
   it('a cancelled meeting is left out of the meetings list', async () => {
     const today = new Date();
-    const todayAt = (h: number) => new Date(Date.UTC(today.getUTCFullYear(), today.getUTCMonth(), today.getUTCDate(), h)).toISOString();
-    const { fixture } = await setup([], [
-      { ...meeting('c', 'Called off', todayAt(15), todayAt(16)), status: 'cancelled' },
-      meeting('a', 'Morning standup', todayAt(9), todayAt(10)),
-    ]);
+    const todayAt = (h: number) =>
+      new Date(
+        Date.UTC(today.getUTCFullYear(), today.getUTCMonth(), today.getUTCDate(), h),
+      ).toISOString();
+    const { fixture } = await setup(
+      [],
+      [
+        { ...meeting('c', 'Called off', todayAt(15), todayAt(16)), status: 'cancelled' },
+        meeting('a', 'Morning standup', todayAt(9), todayAt(10)),
+      ],
+    );
 
-    const rows: HTMLElement[] = Array.from(fixture.nativeElement.querySelectorAll('[data-testid="todays-meetings-item"]'));
-    expect(rows.map((r) => r.querySelector('[data-testid="meeting-card-title"]')?.textContent?.trim()))
-      .toEqual(['Morning standup']);
+    const rows: HTMLElement[] = Array.from(
+      fixture.nativeElement.querySelectorAll('[data-testid="todays-meetings-item"]'),
+    );
+    expect(
+      rows.map((r) => r.querySelector('[data-testid="meeting-card-title"]')?.textContent?.trim()),
+    ).toEqual(['Morning standup']);
   });
 
   it('a task meeting the calendar feed also returns is listed once, under the meetings', async () => {
     // A fixed hour of today (the viewer zone is UTC here), so the test does not depend on the time it runs at.
     const today = new Date();
-    const todayAt = (h: number) => new Date(Date.UTC(today.getUTCFullYear(), today.getUTCMonth(), today.getUTCDate(), h)).toISOString();
+    const todayAt = (h: number) =>
+      new Date(
+        Date.UTC(today.getUTCFullYear(), today.getUTCMonth(), today.getUTCDate(), h),
+      ).toISOString();
     const m = meeting('a', 'Morning standup', todayAt(9), todayAt(10));
     const { fixture } = await setup(
-      [event({ id: 'a', title: 'Morning standup', startDate: m.startAt, endDate: m.endAt, itemKind: 'meeting' })], [m]);
-    expect(fixture.nativeElement.querySelectorAll('[data-testid="todays-schedule-item"]').length).toBe(0);
-    expect(fixture.nativeElement.querySelectorAll('[data-testid="todays-meetings-item"]').length).toBe(1);
+      [
+        event({
+          id: 'a',
+          title: 'Morning standup',
+          startDate: m.startAt,
+          endDate: m.endAt,
+          itemKind: 'meeting',
+        }),
+      ],
+      [m],
+    );
+    expect(
+      fixture.nativeElement.querySelectorAll('[data-testid="todays-schedule-item"]').length,
+    ).toBe(0);
+    expect(
+      fixture.nativeElement.querySelectorAll('[data-testid="todays-meetings-item"]').length,
+    ).toBe(1);
   });
 
   describe('Join', () => {
     // The clock is noon UTC today (the viewer zone here), so 13:00 is upcoming and 09:00 has ended, whatever the real time.
     const today = new Date();
-    const todayAt = (h: number) => new Date(Date.UTC(today.getUTCFullYear(), today.getUTCMonth(), today.getUTCDate(), h)).toISOString();
+    const todayAt = (h: number) =>
+      new Date(
+        Date.UTC(today.getUTCFullYear(), today.getUTCMonth(), today.getUTCDate(), h),
+      ).toISOString();
     beforeEach(() => {
       vi.useFakeTimers({ toFake: ['Date'] });
       vi.setSystemTime(new Date(todayAt(12)));
@@ -335,12 +497,18 @@ describe('TodaysScheduleCardComponent - meetings', () => {
     afterEach(() => vi.useRealTimers());
 
     const teams = (url: string): MeetingSeriesLinkResponse => ({ joinUrl: url });
-    const joinOf = (row: HTMLElement) => row.querySelector<HTMLAnchorElement>('[data-testid="todays-meeting-join-btn"]');
+    const joinOf = (row: HTMLElement) =>
+      row.querySelector<HTMLAnchorElement>('[data-testid="todays-meeting-join-btn"]');
 
     it("offers Join on an upcoming meeting's Teams link, in a new tab, without opening the meeting drawer", async () => {
-      const { fixture, getLink } = await setup([], [meeting('a', 'Sprint review', todayAt(13), todayAt(14))],
-        () => of(teams('https://teams.microsoft.com/l/meetup-join/abc')));
-      const row: HTMLElement = fixture.nativeElement.querySelector('[data-testid="todays-meetings-item"]');
+      const { fixture, getLink } = await setup(
+        [],
+        [meeting('a', 'Sprint review', todayAt(13), todayAt(14))],
+        () => of(teams('https://teams.microsoft.com/l/meetup-join/abc')),
+      );
+      const row: HTMLElement = fixture.nativeElement.querySelector(
+        '[data-testid="todays-meetings-item"]',
+      );
       const join = joinOf(row)!;
 
       expect(getLink).toHaveBeenCalledExactlyOnceWith('s-a');
@@ -362,24 +530,48 @@ describe('TodaysScheduleCardComponent - meetings', () => {
     });
 
     it('offers no Join when the meeting has no link, it has ended, or the link could not be read', async () => {
-      const { fixture } = await setup([], [
-        meeting('none', 'No link', todayAt(13), todayAt(14)),
-        meeting('done', 'Ended', todayAt(9), todayAt(10)),
-        meeting('err', 'Broken', todayAt(15), todayAt(16)),
-      ], (seriesId) => seriesId === 's-none' ? of({ joinUrl: null })
-        : seriesId === 's-err' ? throwError(() => new Error('403')) : of(teams('https://zoom.us/j/1')));
-      const rows: HTMLElement[] = Array.from(fixture.nativeElement.querySelectorAll('[data-testid="todays-meetings-item"]'));
+      const { fixture } = await setup(
+        [],
+        [
+          meeting('none', 'No link', todayAt(13), todayAt(14)),
+          meeting('done', 'Ended', todayAt(9), todayAt(10)),
+          meeting('err', 'Broken', todayAt(15), todayAt(16)),
+        ],
+        (seriesId) =>
+          seriesId === 's-none'
+            ? of({ joinUrl: null })
+            : seriesId === 's-err'
+              ? throwError(() => new Error('403'))
+              : of(teams('https://zoom.us/j/1')),
+      );
+      const rows: HTMLElement[] = Array.from(
+        fixture.nativeElement.querySelectorAll('[data-testid="todays-meetings-item"]'),
+      );
       expect(rows.map((r) => joinOf(r))).toEqual([null, null, null]);
       // The plain Meeting badge stays, with nothing to swap to.
-      expect(rows.map((r) => r.querySelector('[data-testid="todays-meeting-badge"]')?.textContent?.trim())).toEqual(['Meeting', 'Meeting', 'Meeting']);
+      expect(
+        rows.map((r) =>
+          r.querySelector('[data-testid="todays-meeting-badge"]')?.textContent?.trim(),
+        ),
+      ).toEqual(['Meeting', 'Meeting', 'Meeting']);
     });
 
-    it("the organizer joins by the organizer link, labelled with the provider", () => {
-      expect(joinLinkOf({
-        joinUrl: 'https://zoom.us/j/1',
-        link: { linkId: 'l', provider: 'zoom', status: 'active', joinUrl: 'https://zoom.us/j/1', organizerJoinUrl: 'https://zoom.us/s/1',
-          failureReason: null, generation: 1, releasePending: false },
-      })).toEqual({ url: 'https://zoom.us/s/1', label: 'Join on Zoom' });
+    it('the organizer joins by the organizer link, labelled with the provider', () => {
+      expect(
+        joinLinkOf({
+          joinUrl: 'https://zoom.us/j/1',
+          link: {
+            linkId: 'l',
+            provider: 'zoom',
+            status: 'active',
+            joinUrl: 'https://zoom.us/j/1',
+            organizerJoinUrl: 'https://zoom.us/s/1',
+            failureReason: null,
+            generation: 1,
+            releasePending: false,
+          },
+        }),
+      ).toEqual({ url: 'https://zoom.us/s/1', label: 'Join on Zoom' });
       expect(joinLinkOf({ joinUrl: 'javascript:alert(1)' })).toBeNull();
     });
   });
@@ -391,40 +583,103 @@ describe('TodaysScheduleCardComponent - planner blocks', () => {
   // Fixed hours of today in UTC, the viewer zone here, so a test never depends on the time it runs at.
   const today = new Date();
   const todayAt = (h: number, m = 0): string =>
-    new Date(Date.UTC(today.getUTCFullYear(), today.getUTCMonth(), today.getUTCDate(), h, m)).toISOString();
+    new Date(
+      Date.UTC(today.getUTCFullYear(), today.getUTCMonth(), today.getUTCDate(), h, m),
+    ).toISOString();
 
-  const block = (id: string, title: string, start: string, end: string, more: Partial<PlannerRangeBlockView> = {}): PlannerRangeBlockView => ({
-    id, taskId: `task-${id}`, projectId: 'proj-1', projectName: 'E-pos_System', taskTitle: title, startAt: start, endAt: end,
-    plannedMinutes: 60, actualMinutes: 0, stillAssigned: true, ...more
+  const block = (
+    id: string,
+    title: string,
+    start: string,
+    end: string,
+    more: Partial<PlannerRangeBlockView> = {},
+  ): PlannerRangeBlockView => ({
+    id,
+    taskId: `task-${id}`,
+    projectId: 'proj-1',
+    projectName: 'E-pos_System',
+    taskTitle: title,
+    startAt: start,
+    endAt: end,
+    plannedMinutes: 60,
+    actualMinutes: 0,
+    stillAssigned: true,
+    ...more,
   });
-  const meeting = (id: string, title: string, start: string, end: string): MeetingListItem => ({
-    taskId: id, shortId: `ACME-${id}`, seriesId: `s-${id}`, originalStart: start, startAt: start, endAt: end, isAllDay: false,
-    title, status: 'scheduled', isPrivate: false, projectId: 'p1', objectiveId: 'o1', myRole: 'attendee', myResponse: 'accepted',
-  } as MeetingListItem);
+  const meeting = (id: string, title: string, start: string, end: string): MeetingListItem =>
+    ({
+      taskId: id,
+      shortId: `ACME-${id}`,
+      seriesId: `s-${id}`,
+      originalStart: start,
+      startAt: start,
+      endAt: end,
+      isAllDay: false,
+      title,
+      status: 'scheduled',
+      isPrivate: false,
+      projectId: 'p1',
+      objectiveId: 'o1',
+      myRole: 'attendee',
+      myResponse: 'accepted',
+    }) as MeetingListItem;
 
   async function setup(options: {
-    blocks?: PlannerRangeBlockView[]; otherDayBlocks?: PlannerRangeBlockView[]; meetings?: MeetingListItem[];
-    events?: CalendarEventResponse[]; plannerFails?: boolean; projectError?: string;
+    blocks?: PlannerRangeBlockView[];
+    otherDayBlocks?: PlannerRangeBlockView[];
+    meetings?: MeetingListItem[];
+    events?: CalendarEventResponse[];
+    plannerFails?: boolean;
+    projectError?: string;
   }) {
     const projects = projectsStub(options.projectError ?? null);
     useTestDoubles(projects);
-    const getRange = vi.fn((from: string): Observable<PlannerRangeResponse> => options.plannerFails
-      ? throwError(() => new Error('503 planner_disabled'))
-      : of({
-          timezone: 'UTC', today: from,
-          days: [
-            { date: '1999-01-01', editable: false, workWindow: null, blocks: options.otherDayBlocks ?? [], blockMinutes: 0, workingMinutes: 0 },
-            { date: from, editable: true, workWindow: null, blocks: options.blocks ?? [], blockMinutes: 0, workingMinutes: 0 },
-          ]
-        }));
+    const getRange = vi.fn((from: string): Observable<PlannerRangeResponse> =>
+      options.plannerFails
+        ? throwError(() => new Error('503 planner_disabled'))
+        : of({
+            timezone: 'UTC',
+            today: from,
+            days: [
+              {
+                date: '1999-01-01',
+                editable: false,
+                workWindow: null,
+                blocks: options.otherDayBlocks ?? [],
+                blockMinutes: 0,
+                workingMinutes: 0,
+              },
+              {
+                date: from,
+                editable: true,
+                workWindow: null,
+                blocks: options.blocks ?? [],
+                blockMinutes: 0,
+                workingMinutes: 0,
+              },
+            ],
+          }),
+    );
     await TestBed.configureTestingModule({
       imports: [TodaysScheduleCardComponent],
       providers: [
         provideRouter([]),
-        { provide: CalendarEventApiService, useValue: { getEvents: vi.fn(() => of({ events: options.events ?? [] })), getMyTimezone: vi.fn(() => of({ timezone: 'UTC' })) } },
-        { provide: MeetingApiService, useValue: { list: vi.fn(() => of(options.meetings ?? [])), getLink: vi.fn(() => of({ joinUrl: null })) } },
-        { provide: PlannerApiService, useValue: { getRange } }
-      ]
+        {
+          provide: CalendarEventApiService,
+          useValue: {
+            getEvents: vi.fn(() => of({ events: options.events ?? [] })),
+            getMyTimezone: vi.fn(() => of({ timezone: 'UTC' })),
+          },
+        },
+        {
+          provide: MeetingApiService,
+          useValue: {
+            list: vi.fn(() => of(options.meetings ?? [])),
+            getLink: vi.fn(() => of({ joinUrl: null })),
+          },
+        },
+        { provide: PlannerApiService, useValue: { getRange } },
+      ],
     }).compileComponents();
     const fixture = TestBed.createComponent(TodaysScheduleCardComponent);
     fixture.detectChanges();
@@ -433,7 +688,8 @@ describe('TodaysScheduleCardComponent - planner blocks', () => {
     return { fixture, el: fixture.nativeElement as HTMLElement, getRange, projects };
   }
 
-  const taskRows = (el: HTMLElement) => Array.from(el.querySelectorAll<HTMLElement>('[data-testid="todays-schedule-task"]'));
+  const taskRows = (el: HTMLElement) =>
+    Array.from(el.querySelectorAll<HTMLElement>('[data-testid="todays-schedule-task"]'));
 
   it("asks the planner for today only, in the viewer's zone", async () => {
     const { getRange } = await setup({});
@@ -442,15 +698,21 @@ describe('TodaysScheduleCardComponent - planner blocks', () => {
   });
 
   it('lists a planned task with its time, project and a Task badge', async () => {
-    const { el } = await setup({ blocks: [block('a', 'Due-today demo task 8', todayAt(14), todayAt(15, 30))] });
+    const { el } = await setup({
+      blocks: [block('a', 'Due-today demo task 8', todayAt(14), todayAt(15, 30))],
+    });
     const row = taskRows(el)[0];
     expect(row.textContent).toContain('Due-today demo task 8');
     expect(row.textContent).toContain('E-pos_System');
-    expect(row.querySelector('[data-testid="todays-schedule-task-badge"]')?.textContent?.trim()).toBe('Task');
+    expect(
+      row.querySelector('[data-testid="todays-schedule-task-badge"]')?.textContent?.trim(),
+    ).toBe('Task');
   });
 
   it('opens a planned task in the task popup on the dashboard', async () => {
-    const { fixture, el, projects } = await setup({ blocks: [block('a', 'Fix login', todayAt(14), todayAt(15))] });
+    const { fixture, el, projects } = await setup({
+      blocks: [block('a', 'Fix login', todayAt(14), todayAt(15))],
+    });
     const navigate = vi.spyOn(TestBed.inject(Router), 'navigate');
     expect(el.querySelector('app-task-form-modal')).toBeNull();
 
@@ -461,7 +723,9 @@ describe('TodaysScheduleCardComponent - planner blocks', () => {
     expect(projects.loadProject).toHaveBeenCalledWith('proj-1');
     expect(projects.loadMyMilestones).toHaveBeenCalledWith('proj-1');
     expect(navigate).not.toHaveBeenCalled();
-    const popup = fixture.debugElement.query((d) => d.componentInstance instanceof TaskFormModalStub)!.componentInstance as TaskFormModalStub;
+    const popup = fixture.debugElement.query(
+      (d) => d.componentInstance instanceof TaskFormModalStub,
+    )!.componentInstance as TaskFormModalStub;
     expect(popup.taskId()).toBe('task-a');
     expect(popup.projectId()).toBe('proj-1');
 
@@ -471,19 +735,27 @@ describe('TodaysScheduleCardComponent - planner blocks', () => {
   });
 
   it("opens the project's board instead when the task's project can't load", async () => {
-    const { fixture, el } = await setup({ blocks: [block('a', 'Fix login', todayAt(14), todayAt(15))], projectError: 'Forbidden' });
+    const { fixture, el } = await setup({
+      blocks: [block('a', 'Fix login', todayAt(14), todayAt(15))],
+      projectError: 'Forbidden',
+    });
     const navigate = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
 
     el.querySelector<HTMLElement>('[data-testid="todays-schedule-task-link"]')!.click();
     await fixture.whenStable();
     fixture.detectChanges();
 
-    expect(navigate).toHaveBeenCalledWith(['/work', 'proj-1', 'board'], { queryParams: { taskId: 'task-a' } });
+    expect(navigate).toHaveBeenCalledWith(['/work', 'proj-1', 'board'], {
+      queryParams: { taskId: 'task-a' },
+    });
     expect(el.querySelector('app-task-form-modal')).toBeNull();
   });
 
   it("leaves out another day's blocks", async () => {
-    const { el } = await setup({ blocks: [block('a', 'Today', todayAt(9), todayAt(10))], otherDayBlocks: [block('b', 'Elsewhere', todayAt(11), todayAt(12))] });
+    const { el } = await setup({
+      blocks: [block('a', 'Today', todayAt(9), todayAt(10))],
+      otherDayBlocks: [block('b', 'Elsewhere', todayAt(11), todayAt(12))],
+    });
     expect(taskRows(el).length).toBe(1);
     expect(el.textContent).not.toContain('Elsewhere');
   });
@@ -492,25 +764,52 @@ describe('TodaysScheduleCardComponent - planner blocks', () => {
     const { el } = await setup({
       blocks: [block('t', 'Afternoon task', todayAt(14), todayAt(15))],
       meetings: [meeting('m', 'Morning standup', todayAt(9), todayAt(10))],
-      events: [event({ id: 'e', title: 'Lunch talk', startDate: todayAt(12), endDate: todayAt(13) })],
+      events: [
+        event({ id: 'e', title: 'Lunch talk', startDate: todayAt(12), endDate: todayAt(13) }),
+      ],
     });
-    const rows = Array.from(el.querySelectorAll<HTMLElement>(
-      '[data-testid="todays-meetings-item"], [data-testid="todays-schedule-item"], [data-testid="todays-schedule-task"]'));
-    expect(rows.map((r) => r.dataset['testid'])).toEqual(['todays-meetings-item', 'todays-schedule-item', 'todays-schedule-task']);
+    const rows = Array.from(
+      el.querySelectorAll<HTMLElement>(
+        '[data-testid="todays-meetings-item"], [data-testid="todays-schedule-item"], [data-testid="todays-schedule-task"]',
+      ),
+    );
+    expect(rows.map((r) => r.dataset['testid'])).toEqual([
+      'todays-meetings-item',
+      'todays-schedule-item',
+      'todays-schedule-task',
+    ]);
     expect(el.textContent).toContain('3 items scheduled today');
   });
 
   it('marks a planned task by the time now', async () => {
     const at = (minutes: number): string => new Date(Date.now() + minutes * 60_000).toISOString();
-    const { el } = await setup({ blocks: [
-      block('done', 'Done', at(-120), at(-90)), block('now', 'Now', at(-10), at(20)), block('next', 'Next', at(90), at(120))
-    ] });
-    expect(taskRows(el).map((r) => r.dataset['status'])).toEqual(['completed', 'inProgress', 'upcoming']);
+    const { el } = await setup({
+      blocks: [
+        block('done', 'Done', at(-120), at(-90)),
+        block('now', 'Now', at(-10), at(20)),
+        block('next', 'Next', at(90), at(120)),
+      ],
+    });
+    expect(taskRows(el).map((r) => r.dataset['status'])).toEqual([
+      'completed',
+      'inProgress',
+      'upcoming',
+    ]);
   });
 
   it('counts tasks in the summary', async () => {
-    const { el } = await setup({ blocks: [block('a', 'One', todayAt(9), todayAt(10)), block('b', 'Two', todayAt(11), todayAt(12))] });
-    expect(el.querySelector('[data-testid="todays-schedule-tasks-count"]')?.textContent?.replace(/\s+/g, ' ').trim()).toBe('2 Tasks');
+    const { el } = await setup({
+      blocks: [
+        block('a', 'One', todayAt(9), todayAt(10)),
+        block('b', 'Two', todayAt(11), todayAt(12)),
+      ],
+    });
+    expect(
+      el
+        .querySelector('[data-testid="todays-schedule-tasks-count"]')
+        ?.textContent?.replace(/\s+/g, ' ')
+        .trim(),
+    ).toBe('2 Tasks');
   });
 
   it('counts overlapping time once in the total', async () => {
@@ -523,7 +822,10 @@ describe('TodaysScheduleCardComponent - planner blocks', () => {
   });
 
   it('still shows the rest of the day when the planner is off', async () => {
-    const { el } = await setup({ plannerFails: true, events: [event({ id: 'e', title: 'Dentist', startDate: todayAt(12), endDate: todayAt(13) })] });
+    const { el } = await setup({
+      plannerFails: true,
+      events: [event({ id: 'e', title: 'Dentist', startDate: todayAt(12), endDate: todayAt(13) })],
+    });
     expect(el.textContent).toContain('Dentist');
     expect(taskRows(el).length).toBe(0);
     expect(el.querySelector('[data-testid="todays-schedule-skeleton"]')).toBeNull();

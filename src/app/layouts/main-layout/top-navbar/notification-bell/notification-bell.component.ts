@@ -10,12 +10,13 @@ import { TrayPresenceStore } from '../../../../core/tray-presence/state/tray-pre
 import { tenantWorkspaceReady } from '../../../../core/tray-presence/utils/tenant-workspace-ready';
 import { NotificationItem } from '../../../../core/services/notification-api.service';
 import { NotificationNavigationService } from '../../../../core/services/notification-navigation.service';
+import { InitialRouteReadyService } from '../../../../core/startup/initial-route-ready.service';
 import { PopoverComponent } from '../../../../shared/ui/popover/popover.component';
 import { WorkApprovalsApiService } from '../../../../modules/work/data-access/work-approvals-api.service';
 import {
   NotificationDecisionState,
   NotificationDropdownComponent,
-  isInvitationNotification
+  isInvitationNotification,
 } from './notification-dropdown/notification-dropdown.component';
 
 @Component({
@@ -33,12 +34,25 @@ import {
         (click)="toggle()"
         data-testid="notification-bell"
       >
-        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-          <path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/>
-          <path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/>
+        <svg
+          width="18"
+          height="18"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+        >
+          <path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9" />
+          <path d="M10.3 21a1.94 1.94 0 0 0 3.4 0" />
         </svg>
         @if (store.unreadCount() > 0) {
-          <span class="notification-bell__badge" aria-hidden="true" data-testid="notification-badge">
+          <span
+            class="notification-bell__badge"
+            aria-hidden="true"
+            data-testid="notification-badge"
+          >
             {{ store.unreadCount() > 9 ? '9+' : store.unreadCount() }}
           </span>
         }
@@ -57,43 +71,47 @@ import {
       </div>
     </app-popover>
   `,
-  styles: [`
-    .notification-bell__btn {
-      position: relative;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      /* A round chip matched to the rest of the floating top bar (sizes and colours from top-navbar). */
-      width: var(--topbar-control-h, 28px);
-      height: var(--topbar-control-h, 28px);
-      border-radius: 999px;
-      border: 1px solid var(--topbar-chip-border, transparent);
-      background: var(--topbar-chip-bg, var(--color-surface-secondary));
-      box-shadow: var(--topbar-chip-shadow, none);
-      color: var(--color-text-secondary);
-      cursor: pointer;
-      transition: background-color 150ms ease, color 150ms ease;
-    }
-    .notification-bell__btn:hover {
-      background: var(--topbar-chip-bg-hover, var(--color-border));
-      color: var(--color-text-primary);
-    }
-    .notification-bell__badge {
-      position: absolute;
-      top: 4px;
-      right: 4px;
-      min-width: 14px;
-      height: 14px;
-      padding: 0 3px;
-      border-radius: 999px;
-      background: var(--color-danger);
-      color: var(--color-surface);
-      font-size: 9px;
-      line-height: 14px;
-      text-align: center;
-      border: 1.5px solid var(--color-surface);
-    }
-  `]
+  styles: [
+    `
+      .notification-bell__btn {
+        position: relative;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        /* A round chip matched to the rest of the floating top bar (sizes and colours from top-navbar). */
+        width: var(--topbar-control-h, 28px);
+        height: var(--topbar-control-h, 28px);
+        border-radius: 999px;
+        border: 1px solid var(--topbar-chip-border, transparent);
+        background: var(--topbar-chip-bg, var(--color-surface-secondary));
+        box-shadow: var(--topbar-chip-shadow, none);
+        color: var(--color-text-secondary);
+        cursor: pointer;
+        transition:
+          background-color 150ms ease,
+          color 150ms ease;
+      }
+      .notification-bell__btn:hover {
+        background: var(--topbar-chip-bg-hover, var(--color-border));
+        color: var(--color-text-primary);
+      }
+      .notification-bell__badge {
+        position: absolute;
+        top: 4px;
+        right: 4px;
+        min-width: 14px;
+        height: 14px;
+        padding: 0 3px;
+        border-radius: 999px;
+        background: var(--color-danger);
+        color: var(--color-surface);
+        font-size: 9px;
+        line-height: 14px;
+        text-align: center;
+        border: 1.5px solid var(--color-surface);
+      }
+    `,
+  ],
 })
 export class NotificationBellComponent implements OnDestroy {
   protected readonly store = inject(NotificationsStore);
@@ -102,6 +120,7 @@ export class NotificationBellComponent implements OnDestroy {
   private readonly trayPresence = inject(TrayPresenceStore);
   private readonly authStore = inject(AuthStore);
   private readonly workApprovalsApi = inject(WorkApprovalsApiService);
+  private readonly initialRouteReady = inject(InitialRouteReadyService);
 
   protected readonly isOpen = signal(false);
   protected readonly pendingDecisionIds = signal<ReadonlySet<string>>(new Set());
@@ -112,9 +131,13 @@ export class NotificationBellComponent implements OnDestroy {
 
   constructor() {
     effect(() => {
-      const unlocked = tenantWorkspaceReady(this.authStore, this.permissionService, this.trayPresence);
+      const unlocked = tenantWorkspaceReady(
+        this.authStore,
+        this.permissionService,
+        this.trayPresence,
+      );
       untracked(() => {
-        if (unlocked) this.startPolling();
+        if (unlocked) this.initialRouteReady.runNonCritical(() => this.startPolling());
         else this.stopPolling();
       });
     });
@@ -146,7 +169,13 @@ export class NotificationBellComponent implements OnDestroy {
   toggle(): void {
     const next = !this.isOpen();
     this.isOpen.set(next);
-    if (next) void this.openAndClear();
+    if (next) {
+      // Opening the panel skips the startup deferral, but never the workspace (tray) gate.
+      if (tenantWorkspaceReady(this.authStore, this.permissionService, this.trayPresence)) {
+        this.startPolling();
+      }
+      void this.openAndClear();
+    }
   }
 
   // Opening the panel is the "I've seen these" signal - clear the unread badge
@@ -187,20 +216,20 @@ export class NotificationBellComponent implements OnDestroy {
   private async decide(
     item: NotificationItem,
     call: () => Observable<unknown>,
-    successState: NotificationDecisionState
+    successState: NotificationDecisionState,
   ): Promise<void> {
     if (!item.relatedEntityId || this.pendingDecisionIds().has(item.id)) return;
 
-    this.pendingDecisionIds.update(ids => new Set(ids).add(item.id));
+    this.pendingDecisionIds.update((ids) => new Set(ids).add(item.id));
     try {
       await firstValueFrom(call());
-      this.decisions.update(map => new Map(map).set(item.id, successState));
+      this.decisions.update((map) => new Map(map).set(item.id, successState));
       if (!item.isRead) await this.store.markRead(item.id);
     } catch {
       // Already decided/cancelled by someone else, or no longer the approver - surface it inline.
-      this.decisions.update(map => new Map(map).set(item.id, 'error'));
+      this.decisions.update((map) => new Map(map).set(item.id, 'error'));
     } finally {
-      this.pendingDecisionIds.update(ids => {
+      this.pendingDecisionIds.update((ids) => {
         const next = new Set(ids);
         next.delete(item.id);
         return next;

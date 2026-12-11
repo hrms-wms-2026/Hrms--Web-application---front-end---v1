@@ -33,6 +33,26 @@ describe('ProjectApiService', () => {
     req.flush(page);
   });
 
+  it('lists everyone who can join a project (no search) as picker options', () => {
+    let received: unknown;
+    service.searchMemberCandidates('').subscribe((res) => (received = res));
+
+    const req = httpMock.expectOne(`${environment.apiUrl}/work/projects/member-candidates`);
+    expect(req.request.method).toBe('GET');
+    req.flush([{ employeeId: 'e1', name: 'Arun Kumar', avatarFileId: 'f1' }, { employeeId: 'e2', name: 'Nila', avatarFileId: null }]);
+    expect(received).toEqual([
+      { id: 'e1', name: 'Arun Kumar', avatarFileId: 'f1' },
+      { id: 'e2', name: 'Nila', avatarFileId: null }
+    ]);
+  });
+
+  it('passes the search text to member-candidates', () => {
+    service.searchMemberCandidates('pri').subscribe();
+
+    const req = httpMock.expectOne(`${environment.apiUrl}/work/projects/member-candidates?search=pri`);
+    req.flush([]);
+  });
+
   it('builds a cache-busted logo URL from the project id and logo file id', () => {
     expect(service.getLogoUrl('p1', 'file-123')).toBe(`${environment.apiUrl}/work/projects/p1/logo?v=file-123`);
   });

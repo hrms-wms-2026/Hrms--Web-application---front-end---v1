@@ -35,7 +35,7 @@ import { CHAR_COUNTER_THRESHOLD } from '../../constants/text-limits';
     .char-counter { display: flex; justify-content: flex-end; min-height: 0; }
     .char-counter__text { font-size: 0.75rem; line-height: 1.2; font-variant-numeric: tabular-nums; }
     .char-counter__text--near { color: var(--color-warning-text); }
-    .char-counter__text--limit { color: var(--color-danger); }
+    .char-counter__text--limit { color: var(--color-danger-text); }
   `]
 })
 export class CharCounterComponent {

@@ -1,7 +1,7 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { HttpErrorResponse } from '@angular/common/http';
-import { Router, provideRouter } from '@angular/router';
-import { of, throwError } from 'rxjs';
+import { ActivatedRoute, Router, convertToParamMap, provideRouter } from '@angular/router';
+import { BehaviorSubject, of, throwError } from 'rxjs';
 import { describe, expect, it, vi } from 'vitest';
 import { SupportTicketsComponent } from './support-tickets.component';
 import { SupportTicketsApiService } from '../../data-access/support-tickets-api.service';
@@ -22,7 +22,7 @@ function ticket(overrides: Partial<SupportTicket> = {}): SupportTicket {
     createdAt: '2026-11-10T09:00:00Z',
     updatedAt: null,
     resolvedAt: null,
-    ...overrides
+    ...overrides,
   };
 }
 
@@ -35,7 +35,7 @@ describe('SupportTicketsComponent', () => {
   async function setup(items: SupportTicket[] = [ticket()], total = items.length) {
     api = {
       list: vi.fn().mockReturnValue(of({ items, total, page: 1, pageSize: 20 })),
-      create: vi.fn()
+      create: vi.fn(),
     };
     notifications = { success: vi.fn(), error: vi.fn() };
     TestBed.resetTestingModule();
@@ -44,8 +44,8 @@ describe('SupportTicketsComponent', () => {
       providers: [
         provideRouter([]),
         { provide: SupportTicketsApiService, useValue: api },
-        { provide: NotificationService, useValue: notifications }
-      ]
+        { provide: NotificationService, useValue: notifications },
+      ],
     }).compileComponents();
     fixture = TestBed.createComponent(SupportTicketsComponent);
     component = fixture.componentInstance;
@@ -110,7 +110,7 @@ describe('SupportTicketsComponent', () => {
       subject: 'Login loop',
       description: 'Redirects forever',
       priority: 'urgent',
-      category: null
+      category: null,
     });
     expect(notifications.success).toHaveBeenCalledWith('Ticket sent to CROWNUS support.');
     expect(navigate).toHaveBeenCalledWith(['/settings/support', 'new-1']);
@@ -119,7 +119,11 @@ describe('SupportTicketsComponent', () => {
 
   it('keeps the form and shows the server message when sending fails', async () => {
     await setup();
-    api.create.mockReturnValue(throwError(() => new HttpErrorResponse({ status: 400, error: { detail: 'subject is required.' } })));
+    api.create.mockReturnValue(
+      throwError(
+        () => new HttpErrorResponse({ status: 400, error: { detail: 'subject is required.' } }),
+      ),
+    );
 
     component.openForm();
     component.subject.set('x');
@@ -137,8 +141,20 @@ describe('SupportTicketsComponent', () => {
     async function setupWithErrors() {
       await setup();
       const log = TestBed.inject(FailedRequestLogService);
-      log.record({ correlationId: 'ref-older-0001', method: 'GET', url: '/api/v1/payroll?run=1', status: 500, at });
-      log.record({ correlationId: 'ref-newer-0002', method: 'POST', url: '/api/v1/leave/requests', status: 409, at });
+      log.record({
+        correlationId: 'ref-older-0001',
+        method: 'GET',
+        url: '/api/v1/payroll?run=1',
+        status: 500,
+        at,
+      });
+      log.record({
+        correlationId: 'ref-newer-0002',
+        method: 'POST',
+        url: '/api/v1/leave/requests',
+        status: 409,
+        at,
+      });
       api.create.mockReturnValue(of(ticket({ id: 'new-1' })));
       vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
       component.openForm();
@@ -155,7 +171,9 @@ describe('SupportTicketsComponent', () => {
       expect(text).toContain('POST /api/v1/leave/requests');
       expect(text).toContain('GET /api/v1/payroll');
       expect(text).not.toContain('run=1');
-      const boxes = fixture.nativeElement.querySelectorAll('input[type="checkbox"]') as NodeListOf<HTMLInputElement>;
+      const boxes = fixture.nativeElement.querySelectorAll(
+        'input[type="checkbox"]',
+      ) as NodeListOf<HTMLInputElement>;
       expect(Array.from(boxes).map((b) => b.checked)).toEqual([true, true]);
     });
 
@@ -165,19 +183,23 @@ describe('SupportTicketsComponent', () => {
       component.submit();
 
       expect(api.create).toHaveBeenCalledWith(
-        expect.objectContaining({ correlation_ids: ['ref-newer-0002', 'ref-older-0001'] })
+        expect.objectContaining({ correlation_ids: ['ref-newer-0002', 'ref-older-0001'] }),
       );
     });
 
     it('leaves out a reference the user unticked', async () => {
       await setupWithErrors();
 
-      const first = fixture.nativeElement.querySelector('input[type="checkbox"]') as HTMLInputElement;
+      const first = fixture.nativeElement.querySelector(
+        'input[type="checkbox"]',
+      ) as HTMLInputElement;
       first.click();
       fixture.detectChanges();
       component.submit();
 
-      expect(api.create).toHaveBeenCalledWith(expect.objectContaining({ correlation_ids: ['ref-older-0001'] }));
+      expect(api.create).toHaveBeenCalledWith(
+        expect.objectContaining({ correlation_ids: ['ref-older-0001'] }),
+      );
     });
 
     it('sends no correlation_ids when every reference is unticked', async () => {
@@ -196,6 +218,59 @@ describe('SupportTicketsComponent', () => {
       fixture.detectChanges();
 
       expect(fixture.nativeElement.textContent).not.toContain('Recent errors');
+    });
+  });
+
+  describe('opened from the top bar help menu (?new=1)', () => {
+    async function setupWithQuery(query: Record<string, string>) {
+      const queryParamMap = new BehaviorSubject(convertToParamMap(query));
+      api = {
+        list: vi.fn().mockReturnValue(of({ items: [], total: 0, page: 1, pageSize: 20 })),
+        create: vi.fn(),
+      };
+      TestBed.resetTestingModule();
+      await TestBed.configureTestingModule({
+        imports: [SupportTicketsComponent],
+        providers: [
+          provideRouter([]),
+          { provide: ActivatedRoute, useValue: { queryParamMap } },
+          { provide: SupportTicketsApiService, useValue: api },
+          { provide: NotificationService, useValue: { success: vi.fn(), error: vi.fn() } },
+        ],
+      }).compileComponents();
+      const navigate = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
+      fixture = TestBed.createComponent(SupportTicketsComponent);
+      component = fixture.componentInstance;
+      fixture.detectChanges();
+      return { queryParamMap, navigate };
+    }
+
+    it('opens the form and drops the flag from the URL', async () => {
+      const { navigate } = await setupWithQuery({ new: '1' });
+
+      expect(component.showForm()).toBe(true);
+      expect(navigate).toHaveBeenCalledWith(
+        [],
+        expect.objectContaining({
+          queryParams: { new: null },
+          queryParamsHandling: 'merge',
+          replaceUrl: true,
+        }),
+      );
+    });
+
+    it('leaves the form closed without the flag', async () => {
+      const { navigate } = await setupWithQuery({});
+
+      expect(component.showForm()).toBe(false);
+      expect(navigate).not.toHaveBeenCalled();
+    });
+
+    it('opens the form when the flag arrives while the page is already open', async () => {
+      const { queryParamMap } = await setupWithQuery({});
+      queryParamMap.next(convertToParamMap({ new: '1' }));
+
+      expect(component.showForm()).toBe(true);
     });
   });
 });

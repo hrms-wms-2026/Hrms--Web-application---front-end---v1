@@ -163,7 +163,7 @@
   justify-content: center;
   text-align: center;
   padding: 2rem 1rem;
-  color: var(--color-danger);
+  color: var(--color-danger-text);
   gap: 0.75rem;
 }
 

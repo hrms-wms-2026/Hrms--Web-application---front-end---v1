@@ -10,18 +10,29 @@ import { RichTextEditorComponent } from '../rich-text-editor/rich-text-editor.co
 describe('CommentComposerComponent', () => {
   let fixture: ComponentFixture<CommentComposerComponent>;
   let component: CommentComposerComponent;
-  let taskApi: { uploadPendingFile: ReturnType<typeof vi.fn>; deletePendingFile: ReturnType<typeof vi.fn>; getFileUrl: ReturnType<typeof vi.fn> };
+  let taskApi: {
+    uploadPendingFile: ReturnType<typeof vi.fn>;
+    deletePendingFile: ReturnType<typeof vi.fn>;
+    getFileUrl: ReturnType<typeof vi.fn>;
+  };
 
   beforeEach(async () => {
     taskApi = {
-      uploadPendingFile: vi.fn(() => of({ fileId: 'f1', originalFileName: 'a.png', fileSizeBytes: 10, contentType: 'image/png' })),
+      uploadPendingFile: vi.fn(() =>
+        of({
+          fileId: 'f1',
+          originalFileName: 'a.png',
+          fileSizeBytes: 10,
+          contentType: 'image/png',
+        }),
+      ),
       deletePendingFile: vi.fn(() => of(void 0)),
-      getFileUrl: vi.fn((id: string) => `/files/${id}`)
+      getFileUrl: vi.fn((id: string) => `/files/${id}`),
     };
 
     await TestBed.configureTestingModule({
       imports: [CommentComposerComponent],
-      providers: [{ provide: TaskApiService, useValue: taskApi }]
+      providers: [{ provide: TaskApiService, useValue: taskApi }],
     }).compileComponents();
 
     fixture = TestBed.createComponent(CommentComposerComponent);
@@ -37,7 +48,11 @@ describe('CommentComposerComponent', () => {
 
     component.submit();
 
-    expect(submitted).toHaveBeenCalledWith({ content: '<p>hello</p>', attachmentFileIds: ['f1'], mentions: [] });
+    expect(submitted).toHaveBeenCalledWith({
+      content: '<p>hello</p>',
+      attachmentFileIds: ['f1'],
+      mentions: [],
+    });
   });
 
   it('includes the mentioned employee ids in the submitted payload and resets them afterwards', () => {
@@ -48,7 +63,11 @@ describe('CommentComposerComponent', () => {
 
     component.submit();
 
-    expect(submitted).toHaveBeenCalledWith({ content: '<p>hi</p>', attachmentFileIds: [], mentions: ['e1', 'e2'] });
+    expect(submitted).toHaveBeenCalledWith({
+      content: '<p>hi</p>',
+      attachmentFileIds: [],
+      mentions: ['e1', 'e2'],
+    });
     expect(component.mentions()).toEqual([]);
   });
 
@@ -72,7 +91,11 @@ describe('CommentComposerComponent', () => {
     fixture.detectChanges();
     expect(send.disabled).toBe(false);
     send.click();
-    expect(submitted).toHaveBeenCalledWith({ content: '<p>hi</p>', attachmentFileIds: [], mentions: [] });
+    expect(submitted).toHaveBeenCalledWith({
+      content: '<p>hi</p>',
+      attachmentFileIds: [],
+      mentions: [],
+    });
   });
 
   it('chat variant: the emoji button opens the picker and puts the picked emoji into the message', async () => {
@@ -92,11 +115,15 @@ describe('CommentComposerComponent', () => {
   });
 
   it('chat variant: + hands the picked files to the host uploader and shows them as pills', async () => {
-    const upload = vi.fn(() => of({ fileId: 'up1', originalFileName: 'notes.pdf', fileSizeBytes: 20 }));
+    const upload = vi.fn(() =>
+      of({ fileId: 'up1', originalFileName: 'notes.pdf', fileSizeBytes: 20 }),
+    );
     fixture.componentRef.setInput('variant', 'chat');
     fixture.componentRef.setInput('uploader', { upload });
     fixture.detectChanges();
-    const input = (fixture.nativeElement as HTMLElement).querySelector('[data-testid="composer-attach"] input[type="file"]') as HTMLInputElement;
+    const input = (fixture.nativeElement as HTMLElement).querySelector(
+      '[data-testid="composer-attach"] input[type="file"]',
+    ) as HTMLInputElement;
     const file = new File(['x'], 'notes.pdf');
     Object.defineProperty(input, 'files', { value: [file], configurable: true });
 
@@ -105,8 +132,12 @@ describe('CommentComposerComponent', () => {
     fixture.detectChanges();
 
     expect(upload).toHaveBeenCalledWith(file);
-    expect(component.attachedFiles()).toEqual([{ fileId: 'up1', name: 'notes.pdf', sizeBytes: 20 }]);
-    expect((fixture.nativeElement as HTMLElement).querySelector('.tal-pill')?.textContent).toContain('notes.pdf');
+    expect(component.attachedFiles()).toEqual([
+      { fileId: 'up1', name: 'notes.pdf', sizeBytes: 20 },
+    ]);
+    expect(
+      (fixture.nativeElement as HTMLElement).querySelector('.tal-pill')?.textContent,
+    ).toContain('notes.pdf');
   });
 
   it('keeps the default comment layout (Attach file row and text button) unless the chat variant is asked for', () => {
@@ -121,7 +152,8 @@ describe('CommentComposerComponent', () => {
     fixture.detectChanges();
 
     expect(fixture.nativeElement.querySelector('app-task-attachment-list')).toBeNull();
-    const editor = fixture.debugElement.query(By.directive(RichTextEditorComponent)).componentInstance as RichTextEditorComponent;
+    const editor = fixture.debugElement.query(By.directive(RichTextEditorComponent))
+      .componentInstance as RichTextEditorComponent;
     expect(editor.allSlashCommands().some((c) => c.id === 'attach')).toBe(false);
   });
 
@@ -132,7 +164,8 @@ describe('CommentComposerComponent', () => {
     fixture.componentRef.setInput('allowAddAndTag', true);
     fixture.componentRef.setInput('extraSlashCommands', actions);
     fixture.detectChanges();
-    const editor = fixture.debugElement.query(By.directive(RichTextEditorComponent)).componentInstance as RichTextEditorComponent;
+    const editor = fixture.debugElement.query(By.directive(RichTextEditorComponent))
+      .componentInstance as RichTextEditorComponent;
     const slash = vi.fn();
     const addAndTag = vi.fn();
     component.slashCommand.subscribe(slash);
@@ -154,7 +187,8 @@ describe('CommentComposerComponent', () => {
   it('submits when the editor asks to (Enter to send)', () => {
     fixture.componentRef.setInput('enterToSend', true);
     fixture.detectChanges();
-    const editor = fixture.debugElement.query(By.directive(RichTextEditorComponent)).componentInstance as RichTextEditorComponent;
+    const editor = fixture.debugElement.query(By.directive(RichTextEditorComponent))
+      .componentInstance as RichTextEditorComponent;
     const submitted = vi.fn();
     component.submitted.subscribe(submitted);
     component.editorHtml.set('<p>hi</p>');
@@ -166,7 +200,8 @@ describe('CommentComposerComponent', () => {
   });
 
   it('insertMention forwards to the editor', () => {
-    const editor = fixture.debugElement.query(By.directive(RichTextEditorComponent)).componentInstance as RichTextEditorComponent;
+    const editor = fixture.debugElement.query(By.directive(RichTextEditorComponent))
+      .componentInstance as RichTextEditorComponent;
     const spy = vi.spyOn(editor, 'insertMention');
 
     component.insertMention({ id: 'e9', name: 'New Person' });
@@ -230,7 +265,8 @@ describe('CommentComposerComponent', () => {
   });
 
   it('syncs editor HTML into editorHtml and routes /attach files to comment attachments', async () => {
-    const editor = fixture.debugElement.query(By.directive(RichTextEditorComponent)).componentInstance as RichTextEditorComponent;
+    const editor = fixture.debugElement.query(By.directive(RichTextEditorComponent))
+      .componentInstance as RichTextEditorComponent;
 
     editor.htmlChange.emit('<div>typed</div>');
     expect(component.editorHtml()).toBe('<div>typed</div>');
@@ -247,7 +283,9 @@ describe('CommentComposerComponent', () => {
     editFixture.detectChanges();
 
     expect(editFixture.componentInstance.editorHtml()).toContain('existing');
-    const editable = editFixture.nativeElement.querySelector('[contenteditable="false"]') as HTMLElement;
+    const editable = editFixture.nativeElement.querySelector(
+      '[contenteditable="false"]',
+    ) as HTMLElement;
     expect(editable.innerHTML).toContain('existing');
   });
 
@@ -267,11 +305,14 @@ describe('CommentComposerComponent', () => {
   });
 
   describe('with a host uploader (chat attachments)', () => {
-    const file = (name: string, size: number) => new File([new Uint8Array(size)], name, { type: 'application/pdf' });
+    const file = (name: string, size: number) =>
+      new File([new Uint8Array(size)], name, { type: 'application/pdf' });
     let upload: ReturnType<typeof vi.fn>;
 
     beforeEach(() => {
-      upload = vi.fn((f: File) => of({ fileId: `id-${f.name}`, originalFileName: f.name, fileSizeBytes: f.size }));
+      upload = vi.fn((f: File) =>
+        of({ fileId: `id-${f.name}`, originalFileName: f.name, fileSizeBytes: f.size }),
+      );
       fixture.componentRef.setInput('uploader', { upload, maxFiles: 2, maxBytes: 100 });
       fixture.detectChanges();
     });
@@ -296,9 +337,22 @@ describe('CommentComposerComponent', () => {
     });
 
     it('shows the server reason when an upload is refused (e.g. the file type)', async () => {
-      upload.mockReturnValueOnce(throwError(() => ({ error: { detail: 'This file type is not allowed.' } })));
+      upload.mockReturnValueOnce(
+        throwError(() => ({ error: { detail: 'This file type is not allowed.' } })),
+      );
       await component.onFilesSelected([file('x.exe', 1)]);
       expect(component.uploadError()).toBe('This file type is not allowed.');
     });
+  });
+
+  it('treats markup with no text, image or rule as empty', () => {
+    for (const html of ['', '<p><br></p>', '<div>&nbsp;</div>', '<p> <b></b> </p>']) {
+      component.editorHtml.set(html);
+      expect(component.isEditorEmpty()).toBe(true);
+    }
+    for (const html of ['<p>hi</p>', '<div><hr></div>', '<p>&lt;script&gt;</p>']) {
+      component.editorHtml.set(html);
+      expect(component.isEditorEmpty()).toBe(false);
+    }
   });
 });

@@ -7,7 +7,7 @@ export interface ProjectLabel {
 }
 
 export interface ProjectMemberAvatar {
-  userId: string;
+  employeeId: string;
   displayName: string;
   avatarFileId: string | null;
 }

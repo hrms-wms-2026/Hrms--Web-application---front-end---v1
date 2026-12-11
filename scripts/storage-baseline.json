@@ -1,0 +1,41 @@
+{
+  "src/app/core/auth/data-access/login-page-navigator.service.ts": {
+    "storageCalls": 2
+  },
+  "src/app/core/auth/utils/user-scoped-storage.ts": {
+    "storageCalls": 1
+  },
+  "src/app/core/theme/state/theme.store.ts": {
+    "storageCalls": 3
+  },
+  "src/app/layouts/main-layout/nav/navigation-state.service.ts": {
+    "storageCalls": 4
+  },
+  "src/app/layouts/main-layout/quick-search/quick-search.service.ts": {
+    "storageCalls": 2
+  },
+  "src/app/modules/calendar/feature/calendar-page/calendar-page.component.ts": {
+    "storageCalls": 2
+  },
+  "src/app/modules/dashboard/feature/team-progress-card/team-progress-card.component.ts": {
+    "storageCalls": 2
+  },
+  "src/app/modules/dashboard/state/owner-setup-guide.service.ts": {
+    "storageCalls": 3
+  },
+  "src/app/modules/inbox/feature/inbox-page/inbox-page.component.ts": {
+    "storageCalls": 2
+  },
+  "src/app/modules/organization/state/legal-entity.store.ts": {
+    "storageCalls": 4
+  },
+  "src/app/modules/work/feature/project-list/project-list.component.ts": {
+    "storageCalls": 2
+  },
+  "src/app/modules/work/ui/sprint-start-dialog/sprint-start-dialog.component.ts": {
+    "storageCalls": 1
+  },
+  "src/app/shared/ui/column-picker/column-choice.storage.ts": {
+    "storageCalls": 2
+  }
+}

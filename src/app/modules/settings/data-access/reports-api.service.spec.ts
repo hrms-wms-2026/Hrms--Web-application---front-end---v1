@@ -1,0 +1,174 @@
+import { TestBed } from '@angular/core/testing';
+import { provideHttpClient } from '@angular/common/http';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { ReportsApiService, fileNameFrom } from './reports-api.service';
+import { ReportFile, ReportView } from '../models/report.model';
+
+describe('ReportsApiService', () => {
+  let service: ReportsApiService;
+  let http: HttpTestingController;
+  const filters = {
+    from: '2026-11-01',
+    to: '2026-11-30',
+    departmentId: null,
+    projectId: null,
+    leaveTypeId: null,
+    search: '  ann ',
+    statuses: [] as string[],
+    includeDaysOff: false,
+  };
+
+  beforeEach(() => {
+    TestBed.configureTestingModule({
+      providers: [provideHttpClient(), provideHttpClientTesting()],
+    });
+    service = TestBed.inject(ReportsApiService);
+    http = TestBed.inject(HttpTestingController);
+  });
+
+  afterEach(() => http.verify());
+
+  it('sends the range and trimmed search, leaving out an empty department', () => {
+    service.attendanceSummary(filters).subscribe();
+    const req = http.expectOne((r) => r.url.endsWith('/reports/attendance-summary'));
+    expect(req.request.params.get('from')).toBe('2026-11-01');
+    expect(req.request.params.get('to')).toBe('2026-11-30');
+    expect(req.request.params.get('search')).toBe('ann');
+    expect(req.request.params.has('departmentId')).toBe(false);
+    req.flush({});
+  });
+
+  it('downloads the export as a blob with the server file name', () => {
+    let file: ReportFile | undefined;
+    service
+      .exportReport(
+        'attendance-summary',
+        { ...filters, departmentId: 'd1', projectId: 'p1' },
+        'csv',
+        ['employeeNumber', 'name', 'absentDays'],
+      )
+      .subscribe((f) => (file = f));
+    const req = http.expectOne((r) => r.url.endsWith('/reports/attendance-summary/export'));
+    expect(req.request.params.get('format')).toBe('csv');
+    expect(req.request.params.getAll('columns')).toEqual(['employeeNumber', 'name', 'absentDays']);
+    expect(req.request.params.get('departmentId')).toBe('d1');
+    expect(req.request.params.has('projectId')).toBe(false);
+    expect(req.request.responseType).toBe('blob');
+    req.flush(new Blob(['a,b']), {
+      headers: {
+        'Content-Disposition':
+          "attachment; filename=attendance-summary-x.csv; filename*=UTF-8''x.csv",
+      },
+    });
+    expect(file?.fileName).toBe('attendance-summary-x.csv');
+  });
+
+  it('asks for a capped timesheet preview with the project filter', () => {
+    service.timesheet({ ...filters, projectId: 'p1' }).subscribe();
+    const req = http.expectOne((r) => r.url.endsWith('/reports/timesheet'));
+    expect(req.request.params.get('projectId')).toBe('p1');
+    expect(req.request.params.get('previewLimit')).toBe('500');
+    req.flush({});
+  });
+
+  it('exports the timesheet from its own endpoint', () => {
+    service.exportReport('timesheet', { ...filters, projectId: 'p1' }, 'xlsx', []).subscribe();
+    const req = http.expectOne((r) => r.url.endsWith('/reports/timesheet/export'));
+    expect(req.request.params.get('projectId')).toBe('p1');
+    req.flush(new Blob(['x']));
+  });
+
+  it('sends register statuses and days off only for the daily register', () => {
+    service
+      .dailyRegister({ ...filters, statuses: ['late', 'absent'], includeDaysOff: true })
+      .subscribe();
+    const req = http.expectOne((r) => r.url.endsWith('/reports/daily-register'));
+    expect(req.request.params.getAll('statuses')).toEqual(['late', 'absent']);
+    expect(req.request.params.get('includeDaysOff')).toBe('true');
+    expect(req.request.params.get('previewLimit')).toBe('500');
+    req.flush({});
+
+    service.dailyRegister(filters).subscribe();
+    const plain = http.expectOne((r) => r.url.endsWith('/reports/daily-register'));
+    expect(plain.request.params.has('statuses')).toBe(false);
+    expect(plain.request.params.has('includeDaysOff')).toBe(false);
+    plain.flush({});
+
+    service
+      .exportReport('attendance-summary', { ...filters, statuses: ['late'] }, 'csv', [])
+      .subscribe();
+    const other = http.expectOne((r) => r.url.endsWith('/reports/attendance-summary/export'));
+    expect(other.request.params.has('statuses')).toBe(false);
+    other.flush(new Blob(['x']));
+  });
+
+  it('exports the daily register with its filters', () => {
+    service
+      .exportReport('daily-register', { ...filters, statuses: ['absent'] }, 'xlsx', ['date'])
+      .subscribe();
+    const req = http.expectOne((r) => r.url.endsWith('/reports/daily-register/export'));
+    expect(req.request.params.getAll('statuses')).toEqual(['absent']);
+    expect(req.request.params.getAll('columns')).toEqual(['date']);
+    req.flush(new Blob(['x']));
+  });
+
+  it('asks for a capped leave taken preview with leave type and statuses', () => {
+    let view: ReportView | undefined;
+    service
+      .run('leave-taken', { ...filters, leaveTypeId: 't1', statuses: ['approved', 'pending'] })
+      .subscribe((v) => (view = v));
+    const req = http.expectOne((r) => r.url.endsWith('/reports/leave-taken'));
+    expect(req.request.params.get('leaveTypeId')).toBe('t1');
+    expect(req.request.params.getAll('statuses')).toEqual(['approved', 'pending']);
+    expect(req.request.params.get('previewLimit')).toBe('500');
+    expect(req.request.params.has('includeDaysOff')).toBe(false);
+    req.flush({
+      from: '2026-11-01',
+      to: '2026-11-30',
+      rows: [],
+      totalRows: 7,
+      departments: [],
+      leaveTypes: [{ id: 't1', name: 'Annual leave' }],
+      totals: {
+        requests: 7,
+        employees: 3,
+        daysInRange: 9,
+        paidHoursInRange: 64,
+        unpaidHoursInRange: 8,
+      },
+      generatedAt: '2026-12-01T00:00:00Z',
+    });
+    expect(view?.totalCount).toBe(7);
+    expect(view?.totals).toEqual({ daysInRange: 9, paidHoursInRange: 64, unpaidHoursInRange: 8 });
+    expect(view?.leaveTypes).toEqual([{ id: 't1', name: 'Annual leave' }]);
+  });
+
+  it('exports leave taken with its filters only', () => {
+    service
+      .exportReport(
+        'leave-taken',
+        { ...filters, leaveTypeId: 't1', statuses: ['approved'] },
+        'csv',
+        ['leaveType'],
+      )
+      .subscribe();
+    const req = http.expectOne((r) => r.url.endsWith('/reports/leave-taken/export'));
+    expect(req.request.params.get('leaveTypeId')).toBe('t1');
+    expect(req.request.params.getAll('statuses')).toEqual(['approved']);
+    expect(req.request.params.getAll('columns')).toEqual(['leaveType']);
+    req.flush(new Blob(['x']));
+
+    service
+      .exportReport('attendance-summary', { ...filters, leaveTypeId: 't1' }, 'csv', [])
+      .subscribe();
+    const other = http.expectOne((r) => r.url.endsWith('/reports/attendance-summary/export'));
+    expect(other.request.params.has('leaveTypeId')).toBe(false);
+    other.flush(new Blob(['x']));
+  });
+
+  it('falls back to a built file name when the header is hidden', () => {
+    expect(fileNameFrom(null)).toBeNull();
+    expect(fileNameFrom('attachment; filename="a b.xlsx"')).toBe('a b.xlsx');
+  });
+});
