@@ -1,15 +1,29 @@
 <header class="emp-page-header">
   <div class="emp-header-row">
-    <app-breadcrumb-header class="emp-header-breadcrumb" parentLabel="People" currentLabel="Employees" icon="people" />
+    <app-breadcrumb-header
+      class="emp-header-breadcrumb"
+      parentLabel="People"
+      currentLabel="Employees"
+      icon="people"
+    />
 
     <div class="emp-controls" [class.emp-controls--search-open]="searchExpanded()">
       <!-- Expandable Search (Icon Click Toggle) -->
       <div class="emp-search-container">
         @if (searchExpanded()) {
           <div class="emp-search-expandable ui-field ui-field--sm">
-            <span class="ui-field__addon" aria-hidden="true"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-              <circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>
-            </svg></span>
+            <span class="ui-field__addon" aria-hidden="true"
+              ><svg
+                width="15"
+                height="15"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+              >
+                <circle cx="11" cy="11" r="8" />
+                <line x1="21" y1="21" x2="16.65" y2="16.65" /></svg
+            ></span>
             <input
               type="text"
               class="ui-field__control"
@@ -17,15 +31,17 @@
               [value]="searchTerm()"
               (input)="onSearchInput($any($event.target).value)"
             />
-            <span class="ui-field__trailing"><button
-              type="button"
-              class="ui-field__icon-btn"
-              (click)="toggleSearch()"
-              title="Close search"
-              aria-label="Close search"
+            <span class="ui-field__trailing"
+              ><button
+                type="button"
+                class="ui-field__icon-btn"
+                (click)="toggleSearch()"
+                title="Close search"
+                aria-label="Close search"
+              >
+                &times;
+              </button></span
             >
-              &times;
-            </button></span>
           </div>
         } @else {
           <button
@@ -36,15 +52,34 @@
             title="Search employees"
             aria-label="Search employees"
           >
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-              <circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>
+            <svg
+              width="15"
+              height="15"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+            >
+              <circle cx="11" cy="11" r="8" />
+              <line x1="21" y1="21" x2="16.65" y2="16.65" />
             </svg>
           </button>
         }
       </div>
 
-      <app-employee-filter-popover [value]="listState().filters" [legalEntityId]="legalEntityId()" (applied)="onFiltersApplied($event)" />
-      <app-employee-column-picker [visible]="visibleColumnKeys()" (applied)="onColumnsApplied($event)" />
+      <app-employee-filter-popover
+        [value]="listState().filters"
+        [legalEntityId]="legalEntityId()"
+        (applied)="onFiltersApplied($event)"
+      />
+      <app-column-picker
+        hint="Ticked fields are shown in the table and the CSV export."
+        [columns]="employeeColumns"
+        [selected]="visibleColumnKeys()"
+        [defaults]="defaultEmployeeColumns"
+        [searchable]="true"
+        (selectedChange)="onColumnsApplied($event)"
+      />
     </div>
 
     <!-- Right: Add Button -->
@@ -60,61 +95,144 @@
 </header>
 
 <section class="emp-section">
-  @if (store.employeesLoading()) {
+  @if (store.employeesLoading() && !hasLoadedOnce()) {
     <app-loader label="Loading employees…" />
   } @else if (store.employeesError()) {
-    <app-error-state [message]="store.employeesError()!" [retryable]="true" (retry)="loadEmployees()" />
-  } @else {
-    <app-employee-directory-table
-      [employees]="store.employees()"
-      [columns]="visibleColumns()"
-      [sortBy]="listState().sortBy"
-      [sortDir]="listState().sortDir"
-      [selectedIds]="selection.selected()"
-      [rowMenuItems]="rowMenuItems"
-      (sortChanged)="onSortChanged($event)"
-      (selectionChanged)="selection.toggle($event.id, $event.selected)"
-      (selectAllChanged)="selection.setMany($event.ids, $event.selected)"
-      (rowAction)="onRowAction($event)"
+    <app-error-state
+      [message]="store.employeesError()!"
+      [retryable]="true"
+      (retry)="loadEmployees()"
     />
+  } @else {
+    <div
+      class="emp-body"
+      [class.emp-body--reloading]="store.employeesLoading()"
+      [attr.aria-busy]="store.employeesLoading()"
+    >
+      <div class="emp-body__main">
+        <app-employee-directory-table
+          [employees]="store.employees()"
+          [columns]="visibleColumns()"
+          [sortBy]="listState().sortBy"
+          [sortDir]="listState().sortDir"
+          [selectedIds]="selection.selected()"
+          [rowMenuItems]="rowMenuItems"
+          (sortChanged)="onSortChanged($event)"
+          (selectionChanged)="selection.toggle($event.id, $event.selected)"
+          (selectAllChanged)="selection.setMany($event.ids, $event.selected)"
+          (rowAction)="onRowAction($event)"
+          [columnFilters]="headerFilters()"
+          [filterValues]="headerFilterValues()"
+          (filterChanged)="onHeaderFilterChanged($event)"
+          (filterOpened)="filterOptions.load(legalEntityId())"
+        >
+        </app-employee-directory-table>
 
-    @if (store.employeesTotalCount() > 0) {
-      <nav class="emp-pager" aria-label="Employee pages">
-        <span class="emp-pager__range">Showing {{ rangeStart() }}–{{ rangeEnd() }} of {{ store.employeesTotalCount() }} employees</span>
-        <div class="emp-pager__controls">
-          <button type="button" class="emp-pager__btn" aria-label="Previous page" [disabled]="listState().page <= 1" (click)="goToEmployeesPage(listState().page - 1)">‹</button>
-          @for (n of pageNumbers(); track n) {
-            <button type="button" class="emp-pager__btn" [attr.data-testid]="'employee-page-' + n"
-              [class.emp-pager__btn--active]="n === listState().page" [attr.aria-current]="n === listState().page ? 'page' : null"
-              (click)="goToEmployeesPage(n)">{{ n }}</button>
-          }
-          <button type="button" class="emp-pager__btn" aria-label="Next page" [disabled]="listState().page >= totalPages()" (click)="goToEmployeesPage(listState().page + 1)">›</button>
-        </div>
-      </nav>
-    }
+        @if (store.employeesTotalCount() > 0) {
+          <nav class="emp-pager" aria-label="Employee pages">
+            <span class="emp-pager__range"
+              >Showing {{ rangeStart() }}–{{ rangeEnd() }} of
+              {{ store.employeesTotalCount() }} employees</span
+            >
+            <div class="emp-pager__controls">
+              <button
+                type="button"
+                class="emp-pager__btn"
+                aria-label="Previous page"
+                [disabled]="listState().page <= 1"
+                (click)="goToEmployeesPage(listState().page - 1)"
+              >
+                ‹
+              </button>
+              @for (n of pageNumbers(); track n) {
+                <button
+                  type="button"
+                  class="emp-pager__btn"
+                  [attr.data-testid]="'employee-page-' + n"
+                  [class.emp-pager__btn--active]="n === listState().page"
+                  [attr.aria-current]="n === listState().page ? 'page' : null"
+                  (click)="goToEmployeesPage(n)"
+                >
+                  {{ n }}
+                </button>
+              }
+              <button
+                type="button"
+                class="emp-pager__btn"
+                aria-label="Next page"
+                [disabled]="listState().page >= totalPages()"
+                (click)="goToEmployeesPage(listState().page + 1)"
+              >
+                ›
+              </button>
+            </div>
+          </nav>
+        }
+      </div>
+    </div>
   }
 </section>
 
-<app-bulk-action-bar noun="employee" [count]="selection.count()" [actions]="bulkActions()" (action)="onBulkAction($event)" (cleared)="selection.clear()" />
+<app-bulk-action-bar
+  noun="employee"
+  [count]="selection.count()"
+  [actions]="bulkActions()"
+  (action)="onBulkAction($event)"
+  (cleared)="selection.clear()"
+/>
 
 @if (bulkPositionReason(); as reason) {
-  <app-change-position-modal [open]="true" [employeeIds]="selectedIdList()" [legalEntityId]="bulkLegalEntityId()" [changeReason]="reason"
-    (bulkCompleted)="onBulkCompleted(reason === 'Promotion' ? 'Promote results' : 'Transfer results', $event)" (closed)="bulkPositionReason.set(null)" />
+  <app-change-position-modal
+    [open]="true"
+    [employeeIds]="selectedIdList()"
+    [legalEntityId]="bulkLegalEntityId()"
+    [changeReason]="reason"
+    (bulkCompleted)="
+      onBulkCompleted(reason === 'Promotion' ? 'Promote results' : 'Transfer results', $event)
+    "
+    (closed)="bulkPositionReason.set(null)"
+  />
 }
 @if (rowPositionChange(); as change) {
-  <app-change-position-modal [open]="true" [employeeId]="change.employee.id" [legalEntityId]="change.employee.legalEntityId ?? ''"
-    [currentPositionId]="change.employee.positionId" [changeReason]="change.reason"
-    (changed)="loadEmployees()" (pendingApproval)="loadEmployees()" (closed)="rowPositionChange.set(null)" />
+  <app-change-position-modal
+    [open]="true"
+    [employeeId]="change.employee.id"
+    [legalEntityId]="change.employee.legalEntityId ?? ''"
+    [currentPositionId]="change.employee.positionId"
+    [changeReason]="change.reason"
+    (changed)="loadEmployees()"
+    (pendingApproval)="loadEmployees()"
+    (closed)="rowPositionChange.set(null)"
+  />
 }
-<app-bulk-employment-type-modal [open]="bulkEmploymentTypeOpen()" [employeeIds]="selectedIdList()"
-  (completed)="onBulkCompleted('Change employment type', $event)" (closed)="bulkEmploymentTypeOpen.set(false)" />
-<app-bulk-start-offboarding-modal [open]="bulkOffboardOpen()" [employeeIds]="selectedIdList()"
-  (completed)="onBulkCompleted('Start offboarding', $event)" (closed)="bulkOffboardOpen.set(false)" />
+<app-bulk-employment-type-modal
+  [open]="bulkEmploymentTypeOpen()"
+  [employeeIds]="selectedIdList()"
+  (completed)="onBulkCompleted('Change employment type', $event)"
+  (closed)="bulkEmploymentTypeOpen.set(false)"
+/>
+<app-bulk-start-offboarding-modal
+  [open]="bulkOffboardOpen()"
+  [employeeIds]="selectedIdList()"
+  (completed)="onBulkCompleted('Start offboarding', $event)"
+  (closed)="bulkOffboardOpen.set(false)"
+/>
 @if (rowOffboard(); as offboardee) {
-  <app-start-offboarding-modal [open]="true" [employeeId]="offboardee.id" [employeeName]="offboardee.fullName"
-    (started)="openOffboarding($event)" (closed)="rowOffboard.set(null)" />
+  <app-start-offboarding-modal
+    [open]="true"
+    [employeeId]="offboardee.id"
+    [employeeName]="offboardee.fullName"
+    (started)="openOffboarding($event)"
+    (closed)="rowOffboard.set(null)"
+  />
 }
-<app-bulk-action-result-modal [result]="bulkResult() ? toEmployeeBulkSummary(bulkResult()!.result) : null" [title]="bulkResult()?.title ?? ''" [names]="resultNames()" noun="employee" (closed)="bulkResult.set(null)" />
+<app-bulk-action-result-modal
+  [result]="bulkResult() ? toEmployeeBulkSummary(bulkResult()!.result) : null"
+  [title]="bulkResult()?.title ?? ''"
+  [names]="resultNames()"
+  noun="employee"
+  (closed)="bulkResult.set(null)"
+/>
 
 @if (isAddEmployeeModalOpen()) {
   <app-add-employee-wizard

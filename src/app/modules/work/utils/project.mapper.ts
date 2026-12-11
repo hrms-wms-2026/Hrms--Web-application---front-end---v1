@@ -1,34 +1,79 @@
-import { ProjectListItemDto, ProjectDetailDto } from '../models/dto/project.dto';
+import {
+  ProjectListItemDto,
+  ProjectDetailDto,
+  ProjectMemberAvatarDto,
+} from '../models/dto/project.dto';
 import { MyProjectMilestoneDto, ObjectiveSubtreeNodeDto } from '../models/dto/milestone.dto';
 import { ObjectiveTreeItemDto } from '../models/dto/objective-tree.dto';
 import { SprintDto } from '../models/dto/sprint.dto';
 import { WorkTaskDto } from '../models/dto/task.dto';
-import { Project, ProjectDetail } from '../models/project.model';
+import { Project, ProjectDetail, ProjectMemberAvatar } from '../models/project.model';
 import { Milestone, MilestoneTreeNode } from '../models/milestone.model';
 import { toWorkTask } from './task.mapper';
 
+/** Project members are keyed by employee id (task 44b): every consumer (add-member picker,
+ *  assignee rosters, task form) treats it as one. */
+function toProjectMemberAvatar(dto: ProjectMemberAvatarDto): ProjectMemberAvatar {
+  return {
+    employeeId: dto.employeeId,
+    displayName: dto.displayName,
+    avatarFileId: dto.avatarFileId,
+  };
+}
+
 export function toProject(dto: ProjectListItemDto): Project {
   return {
-    id: dto.id, name: dto.name, identifier: dto.identifier, categoryId: dto.categoryId, description: dto.description,
-    leadId: dto.leadId, startDate: dto.startDate, targetDate: dto.targetDate, color: dto.color,
-    isActive: dto.isActive, allocatedHours: dto.allocatedHours, completedHours: dto.completedHours,
-    isLead: dto.isLead, isAchieved: dto.isAchieved, achievedAt: dto.achievedAt, updatedAt: dto.updatedAt,
-    logoFileId: dto.logoFileId, labels: dto.labels, members: dto.members, memberCount: dto.memberCount,
+    id: dto.id,
+    name: dto.name,
+    identifier: dto.identifier,
+    categoryId: dto.categoryId,
+    description: dto.description,
+    leadId: dto.leadId,
+    startDate: dto.startDate,
+    targetDate: dto.targetDate,
+    color: dto.color,
+    isActive: dto.isActive,
+    allocatedHours: dto.allocatedHours,
+    completedHours: dto.completedHours,
+    isLead: dto.isLead,
+    isAchieved: dto.isAchieved,
+    achievedAt: dto.achievedAt,
+    updatedAt: dto.updatedAt,
+    logoFileId: dto.logoFileId,
+    labels: dto.labels,
+    members: dto.members.map(toProjectMemberAvatar),
+    memberCount: dto.memberCount,
     systemPurpose: dto.systemPurpose ?? null,
-    icon: dto.icon ?? null
+    icon: dto.icon ?? null,
   };
 }
 
 export function toProjectDetail(dto: ProjectDetailDto): ProjectDetail {
   return {
-    id: dto.id, name: dto.name, identifier: dto.identifier, categoryId: dto.categoryId, description: dto.description,
-    leadId: dto.leadId, startDate: dto.startDate, targetDate: dto.targetDate, color: dto.color,
-    isActive: dto.isActive, allocatedHours: dto.allocatedHours, completedHours: dto.completedHours,
-    isLead: dto.isLead, isAchieved: dto.isAchieved, achievedAt: dto.achievedAt, logoFileId: dto.logoFileId,
-    actualHours: dto.actualHours, createdAt: dto.createdAt, updatedAt: dto.updatedAt,
-    labels: dto.labels, members: dto.members, memberCount: dto.memberCount,
+    id: dto.id,
+    name: dto.name,
+    identifier: dto.identifier,
+    categoryId: dto.categoryId,
+    description: dto.description,
+    leadId: dto.leadId,
+    startDate: dto.startDate,
+    targetDate: dto.targetDate,
+    color: dto.color,
+    isActive: dto.isActive,
+    allocatedHours: dto.allocatedHours,
+    completedHours: dto.completedHours,
+    isLead: dto.isLead,
+    isAchieved: dto.isAchieved,
+    achievedAt: dto.achievedAt,
+    logoFileId: dto.logoFileId,
+    actualHours: dto.actualHours,
+    createdAt: dto.createdAt,
+    updatedAt: dto.updatedAt,
+    labels: dto.labels,
+    members: dto.members.map(toProjectMemberAvatar),
+    memberCount: dto.memberCount,
     systemPurpose: dto.systemPurpose ?? null,
-    icon: dto.icon ?? null
+    icon: dto.icon ?? null,
   };
 }
 
@@ -38,15 +83,28 @@ export function toMilestone(dto: MyProjectMilestoneDto): Milestone {
 
 export function toMilestoneTreeNode(dto: ObjectiveSubtreeNodeDto): MilestoneTreeNode {
   return {
-    id: dto.id, title: dto.title, description: dto.description, startDate: dto.startDate, endDate: dto.endDate,
-    progress: dto.progress, allocatedHours: dto.allocatedHours, completedHours: dto.completedHours,
-    isActive: dto.isActive, isAchieved: dto.isAchieved, ownerName: dto.ownerName, ownerId: dto.ownerId, isOwner: dto.isOwner,
+    id: dto.id,
+    title: dto.title,
+    description: dto.description,
+    startDate: dto.startDate,
+    endDate: dto.endDate,
+    progress: dto.progress,
+    allocatedHours: dto.allocatedHours,
+    completedHours: dto.completedHours,
+    isActive: dto.isActive,
+    isAchieved: dto.isAchieved,
+    ownerName: dto.ownerName,
+    ownerId: dto.ownerId,
+    isOwner: dto.isOwner,
     children: dto.children.map(toMilestoneTreeNode),
-    kind: 'objective'
+    kind: 'objective',
   };
 }
 
-function toObjectiveForestNode(item: ObjectiveTreeItemDto, children: MilestoneTreeNode[]): MilestoneTreeNode {
+function toObjectiveForestNode(
+  item: ObjectiveTreeItemDto,
+  children: MilestoneTreeNode[],
+): MilestoneTreeNode {
   return {
     id: item.id,
     title: item.title,
@@ -62,7 +120,7 @@ function toObjectiveForestNode(item: ObjectiveTreeItemDto, children: MilestoneTr
     ownerId: item.ownerId,
     isOwner: item.isOwner,
     children,
-    kind: 'objective'
+    kind: 'objective',
   };
 }
 
@@ -94,10 +152,15 @@ export function buildObjectiveForest(items: ObjectiveTreeItemDto[]): MilestoneTr
  * every lazy sprint/task load (Expand all, search, filters), which must not reload the network view.
  */
 export function moduleStructureKey(tree: MilestoneTreeNode): string {
-  return collectObjectiveOptions(tree).map((o) => o.id).sort().join(',');
+  return collectObjectiveOptions(tree)
+    .map((o) => o.id)
+    .sort()
+    .join(',');
 }
 
-export function collectObjectiveOptions(node: MilestoneTreeNode): { id: string; title: string; isActive: boolean }[] {
+export function collectObjectiveOptions(
+  node: MilestoneTreeNode,
+): { id: string; title: string; isActive: boolean }[] {
   const options: { id: string; title: string; isActive: boolean }[] = [];
   const walk = (current: MilestoneTreeNode): void => {
     if ((current.kind ?? 'objective') === 'objective') {
@@ -126,7 +189,7 @@ export function isLeafObjective(node: MilestoneTreeNode): boolean {
 export function updateTreeNode(
   tree: MilestoneTreeNode,
   targetId: string,
-  updater: (node: MilestoneTreeNode) => MilestoneTreeNode
+  updater: (node: MilestoneTreeNode) => MilestoneTreeNode,
 ): MilestoneTreeNode {
   if (tree.id === targetId) return updater(tree);
   let changed = false;
@@ -173,11 +236,15 @@ export function toSprintTreeNode(sprint: SprintDto, parent: MilestoneTreeNode): 
     status: sprint.status,
     parentObjectiveId: parent.id,
     statusNames: parent.statusNames,
-    taskStatuses: parent.taskStatuses
+    taskStatuses: parent.taskStatuses,
   };
 }
 
-export function toTaskTreeNode(task: WorkTaskDto, parent: MilestoneTreeNode, statusName: string): MilestoneTreeNode {
+export function toTaskTreeNode(
+  task: WorkTaskDto,
+  parent: MilestoneTreeNode,
+  statusName: string,
+): MilestoneTreeNode {
   return {
     id: task.id,
     kind: 'task',
@@ -196,6 +263,6 @@ export function toTaskTreeNode(task: WorkTaskDto, parent: MilestoneTreeNode, sta
     status: statusName,
     parentObjectiveId: parent.id,
     taskSource: toWorkTask(task),
-    taskStatuses: parent.taskStatuses
+    taskStatuses: parent.taskStatuses,
   };
 }

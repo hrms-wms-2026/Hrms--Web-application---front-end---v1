@@ -25,66 +25,26 @@
   border: 1px solid color-mix(in srgb, var(--color-danger) 28%, transparent);
   color: var(--color-text-primary);
 }
-.bo-step-flow {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  margin-bottom: 1.5rem;
-  padding: 0.875rem 1.25rem;
-  background: var(--color-surface);
+/* One card: the stepper on top, the current step's content below it. */
+.bo-panel {
   border: 1px solid var(--color-border);
-  border-radius: 12px;
+  border-radius: 14px;
+  background: var(--color-surface);
   box-shadow: var(--shadow-card);
 }
-.bo-step-flow__item {
-  display: flex;
-  align-items: center;
-  gap: 0.625rem;
-  color: var(--color-text-secondary);
-  font-size: 0.85rem;
-  font-weight: 500;
-  white-space: nowrap;
+.bo-panel__steps {
+  padding: 1.25rem 1.75rem 1.125rem;
+  border-bottom: 1px solid var(--color-border);
 }
-.bo-step-flow__number {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 1.625rem;
-  height: 1.625rem;
-  border-radius: 50%;
-  background: color-mix(in srgb, var(--color-border) 60%, transparent);
-  color: var(--color-text-secondary);
-  font-size: 0.75rem;
-  font-weight: 700;
-}
-.bo-step-flow__item--active {
-  color: var(--color-text-primary);
-  font-weight: 650;
-}
-.bo-step-flow__item--active .bo-step-flow__number {
-  background: var(--color-primary);
-  color: var(--color-text-on-solid);
-}
-.bo-step-flow__item--completed .bo-step-flow__number {
-  background: color-mix(in srgb, var(--color-primary) 15%, var(--color-surface));
-  color: var(--color-primary);
-}
-.bo-step-flow__divider {
-  flex: 1;
-  height: 2px;
-  margin: 0 0.875rem;
-  background: color-mix(in srgb, var(--color-border) 60%, transparent);
-  border-radius: 1px;
+.bo-panel__steps app-stepper {
+  max-width: 52rem;
+  margin: 0 auto;
 }
 .bo-section {
   display: flex;
   flex-direction: column;
   gap: 1.5rem;
   padding: 1.625rem 1.75rem;
-  border: 1px solid var(--color-border);
-  border-radius: 14px;
-  background: var(--color-surface);
-  box-shadow: var(--shadow-card);
 }
 .bo-section__header {
   display: flex;
@@ -165,9 +125,9 @@
   text-align: center;
   gap: 0.75rem;
   padding: 2rem 1.25rem;
-  border: 2px dashed color-mix(in srgb, var(--color-primary) 30%, var(--color-border));
+  border: 2px dashed color-mix(in srgb, var(--color-accent) 30%, var(--color-border));
   border-radius: 14px;
-  background: color-mix(in srgb, var(--color-primary) 2%, var(--color-surface));
+  background: color-mix(in srgb, var(--color-accent) 2%, var(--color-surface));
   cursor: pointer;
 }
 .bo-dropzone--has-file {
@@ -191,15 +151,21 @@
   width: 3rem;
   height: 3rem;
   border-radius: 50%;
-  background: color-mix(in srgb, var(--color-primary) 12%, var(--color-surface));
-  color: var(--color-primary);
+  background: color-mix(in srgb, var(--color-accent) 12%, var(--color-surface));
+  color: var(--color-accent);
 }
 .bo-dropzone__icon {
   width: 1.5rem;
   height: 1.5rem;
 }
 .bo-dropzone__icon--success {
-  color: var(--color-success);
+  color: var(--color-success-text);
+}
+.bo-dropzone__content {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.25rem;
 }
 .bo-dropzone__title {
   font-weight: 700;
@@ -246,7 +212,7 @@
   padding: 0.1rem 0.4rem;
   border-radius: 4px;
   background: color-mix(in srgb, var(--color-danger) 12%, var(--color-surface));
-  color: var(--color-danger);
+  color: var(--color-danger-text);
   font-size: 0.65rem;
   font-weight: 700;
   text-transform: uppercase;
@@ -297,8 +263,18 @@
 }
 .bo-actions {
   display: flex;
+  align-items: center;
   justify-content: flex-end;
+  gap: 1rem;
   margin-top: 0.5rem;
+}
+.bo-actions__start {
+  margin-right: auto;
+}
+.bo-actions__hint {
+  margin: 0;
+  color: var(--color-text-secondary);
+  font-size: 0.8125rem;
 }
 .bo-summary {
   margin: 0;
@@ -319,11 +295,12 @@
 }
 .bo-status-badge--valid {
   background: color-mix(in srgb, var(--color-success) 12%, var(--color-surface));
-  color: var(--color-success);
+  color: var(--color-success-text);
 }
 @media (max-width: 800px) {
-  .bo-step-flow {
-    overflow-x: auto;
+  .bo-panel__steps,
+  .bo-section {
+    padding-inline: 1rem;
   }
   .bo-map-layout,
   .bo-map-row {
@@ -335,13 +312,161 @@
 .bo-summary-card{padding:.85rem 1rem;border:1px solid var(--color-border);border-radius:10px;background:var(--color-surface)}
 .bo-summary-card__value{display:block;font-size:1.25rem;font-weight:700}
 .bo-summary-card__label{font-size:.8rem;color:var(--color-text-secondary)}
-.bo-issue-groups{display:flex;flex-direction:column;gap:.7rem;margin-bottom:1.1rem}
-.bo-issue-card{border:1px solid var(--color-border);border-radius:12px;padding:.9rem 1rem;background:var(--color-surface)}
-.bo-issue-card__title{margin:0;font-size:1rem}
-.bo-issue-card__value,.bo-issue-card__meta,.bo-issue-card__suggestion,.bo-issue-card__rows,.bo-issue-card__capacity{margin:.3rem 0 0;color:var(--color-text-secondary);font-size:.875rem}
-.bo-issue-card__actions{display:flex;flex-wrap:wrap;gap:.5rem;margin-top:.75rem;align-items:center}
-.bo-link-btn{border:0;background:transparent;color:var(--color-primary);font-size:.85rem;cursor:pointer;text-decoration:underline}
-.bo-subsection-title{margin:0 0 .5rem;font-size:.95rem}
+.bo-link-btn{border:0;background:transparent;padding:0;color:var(--color-accent);font-size:.8125rem;font-weight:500;cursor:pointer;text-underline-offset:3px}
+.bo-link-btn:hover{text-decoration:underline}
+.bo-link-btn:focus-visible{outline:2px solid var(--color-focus-ring);outline-offset:2px;border-radius:4px}
 @media (max-width:900px) {
   .bo-summary-cards{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+
+/* Validate: the roster picture. Each tile is one row of the uploaded file. */
+.bo-readiness {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+.bo-readiness__title {
+  margin: 0;
+  font-size: 1.5rem;
+  font-weight: 700;
+  letter-spacing: -0.025em;
+  line-height: 1.2;
+  color: var(--color-text-primary);
+}
+.bo-readiness__copy {
+  margin: 0.4rem 0 0;
+  max-width: 40rem;
+  color: var(--color-text-secondary);
+  font-size: 0.875rem;
+  line-height: 1.55;
+}
+.bo-roster {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(1.125rem, 1fr));
+  gap: 0.3rem;
+  max-width: 50rem;
+}
+.bo-roster__tile {
+  aspect-ratio: 1;
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--color-warning) 30%, var(--color-surface));
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--color-warning) 70%, transparent);
+  /* When a fix turns rows ready, they turn over in file order rather than all at once. */
+  transition:
+    background-color 320ms ease,
+    box-shadow 320ms ease;
+  transition-delay: calc(var(--i, 0) * 6ms);
+}
+.bo-roster__tile--ready {
+  background: var(--color-success);
+  box-shadow: none;
+}
+.bo-roster__legend {
+  display: flex;
+  gap: 1.25rem;
+  color: var(--color-text-secondary);
+  font-size: 0.8125rem;
+}
+.bo-roster__legend > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+.bo-roster__swatch {
+  width: 0.625rem;
+  height: 0.625rem;
+  border-radius: 2px;
+  background: color-mix(in srgb, var(--color-warning) 30%, var(--color-surface));
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--color-warning) 70%, transparent);
+}
+.bo-roster__swatch--ready {
+  background: var(--color-success);
+  box-shadow: none;
+}
+
+/* Validate: the fixes, as one list split by lines rather than a stack of cards. */
+.bo-fixes__title {
+  margin: 0 0 0.5rem;
+  font-size: 0.9375rem;
+  font-weight: 650;
+  color: var(--color-text-primary);
+}
+.bo-fix-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border-top: 1px solid var(--color-border);
+}
+.bo-fix {
+  display: grid;
+  grid-template-columns: 2.25rem minmax(0, 1fr);
+  gap: 0.875rem;
+  padding: 1rem 0;
+  border-bottom: 1px solid var(--color-border);
+}
+.bo-fix__icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.25rem;
+  height: 2.25rem;
+  border-radius: 10px;
+  background: var(--color-warning-subtle);
+  color: var(--color-warning-text);
+}
+.bo-fix__title {
+  margin: 0;
+  font-size: 0.9375rem;
+  font-weight: 600;
+  color: var(--color-text-primary);
+  overflow-wrap: anywhere;
+}
+.bo-fix__meta {
+  margin: 0.2rem 0 0;
+  color: var(--color-text-secondary);
+  font-size: 0.8125rem;
+}
+.bo-fix__meta strong {
+  color: var(--color-text-primary);
+  font-weight: 600;
+}
+.bo-fix__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  margin-top: 0.75rem;
+}
+.bo-fix__actions .bo-link-btn {
+  margin-left: 0.25rem;
+}
+.bo-fix__rows {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.375rem;
+  margin: 0.75rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+.bo-fix__row-chip {
+  padding: 0.15rem 0.5rem;
+  border-radius: 9999px;
+  background: var(--color-surface-secondary);
+  color: var(--color-text-secondary);
+  font-size: 0.75rem;
+  font-variant-numeric: tabular-nums;
+}
+.bo-blocked {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.75rem;
+}
+.bo-blocked app-data-table {
+  align-self: stretch;
+}
+@media (prefers-reduced-motion: reduce) {
+  .bo-roster__tile {
+    transition: none;
+  }
 }

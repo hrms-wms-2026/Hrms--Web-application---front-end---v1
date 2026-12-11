@@ -161,7 +161,7 @@ function duration(minutes: number): string {
       }
 
       @if (shared().isAllDay()) {
-        <p data-testid="work-item-all-day-note" class="text-xs text-[var(--color-danger)]">Turn off All day to plan a work item.</p>
+        <p data-testid="work-item-all-day-note" class="text-xs text-[var(--color-danger-text)]">Turn off All day to plan a work item.</p>
       }
       @if (overlaps()) {
         <p data-testid="work-item-overlap" class="text-xs text-[var(--color-warning-text)]">This overlaps one of your planned blocks, so planning it here will be refused.</p>
@@ -170,9 +170,9 @@ function duration(minutes: number): string {
       @switch (flow.state().kind) {
         @case ('pending') { <p data-testid="work-item-pending" class="text-xs">{{ pendingMessage() }}</p> }
         @case ('unknown') {
-          <p data-testid="work-item-unknown" class="text-xs text-[var(--color-danger)]">We couldn't confirm the work item was created. Check your Task list before trying again.</p>
+          <p data-testid="work-item-unknown" class="text-xs text-[var(--color-danger-text)]">We couldn't confirm the work item was created. Check your Task list before trying again.</p>
         }
-        @case ('error') { <p data-testid="work-item-error" class="text-xs text-[var(--color-danger)]">{{ errorMessage() }}</p> }
+        @case ('error') { <p data-testid="work-item-error" class="text-xs text-[var(--color-danger-text)]">{{ errorMessage() }}</p> }
         @case ('notPlanned') {
           <div data-testid="work-item-not-planned" class="flex flex-col gap-2 rounded-md border border-[var(--color-warning)] bg-[var(--color-warning-subtle)] p-2 text-xs">
             <span>{{ notPlannedMessage() }}</span>
@@ -246,7 +246,7 @@ function duration(minutes: number): string {
     .wi-plan { display: flex; align-items: center; height: 34px; margin: 0; font-weight: 500; color: var(--color-accent); }
     .wi-date { width: 122px; }
     .wi-date ::ng-deep .ui-field__trailing { display: none; }
-    .wi-error { margin: 0; font-size: 12px; color: var(--color-danger); }
+    .wi-error { margin: 0; font-size: 12px; color: var(--color-danger-text); }
     .wi-hint { margin: 0; font-size: 12px; color: var(--color-text-secondary); }
     .wi-warning { margin: 0; font-size: 12px; color: var(--color-warning-text); }
     .wi-notice { display: flex; flex-direction: column; gap: 8px; padding: 10px 12px; border: 1px solid var(--color-warning); border-radius: 8px;

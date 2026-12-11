@@ -1,25 +1,52 @@
-import { ChangeDetectionStrategy, Component, DestroyRef, computed, effect, inject, signal, untracked } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  DestroyRef,
+  computed,
+  effect,
+  inject,
+  signal,
+  untracked,
+} from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router } from '@angular/router';
 import { AuthStore } from '../../../../core/auth/state/auth.store';
 import { PermissionService } from '../../../../core/auth/state/permission.service';
 import { BreadcrumbHeaderComponent } from '../../../../shared/ui/breadcrumb-header/breadcrumb-header.component';
-import { BulkAction, BulkActionBarComponent } from '../../../../shared/ui/bulk-action-bar/bulk-action-bar.component';
+import {
+  BulkAction,
+  BulkActionBarComponent,
+} from '../../../../shared/ui/bulk-action-bar/bulk-action-bar.component';
 import { ButtonComponent } from '../../../../shared/ui/button/button.component';
 import { MenuItem } from '../../../../shared/ui/dropdown-menu/dropdown-menu.component';
 import { ErrorStateComponent } from '../../../../shared/ui/error-state/error-state.component';
+import { ColumnPickerComponent } from '../../../../shared/ui/column-picker/column-picker.component';
 import { LoaderComponent } from '../../../../shared/ui/loader/loader.component';
 import { SelectionModel } from '../../../../shared/utils/selection-model';
 import { LegalEntityStore } from '../../../organization/state/legal-entity.store';
-import { EMPLOYEE_COLUMNS, EmployeeColumnKey, loadEmployeeColumns, saveEmployeeColumns } from '../../models/employee-columns';
-import { BulkEmployeeActionResponse, EmployeeListItemResponse, EmployeeSortKey, SortDirection, toEmployeeBulkSummary } from '../../models/employee.model';
+import { DataTableColumnFilter } from '../../../../shared/ui/data-table/data-table.component';
+import { EmployeeFilterOptionsStore } from '../../data-access/employee-filter-options.store';
+import { EMPLOYMENT_TYPE_OPTIONS } from '../../models/employment-type-options';
+import {
+  DEFAULT_EMPLOYEE_COLUMNS,
+  EMPLOYEE_COLUMNS,
+  EmployeeColumnKey,
+  loadEmployeeColumns,
+  saveEmployeeColumns,
+} from '../../models/employee-columns';
+import {
+  BulkEmployeeActionResponse,
+  EmployeeListItemResponse,
+  EmployeeSortKey,
+  SortDirection,
+  toEmployeeBulkSummary,
+} from '../../models/employee.model';
 import { PeopleStore } from '../../state/people.store';
 import { BulkActionResultModalComponent } from '../../../../shared/ui/bulk-action-result-modal/bulk-action-result-modal.component';
 import { BulkEmploymentTypeModalComponent } from '../../ui/bulk-employee-actions/bulk-employment-type-modal.component';
 import { BulkStartOffboardingModalComponent } from '../../ui/bulk-employee-actions/bulk-start-offboarding-modal.component';
 import { StartOffboardingModalComponent } from '../../ui/start-offboarding-modal/start-offboarding-modal.component';
 import { ChangePositionModalComponent } from '../../ui/change-position-modal/change-position-modal.component';
-import { EmployeeColumnPickerComponent } from '../../ui/employee-column-picker/employee-column-picker.component';
 import { EmployeeDirectoryTableComponent } from '../../ui/employee-directory-table/employee-directory-table.component';
 import { EmployeeFilterPopoverComponent } from '../../ui/employee-filter-popover/employee-filter-popover.component';
 import { downloadCsv, toEmployeeCsv } from '../../utils/employee-csv';
@@ -29,7 +56,7 @@ import {
   filtersToQueryParams,
   parseEmployeeListState,
   selectionScopeKey,
-  toEmployeeListParams
+  toEmployeeListParams,
 } from '../../utils/employee-list-url-state';
 import { AddEmployeeWizardComponent } from '../add-employee-wizard/add-employee-wizard.component';
 import { DraftsStore } from '../../../../shared/state/drafts.store';
@@ -46,7 +73,7 @@ const TERMINAL_STATUSES = ['resigned', 'terminated'];
     ErrorStateComponent,
     LoaderComponent,
     EmployeeDirectoryTableComponent,
-    EmployeeColumnPickerComponent,
+    ColumnPickerComponent,
     EmployeeFilterPopoverComponent,
     ChangePositionModalComponent,
     BulkEmploymentTypeModalComponent,
@@ -54,11 +81,12 @@ const TERMINAL_STATUSES = ['resigned', 'terminated'];
     StartOffboardingModalComponent,
     BulkActionResultModalComponent,
     BulkActionBarComponent,
-    AddEmployeeWizardComponent
+    AddEmployeeWizardComponent,
   ],
+  providers: [EmployeeFilterOptionsStore],
   templateUrl: './employee-list.component.html',
   styleUrl: './employee-list.component.css',
-  changeDetection: ChangeDetectionStrategy.OnPush
+  changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class EmployeeListComponent {
   readonly toEmployeeBulkSummary = toEmployeeBulkSummary;
@@ -78,32 +106,113 @@ export class EmployeeListComponent {
   readonly searchTerm = signal('');
   readonly searchExpanded = signal(false);
 
-  readonly listState = signal<EmployeeListUrlState>(parseEmployeeListState(this.route.snapshot.queryParamMap));
+  readonly listState = signal<EmployeeListUrlState>(
+    parseEmployeeListState(this.route.snapshot.queryParamMap),
+  );
   readonly visibleColumnKeys = signal<EmployeeColumnKey[]>(loadEmployeeColumns());
-  readonly visibleColumns = computed(() => EMPLOYEE_COLUMNS.filter((c) => this.visibleColumnKeys().includes(c.key)));
+  /** Department / position / manager options, shared by the Filter popover and the header menus. */
+  readonly filterOptions = inject(EmployeeFilterOptionsStore);
+
+  /** Header-menu filters: each table column mirrors one field of the Filter popover (same URL state). */
+  readonly headerFilters = computed<Partial<Record<EmployeeColumnKey, DataTableColumnFilter>>>(
+    () => {
+      const hasCompany = !!this.legalEntityId();
+      const companyHint = hasCompany ? null : 'Select a company to filter by this field.';
+      const listHint = (options: readonly unknown[]): string | null =>
+        companyHint ??
+        (options.length === 0 && this.filterOptions.loading()
+          ? 'Loading…'
+          : this.filterOptions.error());
+      return {
+        department: {
+          kind: 'multi',
+          options: this.filterOptions.departments(),
+          hint: listHint(this.filterOptions.departments()),
+        },
+        position: {
+          kind: 'multi',
+          options: this.filterOptions.positions(),
+          hint: listHint(this.filterOptions.positions()),
+        },
+        employmentType: {
+          kind: 'multi',
+          options: EMPLOYMENT_TYPE_OPTIONS.map((t) => ({ value: t.value, label: t.label })),
+        },
+        reportingManager: {
+          kind: 'multi',
+          options: this.filterOptions.managers(),
+          hint: listHint(this.filterOptions.managers()),
+        },
+      };
+    },
+  );
+
+  readonly headerFilterValues = computed<Record<string, readonly string[]>>(() => {
+    const f = this.listState().filters;
+    return {
+      department: f.departmentIds,
+      position: f.positionIds,
+      employmentType: f.employmentTypes,
+      reportingManager: f.managerIds,
+    };
+  });
+
+  /**
+   * True once this page's first employee load has finished. After that, filter / sort / page changes
+   * reload in place - the table stays (slightly faded) instead of being swapped for the loader, so an
+   * open header menu survives and several filter values can be picked in a row.
+   */
+  readonly hasLoadedOnce = signal(false);
+  private sawLoading = false;
+  private readonly trackFirstLoad = effect(() => {
+    const loading = this.store.employeesLoading();
+    untracked(() => {
+      if (loading) this.sawLoading = true;
+      else if (this.sawLoading) this.hasLoadedOnce.set(true);
+    });
+  });
+
+  /** The docked Employee fields panel (opened from the ⊕ in the table header). */
+  protected readonly employeeColumns = EMPLOYEE_COLUMNS;
+  protected readonly defaultEmployeeColumns = DEFAULT_EMPLOYEE_COLUMNS;
+  readonly visibleColumns = computed(() =>
+    EMPLOYEE_COLUMNS.filter((c) => this.visibleColumnKeys().includes(c.key)),
+  );
 
   readonly selection = new SelectionModel<string>();
   /** Every row seen while this selection was built, so selections survive paging. */
   private readonly rowCache = signal<ReadonlyMap<string, EmployeeListItemResponse>>(new Map());
   readonly selectedRows = computed(() =>
-    [...this.selection.selected()].map((id) => this.rowCache().get(id)).filter((r): r is EmployeeListItemResponse => !!r));
+    [...this.selection.selected()]
+      .map((id) => this.rowCache().get(id))
+      .filter((r): r is EmployeeListItemResponse => !!r),
+  );
   readonly selectedIdList = computed(() => [...this.selection.selected()]);
   private lastSelectionScope = selectionScopeKey(this.listState());
 
-  readonly totalPages = computed(() => Math.max(1, Math.ceil(this.store.employeesTotalCount() / this.listState().pageSize)));
+  readonly totalPages = computed(() =>
+    Math.max(1, Math.ceil(this.store.employeesTotalCount() / this.listState().pageSize)),
+  );
   readonly pageNumbers = computed(() => {
     const total = this.totalPages();
     const current = Math.min(this.listState().page, total);
     const start = Math.max(1, Math.min(current - 2, total - 4));
     return Array.from({ length: Math.min(5, total) }, (_, i) => start + i);
   });
-  readonly rangeStart = computed(() => this.store.employeesTotalCount() === 0 ? 0 : (this.listState().page - 1) * this.listState().pageSize + 1);
-  readonly rangeEnd = computed(() => Math.min(this.listState().page * this.listState().pageSize, this.store.employeesTotalCount()));
+  readonly rangeStart = computed(() =>
+    this.store.employeesTotalCount() === 0
+      ? 0
+      : (this.listState().page - 1) * this.listState().pageSize + 1,
+  );
+  readonly rangeEnd = computed(() =>
+    Math.min(this.listState().page * this.listState().pageSize, this.store.employeesTotalCount()),
+  );
 
   readonly positionChangeBlockedReason = computed(() => {
     const companies = new Set(this.selectedRows().map((r) => r.legalEntityId ?? null));
     if (companies.has(null)) return 'Some selected employees have no company assigned.';
-    if (companies.size > 1) return 'Select employees from a single company to change their position together.';
+    if (companies.size > 1)
+      return 'Select employees from a single company to change their position together.';
     return null;
   });
   readonly bulkLegalEntityId = computed(() => this.selectedRows()[0]?.legalEntityId ?? '');
@@ -113,9 +222,21 @@ export class EmployeeListComponent {
     if (this.canWrite()) {
       const blocked = this.positionChangeBlockedReason();
       actions.push(
-        { id: 'promote', label: 'Promote', placement: 'primary', disabled: !!blocked, disabledReason: blocked ?? undefined },
-        { id: 'transfer', label: 'Transfer', placement: 'primary', disabled: !!blocked, disabledReason: blocked ?? undefined },
-        { id: 'employment-type', label: 'Change Employment Type', placement: 'more' }
+        {
+          id: 'promote',
+          label: 'Promote',
+          placement: 'primary',
+          disabled: !!blocked,
+          disabledReason: blocked ?? undefined,
+        },
+        {
+          id: 'transfer',
+          label: 'Transfer',
+          placement: 'primary',
+          disabled: !!blocked,
+          disabledReason: blocked ?? undefined,
+        },
+        { id: 'employment-type', label: 'Change Employment Type', placement: 'more' },
       );
     }
     actions.push({ id: 'export', label: 'Export Selected', placement: 'more' });
@@ -130,19 +251,30 @@ export class EmployeeListComponent {
   readonly bulkOffboardOpen = signal(false);
   readonly rowOffboard = signal<EmployeeListItemResponse | null>(null);
   readonly bulkResult = signal<{ title: string; result: BulkEmployeeActionResponse } | null>(null);
-  readonly resultNames = computed(() => new Map([...this.rowCache().values()].map((r) => [r.id, r.fullName] as const)));
-  readonly rowPositionChange = signal<{ employee: EmployeeListItemResponse; reason: 'Promotion' | 'Transfer' } | null>(null);
+  readonly resultNames = computed(
+    () => new Map([...this.rowCache().values()].map((r) => [r.id, r.fullName] as const)),
+  );
+  readonly rowPositionChange = signal<{
+    employee: EmployeeListItemResponse;
+    reason: 'Promotion' | 'Transfer';
+  } | null>(null);
 
   readonly rowMenuItems = (employee: EmployeeListItemResponse): MenuItem[] => {
     const own = employee.id === this.authStore.employeeId();
     const terminal = TERMINAL_STATUSES.includes(employee.status.toLowerCase());
-    const invitationBlocked = employee.invitationStatus === 'pending' || employee.invitationStatus === 'expired';
+    const invitationBlocked =
+      employee.invitationStatus === 'pending' || employee.invitationStatus === 'expired';
     const items: MenuItem[] = [];
     if (this.canWrite() && !own && !terminal && !invitationBlocked && employee.legalEntityId) {
       items.push({ id: 'promote', label: 'Promote' }, { id: 'transfer', label: 'Transfer' });
     }
     if (this.canOffboard() && !own && !terminal) {
-      items.push({ id: 'offboard', label: 'Offboard', danger: true, dividerBefore: items.length > 0 });
+      items.push({
+        id: 'offboard',
+        label: 'Offboard',
+        danger: true,
+        dividerBefore: items.length > 0,
+      });
     }
     return items;
   };
@@ -180,7 +312,10 @@ export class EmployeeListComponent {
         this.lastLoadedListKey = listKey;
         this.store.loadEmployees(listParams);
       }
-      if ((params.get('addEmployee') === 'true' || params.has('draftId')) && this.canAddEmployee()) {
+      if (
+        (params.get('addEmployee') === 'true' || params.has('draftId')) &&
+        this.canAddEmployee()
+      ) {
         this.activeDraftId.set(params.get('draftId'));
         this.isAddEmployeeModalOpen.set(true);
       }
@@ -188,17 +323,20 @@ export class EmployeeListComponent {
 
     effect(() => {
       const rows = this.store.employees();
-      untracked(() => this.rowCache.update((cache) => {
-        const next = new Map(cache);
-        for (const row of rows) next.set(row.id, row);
-        return next;
-      }));
+      untracked(() =>
+        this.rowCache.update((cache) => {
+          const next = new Map(cache);
+          for (const row of rows) next.set(row.id, row);
+          return next;
+        }),
+      );
     });
   }
 
   /** Plain click opens the modal in place; Ctrl/Cmd/Shift/middle-click keeps the link's open-in-new-tab behaviour. */
   onAddEmployeeClick(event: MouseEvent): void {
-    if (event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+    if (event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey)
+      return;
     event.preventDefault();
     this.openAddEmployeeModal();
   }
@@ -211,12 +349,15 @@ export class EmployeeListComponent {
   closeAddEmployeeModal(): void {
     this.isAddEmployeeModalOpen.set(false);
     this.activeDraftId.set(null);
-    if (this.route.snapshot.queryParamMap.has('addEmployee') || this.route.snapshot.queryParamMap.has('draftId')) {
+    if (
+      this.route.snapshot.queryParamMap.has('addEmployee') ||
+      this.route.snapshot.queryParamMap.has('draftId')
+    ) {
       this.router.navigate([], {
         relativeTo: this.route,
         queryParams: { addEmployee: null, draftId: null },
         queryParamsHandling: 'merge',
-        replaceUrl: true
+        replaceUrl: true,
       });
     }
   }
@@ -236,13 +377,17 @@ export class EmployeeListComponent {
       this.router.navigate([], {
         relativeTo: this.route,
         queryParams: { search: value || null, page: 1 },
-        queryParamsHandling: 'merge'
+        queryParamsHandling: 'merge',
       });
     }, SEARCH_DEBOUNCE_MS);
   }
 
   goToEmployeesPage(page: number): void {
-    this.router.navigate([], { relativeTo: this.route, queryParams: { page }, queryParamsHandling: 'merge' });
+    this.router.navigate([], {
+      relativeTo: this.route,
+      queryParams: { page },
+      queryParamsHandling: 'merge',
+    });
   }
 
   loadEmployees(): void {
@@ -250,29 +395,63 @@ export class EmployeeListComponent {
   }
 
   private navigate(queryParams: Record<string, string | number | null>): void {
-    void this.router.navigate([], { relativeTo: this.route, queryParams, queryParamsHandling: 'merge' });
+    void this.router.navigate([], {
+      relativeTo: this.route,
+      queryParams,
+      queryParamsHandling: 'merge',
+    });
   }
 
   onSortChanged(event: { sortBy: EmployeeSortKey; sortDir: SortDirection }): void {
     this.navigate({ sortBy: event.sortBy, sortDir: event.sortDir, page: 1 });
   }
 
+  onHeaderFilterChanged(change: { key: string; values: string[] }): void {
+    const current = this.listState().filters;
+    switch (change.key) {
+      case 'department':
+        this.onFiltersApplied({ ...current, departmentIds: change.values });
+        break;
+      case 'position':
+        this.onFiltersApplied({ ...current, positionIds: change.values });
+        break;
+      case 'employmentType':
+        this.onFiltersApplied({ ...current, employmentTypes: change.values });
+        break;
+      case 'reportingManager':
+        this.onFiltersApplied({ ...current, managerIds: change.values });
+        break;
+    }
+  }
+
   onFiltersApplied(filters: EmployeeListFilters): void {
     this.navigate({ ...filtersToQueryParams(filters), page: 1 });
   }
 
-  onColumnsApplied(keys: EmployeeColumnKey[]): void {
-    this.visibleColumnKeys.set(keys);
-    saveEmployeeColumns(keys);
+  onColumnsApplied(keys: string[]): void {
+    // The picker only emits keys of EMPLOYEE_COLUMNS.
+    const columns = keys as EmployeeColumnKey[];
+    this.visibleColumnKeys.set(columns);
+    saveEmployeeColumns(columns);
   }
 
   onBulkAction(actionId: string): void {
     switch (actionId) {
-      case 'promote': this.bulkPositionReason.set('Promotion'); break;
-      case 'transfer': this.bulkPositionReason.set('Transfer'); break;
-      case 'employment-type': this.bulkEmploymentTypeOpen.set(true); break;
-      case 'offboard': this.bulkOffboardOpen.set(true); break;
-      case 'export': this.exportSelected(); break;
+      case 'promote':
+        this.bulkPositionReason.set('Promotion');
+        break;
+      case 'transfer':
+        this.bulkPositionReason.set('Transfer');
+        break;
+      case 'employment-type':
+        this.bulkEmploymentTypeOpen.set(true);
+        break;
+      case 'offboard':
+        this.bulkOffboardOpen.set(true);
+        break;
+      case 'export':
+        this.exportSelected();
+        break;
     }
   }
 
@@ -287,7 +466,10 @@ export class EmployeeListComponent {
       this.rowOffboard.set(event.employee);
       return;
     }
-    this.rowPositionChange.set({ employee: event.employee, reason: event.actionId === 'promote' ? 'Promotion' : 'Transfer' });
+    this.rowPositionChange.set({
+      employee: event.employee,
+      reason: event.actionId === 'promote' ? 'Promotion' : 'Transfer',
+    });
   }
 
   openOffboarding(employeeId: string): void {

@@ -37,7 +37,7 @@
               }
             </span>
             <span data-testid="planner-load-label"
-              [ngClass]="load.over ? 'font-semibold text-[var(--color-danger)]' : 'text-[var(--color-text-secondary)]'">{{ load.label }}</span>
+              [ngClass]="load.over ? 'font-semibold text-[var(--color-danger-text)]' : 'text-[var(--color-text-secondary)]'">{{ load.label }}</span>
             @if (column.kindChips.shown.length > 0) {
               <span class="flex flex-wrap justify-center gap-x-1.5 text-[var(--color-text-secondary)]">
                 @for (chip of column.kindChips.shown; track chip.kind) {

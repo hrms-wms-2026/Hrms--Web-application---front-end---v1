@@ -23,8 +23,9 @@
   </div>
 
   @if (store.data(); as data) {
-    <!-- The shared dashboard donut: hovering a slice (or a legend row) puts that status in the centre. -->
-    <ng-template #donutTpl let-completionCenter="completionCenter">
+    <!-- The shared dashboard donut: hovering a slice (or a legend row) puts that status in the centre. The centre
+         always shows the completion percentage, never hours: the total goes beside or under the donut. -->
+    <ng-template #donutTpl>
       <app-dashboard-donut
         class="tp-donut"
         data-testid="team-progress-donut"
@@ -33,17 +34,14 @@
         [ariaLabel]="donutLabel()"
         [(active)]="hoveredStatus"
       >
-        @if (completionCenter) {
-          <p class="tp-donut-center">
-            <span class="text-lg font-bold text-[var(--color-widget-shade-1)] tabular-nums" data-testid="team-progress-completion">{{ completionText() }}</span>
-            <span class="tp-donut-caption">completed</span>
-          </p>
-        } @else {
-          <p class="tp-donut-center" data-testid="team-progress-total">
-            <span class="font-bold text-[var(--color-text-primary)] tabular-nums" [style.font-size.px]="totalFontPx()">{{ totalText() + ' ' }}</span>
-            <span class="tp-donut-caption">{{ periodCaption() }}</span>
-          </p>
-        }
+        <p class="tp-donut-center">
+          <span
+            class="text-lg font-bold text-[var(--color-widget-shade-1)] tabular-nums"
+            data-testid="team-progress-completion"
+            >{{ completionText() }}</span
+          >
+          <span class="tp-donut-caption">completed</span>
+        </p>
       </app-dashboard-donut>
     </ng-template>
 
@@ -57,10 +55,20 @@
             (mouseenter)="hoveredStatus.set(row.key)"
             (mouseleave)="hoveredStatus.set(null)"
           >
-            <span class="h-2.5 w-2.5 rounded-full" [style.background]="row.color" aria-hidden="true"></span>
+            <span
+              class="h-2.5 w-2.5 rounded-full"
+              [style.background]="row.color"
+              aria-hidden="true"
+            ></span>
             <span class="tp-legend-label" [title]="row.label">{{ row.label }}</span>
-            <span class="tp-legend-hours" [attr.data-testid]="'team-progress-legend-' + row.testId">{{ row.hoursText }} h</span>
-            <span class="tp-legend-pct" [attr.data-testid]="'team-progress-legend-' + row.testId + '-percent'">{{ variant === 'compact' ? '(' + row.percentText + ')' : row.percentText }}</span>
+            <span class="tp-legend-hours" [attr.data-testid]="'team-progress-legend-' + row.testId"
+              >{{ row.hoursText }} h</span
+            >
+            <span
+              class="tp-legend-pct"
+              [attr.data-testid]="'team-progress-legend-' + row.testId + '-percent'"
+              >{{ variant === 'compact' ? '(' + row.percentText + ')' : row.percentText }}</span
+            >
             @if (variant === 'bars') {
               <span
                 class="tp-legend-bar"
@@ -70,7 +78,8 @@
                 aria-valuemax="100"
                 [attr.aria-valuenow]="row.percentRounded"
                 [attr.aria-valuetext]="row.percentText"
-              ><span [style.background]="row.color" [style.width.%]="row.percentValue"></span></span>
+                ><span [style.background]="row.color" [style.width.%]="row.percentValue"></span
+              ></span>
             }
           </li>
         }
@@ -81,32 +90,52 @@
       @if (showNotes()) {
         <p class="shrink-0 truncate text-xs">
           @if (data.hours.overTaskedHours > 0) {
-            <span class="font-medium text-[var(--color-widget-maroon)]" data-testid="team-progress-over-tasked">Tasks exceed the allocation by {{ formatHourValue(data.hours.overTaskedHours) }} h</span>
+            <span
+              class="font-medium text-[var(--color-widget-maroon)]"
+              data-testid="team-progress-over-tasked"
+              >Tasks exceed the allocation by
+              {{ formatHourValue(data.hours.overTaskedHours) }} h</span
+            >
           }
           @if (data.hours.overTaskedHours > 0 && data.hours.unestimatedTaskCount > 0) {
             <span class="mx-1 text-[var(--color-text-muted)]">·</span>
           }
           @if (data.hours.unestimatedTaskCount > 0) {
-            <span class="text-[var(--color-text-secondary)]" data-testid="team-progress-unestimated">{{ data.hours.unestimatedTaskCount }} {{ data.hours.unestimatedTaskCount === 1 ? 'task has' : 'tasks have' }} no estimate</span>
+            <span class="text-[var(--color-text-secondary)]" data-testid="team-progress-unestimated"
+              >{{ data.hours.unestimatedTaskCount }}
+              {{ data.hours.unestimatedTaskCount === 1 ? 'task has' : 'tasks have' }} no
+              estimate</span
+            >
           }
         </p>
       }
     </ng-template>
 
     <ng-template #tilesTpl let-tiles let-columns="columns">
-      <dl class="tp-tiles" [style.grid-template-columns]="'repeat(' + columns + ', minmax(0, 1fr))'" data-testid="team-progress-metrics">
+      <dl
+        class="tp-tiles"
+        [style.grid-template-columns]="'repeat(' + columns + ', minmax(0, 1fr))'"
+        data-testid="team-progress-metrics"
+      >
         @for (tile of tiles; track tile.key) {
           <div class="tp-tile" [class]="'tone-' + tile.tone">
             <dt class="tp-tile-label" [title]="tile.label">{{ tile.label }}</dt>
             <dd
               class="tp-tile-value tp-tone-text"
-              [attr.data-testid]="tile.key === 'completion' ? 'team-progress-completion' : tile.key === 'at-risk' ? 'team-progress-at-risk' : 'team-progress-tile-' + tile.key"
-            >{{ tile.value }}</dd>
+              [attr.data-testid]="
+                tile.key === 'completion'
+                  ? 'team-progress-completion'
+                  : tile.key === 'at-risk'
+                    ? 'team-progress-at-risk'
+                    : 'team-progress-tile-' + tile.key
+              "
+            >
+              {{ tile.value }}
+            </dd>
           </div>
         }
       </dl>
     </ng-template>
-
 
     <ng-template #moreTpl let-count>
       @if (count > 0) {
@@ -115,17 +144,29 @@
           class="team-progress-link shrink-0 text-xs font-semibold"
           data-testid="team-progress-more"
           (click)="openDetail($event)"
-        >+{{ count }} more</button>
+        >
+          +{{ count }} more
+        </button>
       }
     </ng-template>
 
     <ng-template #projectChartTpl>
       <!-- Projects as stacked hour bars (2026-11-06; replaced the Led modules and Projects lists): hovering a colour
            reads that project's hours in that state, an at-risk project has a red border and says why. -->
-      <section class="tp-panel tp-panel--chart" aria-label="Projects" data-testid="team-progress-project-chart">
+      <section
+        class="tp-panel tp-panel--chart"
+        aria-label="Projects"
+        data-testid="team-progress-project-chart"
+      >
         <h3 class="team-progress-heading">
-          <span class="truncate">Projects ({{ chartProjects().length }}){{ period() === 'all' ? '' : ' · all time' }}</span>
-          <ng-container *ngTemplateOutlet="moreTpl; context: { $implicit: hiddenChartProjectCount() }" />
+          <span class="truncate"
+            >Projects ({{ chartProjects().length }}){{
+              period() === 'all' ? '' : ' · all time'
+            }}</span
+          >
+          <ng-container
+            *ngTemplateOutlet="moreTpl; context: { $implicit: hiddenChartProjectCount() }"
+          />
         </h3>
         <app-project-hours-chart
           class="tp-project-chart"
@@ -141,8 +182,14 @@
     <ng-template #overdueTpl>
       <section class="tp-panel" aria-label="Overdue tasks" data-testid="team-progress-overdue">
         <h3 class="team-progress-heading">
-          <span class="truncate">Overdue tasks ({{ data.overdueTotal }})
-            · <span class="text-[var(--color-widget-maroon)] tabular-nums" data-testid="team-progress-overdue-hours">{{ formatHourValue(data.overdueHours) }} h</span></span>
+          <span class="truncate"
+            >Overdue tasks ({{ data.overdueTotal }}) ·
+            <span
+              class="text-[var(--color-widget-maroon)] tabular-nums"
+              data-testid="team-progress-overdue-hours"
+              >{{ formatHourValue(data.overdueHours) }} h</span
+            ></span
+          >
           <ng-container *ngTemplateOutlet="moreTpl; context: { $implicit: hiddenOverdueCount() }" />
         </h3>
         @if (visibleOverdue().length === 0) {
@@ -158,13 +205,32 @@
                   (click)="openOverdueTask(task, $event)"
                 >
                   <span class="flex min-w-0 items-center gap-2">
-                    <span class="min-w-0 flex-1 truncate text-sm font-medium text-[var(--color-text-primary)]" [title]="task.title">
-                      @if (task.shortId) { <span class="mr-1 text-[var(--color-text-muted)]">{{ task.shortId }}</span> }{{ task.title }}
+                    <span
+                      class="min-w-0 flex-1 truncate text-sm font-medium text-[var(--color-text-primary)]"
+                      [title]="task.title"
+                    >
+                      @if (task.shortId) {
+                        <span class="mr-1 text-[var(--color-text-muted)]">{{ task.shortId }}</span>
+                      }
+                      {{ task.title }}
                     </span>
-                    <span class="shrink-0 text-xs text-[var(--color-text-secondary)] tabular-nums" data-testid="team-progress-overdue-task-hours">{{ task.estimatedHours == null ? '—' : formatHourValue(task.estimatedHours) + ' h' }}</span>
-                    <span class="shrink-0 text-xs font-semibold text-[var(--color-widget-maroon)] tabular-nums">{{ task.daysOverdue }}d overdue</span>
+                    <span
+                      class="shrink-0 text-xs text-[var(--color-text-secondary)] tabular-nums"
+                      data-testid="team-progress-overdue-task-hours"
+                      >{{
+                        task.estimatedHours == null
+                          ? '—'
+                          : formatHourValue(task.estimatedHours) + ' h'
+                      }}</span
+                    >
+                    <span
+                      class="shrink-0 text-xs font-semibold text-[var(--color-widget-maroon)] tabular-nums"
+                      >{{ task.daysOverdue }}d overdue</span
+                    >
                   </span>
-                  <span class="block truncate text-xs text-[var(--color-text-secondary)]">{{ assigneeNames(task) || 'Unassigned' }}</span>
+                  <span class="block truncate text-xs text-[var(--color-text-secondary)]">{{
+                    assigneeNames(task) || 'Unassigned'
+                  }}</span>
                 </button>
               </li>
             }
@@ -174,30 +240,64 @@
     </ng-template>
 
     <ng-template #membersTpl>
-      <section class="tp-panel" aria-label="Top team members by assigned task hours" data-testid="team-progress-top-members">
-        <h3 class="team-progress-heading" title="Assigned task estimates, not hours worked. A shared task counts for each assignee.">
-          <span class="truncate">Top {{ topMembers().length }} team members by task hours{{ period() === 'all' ? '' : period() === 'week' ? ' · due this week' : ' · due this month' }}</span>
+      <section
+        class="tp-panel"
+        aria-label="Top team members by assigned task hours"
+        data-testid="team-progress-top-members"
+      >
+        <h3
+          class="team-progress-heading"
+          title="Assigned task estimates, not hours worked. A shared task counts for each assignee."
+        >
+          <span class="truncate"
+            >Top {{ topMembers().length }} team members by task hours{{
+              period() === 'all'
+                ? ''
+                : period() === 'week'
+                  ? ' · due this week'
+                  : ' · due this month'
+            }}</span
+          >
         </h3>
         <ul class="min-h-0">
           @for (member of topMembers(); track member.employeeId) {
             <li class="tp-member" data-testid="team-progress-top-member">
-              <span class="truncate text-sm text-[var(--color-text-primary)]" [title]="member.displayName">{{ member.displayName }}</span>
+              <span
+                class="truncate text-sm text-[var(--color-text-primary)]"
+                [title]="member.displayName"
+                >{{ member.displayName }}</span
+              >
               <span
                 class="tp-member-bar"
                 role="img"
-                [attr.aria-label]="member.displayName + ': ' + formatHourValue(member.totalHours) + ' h of assigned task estimates'"
-              ><span [style.width.%]="topMemberScale() > 0 ? (member.totalHours / topMemberScale()) * 100 : 0"></span></span>
-              <span class="text-xs font-medium text-[var(--color-text-secondary)] tabular-nums">{{ formatHourValue(member.totalHours) }} h</span>
+                [attr.aria-label]="
+                  member.displayName +
+                  ': ' +
+                  formatHourValue(member.totalHours) +
+                  ' h of assigned task estimates'
+                "
+                ><span
+                  [style.width.%]="
+                    topMemberScale() > 0 ? (member.totalHours / topMemberScale()) * 100 : 0
+                  "
+                ></span
+              ></span>
+              <span class="text-xs font-medium text-[var(--color-text-secondary)] tabular-nums"
+                >{{ formatHourValue(member.totalHours) }} h</span
+              >
             </li>
           }
         </ul>
       </section>
     </ng-template>
 
-
     <ng-template #weeklyTpl>
       @if (weeklyState() !== 'hidden') {
-        <section class="tp-panel tp-weekly" aria-label="Weekly completion, last 10 weeks" data-testid="team-progress-weekly">
+        <section
+          class="tp-panel tp-weekly"
+          aria-label="Weekly completion, last 10 weeks"
+          data-testid="team-progress-weekly"
+        >
           @if (weeklyShown(); as weekly) {
             <app-weekly-completion-chart
               class="tp-weekly-chart"
@@ -205,10 +305,16 @@
               [allocatedHours]="weekly.allocatedHours"
             />
             @if (undatedText()) {
-              <p class="tp-footnote" data-testid="team-progress-weekly-undated">{{ undatedText() }}</p>
+              <p class="tp-footnote" data-testid="team-progress-weekly-undated">
+                {{ undatedText() }}
+              </p>
             }
           } @else {
-            <div class="tp-weekly-skeleton" data-testid="team-progress-weekly-loading" aria-busy="true">
+            <div
+              class="tp-weekly-skeleton"
+              data-testid="team-progress-weekly-loading"
+              aria-busy="true"
+            >
               @for (h of skeletonBars; track $index) {
                 <span [style.height.%]="h"></span>
               }
@@ -233,7 +339,12 @@
     </ng-template>
 
     <ng-template #viewDetailsTpl>
-      <button type="button" class="tp-view-details" data-testid="team-progress-view-details" (click)="openDetail($event)">
+      <button
+        type="button"
+        class="tp-view-details"
+        data-testid="team-progress-view-details"
+        (click)="openDetail($event)"
+      >
         View details <span aria-hidden="true">→</span>
       </button>
     </ng-template>
@@ -248,22 +359,41 @@
       </div>
     </ng-template>
 
-    <div class="tp-body" [class.tp-body--narrow]="widthStep() < 300" data-testid="team-progress-layout" [attr.data-mode]="mode()" [attr.data-period]="period()">
+    <div
+      class="tp-body"
+      [class.tp-body--narrow]="widthStep() < 300"
+      data-testid="team-progress-layout"
+      [attr.data-mode]="mode()"
+      [attr.data-period]="period()"
+    >
       @if (periodState() === 'loading') {
         <div class="tp-message" data-testid="team-progress-period-loading" aria-busy="true">
-          <span class="tp-donut-skeleton animate-pulse" [style.width.px]="donutPx()" [style.height.px]="donutPx()" aria-hidden="true"></span>
+          <span
+            class="tp-donut-skeleton animate-pulse"
+            [style.width.px]="donutPx()"
+            [style.height.px]="donutPx()"
+            aria-hidden="true"
+          ></span>
           <span>Loading {{ period() === 'week' ? 'this week' : 'this month' }}…</span>
         </div>
       } @else if (periodState() === 'error') {
         <div class="tp-message" data-testid="team-progress-period-error">
           <span>Couldn't load {{ period() === 'week' ? 'this week' : 'this month' }}.</span>
-          <button type="button" class="team-progress-link text-xs font-semibold" (click)="retryPeriod($event)">Try again</button>
+          <button
+            type="button"
+            class="team-progress-link text-xs font-semibold"
+            (click)="retryPeriod($event)"
+          >
+            Try again
+          </button>
         </div>
       } @else if (periodEmpty()) {
         <div class="tp-message" data-testid="team-progress-period-empty">
           <span class="font-medium text-[var(--color-text-primary)]">{{ periodEmptyText() }}</span>
           @if ((periodData()?.unestimatedTaskCount ?? 0) > 0) {
-            <span class="text-xs">{{ periodData()?.unestimatedTaskCount }} due without an estimate</span>
+            <span class="text-xs"
+              >{{ periodData()?.unestimatedTaskCount }} due without an estimate</span
+            >
           }
         </div>
       } @else {
@@ -284,29 +414,53 @@
               (shownCards)="shownCards.set($event)"
             >
               <p class="tp-donut-center">
-                <span class="text-lg font-bold text-[var(--color-widget-shade-1)] tabular-nums" data-testid="team-progress-completion">{{ completionText() }}</span>
+                <span
+                  class="text-lg font-bold text-[var(--color-widget-shade-1)] tabular-nums"
+                  data-testid="team-progress-completion"
+                  >{{ completionText() }}</span
+                >
                 <span class="tp-donut-caption">completed</span>
               </p>
             </app-dashboard-summary-strip>
           }
 
           @case ('xs') {
-            <!-- Narrow cards: the donut, its legend right under it (like every widget), then the completion
-            figure; taller cards add tiles and View details. -->
+            <!-- Narrow cards: the donut (completion % in its centre), its legend right under it (like every widget),
+            then the total; taller cards add tiles and View details. -->
             <div class="tp-xs">
               <ng-container *ngTemplateOutlet="donutTpl" />
             </div>
-            @if (plan().legend) {
+            @if (plan().legendWrap) {
+              <!-- Too short for a row per status: the shared key wraps them side by side, name and share (the hours are
+                   in each row's title and the donut's hover centre). -->
+              <app-donut-key
+                data-testid="team-progress-xs-key"
+                variant="wrap"
+                ariaLabel="Donut colours"
+                rowTestId="team-progress-key-row"
+                [slices]="donutSlices()"
+                [(active)]="hoveredStatus"
+              />
+            } @else if (plan().legend) {
               <ng-container *ngTemplateOutlet="statusListTpl; context: { $implicit: 'list' }" />
             }
             @if (plan().miniFigure) {
               <p class="tp-completion">
-                <span class="tp-completion-big text-[var(--color-widget-shade-1)] tabular-nums" data-testid="team-progress-completion">{{ completionText() }}</span>
-                <span class="tp-completion-caption">Completed</span>
+                <span
+                  class="tp-completion-big text-[var(--color-text-primary)] tabular-nums"
+                  data-testid="team-progress-total"
+                  >{{ totalText() }}</span
+                >
+                <span class="tp-completion-caption">{{ periodCaption() }}</span>
               </p>
             }
             @if (visibleExtraTiles().length > 0) {
-              <ng-container *ngTemplateOutlet="tilesTpl; context: { $implicit: visibleExtraTiles(), columns: 2 }" />
+              <ng-container
+                *ngTemplateOutlet="
+                  tilesTpl;
+                  context: { $implicit: visibleExtraTiles(), columns: 2 }
+                "
+              />
             }
             <ng-container *ngTemplateOutlet="notesTpl" />
             @if (plan().viewDetails) {
@@ -323,28 +477,56 @@
                 data-testid="team-progress-status-bar"
               >
                 @for (seg of donutSegments(); track seg.key) {
-                  <span class="h-full" [style.background]="seg.color" [style.width.%]="seg.length"></span>
+                  <span
+                    class="h-full"
+                    [style.background]="seg.color"
+                    [style.width.%]="seg.length"
+                  ></span>
                 }
               </div>
               <div class="flex items-end justify-between gap-4">
                 <div class="min-w-0" data-testid="team-progress-total">
                   <p class="tp-headline">{{ totalText() + ' ' }}</p>
-                  <p class="text-xs text-[var(--color-text-secondary)]">{{ period() === 'all' ? 'Total allocated' : periodCaption() }}</p>
+                  <p class="text-xs text-[var(--color-text-secondary)]">
+                    {{ period() === 'all' ? 'Total allocated' : periodCaption() }}
+                  </p>
                 </div>
                 <p class="shrink-0 text-right text-xs text-[var(--color-text-secondary)]">
-                  <span class="block text-lg font-bold leading-tight text-[var(--color-widget-shade-1)] tabular-nums" data-testid="team-progress-completion">{{ completionText() }}</span>
+                  <span
+                    class="block text-lg font-bold leading-tight text-[var(--color-widget-shade-1)] tabular-nums"
+                    data-testid="team-progress-completion"
+                    >{{ completionText() }}</span
+                  >
                   completed
                 </p>
               </div>
-              <ul class="tp-status-tiles" [class.tp-status-tiles--3]="statusRows().length === 3" data-testid="team-progress-tiles">
+              <ul
+                class="tp-status-tiles"
+                [class.tp-status-tiles--3]="statusRows().length === 3"
+                data-testid="team-progress-tiles"
+              >
                 @for (row of statusRows(); track row.key) {
                   <li class="tp-status-tile" [class]="'tone-' + row.tone">
                     <span class="tp-status-tile-text">
-                      <span class="tp-status-tile-hours tp-tone-text" [attr.data-testid]="'team-progress-legend-' + row.testId">{{ row.hoursText }} h</span>
-                      <span class="truncate text-xs text-[var(--color-text-secondary)]" [title]="row.label">{{ row.label }}</span>
-                      <span class="tp-status-tile-pct tp-tone-text" [attr.data-testid]="'team-progress-legend-' + row.testId + '-percent'">{{ row.percentText }}</span>
+                      <span
+                        class="tp-status-tile-hours tp-tone-text"
+                        [attr.data-testid]="'team-progress-legend-' + row.testId"
+                        >{{ row.hoursText }} h</span
+                      >
+                      <span
+                        class="truncate text-xs text-[var(--color-text-secondary)]"
+                        [title]="row.label"
+                        >{{ row.label }}</span
+                      >
+                      <span
+                        class="tp-status-tile-pct tp-tone-text"
+                        [attr.data-testid]="'team-progress-legend-' + row.testId + '-percent'"
+                        >{{ row.percentText }}</span
+                      >
                     </span>
-                    <span class="tp-status-tile-icon tp-tone-text" aria-hidden="true"><app-icon [name]="statusIcon(row.key)" /></span>
+                    <span class="tp-status-tile-icon tp-tone-text" aria-hidden="true"
+                      ><app-icon [name]="statusIcon(row.key)"
+                    /></span>
                   </li>
                 }
               </ul>
@@ -352,9 +534,20 @@
             <ng-container *ngTemplateOutlet="notesTpl" />
             @if (rowCards().length > 0) {
               <!-- Taller views: summary cards of what the card is not already showing, in the tiles' place. -->
-              <app-dashboard-summary-row data-testid="team-progress-summary-row" [cards]="rowCards()" (cardOpened)="openSection($event)" (cardRetried)="retryCard($event)" appStopClickPropagation />
+              <app-dashboard-summary-row
+                data-testid="team-progress-summary-row"
+                [cards]="rowCards()"
+                (cardOpened)="openSection($event)"
+                (cardRetried)="retryCard($event)"
+                appStopClickPropagation
+              />
             } @else if (visibleExtraTiles().length > 0) {
-              <ng-container *ngTemplateOutlet="tilesTpl; context: { $implicit: visibleExtraTiles(), columns: visibleExtraTiles().length }" />
+              <ng-container
+                *ngTemplateOutlet="
+                  tilesTpl;
+                  context: { $implicit: visibleExtraTiles(), columns: visibleExtraTiles().length }
+                "
+              />
             }
             <ng-container *ngTemplateOutlet="timeTpl" />
             @if (showLists()) {
@@ -380,6 +573,7 @@
                   data-testid="team-progress-key"
                   ariaLabel="Donut colours"
                   rowTestId="team-progress-key-row"
+                  [showValue]="true"
                   [slices]="donutSlices()"
                   [(active)]="hoveredStatus"
                 />
@@ -399,21 +593,34 @@
             <div class="tp-tall-hero" [class.tp-tall-hero--row]="widthStep() >= 600">
               <div class="tp-tall-side">
                 <ng-container *ngTemplateOutlet="donutTpl" />
-                <p class="text-xs text-[var(--color-text-secondary)]">
-                  <span class="font-bold text-[var(--color-widget-shade-1)] tabular-nums" data-testid="team-progress-completion">{{ completionText() }}</span> completed
+                <p
+                  class="text-xs text-[var(--color-text-secondary)]"
+                  data-testid="team-progress-total"
+                >
+                  <span class="font-bold text-[var(--color-text-primary)] tabular-nums">{{
+                    totalText()
+                  }}</span>
+                  {{ periodCaption() }}
                 </p>
               </div>
               <ng-container *ngTemplateOutlet="statusListTpl; context: { $implicit: 'list' }" />
             </div>
             <ng-container *ngTemplateOutlet="notesTpl" />
-            <ng-container *ngTemplateOutlet="weeklyTpl" />
+            @if (plan().tallWeekly) {
+              <!-- With no project chart under it, the weekly chart takes the spare height instead of leaving a gap. -->
+              <div class="tp-weekly-slot" [class.tp-weekly-slot--fill]="!showLists()">
+                <ng-container *ngTemplateOutlet="weeklyTpl" />
+              </div>
+            }
             <ng-container *ngTemplateOutlet="timeTpl" />
             @if (showLists()) {
               <div class="tp-panels tp-panels--grow">
                 <ng-container *ngTemplateOutlet="projectChartTpl" />
               </div>
             }
-            <ng-container *ngTemplateOutlet="viewDetailsTpl" />
+            @if (plan().viewDetails) {
+              <ng-container *ngTemplateOutlet="viewDetailsTpl" />
+            }
           }
 
           @case ('large') {
@@ -422,9 +629,18 @@
               <ng-container *ngTemplateOutlet="statusListTpl; context: { $implicit: 'bars' }" />
             </div>
             <ng-container *ngTemplateOutlet="notesTpl" />
-            <ng-container *ngTemplateOutlet="tilesTpl; context: { $implicit: metricTiles(), columns: metricTiles().length }" />
+            <ng-container
+              *ngTemplateOutlet="
+                tilesTpl;
+                context: { $implicit: metricTiles(), columns: metricTiles().length }
+              "
+            />
             @if (weeklyState() !== 'hidden' || topMembers().length > 0) {
-              <div class="tp-panels tp-panels--fixed" [class.grid-cols-2]="weeklyState() !== 'hidden' && topMembers().length > 0">
+              <div
+                class="tp-panels tp-panels--fixed"
+                [class.tp-panels--fill]="!showLists()"
+                [class.grid-cols-2]="weeklyState() !== 'hidden' && topMembers().length > 0"
+              >
                 <ng-container *ngTemplateOutlet="weeklyTpl" />
                 @if (topMembers().length > 0) {
                   <ng-container *ngTemplateOutlet="membersTpl" />
@@ -442,11 +658,19 @@
             <div class="tp-max-top">
               <ng-container *ngTemplateOutlet="donutTpl" />
               <ng-container *ngTemplateOutlet="statusListTpl; context: { $implicit: 'bars' }" />
-              <ng-container *ngTemplateOutlet="tilesTpl; context: { $implicit: maximumTiles(), columns: 3 }" />
+              <ng-container
+                *ngTemplateOutlet="tilesTpl; context: { $implicit: maximumTiles(), columns: 3 }"
+              />
             </div>
             <ng-container *ngTemplateOutlet="notesTpl" />
             @if (weeklyState() !== 'hidden' || topMembers().length > 0) {
-              <div class="tp-panels tp-panels--fixed" [class.tp-panels--weekly-members]="weeklyState() !== 'hidden' && topMembers().length > 0">
+              <div
+                class="tp-panels tp-panels--fixed"
+                [class.tp-panels--fill]="!showLists()"
+                [class.tp-panels--weekly-members]="
+                  weeklyState() !== 'hidden' && topMembers().length > 0
+                "
+              >
                 <ng-container *ngTemplateOutlet="weeklyTpl" />
                 @if (topMembers().length > 0) {
                   <ng-container *ngTemplateOutlet="membersTpl" />
@@ -456,7 +680,12 @@
             <ng-container *ngTemplateOutlet="timeTpl" />
             @if (showLists()) {
               <!-- The project chart; overdue tasks only take a column when there are some. -->
-              <div class="tp-panels tp-panels--grow" [style.grid-template-columns]="'repeat(' + maximumPanelCount() + ', minmax(0, 1fr))'">
+              <div
+                class="tp-panels tp-panels--grow"
+                [style.grid-template-columns]="
+                  'repeat(' + maximumPanelCount() + ', minmax(0, 1fr))'
+                "
+              >
                 <ng-container *ngTemplateOutlet="projectChartTpl" />
                 @if (data.overdueTotal > 0) {
                   <ng-container *ngTemplateOutlet="overdueTpl" />
@@ -466,12 +695,18 @@
           }
 
           @default {
-            <!-- small: donut (with the completion line) beside the legend; taller cards add tiles. -->
+            <!-- small: donut (with the total line) beside the legend; taller cards add tiles. -->
             <div class="tp-small">
               <div class="tp-small-side">
                 <ng-container *ngTemplateOutlet="donutTpl" />
-                <p class="text-xs text-[var(--color-text-secondary)]">
-                  <span class="font-bold text-[var(--color-widget-shade-1)] tabular-nums" data-testid="team-progress-completion">{{ completionText() }}</span> completed
+                <p
+                  class="text-xs text-[var(--color-text-secondary)]"
+                  data-testid="team-progress-total"
+                >
+                  <span class="font-bold text-[var(--color-text-primary)] tabular-nums">{{
+                    totalText()
+                  }}</span>
+                  {{ periodCaption() }}
                 </p>
               </div>
               <ng-container *ngTemplateOutlet="statusListTpl; context: { $implicit: 'compact' }" />
@@ -479,20 +714,34 @@
             <ng-container *ngTemplateOutlet="notesTpl" />
             <!-- KPI cards in the popup's Overview style, two per row, as many rows as the height allows. -->
             @if (rowCards().length > 0) {
-              <app-dashboard-summary-row data-testid="team-progress-summary-row" [cards]="rowCards()" (cardOpened)="openSection($event)" (cardRetried)="retryCard($event)" appStopClickPropagation />
+              <app-dashboard-summary-row
+                data-testid="team-progress-summary-row"
+                [cards]="rowCards()"
+                (cardOpened)="openSection($event)"
+                (cardRetried)="retryCard($event)"
+                appStopClickPropagation
+              />
             } @else if (visibleKpiCards().length > 0) {
               <ul class="tp-kpis" data-testid="team-progress-metrics">
                 @for (card of visibleKpiCards(); track card.key) {
-                  <li class="tp-kpi" [class]="'tone-' + card.tone" [title]="card.label + ': ' + card.value" [attr.data-testid]="'team-progress-kpi-' + card.key">
+                  <li
+                    class="tp-kpi"
+                    [class]="'tone-' + card.tone"
+                    [title]="card.label + ': ' + card.value"
+                    [attr.data-testid]="'team-progress-kpi-' + card.key"
+                  >
                     <span class="tp-kpi-text">
                       <span class="tp-kpi-value tp-tone-text">{{ card.value }}</span>
                       <span class="tp-kpi-label">{{ card.label }}</span>
                     </span>
-                    <span class="tp-kpi-icon tp-tone-text" aria-hidden="true"><app-icon [name]="card.icon" /></span>
+                    <span class="tp-kpi-icon tp-tone-text" aria-hidden="true"
+                      ><app-icon [name]="card.icon"
+                    /></span>
                   </li>
                 }
               </ul>
             }
+            <ng-container *ngTemplateOutlet="timeTpl" />
             @if (plan().viewDetails) {
               <ng-container *ngTemplateOutlet="viewDetailsTpl" />
             }

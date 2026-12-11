@@ -2,7 +2,20 @@
  * New leave request: one form (type chips, From/To, Full Day / Half Day / Custom Hours, reason, document) whose
  * hours, balance after, and policy warnings preview as soon as the dates are valid.
  */
-import { ChangeDetectionStrategy, Component, EventEmitter, Input, Output, effect, signal, untracked, OnChanges, OnInit } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  EventEmitter,
+  Input,
+  Output,
+  computed,
+  effect,
+  inject,
+  signal,
+  untracked,
+  OnChanges,
+  OnInit,
+} from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ModalComponent } from '../../../../shared/ui/modal/modal.component';
 import { DatePickerComponent } from '../../../../shared/ui/date-picker/date-picker.component';
@@ -11,12 +24,22 @@ import { SelectComponent, SelectOption } from '../../../../shared/ui/select/sele
 import { InputComponent } from '../../../../shared/ui/input/input.component';
 import { ButtonComponent } from '../../../../shared/ui/button/button.component';
 import { PersonPickerDialogComponent } from '../../../../shared/ui/person-picker-dialog/person-picker-dialog.component';
-import { LeaveBalanceResponse } from '../../models/leave-balance.model';
-import { LeaveRequestResponse, LeaveUploadedDocument, SubmitLeaveRequestOnBehalfRequest, SubmitLeaveRequestRequest } from '../../models/leave-request.model';
+import { firstValueFrom } from 'rxjs';
+import { LeaveBalanceApiService } from '../../data-access/leave-balance-api.service';
+import { LeaveBalanceResponse, LeaveWorkWindowResponse } from '../../models/leave-balance.model';
+import {
+  LeaveRequestResponse,
+  LeaveUploadedDocument,
+  SubmitLeaveRequestOnBehalfRequest,
+  SubmitLeaveRequestRequest,
+} from '../../models/leave-request.model';
 import { LeaveTypeResponse } from '../../models/leave-type.model';
 import { toLeaveSubmitDateTimes } from '../../utils/leave-request-datetime';
 import { formatHours as hoursLabel } from '../../utils/leave-amount';
 import { LeaveTypeIconComponent } from '../leave-type-icon/leave-type-icon.component';
+import { dateRange, validationMessage } from '../../../../shared/utils/validators';
+import { LEAVE_REQUEST_LIMITS } from '../../utils/leave-limits';
+import { LeaveBlackoutStore, blackoutDays } from '../../state/leave-blackout.store';
 
 /** Full Day uses the work window, Half Day one half of it on a single date, Custom Hours the times picked. */
 export type LeaveDurationMode = 'full' | 'half' | 'custom';
@@ -27,7 +50,11 @@ export type LeaveHalf = 'first' | 'second';
  * 09:00-13:00 and 14:00-18:00, so the break sits between them. Leave is charged by the hours a request
  * covers, so splitting at the clock midpoint (13:30) would charge 4.5 h for each half of an 8 h day.
  */
-export function halfDayWindows(start: string, end: string, breakMinutes: number | null): { first: [string, string]; second: [string, string] } {
+export function halfDayWindows(
+  start: string,
+  end: string,
+  breakMinutes: number | null,
+): { first: [string, string]; second: [string, string] } {
   const toMinutes = (value: string) => {
     const [h, m] = value.split(':').map(Number);
     return h * 60 + m;
@@ -62,10 +89,20 @@ function emptyDraft(): LeaveRequestDraft {
 @Component({
   selector: 'app-new-leave-request-wizard',
   standalone: true,
-  imports: [CommonModule, LeaveTypeIconComponent, ModalComponent, DatePickerComponent, TimePickerComponent, PersonPickerDialogComponent, SelectComponent, InputComponent, ButtonComponent],
+  imports: [
+    CommonModule,
+    LeaveTypeIconComponent,
+    ModalComponent,
+    DatePickerComponent,
+    TimePickerComponent,
+    PersonPickerDialogComponent,
+    SelectComponent,
+    InputComponent,
+    ButtonComponent,
+  ],
   templateUrl: './new-leave-request-wizard.component.html',
   styleUrl: './new-leave-request-wizard.component.css',
-  changeDetection: ChangeDetectionStrategy.OnPush
+  changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class NewLeaveRequestWizardComponent implements OnChanges, OnInit {
   @Input({ required: true }) open = false;
@@ -93,12 +130,35 @@ export class NewLeaveRequestWizardComponent implements OnChanges, OnInit {
   @Input() uploadingDocument = false;
   @Input() documentUploadError: string | null = null;
   @Output() previewRequested = new EventEmitter<SubmitLeaveRequestRequest>();
-  @Output() submitRequested = new EventEmitter<SubmitLeaveRequestRequest | SubmitLeaveRequestOnBehalfRequest>();
+  @Output() submitRequested = new EventEmitter<
+    SubmitLeaveRequestRequest | SubmitLeaveRequestOnBehalfRequest
+  >();
   @Output() documentSelected = new EventEmitter<File>();
   @Output() documentRemoved = new EventEmitter<string>();
   @Output() closed = new EventEmitter<void>();
 
   readonly draft = signal<LeaveRequestDraft>(emptyDraft());
+  private readonly blackoutStore = inject(LeaveBlackoutStore);
+  private readonly balanceApi = inject(LeaveBalanceApiService);
+  /** The hours in force on the start and end dates for whoever the leave is for (an employee can have their own
+   *  hours from a date). Until they arrive, or if they fail, the workStartTime/workEndTime inputs are used. */
+  readonly startDayWindow = signal<LeaveWorkWindowResponse | null>(null);
+  readonly endDayWindow = signal<LeaveWorkWindowResponse | null>(null);
+  private readonly dayWindowKeys = { start: '', end: '' };
+
+  /** MTG-12: company blackout days for the chosen leave type, marked on both date pickers (YYYY-MM-DD -> label).
+   *  They only warn; the preview adds the company_blackout warning and the request can still be submitted. */
+  readonly blackoutMarks = computed<Readonly<Record<string, string | undefined>>>(() => {
+    const leaveTypeId = this.draft().leaveTypeId;
+    const marks: Record<string, string | undefined> = {};
+    for (const b of this.blackoutStore.calendar()) {
+      if (b.leaveTypeIds.length > 0 && leaveTypeId && !b.leaveTypeIds.includes(leaveTypeId))
+        continue;
+      for (const day of blackoutDays(b.startDate, b.endDate)) marks[day] ??= `Blackout: ${b.name}`;
+    }
+    return marks;
+  });
+  readonly hasBlackoutMarks = computed(() => Object.keys(this.blackoutMarks()).length > 0);
   readonly duration = signal<LeaveDurationMode>('full');
   readonly half = signal<LeaveHalf>('first');
   readonly employeeId = signal<string | null>(null);
@@ -106,7 +166,7 @@ export class NewLeaveRequestWizardComponent implements OnChanges, OnInit {
   /** "24 h" for the over-balance warning. */
   readonly hoursLabel = hoursLabel;
 
-  readonly reasonMaxLength = 500;
+  readonly reasonMaxLength = LEAVE_REQUEST_LIMITS.reasonMax;
 
   /** Type + range + documents last sent for preview, so editing the reason doesn't re-run it. */
   private lastPreviewKey = '';
@@ -114,6 +174,17 @@ export class NewLeaveRequestWizardComponent implements OnChanges, OnInit {
   private readonly documentKey = signal('');
 
   constructor() {
+    // Keyed on the dates and the employee only, so re-renders never refetch.
+    effect(() => {
+      const date = this.draft().startDate;
+      const employeeId = this.employeeId();
+      untracked(() => void this.loadDayWindow('start', date, employeeId));
+    });
+    effect(() => {
+      const date = this.draft().endDate;
+      const employeeId = this.employeeId();
+      untracked(() => void this.loadDayWindow('end', date, employeeId));
+    });
     // Preview (total, balance, notice and conflict warnings) as soon as the type and dates are valid.
     effect(() => {
       const d = this.draft();
@@ -138,12 +209,17 @@ export class NewLeaveRequestWizardComponent implements OnChanges, OnInit {
         .slice(TYPE_CHIP_LIMIT)
         .map((type) => {
           const remaining = this.remainingHoursFor(type.id);
-          return { value: type.id, label: remaining == null ? type.name : `${type.name} - ${remaining} hours remaining` };
-        })
+          return {
+            value: type.id,
+            label: remaining == null ? type.name : `${type.name} - ${remaining} hours remaining`,
+          };
+        }),
     ];
   }
 
   ngOnInit(): void {
+    // The calendar endpoint is for the signed-in employee, so on-behalf requests rely on the preview warning only.
+    if (!this.onBehalf) void this.blackoutStore.loadCalendar();
     this.draft.update((d) => ({
       ...d,
       leaveTypeId: this.initialLeaveTypeId || d.leaveTypeId,
@@ -151,7 +227,7 @@ export class NewLeaveRequestWizardComponent implements OnChanges, OnInit {
       startTime: this.initialStartTime || d.startTime,
       endDate: this.initialEndDate || d.endDate,
       endTime: this.initialEndTime || d.endTime,
-      reason: this.initialReason || d.reason
+      reason: this.initialReason || d.reason,
     }));
   }
 
@@ -167,17 +243,68 @@ export class NewLeaveRequestWizardComponent implements OnChanges, OnInit {
 
   /** Full and Half Day are worked out from the work window, so they need it; Custom Hours does not. */
   workWindowMissing(): boolean {
-    return this.duration() !== 'custom' && (!this.workStartTime || !this.workEndTime);
+    return this.duration() !== 'custom' && (!this.dayStartTime() || !this.lastDayEndTime());
   }
 
   halfWindows(): { first: [string, string]; second: [string, string] } | null {
-    return this.workStartTime && this.workEndTime ? halfDayWindows(this.workStartTime, this.workEndTime, this.breakMinutes) : null;
+    const start = this.dayStartTime();
+    const end = this.dayEndTime();
+    return start && end ? halfDayWindows(start, end, this.dayBreakMinutes()) : null;
+  }
+
+  /** Start of the work day on the leave's start date. */
+  private dayStartTime(): string | null {
+    const w = this.startDayWindow();
+    return w ? w.workStartTime : this.workStartTime;
+  }
+
+  /** End of the work day on the leave's start date (a half day stays within it). */
+  private dayEndTime(): string | null {
+    const w = this.startDayWindow();
+    return w ? w.workEndTime : this.workEndTime;
+  }
+
+  private dayBreakMinutes(): number | null {
+    const w = this.startDayWindow();
+    return w ? w.breakDurationMinutes : this.breakMinutes;
+  }
+
+  /** End of the work day on the leave's end date. */
+  private lastDayEndTime(): string | null {
+    const w = this.endDayWindow();
+    return w ? w.workEndTime : this.workEndTime;
+  }
+
+  private async loadDayWindow(
+    which: 'start' | 'end',
+    date: string,
+    employeeId: string | null,
+  ): Promise<void> {
+    const target = which === 'start' ? this.startDayWindow : this.endDayWindow;
+    const key = `${date}|${employeeId ?? ''}`;
+    if (this.dayWindowKeys[which] === key) return;
+    this.dayWindowKeys[which] = key;
+    target.set(null);
+    // On behalf, the hours are the chosen employee's: wait until one is picked.
+    if (!date || (this.onBehalf && !employeeId)) return;
+    try {
+      const window = await firstValueFrom(
+        this.balanceApi.workWindow(date, this.onBehalf ? employeeId : null),
+      );
+      if (this.dayWindowKeys[which] === key) target.set(window);
+    } catch {
+      // Keep the passed-in hours; the preview still checks the request on the server.
+    }
   }
 
   /** Who decides: the first approver from the preview, once known. */
   approverNote(): string {
-    const first = this.previewResult?.approvers.find((approver) => approver.sequenceOrder === 1) ?? this.previewResult?.approvers[0];
-    return first ? `This request will be sent to ${first.approverName} for approval.` : 'This request will be sent to your manager for approval.';
+    const first =
+      this.previewResult?.approvers.find((approver) => approver.sequenceOrder === 1) ??
+      this.previewResult?.approvers[0];
+    return first
+      ? `This request will be sent to ${first.approverName} for approval.`
+      : 'This request will be sent to your manager for approval.';
   }
 
   onDurationChange(mode: LeaveDurationMode): void {
@@ -191,16 +318,19 @@ export class NewLeaveRequestWizardComponent implements OnChanges, OnInit {
     const d = this.draft();
     const mode = this.duration();
     if (mode === 'custom') return d;
-    const start = this.workStartTime ?? '';
-    const end = this.workEndTime ?? '';
-    if (mode === 'full' || !start || !end) return { ...d, startTime: start, endTime: end };
-    const halves = halfDayWindows(start, end, this.breakMinutes);
+    const start = this.dayStartTime() ?? '';
+    if (mode === 'full') return { ...d, startTime: start, endTime: this.lastDayEndTime() ?? '' };
+    const end = this.dayEndTime() ?? '';
+    if (!start || !end) return { ...d, startTime: start, endTime: end };
+    const halves = halfDayWindows(start, end, this.dayBreakMinutes());
     const [startTime, endTime] = this.half() === 'first' ? halves.first : halves.second;
     return { ...d, endDate: d.startDate, startTime, endTime };
   }
 
   remainingHoursFor(leaveTypeId: string): number | null {
-    const balance = (this.balances as LeaveBalanceResponse[]).find((b) => b.leaveTypeId === leaveTypeId);
+    const balance = (this.balances as LeaveBalanceResponse[]).find(
+      (b) => b.leaveTypeId === leaveTypeId,
+    );
     return balance ? balance.remainingHours : null;
   }
 
@@ -235,7 +365,8 @@ export class NewLeaveRequestWizardComponent implements OnChanges, OnInit {
     if (this.workWindowMissing()) return null;
     if (!d.startDate) return 'Choose the date your leave starts.';
     if (!d.endDate) return 'Choose the date your leave ends.';
-    if (d.endDate < d.startDate) return 'The end date must be on or after the start date.';
+    const rangeError = dateRange(d.startDate, d.endDate);
+    if (rangeError) return validationMessage(rangeError, 'Dates');
     const payload = this.toSubmitPayload();
     if (!payload) return 'Choose valid start and end times.';
     if (payload.endAt <= payload.startAt) return 'The end must be after the start.';
@@ -245,7 +376,11 @@ export class NewLeaveRequestWizardComponent implements OnChanges, OnInit {
   onStartDateChange(startDate: string): void {
     // Most leave is a single day or a forward range: keep To in step so it's never left behind.
     const halfDay = this.duration() === 'half';
-    this.draft.update((d) => ({ ...d, startDate, endDate: halfDay || !d.endDate || d.endDate < startDate ? startDate : d.endDate }));
+    this.draft.update((d) => ({
+      ...d,
+      startDate,
+      endDate: halfDay || !d.endDate || d.endDate < startDate ? startDate : d.endDate,
+    }));
   }
 
   /** Submit needs a complete form and a clean preview of the current range. */
@@ -283,14 +418,15 @@ export class NewLeaveRequestWizardComponent implements OnChanges, OnInit {
 
   toSubmitPayload(): SubmitLeaveRequestRequest | null {
     const d = this.resolvedDraft();
-    const range = toLeaveSubmitDateTimes(d, this.workStartTime, this.workEndTime, this.timezone ?? '');
+    const timezone = this.startDayWindow()?.timezone ?? this.timezone ?? '';
+    const range = toLeaveSubmitDateTimes(d, this.dayStartTime(), this.lastDayEndTime(), timezone);
     if (!range) return null;
     return {
       leaveTypeId: d.leaveTypeId,
       startAt: range.startAt,
       endAt: range.endAt,
       reason: d.reason,
-      fileRecordIds: this.uploadedDocuments.map((doc) => doc.id)
+      fileRecordIds: this.uploadedDocuments.map((doc) => doc.id),
     };
   }
 }

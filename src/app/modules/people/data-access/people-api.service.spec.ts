@@ -2,9 +2,17 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { environment } from '../../../../environments/environment';
+import { SILENT_HTTP_ERRORS } from '../../../core/interceptors/error.interceptor';
 import { PeopleApiService } from './people-api.service';
-import { EmployeeDetailResponse, EmployeeListItemResponse, EmployeeListPageResponse } from '../models/employee.model';
-import { OnboardingDraftResponse, SaveOnboardingDraftPayload } from '../models/onboarding-draft.model';
+import {
+  EmployeeDetailResponse,
+  EmployeeListItemResponse,
+  EmployeeListPageResponse,
+} from '../models/employee.model';
+import {
+  OnboardingDraftResponse,
+  SaveOnboardingDraftPayload,
+} from '../models/onboarding-draft.model';
 
 describe('PeopleApiService', () => {
   let service: PeopleApiService;
@@ -14,7 +22,7 @@ describe('PeopleApiService', () => {
     items: [],
     totalCount: 0,
     page: 1,
-    pageSize: 25
+    pageSize: 25,
   };
 
   const mockEmployee: EmployeeListItemResponse = {
@@ -31,7 +39,7 @@ describe('PeopleApiService', () => {
     employmentTypeLabel: 'Full-time',
     status: 'active',
     reportingManagerId: null,
-    reportingManagerName: null
+    reportingManagerName: null,
   };
 
   const mockDraft: OnboardingDraftResponse = {
@@ -53,12 +61,12 @@ describe('PeopleApiService', () => {
     lastSavedStep: 'employee_details',
     startedById: 'user-1',
     reportsToEmployeeId: null,
-    version: '1'
+    version: '1',
   };
 
   beforeEach(() => {
     TestBed.configureTestingModule({
-      providers: [PeopleApiService, provideHttpClient(), provideHttpClientTesting()]
+      providers: [PeopleApiService, provideHttpClient(), provideHttpClientTesting()],
     });
 
     service = TestBed.inject(PeopleApiService);
@@ -66,7 +74,9 @@ describe('PeopleApiService', () => {
   });
 
   it('sends repeated employmentType params for the list filter', () => {
-    service.listEmployees({ employmentType: ['full_time', 'intern'], sortBy: 'name', sortDir: 'desc' }).subscribe();
+    service
+      .listEmployees({ employmentType: ['full_time', 'intern'], sortBy: 'name', sortDir: 'desc' })
+      .subscribe();
     const req = httpMock.expectOne((r) => r.url.endsWith('/employees'));
     expect(req.request.params.getAll('employmentType')).toEqual(['full_time', 'intern']);
     expect(req.request.params.get('sortDir')).toBe('desc');
@@ -74,12 +84,37 @@ describe('PeopleApiService', () => {
   });
 
   it('posts bulk actions to the bulk endpoints', () => {
-    service.bulkChangeEmploymentType({ employeeIds: ['a'], employmentTypeCode: 'contract' }).subscribe();
-    httpMock.expectOne((r) => r.method === 'POST' && r.url.endsWith('/employees/bulk/employment-type')).flush({ items: [], succeeded: 0, pendingApproval: 0, failed: 0 });
-    service.bulkStartOffboarding({ employeeIds: ['a'], reason: 'resignation', lastWorkingDate: '2026-10-31', knowledgeRiskLevel: 'medium', rehireEligibility: null, notes: null }).subscribe();
-    httpMock.expectOne((r) => r.method === 'POST' && r.url.endsWith('/employees/bulk/offboarding/start')).flush({ items: [], succeeded: 0, pendingApproval: 0, failed: 0 });
-    service.bulkChangePosition({ employeeIds: ['a'], positionId: 'p', effectiveFrom: '2026-10-01', changeReason: 'Transfer', reportsToEmployeeId: null }).subscribe();
-    httpMock.expectOne((r) => r.method === 'POST' && r.url.endsWith('/employees/bulk/change-position')).flush({ items: [], succeeded: 0, pendingApproval: 0, failed: 0 });
+    service
+      .bulkChangeEmploymentType({ employeeIds: ['a'], employmentTypeCode: 'contract' })
+      .subscribe();
+    httpMock
+      .expectOne((r) => r.method === 'POST' && r.url.endsWith('/employees/bulk/employment-type'))
+      .flush({ items: [], succeeded: 0, pendingApproval: 0, failed: 0 });
+    service
+      .bulkStartOffboarding({
+        employeeIds: ['a'],
+        reason: 'resignation',
+        lastWorkingDate: '2026-10-31',
+        knowledgeRiskLevel: 'medium',
+        rehireEligibility: null,
+        notes: null,
+      })
+      .subscribe();
+    httpMock
+      .expectOne((r) => r.method === 'POST' && r.url.endsWith('/employees/bulk/offboarding/start'))
+      .flush({ items: [], succeeded: 0, pendingApproval: 0, failed: 0 });
+    service
+      .bulkChangePosition({
+        employeeIds: ['a'],
+        positionId: 'p',
+        effectiveFrom: '2026-10-01',
+        changeReason: 'Transfer',
+        reportsToEmployeeId: null,
+      })
+      .subscribe();
+    httpMock
+      .expectOne((r) => r.method === 'POST' && r.url.endsWith('/employees/bulk/change-position'))
+      .flush({ items: [], succeeded: 0, pendingApproval: 0, failed: 0 });
   });
 
   it('revealEmployeeBankDetails POSTs to the audited reveal endpoint', () => {
@@ -89,11 +124,11 @@ describe('PeopleApiService', () => {
       accountHolderName: 'Ada Lovelace',
       accountNumber: '1234567890',
       accountType: 'Savings',
-      routingNumber: '7010'
+      routingNumber: '7010',
     };
     let received: unknown;
 
-    service.revealEmployeeBankDetails('emp-1').subscribe(value => (received = value));
+    service.revealEmployeeBankDetails('emp-1').subscribe((value) => (received = value));
 
     const req = httpMock.expectOne(`${environment.apiUrl}/employees/emp-1/bank-details/reveal`);
     expect(req.request.method).toBe('POST');
@@ -120,10 +155,12 @@ describe('PeopleApiService', () => {
 
   it('getOverviewAttendance GETs /employees/{id}/overview/attendance with from and to', () => {
     let received: unknown;
-    service.getOverviewAttendance('emp-1', '2026-09-01', '2026-09-30').subscribe((r) => (received = r));
+    service
+      .getOverviewAttendance('emp-1', '2026-09-01', '2026-09-30')
+      .subscribe((r) => (received = r));
 
     const req = httpMock.expectOne(
-      (r) => r.url === `${environment.apiUrl}/employees/emp-1/overview/attendance`
+      (r) => r.url === `${environment.apiUrl}/employees/emp-1/overview/attendance`,
     );
     expect(req.request.method).toBe('GET');
     expect(req.request.params.get('from')).toBe('2026-09-01');
@@ -136,7 +173,7 @@ describe('PeopleApiService', () => {
     service.getOverviewAttendanceDiscipline('emp-1', '2026-09-01', '2026-09-30').subscribe();
 
     const req = httpMock.expectOne(
-      (r) => r.url === `${environment.apiUrl}/employees/emp-1/overview/attendance-discipline`
+      (r) => r.url === `${environment.apiUrl}/employees/emp-1/overview/attendance-discipline`,
     );
     expect(req.request.params.get('from')).toBe('2026-09-01');
     expect(req.request.params.get('to')).toBe('2026-09-30');
@@ -145,12 +182,16 @@ describe('PeopleApiService', () => {
 
   it('getOverviewTimeOff GETs /employees/{id}/overview/time-off and sends year only when given', () => {
     service.getOverviewTimeOff('emp-1').subscribe();
-    const noYear = httpMock.expectOne((r) => r.url === `${environment.apiUrl}/employees/emp-1/overview/time-off`);
+    const noYear = httpMock.expectOne(
+      (r) => r.url === `${environment.apiUrl}/employees/emp-1/overview/time-off`,
+    );
     expect(noYear.request.params.has('year')).toBe(false);
     noYear.flush({});
 
     service.getOverviewTimeOff('emp-1', 2025).subscribe();
-    const withYear = httpMock.expectOne((r) => r.url === `${environment.apiUrl}/employees/emp-1/overview/time-off`);
+    const withYear = httpMock.expectOne(
+      (r) => r.url === `${environment.apiUrl}/employees/emp-1/overview/time-off`,
+    );
     expect(withYear.request.params.get('year')).toBe('2025');
     withYear.flush({});
   });
@@ -171,11 +212,16 @@ describe('PeopleApiService', () => {
   it.each([
     ['getOverviewDelivery', 'delivery'],
     ['getOverviewActivity', 'activity'],
-    ['getOverviewAttendanceDiscipline', 'attendance-discipline']
+    ['getOverviewAttendanceDiscipline', 'attendance-discipline'],
   ] as const)('%s sends compare=previous only when asked', (method, path) => {
     const call = (compare?: boolean) =>
-      (service[method] as (id: string, from: string, to: string, compare?: boolean) => any)
-        .call(service, 'emp-1', '2026-09-01', '2026-09-30', compare);
+      (service[method] as (id: string, from: string, to: string, compare?: boolean) => any).call(
+        service,
+        'emp-1',
+        '2026-09-01',
+        '2026-09-30',
+        compare,
+      );
 
     call().subscribe();
     const off = httpMock.expectOne(overviewUrl(path));
@@ -204,7 +250,7 @@ describe('PeopleApiService', () => {
   it.each([
     ['getWorkActivityByHour', 'activity-by-hour'],
     ['getWorkActivityAppUsage', 'app-usage'],
-    ['getWorkActivityWorkPattern', 'work-pattern']
+    ['getWorkActivityWorkPattern', 'work-pattern'],
   ] as const)('%s sends the month as from/to', (method, path) => {
     (service[method] as (id: string, from: string, to: string) => { subscribe(): void })
       .call(service, 'emp-1', '2026-09-01', '2026-09-30')
@@ -221,7 +267,9 @@ describe('PeopleApiService', () => {
     service.getWorkActivityNeedsAttention('emp-1').subscribe();
     service.getWorkActivityRecentTasks('emp-1').subscribe();
 
-    httpMock.expectOne(workActivityUrl('needs-attention')).flush({ asOf: '2026-09-15', totalCount: 0, items: [] });
+    httpMock
+      .expectOne(workActivityUrl('needs-attention'))
+      .flush({ asOf: '2026-09-15', totalCount: 0, items: [] });
     httpMock.expectOne(workActivityUrl('recent-tasks')).flush({ items: [] });
   });
 
@@ -284,7 +332,9 @@ describe('PeopleApiService', () => {
     older.flush({});
 
     service.getOverviewRecentActivity('emp-1', null).subscribe();
-    expect(httpMock.expectOne(overviewUrl('recent-activity')).request.params.has('before')).toBe(false);
+    expect(httpMock.expectOne(overviewUrl('recent-activity')).request.params.has('before')).toBe(
+      false,
+    );
   });
 
   it('getOverviewSignals GETs /employees/{id}/overview/signals with the period', () => {
@@ -299,7 +349,9 @@ describe('PeopleApiService', () => {
   it('getOverviewSignalItems GETs /employees/{id}/overview/signals/{key}/items with the period', () => {
     service.getOverviewSignalItems('emp-1', 'over_break', '2026-09-01', '2026-09-30').subscribe();
 
-    const req = httpMock.expectOne((r) => r.url.endsWith('/employees/emp-1/overview/signals/over_break/items'));
+    const req = httpMock.expectOne((r) =>
+      r.url.endsWith('/employees/emp-1/overview/signals/over_break/items'),
+    );
     expect(req.request.method).toBe('GET');
     expect(req.request.params.get('from')).toBe('2026-09-01');
     expect(req.request.params.get('to')).toBe('2026-09-30');
@@ -313,7 +365,8 @@ describe('PeopleApiService', () => {
     });
 
     const req = httpMock.expectOne(
-      (r) => r.url === `${environment.apiUrl}/work-modes` && r.params.get('legalEntityId') === 'le-1'
+      (r) =>
+        r.url === `${environment.apiUrl}/work-modes` && r.params.get('legalEntityId') === 'le-1',
     );
     expect(req.request.method).toBe('GET');
     req.flush([{ id: 'wm-1', label: 'On-Site' }]);
@@ -325,7 +378,7 @@ describe('PeopleApiService', () => {
     });
 
     const req = httpMock.expectOne(
-      (r) => r.url === `${environment.apiUrl}/employees` && r.params.get('search') === 'ada'
+      (r) => r.url === `${environment.apiUrl}/employees` && r.params.get('search') === 'ada',
     );
     expect(req.request.method).toBe('GET');
     req.flush(mockEmployeePage);
@@ -334,7 +387,7 @@ describe('PeopleApiService', () => {
   it('sends activeOnly as a query param when set, and omits it when unset', () => {
     service.listEmployees({ page: 1, pageSize: 25, activeOnly: true }).subscribe();
     const withFlag = httpMock.expectOne(
-      (r) => r.url === `${environment.apiUrl}/employees` && r.params.has('activeOnly')
+      (r) => r.url === `${environment.apiUrl}/employees` && r.params.has('activeOnly'),
     );
     expect(withFlag.request.params.get('activeOnly')).toBe('true');
     withFlag.flush(mockEmployeePage);
@@ -364,8 +417,8 @@ describe('PeopleApiService', () => {
         breakUsedMinutes: 0,
         breakAllowanceMinutes: 30,
         breakOverageMinutes: 0,
-        isOverBreakAllowance: false
-      }
+        isOverBreakAllowance: false,
+      },
     };
 
     service.listEmployees({ page: 1, pageSize: 25 }).subscribe((page) => {
@@ -406,6 +459,19 @@ describe('PeopleApiService', () => {
     req.flush(mockEmployee);
   });
 
+  it('getEmployee keeps the global error toast; getEmployeeIfVisible opts out of it', () => {
+    service.getEmployee('emp-1').subscribe();
+    const loud = httpMock.expectOne(`${environment.apiUrl}/employees/emp-1`);
+    expect(loud.request.context.get(SILENT_HTTP_ERRORS)).toBe(false);
+    loud.flush(mockEmployee);
+
+    service.getEmployeeIfVisible('emp-2').subscribe();
+    const quiet = httpMock.expectOne(`${environment.apiUrl}/employees/emp-2`);
+    expect(quiet.request.method).toBe('GET');
+    expect(quiet.request.context.get(SILENT_HTTP_ERRORS)).toBe(true);
+    quiet.flush(mockEmployee);
+  });
+
   it('fetches an employee identity (name + avatar only) by id', () => {
     const identity = { id: 'emp-1', name: 'Ada Lovelace', avatarFileId: null };
     service.getEmployeeIdentity('emp-1').subscribe((result) => {
@@ -421,7 +487,7 @@ describe('PeopleApiService', () => {
     service.listDrafts({ page: 1, pageSize: 25 }).subscribe();
 
     const req = httpMock.expectOne(
-      (r) => r.url === `${environment.apiUrl}/onboarding/drafts` && r.params.get('page') === '1'
+      (r) => r.url === `${environment.apiUrl}/onboarding/drafts` && r.params.get('page') === '1',
     );
     expect(req.request.method).toBe('GET');
     req.flush({ items: [], totalCount: 0, page: 1, pageSize: 25 });
@@ -430,7 +496,9 @@ describe('PeopleApiService', () => {
   it('lists only my open drafts when mine is set', () => {
     service.listDrafts({ mine: true, page: 1, pageSize: 50 }).subscribe();
 
-    const req = httpMock.expectOne((r) => r.url === `${environment.apiUrl}/onboarding/drafts` && r.params.get('mine') === 'true');
+    const req = httpMock.expectOne(
+      (r) => r.url === `${environment.apiUrl}/onboarding/drafts` && r.params.get('mine') === 'true',
+    );
     expect(req.request.method).toBe('GET');
     req.flush({ items: [], totalCount: 0, page: 1, pageSize: 50 });
   });
@@ -467,7 +535,7 @@ describe('PeopleApiService', () => {
       workModeId: '1',
       selectedTemplateId: null,
       editedTasksJson: null,
-      lastSavedStep: 'employee_details'
+      lastSavedStep: 'employee_details',
     };
 
     service.saveDraft(payload, null).subscribe();
@@ -498,7 +566,7 @@ describe('PeopleApiService', () => {
       workModeId: '1',
       selectedTemplateId: null,
       editedTasksJson: null,
-      lastSavedStep: 'checklist_template'
+      lastSavedStep: 'checklist_template',
     };
 
     service.saveDraft(payload, '1').subscribe();
@@ -529,7 +597,7 @@ describe('PeopleApiService', () => {
       invitationQueued: true,
       positionApprovalPending: false,
       checklistTasksCreated: true,
-      messageKey: 'finalized'
+      messageKey: 'finalized',
     });
   });
 
@@ -550,18 +618,37 @@ describe('PeopleApiService', () => {
   });
 
   it('changePosition sends POST to /employees/{id}/change-position with the payload', () => {
-    service.changePosition('emp-1', { positionId: 'pos-1', effectiveFrom: '2026-09-01', changeReason: 'Transfer' }).subscribe();
+    service
+      .changePosition('emp-1', {
+        positionId: 'pos-1',
+        effectiveFrom: '2026-09-01',
+        changeReason: 'Transfer',
+      })
+      .subscribe();
     const req = httpMock.expectOne(`${environment.apiUrl}/employees/emp-1/change-position`);
     expect(req.request.method).toBe('POST');
-    expect(req.request.body).toEqual({ positionId: 'pos-1', effectiveFrom: '2026-09-01', changeReason: 'Transfer' });
+    expect(req.request.body).toEqual({
+      positionId: 'pos-1',
+      effectiveFrom: '2026-09-01',
+      changeReason: 'Transfer',
+    });
     req.flush({ pendingApproval: false });
   });
 
   it('changePosition sends changeReason and returns pendingApproval', () => {
-    service.changePosition('emp-1', { positionId: 'pos-1', effectiveFrom: '2026-09-01', changeReason: 'Promotion' })
+    service
+      .changePosition('emp-1', {
+        positionId: 'pos-1',
+        effectiveFrom: '2026-09-01',
+        changeReason: 'Promotion',
+      })
       .subscribe((response) => expect(response.pendingApproval).toBe(true));
     const req = httpMock.expectOne(`${environment.apiUrl}/employees/emp-1/change-position`);
-    expect(req.request.body).toEqual({ positionId: 'pos-1', effectiveFrom: '2026-09-01', changeReason: 'Promotion' });
+    expect(req.request.body).toEqual({
+      positionId: 'pos-1',
+      effectiveFrom: '2026-09-01',
+      changeReason: 'Promotion',
+    });
     req.flush({ pendingApproval: true });
   });
 
@@ -569,7 +656,7 @@ describe('PeopleApiService', () => {
     service.getActiveHolders('legal-entity-1', 'position-1').subscribe();
 
     const req = httpMock.expectOne(
-      `${environment.apiUrl}/org/legal-entities/legal-entity-1/positions/position-1/active-holders`
+      `${environment.apiUrl}/org/legal-entities/legal-entity-1/positions/position-1/active-holders`,
     );
     expect(req.request.method).toBe('GET');
     req.flush([]);
@@ -579,7 +666,7 @@ describe('PeopleApiService', () => {
     service.getChecklistAssignees('legal-entity-1', 'position-1').subscribe();
 
     const req = httpMock.expectOne(
-      (r) => r.url === `${environment.apiUrl}/people/checklist-assignees`
+      (r) => r.url === `${environment.apiUrl}/people/checklist-assignees`,
     );
     expect(req.request.method).toBe('GET');
     expect(req.request.params.get('legalEntityId')).toBe('legal-entity-1');
@@ -591,7 +678,7 @@ describe('PeopleApiService', () => {
     service.getChecklistAssigneePositions('legal-entity-1').subscribe();
 
     const req = httpMock.expectOne(
-      (r) => r.url === `${environment.apiUrl}/people/checklist-assignee-positions`
+      (r) => r.url === `${environment.apiUrl}/people/checklist-assignee-positions`,
     );
     expect(req.request.method).toBe('GET');
     expect(req.request.params.get('legalEntityId')).toBe('legal-entity-1');
@@ -606,7 +693,7 @@ describe('PeopleApiService', () => {
     });
 
     const req = httpMock.expectOne(
-      (r) => r.url === `${environment.apiUrl}/onboarding/employee-number-suggestion`
+      (r) => r.url === `${environment.apiUrl}/onboarding/employee-number-suggestion`,
     );
     expect(req.request.method).toBe('GET');
     expect(req.request.params.get('legalEntityId')).toBe('legal-entity-1');
@@ -620,7 +707,7 @@ describe('PeopleApiService', () => {
     });
 
     const req = httpMock.expectOne(
-      (r) => r.url === `${environment.apiUrl}/onboarding/employee-number-availability`
+      (r) => r.url === `${environment.apiUrl}/onboarding/employee-number-availability`,
     );
     expect(req.request.method).toBe('GET');
     expect(req.request.params.get('employeeNumber')).toBe('DAPI-0005');
@@ -632,7 +719,7 @@ describe('PeopleApiService', () => {
     service.checkEmployeeNumberAvailability('DAPI-0005', 'emp-1').subscribe();
 
     const req = httpMock.expectOne(
-      (r) => r.url === `${environment.apiUrl}/onboarding/employee-number-availability`
+      (r) => r.url === `${environment.apiUrl}/onboarding/employee-number-availability`,
     );
     expect(req.request.params.get('excludeEmployeeId')).toBe('emp-1');
     req.flush({ employeeNumber: 'DAPI-0005', available: true });
@@ -642,20 +729,76 @@ describe('PeopleApiService', () => {
     service.checkEmployeeNumberAvailability('DAPI-0005').subscribe();
 
     const req = httpMock.expectOne(
-      (r) => r.url === `${environment.apiUrl}/onboarding/employee-number-availability`
+      (r) => r.url === `${environment.apiUrl}/onboarding/employee-number-availability`,
     );
     expect(req.request.params.has('excludeEmployeeId')).toBe(false);
     req.flush({ employeeNumber: 'DAPI-0005', available: true });
   });
 
+  it('HR profile edits target /employees/{id}/... instead of /employees/me', () => {
+    const contact = {
+      name: 'Sam',
+      relationship: 'brother',
+      phone: '555',
+      email: null,
+      isPrimary: false,
+    };
+    service.addEmergencyContact('emp-1', contact).subscribe();
+    service.updateEmergencyContact('emp-1', 'c-1', contact).subscribe();
+    service.deleteEmergencyContact('emp-1', 'c-1').subscribe();
+    service
+      .updatePayroll('emp-1', {
+        bankName: 'B',
+        branchName: 'Br',
+        accountHolderName: 'A',
+        accountNumber: '1',
+        accountType: 'savings',
+        routingNumber: null,
+      })
+      .subscribe();
+    service
+      .updatePersonalInformation('emp-1', {
+        firstName: 'Ada',
+        lastName: 'L',
+        phone: null,
+        dateOfBirth: null,
+        gender: null,
+        nationalityId: null,
+        displayTimezone: null,
+        addresses: [],
+        version: '7',
+      })
+      .subscribe();
+
+    const base = `${environment.apiUrl}/employees/emp-1`;
+    expect(
+      httpMock.expectOne({ method: 'POST', url: `${base}/emergency-contacts` }).request.body,
+    ).toEqual(contact);
+    httpMock.expectOne({ method: 'PUT', url: `${base}/emergency-contacts/c-1` }).flush(null);
+    httpMock.expectOne({ method: 'DELETE', url: `${base}/emergency-contacts/c-1` }).flush(null);
+    httpMock.expectOne({ method: 'PUT', url: `${base}/payroll` }).flush(null);
+    expect(
+      httpMock.expectOne({ method: 'PUT', url: `${base}/personal-information` }).request.body
+        .version,
+    ).toBe('7');
+  });
+
   it('updateJobDetails sends PUT to /employees/{id}/job-details with the payload', () => {
     service
-      .updateJobDetails('emp-1', { employeeNumber: 'E-002', employmentTypeCode: 'part_time', workModeId: 'wm-1' })
+      .updateJobDetails('emp-1', {
+        employeeNumber: 'E-002',
+        employmentTypeCode: 'part_time',
+        workModeId: 'wm-1',
+      })
       .subscribe();
 
     const req = httpMock.expectOne(`${environment.apiUrl}/employees/emp-1/job-details`);
     expect(req.request.method).toBe('PUT');
-    expect(req.request.body).toEqual({ employeeNumber: 'E-002', employmentTypeCode: 'part_time', workModeId: 'wm-1' });
+    expect(req.request.body).toEqual({
+      employeeNumber: 'E-002',
+      employmentTypeCode: 'part_time',
+      workModeId: 'wm-1',
+    });
     req.flush(null);
   });
 });

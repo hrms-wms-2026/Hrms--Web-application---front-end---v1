@@ -1,0 +1,655 @@
+import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { HttpErrorResponse } from '@angular/common/http';
+import { of, throwError } from 'rxjs';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { ReportsComponent, rangeDays } from './reports.component';
+import {
+  ReportsApiService,
+  attendanceSummaryView,
+  dailyRegisterView,
+  leaveTakenView,
+  timesheetView,
+} from '../../data-access/reports-api.service';
+import { PermissionService } from '../../../../core/auth/state/permission.service';
+import { NotificationService } from '../../../../core/services/notification.service';
+import {
+  AttendanceSummaryReport,
+  AttendanceSummaryRow,
+  DailyRegisterReport,
+  DEFAULT_ATTENDANCE_SUMMARY_COLUMNS,
+  LeaveTakenReport,
+  REPORTS,
+  TimesheetReport,
+  TimesheetRow,
+} from '../../models/report.model';
+import { toggleColumnKey } from '../../../../shared/ui/column-picker/column-picker.model';
+
+const ATTENDANCE_SUMMARY_COLUMNS_STORAGE_KEY = REPORTS[0].columnsStorageKey;
+const TIMESHEET_STORAGE_KEY = REPORTS.find((r) => r.id === 'timesheet')!.columnsStorageKey;
+
+function leaveReport(): LeaveTakenReport {
+  return {
+    from: '2026-11-01',
+    to: '2026-11-10',
+    rows: [
+      {
+        requestId: 'r1',
+        employeeId: 'e1',
+        employeeNumber: 'UT010020',
+        name: 'Suntharalingam Sutharsan',
+        department: 'Engineering',
+        leaveType: 'Annual leave',
+        paid: 'Paid',
+        startDate: '2026-10-30',
+        endDate: '2026-11-03',
+        statusKey: 'approved',
+        status: 'Approved',
+        days: 3,
+        paidHours: 24,
+        unpaidHours: 0,
+        daysInRange: 2,
+        paidHoursInRange: 16,
+        unpaidHoursInRange: 0,
+        reason: 'Family trip',
+        submittedOn: '2026-10-20',
+        approvedBy: 'Bob Boss',
+        approvedOn: '2026-10-21',
+        onBehalf: 'No',
+        noticeMissed: 'No',
+        overBalanceHours: null,
+      },
+    ],
+    totalRows: 1,
+    departments: [{ id: 'd1', name: 'Engineering' }],
+    leaveTypes: [{ id: 't1', name: 'Annual leave' }],
+    totals: {
+      requests: 1,
+      employees: 1,
+      daysInRange: 2,
+      paidHoursInRange: 16,
+      unpaidHoursInRange: 0,
+    },
+    generatedAt: '2026-11-10T10:00:00Z',
+  };
+}
+
+function registerReport(): DailyRegisterReport {
+  return {
+    from: '2026-11-01',
+    to: '2026-11-10',
+    rows: [
+      {
+        employeeId: 'e1',
+        employeeNumber: 'UT010020',
+        name: 'Suntharalingam Sutharsan',
+        department: 'Engineering',
+        date: '2026-11-03',
+        dayType: 'Working day',
+        statusKey: 'late',
+        status: 'Late',
+        scheduledIn: '09:00',
+        scheduledOut: '17:00',
+        clockIn: '09:30',
+        clockOut: '16:15',
+        workedHours: 6.75,
+        breakMinutes: 30,
+        lateMinutes: 30,
+        leftEarlyMinutes: 45,
+        workMode: 'Office',
+        clockedInFrom: 'Web',
+      },
+    ],
+    totalRows: 1,
+    departments: [{ id: 'd1', name: 'Engineering' }],
+    totals: { employees: 1, days: 1, workedHours: 6.75, lateMinutes: 30, leftEarlyMinutes: 45 },
+    generatedAt: '2026-11-10T10:00:00Z',
+  };
+}
+
+function timesheetRow(overrides: Partial<TimesheetRow> = {}): TimesheetRow {
+  return {
+    employeeId: 'e1',
+    employeeNumber: 'UT010020',
+    name: 'Suntharalingam Sutharsan',
+    department: 'Engineering',
+    date: '2026-11-03',
+    project: 'Payroll revamp',
+    taskId: 'PAY-12',
+    task: 'Payslip PDF',
+    minutes: 135,
+    hours: 2.25,
+    ...overrides,
+  };
+}
+
+function timesheet(
+  rows: TimesheetRow[] = [timesheetRow()],
+  totalRows = rows.length,
+): TimesheetReport {
+  const minutes = rows.reduce((s, r) => s + r.minutes, 0);
+  return {
+    from: '2026-11-01',
+    to: '2026-11-10',
+    rows,
+    totalRows,
+    departments: [{ id: 'd1', name: 'Engineering' }],
+    projects: [{ id: 'p1', name: 'Payroll revamp' }],
+    totals: { employees: 1, tasks: rows.length, minutes, hours: minutes / 60 },
+    generatedAt: '2026-11-10T10:00:00Z',
+  };
+}
+
+function row(overrides: Partial<AttendanceSummaryRow> = {}): AttendanceSummaryRow {
+  return {
+    employeeId: 'e1',
+    employeeNumber: 'UT010020',
+    name: 'Suntharalingam Sutharsan',
+    department: 'Engineering',
+    position: 'Developer',
+    workingDays: 21,
+    presentDays: 11,
+    lateDays: 2,
+    absentDays: 10,
+    leaveDays: 0,
+    pendingDays: 0,
+    attendanceRate: 52.4,
+    ...overrides,
+  };
+}
+
+function report(rows: AttendanceSummaryRow[] = [row()]): AttendanceSummaryReport {
+  return {
+    from: '2026-11-01',
+    to: '2026-11-10',
+    rows,
+    departments: [{ id: 'd1', name: 'Engineering' }],
+    totals: {
+      employees: rows.length,
+      workingDays: rows.reduce((s, r) => s + r.workingDays, 0),
+      presentDays: rows.reduce((s, r) => s + r.presentDays, 0),
+      lateDays: rows.reduce((s, r) => s + r.lateDays, 0),
+      absentDays: rows.reduce((s, r) => s + r.absentDays, 0),
+      leaveDays: rows.reduce((s, r) => s + r.leaveDays, 0),
+      attendanceRate: 52.4,
+    },
+    generatedAt: '2026-11-10T10:00:00Z',
+  };
+}
+
+describe('ReportsComponent', () => {
+  let fixture: ComponentFixture<ReportsComponent>;
+  let component: ReportsComponent;
+  let api: {
+    run: ReturnType<typeof vi.fn>;
+    exportReport: ReturnType<typeof vi.fn>;
+  };
+  let notifications: { error: ReturnType<typeof vi.fn> };
+
+  let modules: string[];
+
+  beforeEach(() => {
+    modules = ['time_attendance', 'work_management', 'leave'];
+    localStorage.removeItem(ATTENDANCE_SUMMARY_COLUMNS_STORAGE_KEY);
+    localStorage.removeItem(TIMESHEET_STORAGE_KEY);
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+    localStorage.removeItem(ATTENDANCE_SUMMARY_COLUMNS_STORAGE_KEY);
+    localStorage.removeItem(TIMESHEET_STORAGE_KEY);
+  });
+
+  /** What the shared picker emits when a box is clicked. */
+  function toggle(key: string): void {
+    component.onColumnsChange(
+      toggleColumnKey(component.definition().columns, component.columnKeys(), key),
+    );
+  }
+
+  function headers(): string[] {
+    return Array.from(
+      (fixture.nativeElement as HTMLElement).querySelectorAll('thead th'),
+      (th) => th.textContent?.trim() ?? '',
+    );
+  }
+
+  it('shows the default columns, hiding position and not-yet-recorded', async () => {
+    await setup();
+    expect(headers()).toEqual([
+      'Employee no',
+      'Name',
+      'Department',
+      'Working days',
+      'Present',
+      'Late',
+      'Absent',
+      'Leave',
+      'Attendance %',
+    ]);
+    expect(fixture.nativeElement.textContent).toContain('(2 hidden)');
+  });
+
+  it('removes a column from the preview and the export, and remembers it', async () => {
+    await setup();
+    const blob = new Blob(['x']);
+    api.exportReport.mockReturnValue(of({ blob, fileName: 'a.csv' }));
+    component.saveFile = vi.fn();
+
+    toggle('department');
+    toggle('lateDays');
+    fixture.detectChanges();
+
+    expect(headers()).not.toContain('Department');
+    expect(headers()).not.toContain('Late');
+    component.export('csv');
+    expect(api.exportReport).toHaveBeenLastCalledWith(
+      'attendance-summary',
+      expect.anything(),
+      'csv',
+      [
+        'employeeNumber',
+        'name',
+        'workingDays',
+        'presentDays',
+        'absentDays',
+        'leaveDays',
+        'attendanceRate',
+      ],
+    );
+    expect(
+      JSON.parse(localStorage.getItem(ATTENDANCE_SUMMARY_COLUMNS_STORAGE_KEY) ?? '[]'),
+    ).not.toContain('department');
+  });
+
+  it('opens the column panel with locked boxes disabled, and resets to default', async () => {
+    await setup();
+    (fixture.nativeElement as HTMLElement)
+      .querySelector<HTMLButtonElement>('[data-testid="column-picker-toggle"]')!
+      .click();
+    fixture.detectChanges();
+    const nameBox = (fixture.nativeElement as HTMLElement).querySelector<HTMLInputElement>(
+      '[data-testid="column-picker-name"]',
+    )!;
+    expect(nameBox.disabled).toBe(true);
+    expect(nameBox.checked).toBe(true);
+
+    const positionBox = (fixture.nativeElement as HTMLElement).querySelector<HTMLInputElement>(
+      '[data-testid="column-picker-position"]',
+    )!;
+    positionBox.click();
+    fixture.detectChanges();
+    expect(headers()).toContain('Position');
+
+    (fixture.nativeElement as HTMLElement)
+      .querySelector<HTMLButtonElement>('[data-testid="column-picker-reset"]')!
+      .click();
+    fixture.detectChanges();
+    expect(headers()).not.toContain('Position');
+  });
+
+  it('restores a saved choice and ignores unknown keys', async () => {
+    localStorage.setItem(
+      ATTENDANCE_SUMMARY_COLUMNS_STORAGE_KEY,
+      JSON.stringify(['absentDays', 'salary']),
+    );
+    await setup();
+    expect(headers()).toEqual(['Employee no', 'Name', 'Absent']);
+    expect(fixture.nativeElement.textContent).toContain('1 employee');
+  });
+
+  async function setup(
+    data: AttendanceSummaryReport = report(),
+    timesheetData: TimesheetReport = timesheet(),
+  ) {
+    api = {
+      run: vi
+        .fn()
+        .mockImplementation((id: string) =>
+          of(
+            id === 'timesheet'
+              ? timesheetView(timesheetData)
+              : id === 'daily-register'
+                ? dailyRegisterView(registerReport())
+                : id === 'leave-taken'
+                  ? leaveTakenView(leaveReport())
+                  : attendanceSummaryView(data),
+          ),
+        ),
+      exportReport: vi.fn(),
+    };
+    notifications = { error: vi.fn() };
+    TestBed.resetTestingModule();
+    await TestBed.configureTestingModule({
+      imports: [ReportsComponent],
+      providers: [
+        { provide: ReportsApiService, useValue: api },
+        { provide: NotificationService, useValue: notifications },
+        {
+          provide: PermissionService,
+          useValue: {
+            hasModule: (m: string) => modules.includes(m),
+            hasPermission: () => true,
+          },
+        },
+      ],
+    }).compileComponents();
+    fixture = TestBed.createComponent(ReportsComponent);
+    component = fixture.componentInstance;
+    component.today = new Date(2026, 10, 10);
+    fixture.detectChanges();
+  }
+
+  it('opens on this month so far and shows the rows and totals', async () => {
+    await setup();
+
+    expect(api.run).toHaveBeenCalledWith('attendance-summary', {
+      from: '2026-11-01',
+      to: '2026-11-10',
+      departmentId: null,
+      projectId: null,
+      leaveTypeId: null,
+      search: '',
+      statuses: [],
+      includeDaysOff: false,
+    });
+    const text: string = fixture.nativeElement.textContent;
+    expect(text).toContain('UT010020');
+    expect(text).toContain('Suntharalingam Sutharsan');
+    expect(text).toContain('52.4%');
+    expect(text).toContain('1 employee');
+  });
+
+  it('reloads with the department filter', async () => {
+    await setup();
+    component.onDepartmentChange('d1');
+    expect(api.run).toHaveBeenLastCalledWith(
+      'attendance-summary',
+      expect.objectContaining({ departmentId: 'd1' }),
+    );
+    component.onDepartmentChange('');
+    expect(api.run).toHaveBeenLastCalledWith(
+      'attendance-summary',
+      expect.objectContaining({ departmentId: null }),
+    );
+  });
+
+  it('debounces search', async () => {
+    await setup();
+    vi.useFakeTimers();
+    component.onSearchChange('UT');
+    component.onSearchChange('UT0100');
+    expect(api.run).toHaveBeenCalledTimes(1);
+    vi.advanceTimersByTime(300);
+    expect(api.run).toHaveBeenCalledTimes(2);
+    expect(api.run).toHaveBeenLastCalledWith(
+      'attendance-summary',
+      expect.objectContaining({ search: 'UT0100' }),
+    );
+  });
+
+  it('blocks ranges over the limit without calling the server', async () => {
+    await setup();
+    component.onRangeChange({ from: '2026-01-01', to: '2026-11-10' });
+    fixture.detectChanges();
+    expect(api.run).toHaveBeenCalledTimes(1);
+    expect(fixture.nativeElement.textContent).toContain('Pick a range of 92 days or fewer.');
+    expect(component.canExport()).toBe(false);
+  });
+
+  it('downloads the server file in the chosen format', async () => {
+    await setup();
+    const blob = new Blob(['x']);
+    api.exportReport.mockReturnValue(of({ blob, fileName: 'attendance-summary.xlsx' }));
+    const save = vi.fn();
+    component.saveFile = save;
+
+    component.export('xlsx');
+
+    expect(api.exportReport).toHaveBeenCalledWith(
+      'attendance-summary',
+      expect.objectContaining({ from: '2026-11-01' }),
+      'xlsx',
+      [...DEFAULT_ATTENDANCE_SUMMARY_COLUMNS],
+    );
+    expect(save).toHaveBeenCalledWith(blob, 'attendance-summary.xlsx');
+    expect(component.exporting()).toBeNull();
+  });
+
+  it('tells the user when the download fails', async () => {
+    await setup();
+    api.exportReport.mockReturnValue(throwError(() => new HttpErrorResponse({ status: 500 })));
+    component.export('csv');
+    expect(notifications.error).toHaveBeenCalled();
+  });
+
+  it('does not export an empty report', async () => {
+    await setup(report([]));
+    expect(component.canExport()).toBe(false);
+    expect(fixture.nativeElement.textContent).toContain('Nobody to show for these filters.');
+  });
+
+  it('shows the server message when the report fails', async () => {
+    await setup();
+    api.run.mockReturnValue(
+      throwError(
+        () =>
+          new HttpErrorResponse({
+            status: 400,
+            error: { detail: 'Pick a range of 92 days or fewer.' },
+          }),
+      ),
+    );
+    component.load();
+    fixture.detectChanges();
+    expect(fixture.nativeElement.textContent).toContain('Pick a range of 92 days or fewer.');
+  });
+
+  it('counts range days inclusively', () => {
+    expect(rangeDays('2026-11-01', '2026-11-01')).toBe(1);
+    expect(rangeDays('2026-11-01', '2026-11-30')).toBe(30);
+  });
+  it('offers the timesheet only when the company has work management', async () => {
+    modules = ['time_attendance'];
+    await setup();
+    expect(component['reportOptions'].map((o) => o.value)).toEqual([
+      'attendance-summary',
+      'daily-register',
+    ]);
+  });
+
+  it('switches to the timesheet with its own columns, project filter and totals', async () => {
+    await setup();
+    component.onDepartmentChange('d1');
+    component.onReportChange('timesheet');
+    fixture.detectChanges();
+
+    expect(api.run).toHaveBeenLastCalledWith(
+      'timesheet',
+      expect.objectContaining({ departmentId: 'd1', projectId: null }),
+    );
+    expect(headers()).toEqual([
+      'Employee no',
+      'Name',
+      'Department',
+      'Date',
+      'Project',
+      'Task ID',
+      'Task',
+      'Hours',
+    ]);
+    const text: string = fixture.nativeElement.textContent;
+    expect(text).toContain('PAY-12');
+    expect(text).toContain('2.25');
+    expect(text).toContain('1 entry');
+    expect(text).toContain('Project');
+
+    component.onProjectChange('p1');
+    expect(api.run).toHaveBeenLastCalledWith(
+      'timesheet',
+      expect.objectContaining({ projectId: 'p1' }),
+    );
+  });
+
+  it("keeps each report's column choice apart", async () => {
+    await setup();
+    toggle('department');
+    component.onReportChange('timesheet');
+    expect(component.visibleColumns().map((c) => c.key)).toContain('department');
+    toggle('taskId');
+    expect(JSON.parse(localStorage.getItem(TIMESHEET_STORAGE_KEY) ?? '[]')).not.toContain('taskId');
+    component.onReportChange('attendance-summary');
+    expect(component.visibleColumns().map((c) => c.key)).not.toContain('department');
+  });
+
+  it('exports the timesheet with its visible columns', async () => {
+    await setup();
+    component.onReportChange('timesheet');
+    api.exportReport.mockReturnValue(of({ blob: new Blob(['x']), fileName: 't.xlsx' }));
+    component.saveFile = vi.fn();
+    component.export('xlsx');
+    expect(api.exportReport).toHaveBeenCalledWith('timesheet', expect.anything(), 'xlsx', [
+      'employeeNumber',
+      'name',
+      'department',
+      'date',
+      'project',
+      'taskId',
+      'task',
+      'hours',
+    ]);
+  });
+
+  it('says when the timesheet preview is cut short', async () => {
+    await setup(report(), timesheet([timesheetRow()], 812));
+    component.onReportChange('timesheet');
+    fixture.detectChanges();
+    const note = (fixture.nativeElement as HTMLElement).querySelector(
+      '[data-testid="report-preview-limit"]',
+    );
+    expect(note?.textContent).toContain('first 1 of 812 rows');
+  });
+
+  it('runs the daily register with status chips and the days-off box', async () => {
+    await setup();
+    component.onReportChange('daily-register');
+    fixture.detectChanges();
+
+    expect(headers()).toEqual([
+      'Employee no',
+      'Name',
+      'Department',
+      'Date',
+      'Day type',
+      'Status',
+      'Scheduled in',
+      'Scheduled out',
+      'Clock in',
+      'Clock out',
+      'Worked hours',
+      'Late (min)',
+      'Left early (min)',
+    ]);
+    const text: string = fixture.nativeElement.textContent;
+    expect(text).toContain('09:30');
+    expect(text).toContain('6.75');
+    expect(text).toContain('1 day');
+
+    (fixture.nativeElement as HTMLElement)
+      .querySelector<HTMLButtonElement>('[data-testid="report-status-absent"]')!
+      .click();
+    component.toggleStatus('late');
+    expect(api.run).toHaveBeenLastCalledWith(
+      'daily-register',
+      expect.objectContaining({ statuses: ['late', 'absent'], includeDaysOff: false }),
+    );
+
+    component.onIncludeDaysOffChange(true);
+    expect(api.run).toHaveBeenLastCalledWith(
+      'daily-register',
+      expect.objectContaining({ includeDaysOff: true }),
+    );
+  });
+
+  it('never sends register filters for other reports', async () => {
+    await setup();
+    component.toggleStatus('late');
+    component.onIncludeDaysOffChange(true);
+    expect(api.run).toHaveBeenLastCalledWith(
+      'attendance-summary',
+      expect.objectContaining({ statuses: [], includeDaysOff: false }),
+    );
+    expect(
+      (fixture.nativeElement as HTMLElement).querySelector('[data-testid="report-status-late"]'),
+    ).toBeNull();
+  });
+
+  it('runs leave taken with approved chips on, a leave type filter and its totals', async () => {
+    await setup();
+    component.onReportChange('leave-taken');
+    fixture.detectChanges();
+
+    expect(api.run).toHaveBeenLastCalledWith(
+      'leave-taken',
+      expect.objectContaining({
+        statuses: ['approved', 'partly_cancelled'],
+        leaveTypeId: null,
+        includeDaysOff: false,
+      }),
+    );
+    expect(headers()).toEqual([
+      'Employee no',
+      'Name',
+      'Department',
+      'Leave type',
+      'Paid',
+      'From',
+      'To',
+      'Status',
+      'Days',
+      'Days in range',
+      'Paid hours in range',
+      'Unpaid hours in range',
+      'Approved by',
+    ]);
+    const element = fixture.nativeElement as HTMLElement;
+    expect(element.textContent).toContain('Bob Boss');
+    expect(element.textContent).toContain('16.00');
+    expect(element.textContent).toContain('1 request');
+    expect(element.querySelector('[data-testid="report-days-off"]')).toBeNull();
+    expect(
+      element.querySelector('[data-testid="report-status-approved"]')!.getAttribute('aria-pressed'),
+    ).toBe('true');
+    expect(component.leaveTypeOptions().map((o) => o.label)).toEqual([
+      'All leave types',
+      'Annual leave',
+    ]);
+
+    component.toggleStatus('pending');
+    expect(api.run).toHaveBeenLastCalledWith(
+      'leave-taken',
+      expect.objectContaining({ statuses: ['approved', 'partly_cancelled', 'pending'] }),
+    );
+    component.onLeaveTypeChange('t1');
+    expect(api.run).toHaveBeenLastCalledWith(
+      'leave-taken',
+      expect.objectContaining({ leaveTypeId: 't1' }),
+    );
+  });
+
+  it('resets status chips and the leave type when switching reports', async () => {
+    await setup();
+    component.onReportChange('leave-taken');
+    component.onLeaveTypeChange('t1');
+    component.onReportChange('daily-register');
+
+    expect(api.run).toHaveBeenLastCalledWith(
+      'daily-register',
+      expect.objectContaining({ statuses: [], leaveTypeId: null }),
+    );
+  });
+
+  it('offers leave taken only with the leave module', async () => {
+    modules = ['time_attendance', 'work_management'];
+    await setup();
+    expect(component['reportOptions'].map((o) => o.value)).not.toContain('leave-taken');
+  });
+});

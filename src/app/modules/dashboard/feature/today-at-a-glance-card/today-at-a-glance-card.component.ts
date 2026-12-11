@@ -1,11 +1,31 @@
-import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, OnInit, afterNextRender, computed, effect, inject, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  DestroyRef,
+  ElementRef,
+  OnInit,
+  afterNextRender,
+  computed,
+  effect,
+  inject,
+  signal,
+} from '@angular/core';
 import { DashboardGreetingComponent } from '../dashboard-greeting/dashboard-greeting.component';
 import { TimeTrackingStore } from '../../../attendance/state/time-tracking.store';
 import { PopoutHeaderActionsComponent } from '../../../../shared/ui/popout-header-actions/popout-header-actions.component';
 import { LeaveRequestApiService } from '../../../leave/data-access/leave-request-api.service';
 import { formatMinutes } from '../../util/timeline-segments.util';
 import { getTimeOfDayInfo, TimeOfDayInfo } from '../../util/time-of-day.util';
-import { DayBlock, DayBlockType, ShiftAxis, TimeInterval, buildDayBlocks, buildShiftAxis } from '../../util/shift-axis.util';
+import {
+  DayBlock,
+  DayBlockType,
+  ShiftAxis,
+  TimeInterval,
+  buildDayBlocks,
+  buildShiftAxis,
+} from '../../util/shift-axis.util';
+import { ClockService, injectNow } from '../../../../core/clock/clock.service';
+import { injectDashboardWidgetInitialReady } from '../../widgets/widget-initial-ready';
 
 const CLOCK_FORMAT = new Intl.DateTimeFormat('en-US', { hour: 'numeric', minute: '2-digit' });
 
@@ -15,17 +35,21 @@ function formatClock(date: Date): string | null {
 }
 
 /** The activity bar's legend, in the design's order; Upcoming is the bar's own background. */
-const BLOCK_LEGEND: readonly { type: DayBlockType | 'upcoming'; label: string; dotClass: string }[] = [
+const BLOCK_LEGEND: readonly {
+  type: DayBlockType | 'upcoming';
+  label: string;
+  dotClass: string;
+}[] = [
   { type: 'working', label: 'Working', dotClass: 'bg-[var(--color-widget-shade-1)]' },
   { type: 'break', label: 'Break', dotClass: 'bg-[var(--color-widget-shade-3)]' },
   { type: 'leave', label: 'Leave', dotClass: 'bg-[var(--color-widget-shade-2)]' },
-  { type: 'upcoming', label: 'Upcoming', dotClass: 'bg-[var(--color-border)]' }
+  { type: 'upcoming', label: 'Upcoming', dotClass: 'bg-[var(--color-border)]' },
 ];
 
 const BLOCK_CLASS: Record<DayBlockType, string> = {
   working: 'bg-[var(--color-widget-shade-1)]',
   break: 'bg-[var(--color-widget-shade-3)]',
-  leave: 'bg-[var(--color-widget-shade-2)]'
+  leave: 'bg-[var(--color-widget-shade-2)]',
 };
 
 function addDays(isoDate: string, days: number): string {
@@ -57,7 +81,7 @@ const STATUS_LABELS: Record<string, string> = {
   not_clocked_in: 'Not clocked in',
   clocked_in: 'Clocked in',
   on_break: 'On break',
-  clocked_out: 'Clocked out'
+  clocked_out: 'Clocked out',
 };
 
 @Component({
@@ -69,23 +93,44 @@ const STATUS_LABELS: Record<string, string> = {
   templateUrl: './today-at-a-glance-card.component.html',
   // On a wide card the illustration sits top right and fades out to the left and to the bottom.
   styles: `
+    /* The status tiles and Today's Activity: soft white panels on the blue-gray card, lifted by a faint blue shadow. */
+    .glance-tile {
+      border: 1px solid color-mix(in srgb, var(--color-surface) 70%, transparent);
+      background: color-mix(in srgb, var(--color-surface) 78%, transparent);
+      box-shadow:
+        0 1px 2px rgb(16 24 40 / 0.04),
+        0 6px 16px -6px rgb(30 58 110 / 0.12);
+    }
+    :host-context(html.dark) .glance-tile,
+    :host-context([data-mode='dark']) .glance-tile {
+      border-color: var(--color-border);
+      background: color-mix(in srgb, var(--color-surface) 85%, transparent);
+      box-shadow: none;
+    }
     @container (min-width: 32rem) {
       .greeting-art {
-        -webkit-mask-image: linear-gradient(to right, transparent, #000 45%), linear-gradient(to bottom, #000 50%, transparent);
+        -webkit-mask-image:
+          linear-gradient(to right, transparent, #000 45%),
+          linear-gradient(to bottom, #000 50%, transparent);
         -webkit-mask-composite: source-in;
-        mask-image: linear-gradient(to right, transparent, #000 45%), linear-gradient(to bottom, #000 50%, transparent);
+        mask-image:
+          linear-gradient(to right, transparent, #000 45%),
+          linear-gradient(to bottom, #000 50%, transparent);
         mask-composite: intersect;
       }
     }
   `,
-  changeDetection: ChangeDetectionStrategy.OnPush
+  changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class TodayAtAGlanceCardComponent implements OnInit {
   private readonly store = inject(TimeTrackingStore);
   private readonly leaveApi = inject(LeaveRequestApiService);
   private readonly destroyRef = inject(DestroyRef);
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
-  private tickTimer: ReturnType<typeof setInterval> | null = null;
+  private readonly initialReady = injectDashboardWidgetInitialReady();
+  private initialAttendanceSettled = false;
+  private initialLeaveSettledFor: string | null = null;
+  private didSettleInitial = false;
 
   /**
    * The design canvas: at least DESIGN_WIDTH x DESIGN_HEIGHT, stretched to the card's shape so the card is
@@ -95,7 +140,8 @@ export class TodayAtAGlanceCardComponent implements OnInit {
   // Ticks every minute so greeting/timeline/"last updated" labels stay live without a manual
   // page reload - the greeting/timeline calculations below read this instead of calling
   // `new Date()`/`Date.now()` directly so they re-run on each tick.
-  private readonly now = signal(Date.now());
+  private readonly clock = inject(ClockService);
+  private readonly now = injectNow('minute');
 
   protected readonly today = this.store.today;
   protected readonly loading = this.store.todayLoading;
@@ -103,7 +149,9 @@ export class TodayAtAGlanceCardComponent implements OnInit {
   private readonly loadedAt = this.store.todayLoadedAt;
   /** The refresh button's request is in flight. */
   protected readonly refreshing = signal(false);
-  protected readonly timeOfDayInfo = computed<TimeOfDayInfo>(() => getTimeOfDayInfo(new Date(this.now())));
+  protected readonly timeOfDayInfo = computed<TimeOfDayInfo>(() =>
+    getTimeOfDayInfo(new Date(this.now())),
+  );
 
   /** Approved leave around today, as start/end; drawn red on the activity bar. */
   private readonly leaves = signal<TimeInterval[]>([]);
@@ -114,7 +162,11 @@ export class TodayAtAGlanceCardComponent implements OnInit {
     if (!today) {
       return '';
     }
-    return today.attendanceStatusLabel?.trim() || STATUS_LABELS[today.attendanceStatus] || 'Not specified';
+    return (
+      today.attendanceStatusLabel?.trim() ||
+      STATUS_LABELS[today.attendanceStatus] ||
+      'Not specified'
+    );
   });
 
   protected readonly clockInTimeLabel = computed(() => {
@@ -151,15 +203,41 @@ export class TodayAtAGlanceCardComponent implements OnInit {
   });
 
   /** Clocked in and not yet out - whatever the backend's status label says. */
-  protected readonly isActive = computed(() => !!this.today()?.clockInAt && !this.today()?.clockOutAt);
+  protected readonly isActive = computed(
+    () => !!this.today()?.clockInAt && !this.today()?.clockOutAt,
+  );
 
   /** On a break right now: a break with no end yet (or the backend's on_break status). */
   protected readonly onBreak = computed(() => {
     const today = this.today();
-    return !!today && (today.attendanceStatus === 'on_break' || (today.breaks ?? []).some((b) => !b.endedAt));
+    return (
+      !!today &&
+      (today.attendanceStatus === 'on_break' || (today.breaks ?? []).some((b) => !b.endedAt))
+    );
   });
 
-  protected readonly workedDurationLabel = computed(() => formatMinutes(this.today()?.totalWorkedMinutes ?? null));
+  protected readonly actionLoading = this.store.actionLoading;
+  protected readonly activeAction = this.store.activeAction;
+
+  /**
+   * The clock button the card shows: only when the employee's work mode allows clocking in from the web,
+   * and then Clock In before the day starts and Clock Out while clocked in. Null hides the button row.
+   */
+  protected readonly webClockAction = computed<'clockIn' | 'clockOut' | null>(() => {
+    const today = this.today();
+    if (!today?.allowedClockInMethods.web) return null;
+    if (today.canClockIn) return 'clockIn';
+    if (today.canClockOut) return 'clockOut';
+    return null;
+  });
+
+  protected runWebClockAction(action: 'clockIn' | 'clockOut'): void {
+    void (action === 'clockIn' ? this.store.clockIn() : this.store.clockOut());
+  }
+
+  protected readonly workedDurationLabel = computed(() =>
+    formatMinutes(this.today()?.totalWorkedMinutes ?? null),
+  );
 
   /** The activity bar's scale: the scheduled shift, stretched for an early start or overtime. */
   protected readonly shiftAxis = computed<ShiftAxis | null>(() => {
@@ -186,14 +264,11 @@ export class TodayAtAGlanceCardComponent implements OnInit {
       const el = this.host.nativeElement;
       this.fitCanvas(el.clientWidth, el.clientHeight);
       if (typeof ResizeObserver === 'undefined') return;
-      const observer = new ResizeObserver(([entry]) => this.fitCanvas(entry.contentRect.width, entry.contentRect.height));
+      const observer = new ResizeObserver(([entry]) =>
+        this.fitCanvas(entry.contentRect.width, entry.contentRect.height),
+      );
       observer.observe(el);
       this.destroyRef.onDestroy(() => observer.disconnect());
-    });
-
-    this.tickTimer = setInterval(() => this.now.set(Date.now()), 60_000);
-    this.destroyRef.onDestroy(() => {
-      if (this.tickTimer !== null) clearInterval(this.tickTimer);
     });
 
     // Approved leave touching today (a day either side covers the timezone offset), once per work date.
@@ -201,15 +276,48 @@ export class TodayAtAGlanceCardComponent implements OnInit {
       const workDate = this.today()?.workDate;
       if (!workDate || this.leaveRequestedFor === workDate) return;
       this.leaveRequestedFor = workDate;
-      this.leaveApi.listMine({ status: 'approved', fromDate: addDays(workDate, -1), toDate: addDays(workDate, 1) }).subscribe({
-        next: (rows) => this.leaves.set(rows.map((r) => ({ start: r.startAt, end: r.endAt }))),
-        error: () => this.leaves.set([])
-      });
+      this.leaveApi
+        .listMine({
+          status: 'approved',
+          fromDate: addDays(workDate, -1),
+          toDate: addDays(workDate, 1),
+        })
+        .subscribe({
+          next: (rows) => {
+            this.leaves.set(rows.map((r) => ({ start: r.startAt, end: r.endAt })));
+            this.markInitialLeaveSettled(workDate);
+          },
+          error: () => {
+            this.leaves.set([]);
+            this.markInitialLeaveSettled(workDate);
+          },
+        });
     });
   }
 
   ngOnInit(): void {
-    void this.store.loadToday();
+    void Promise.resolve(this.store.loadToday()).then(
+      () => this.markInitialAttendanceSettled(),
+      () => this.markInitialAttendanceSettled(),
+    );
+  }
+
+  private markInitialAttendanceSettled(): void {
+    this.initialAttendanceSettled = true;
+    this.settleInitialIfReady();
+  }
+
+  private markInitialLeaveSettled(workDate: string): void {
+    this.initialLeaveSettledFor = workDate;
+    this.settleInitialIfReady();
+  }
+
+  private settleInitialIfReady(): void {
+    if (!this.initialReady || this.didSettleInitial || !this.initialAttendanceSettled) return;
+    const workDate = this.today()?.workDate;
+    if (workDate && this.initialLeaveSettledFor !== workDate) return;
+    this.didSettleInitial = true;
+    this.initialReady.settle();
   }
 
   /** The refresh button: reloads today's attendance (and its leave); the button replays the load animation when done. */
@@ -221,7 +329,7 @@ export class TodayAtAGlanceCardComponent implements OnInit {
       await this.store.loadToday();
     } finally {
       this.refreshing.set(false);
-      this.now.set(Date.now());
+      this.clock.refresh();
     }
   }
 

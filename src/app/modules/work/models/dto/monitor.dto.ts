@@ -22,6 +22,20 @@ export interface ModuleCapacityCheckDto {
   warnings: MonitorWarningDto[];
 }
 
+export interface ProjectCapacityCheckRequestDto {
+  startDate: string;
+  endDate: string;
+  memberEmployeeIds: string[];
+}
+
+/** The Create Project form's ceiling: memberCount x workingDays x dailyHours (the caller counts as a member). */
+export interface ProjectCapacityCheckDto {
+  dailyHours: number;
+  workingDays: number;
+  memberCount: number;
+  maxAllocatedHours: number;
+}
+
 export interface TaskLoadCheckRequestDto {
   taskId?: string | null;
   assigneeEmployeeIds: string[];

@@ -10,12 +10,23 @@
 .lpd-actions { display: flex; gap: 6px; }
 .lpd-btn { height: 30px; padding: 0 12px; border: 1px solid var(--color-border); border-radius: 8px; background: transparent; color: inherit; font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; }
 .lpd-btn--primary { border-color: var(--color-accent); background: var(--color-accent); color: var(--color-text-on-solid); }
-.lpd-facts { display: grid; grid-template-columns: max-content 1fr; gap: 6px 16px; margin: 0; font-size: 13px; }
-.lpd-facts dt { color: var(--color-text-secondary); }
-.lpd-facts dd { margin: 0; font-weight: 600; }
-.lpd-list { margin: 0; padding: 0; list-style: none; display: grid; gap: 4px; font-size: 13px; }
 .lpd-versions { margin: 0; padding: 0; list-style: none; display: grid; }
 .lpd-versions li { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 8px 0; border-top: 1px solid var(--color-border); font-size: 13px; }
-.lpd-chip { padding: 1px 8px; border-radius: 999px; background: var(--color-border); font-size: 11px; font-weight: 700; }
-.lpd-chip--on { background: color-mix(in srgb, var(--color-accent) 16%, transparent); color: var(--color-accent); }
 .lpd-link { margin-left: auto; border: 0; background: none; color: var(--color-danger, #dc2626); font: inherit; font-size: 12px; font-weight: 600; cursor: pointer; }
+
+/* Popup layout: overview tiles, then rule cards (mild card style), each rule with its value and a plain-words note. */
+.lpd-status { margin-left: 4px; padding: 1px 8px; border-radius: 999px; background: color-mix(in srgb, var(--color-success) 16%, transparent); color: var(--color-success-text); font-size: 11px; font-weight: 700; }
+.lpd-status--off { background: var(--color-surface-secondary); color: var(--color-text-secondary); }
+.lpd-groups { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.lpd-group { padding: 12px 14px; border: 1px solid transparent; border-radius: 0.75rem; background: var(--color-widget-mild, var(--color-surface)); box-shadow: var(--shadow-widget-tile, 0 1px 2px var(--color-card-shadow)); }
+.lpd-rules { margin: 0; padding: 0; list-style: none; display: grid; }
+.lpd-rules li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 12px; padding: 8px 0; border-top: 1px solid var(--color-border); }
+.lpd-rules li:first-child { border-top: 0; padding-top: 2px; }
+.lpd-rule__label { font-size: 13px; color: var(--color-text-secondary); }
+.lpd-rule__value { font-size: 13px; font-weight: 650; color: var(--color-text-primary); text-align: right; }
+.lpd-rule__note { grid-column: 1 / -1; font-size: 12px; color: var(--color-text-secondary); }
+.lpd-chips { margin: 0; padding: 0; list-style: none; display: flex; flex-wrap: wrap; gap: 6px; }
+.lpd-chip { padding: 3px 10px; border: 1px solid var(--color-border); border-radius: 999px; background: var(--color-surface); font-size: 12px; font-weight: 600; }
+.lpd-tag { padding: 1px 8px; border-radius: 999px; background: var(--color-border); font-size: 11px; font-weight: 700; }
+.lpd-tag--on { background: color-mix(in srgb, var(--color-accent) 16%, transparent); color: var(--color-accent); }
+@media (max-width: 720px) { .lpd-groups { grid-template-columns: 1fr; } }

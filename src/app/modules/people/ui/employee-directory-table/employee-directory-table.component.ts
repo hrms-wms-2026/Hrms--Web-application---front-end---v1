@@ -1,17 +1,38 @@
-import { ChangeDetectionStrategy, Component, computed, effect, inject, input, output, untracked } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  effect,
+  inject,
+  input,
+  output,
+  untracked,
+} from '@angular/core';
 import { Router } from '@angular/router';
 import { AvatarComponent } from '../../../../shared/ui/avatar/avatar.component';
-import { DropdownMenuComponent, MenuItem } from '../../../../shared/ui/dropdown-menu/dropdown-menu.component';
-import { DataTableCellDirective, DataTableColumn, DataTableComponent } from '../../../../shared/ui/data-table/data-table.component';
+import {
+  DropdownMenuComponent,
+  MenuItem,
+} from '../../../../shared/ui/dropdown-menu/dropdown-menu.component';
+import {
+  DataTableCellDirective,
+  DataTableColumn,
+  DataTableColumnFilter,
+  DataTableComponent,
+} from '../../../../shared/ui/data-table/data-table.component';
 import { EmployeeColumnDef } from '../../models/employee-columns';
-import { EmployeeListItemResponse, EmployeeSortKey, SortDirection } from '../../models/employee.model';
+import {
+  EmployeeListItemResponse,
+  EmployeeSortKey,
+  SortDirection,
+} from '../../models/employee.model';
 import { EmployeeDirectoryStore } from '../../../work/state/employee-directory.store';
 import {
   attendanceAttentionLabel,
   attendanceSeverityClass,
   attendanceStatusLabel,
   attendanceWarningLabel,
-  breakOverageLabel
+  breakOverageLabel,
 } from '../../utils/employee-view.utils';
 
 @Component({
@@ -20,7 +41,7 @@ import {
   imports: [AvatarComponent, DropdownMenuComponent, DataTableComponent, DataTableCellDirective],
   templateUrl: './employee-directory-table.component.html',
   styleUrl: './employee-directory-table.component.css',
-  changeDetection: ChangeDetectionStrategy.OnPush
+  changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class EmployeeDirectoryTableComponent {
   private readonly router = inject(Router);
@@ -32,11 +53,16 @@ export class EmployeeDirectoryTableComponent {
   readonly sortDir = input<SortDirection>('asc');
   readonly selectedIds = input<ReadonlySet<string>>(new Set());
   readonly rowMenuItems = input<(employee: EmployeeListItemResponse) => MenuItem[]>(() => []);
+  /** Header-menu filters keyed by column key - each mirrors one field of the page's Filter popover. */
+  readonly columnFilters = input<Readonly<Partial<Record<string, DataTableColumnFilter>>>>({});
+  readonly filterValues = input<Readonly<Record<string, readonly string[] | undefined>>>({});
 
   readonly sortChanged = output<{ sortBy: EmployeeSortKey; sortDir: SortDirection }>();
   readonly selectionChanged = output<{ id: string; selected: boolean }>();
   readonly selectAllChanged = output<{ ids: string[]; selected: boolean }>();
   readonly rowAction = output<{ employee: EmployeeListItemResponse; actionId: string }>();
+  readonly filterChanged = output<{ key: string; values: string[] }>();
+  readonly filterOpened = output<string>();
 
   readonly attendanceWarningLabel = attendanceWarningLabel;
   readonly attendanceSeverityClass = attendanceSeverityClass;
@@ -47,41 +73,64 @@ export class EmployeeDirectoryTableComponent {
   /** The attendance issue shown as the avatar hover popup: red for errors, yellow for warnings. */
   /** Ring + hover tooltip on the avatar: today's attendance problem and/or open alerts awaiting review. */
   protected avatarIssue(
-    employee: EmployeeListItemResponse
+    employee: EmployeeListItemResponse,
   ): { label: string; tone: 'critical' | 'warning'; alertCount: number } | null {
     const alertCount = employee.attendanceSummary?.openAlertCount ?? 0;
-    const alertsLabel = alertCount > 0 ? `${alertCount} open ${alertCount === 1 ? 'alert' : 'alerts'}` : null;
+    const alertsLabel =
+      alertCount > 0 ? `${alertCount} open ${alertCount === 1 ? 'alert' : 'alerts'}` : null;
     const warning = attendanceWarningLabel(employee);
     const attention = warning ? null : attendanceAttentionLabel(employee);
     const issueLabel = warning ?? attention;
     if (!issueLabel && !alertsLabel) return null;
-    const tone = warning || (attention && attendanceSeverityClass(employee) === 'emp-attention--critical') ? 'critical' : 'warning';
+    const tone =
+      warning || (attention && attendanceSeverityClass(employee) === 'emp-attention--critical')
+        ? 'critical'
+        : 'warning';
     const label = [issueLabel, alertsLabel].filter((part): part is string => !!part).join(' · ');
     return { label, tone, alertCount };
   }
 
   /** Columns with a dedicated cell template; every other column renders its plain value(). */
-  private static readonly customCells = new Set<string>(['employee', 'position', 'reportingManager']);
+  private static readonly customCells = new Set<string>([
+    'employee',
+    'position',
+    'reportingManager',
+  ]);
 
   protected readonly tableColumns = computed<DataTableColumn[]>(() => [
     ...this.columns().map((column) => ({
       key: column.key,
       label: column.label,
       sortable: !!column.sortKey,
-      overflowVisible: column.key === 'employee'
+      filter: this.columnFilters()[column.key],
+      overflowVisible: column.key === 'employee',
     })),
-    { key: 'menu', label: 'Actions', hideLabel: true, interactive: true, shrink: true, align: 'end' as const }
+    {
+      key: 'menu',
+      label: 'Actions',
+      hideLabel: true,
+      interactive: true,
+      shrink: true,
+      align: 'end' as const,
+    },
   ]);
   protected readonly plainColumns = computed(() =>
-    this.columns().filter((column) => !EmployeeDirectoryTableComponent.customCells.has(column.key)));
+    this.columns().filter((column) => !EmployeeDirectoryTableComponent.customCells.has(column.key)),
+  );
   /** The shared table tracks sort by column key; the API sorts by sortKey. */
-  protected readonly activeSortColumn = computed(() =>
-    this.columns().find((column) => column.sortKey && column.sortKey === this.sortBy())?.key ?? null);
+  protected readonly activeSortColumn = computed(
+    () =>
+      this.columns().find((column) => column.sortKey && column.sortKey === this.sortBy())?.key ??
+      null,
+  );
 
   protected readonly trackEmployee = (employee: EmployeeListItemResponse): string => employee.id;
-  protected readonly rowTestId = (employee: EmployeeListItemResponse): string => 'employee-row-' + employee.id;
-  protected readonly selectTestId = (employee: EmployeeListItemResponse): string => 'employee-select-' + employee.id;
-  protected readonly selectAriaLabel = (employee: EmployeeListItemResponse): string => 'Select ' + employee.fullName;
+  protected readonly rowTestId = (employee: EmployeeListItemResponse): string =>
+    'employee-row-' + employee.id;
+  protected readonly selectTestId = (employee: EmployeeListItemResponse): string =>
+    'employee-select-' + employee.id;
+  protected readonly selectAriaLabel = (employee: EmployeeListItemResponse): string =>
+    'Select ' + employee.fullName;
   protected readonly sortTestId = (key: string): string => 'employee-sort-' + key;
 
   protected readonly menuItemsById = computed(() => {
@@ -95,11 +144,13 @@ export class EmployeeDirectoryTableComponent {
     effect(() => {
       const employees = this.employees();
       untracked(() => {
-        this.directory.seed(employees.map((employee) => ({
-          id: employee.id,
-          name: employee.fullName,
-          avatarFileId: employee.avatarFileId ?? null
-        })));
+        this.directory.seed(
+          employees.map((employee) => ({
+            id: employee.id,
+            name: employee.fullName,
+            avatarFileId: employee.avatarFileId ?? null,
+          })),
+        );
 
         const managerIds = employees
           .map((employee) => employee.reportingManagerId)
@@ -109,11 +160,10 @@ export class EmployeeDirectoryTableComponent {
     });
   }
 
-  protected onSort(columnKey: string): void {
-    const sortKey = this.columns().find((column) => column.key === columnKey)?.sortKey;
+  protected onSort(change: { key: string; dir: SortDirection }): void {
+    const sortKey = this.columns().find((column) => column.key === change.key)?.sortKey;
     if (!sortKey) return;
-    const sortDir: SortDirection = sortKey === this.sortBy() && this.sortDir() === 'asc' ? 'desc' : 'asc';
-    this.sortChanged.emit({ sortBy: sortKey, sortDir });
+    this.sortChanged.emit({ sortBy: sortKey, sortDir: change.dir });
   }
 
   protected openEmployee(employee: EmployeeListItemResponse): void {
@@ -124,7 +174,9 @@ export class EmployeeDirectoryTableComponent {
   protected openAlerts(employee: EmployeeListItemResponse, event: Event): void {
     event.stopPropagation();
     event.preventDefault();
-    void this.router.navigate(['/inbox'], { queryParams: { tab: 'alerts', employee: employee.id } });
+    void this.router.navigate(['/inbox'], {
+      queryParams: { tab: 'alerts', employee: employee.id },
+    });
   }
 
   protected onMenuSelected(employee: EmployeeListItemResponse, actionId: string): void {

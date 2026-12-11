@@ -17,7 +17,7 @@
 .mlr-stack small { color: var(--color-text-secondary); font-size: .72rem; }
 
 .mlr-status { display: inline-block; padding: .2rem .6rem; border-radius: 999px; font-size: .72rem; font-weight: 600; text-transform: capitalize; }
-.mlr-status--approved { background: color-mix(in srgb, var(--color-success) 14%, transparent); color: var(--color-success); }
+.mlr-status--approved { background: color-mix(in srgb, var(--color-success) 14%, transparent); color: var(--color-success-text); }
 .mlr-status--pending { background: var(--color-warning-subtle); color: var(--color-warning-text); }
 .mlr-status--rejected { background: var(--color-danger-subtle); color: var(--color-danger-text); }
 .mlr-status--cancelled { background: var(--color-surface-secondary); color: var(--color-text-secondary); }

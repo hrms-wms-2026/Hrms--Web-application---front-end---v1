@@ -337,7 +337,7 @@ h2 {
 }
 
 .metric-value--danger {
-  color: var(--color-danger);
+  color: var(--color-danger-text);
 }
 
 .metric-helper {
@@ -507,8 +507,8 @@ h2 {
   align-items: center;
   justify-content: center;
   border-radius: 50%;
-  background: var(--color-warning);
-  color: var(--color-text-inverse);
+  background: var(--color-warning-chip);
+  color: var(--color-warning-text);
   font-size: 0.75rem;
   font-weight: 700;
 }
@@ -545,48 +545,6 @@ h2 {
   font-size: 0.8125rem;
   font-weight: 500;
   line-height: 1.4;
-}
-
-.status-pill {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.375rem;
-  padding: 0.22rem 0.6rem;
-  border-radius: 999px;
-  background: var(--color-surface-secondary);
-  color: var(--color-text-secondary);
-  font-size: 0.72rem;
-  font-weight: 600;
-  line-height: 1;
-  border: 1px solid color-mix(in srgb, var(--color-border) 70%, transparent);
-}
-
-.status-pill__dot {
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: var(--color-text-secondary);
-}
-
-.status-pill--active {
-  background: var(--color-success-subtle);
-  color: var(--color-success-text);
-  border-color: var(--color-success-subtle);
-}
-
-.status-pill--active .status-pill__dot {
-  background: #10b981;
-  box-shadow: 0 0 0 2px rgba(16, 185, 129, 0.25);
-}
-
-.status-pill--break {
-  background: var(--color-warning-subtle);
-  color: var(--color-warning-text);
-  border-color: var(--color-warning-subtle);
-}
-
-.status-pill--break .status-pill__dot {
-  background: #f59e0b;
 }
 
 .action-buttons {

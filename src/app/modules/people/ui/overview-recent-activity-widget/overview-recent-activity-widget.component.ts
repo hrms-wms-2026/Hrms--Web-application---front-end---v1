@@ -223,7 +223,7 @@ export class OverviewRecentActivityWidgetComponent {
   }
 
   activityTone(kind: string): string {
-    if (kind.startsWith('attendance_')) return 'bg-[var(--color-success-subtle)] text-[var(--color-success)]';
+    if (kind.startsWith('attendance_')) return 'bg-[var(--color-success-subtle)] text-[var(--color-success-text)]';
     if (kind.startsWith('leave_')) return 'bg-[var(--color-cat-violet-subtle)] text-[var(--color-cat-violet)]';
     if (kind.startsWith('task_')) return 'bg-[var(--color-accent-subtle)] text-[var(--color-accent)]';
     return 'bg-[var(--color-surface-secondary)] text-[var(--color-text-secondary)]';
