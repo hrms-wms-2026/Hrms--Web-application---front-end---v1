@@ -34,6 +34,7 @@
   padding: 2px 4px;
   transition: all 120ms ease;
   line-height: 1;
+  white-space: nowrap;
 }
 
 .dp-chip:hover:not(:disabled) {
@@ -95,7 +96,7 @@
 }
 
 .dp-chip.tfm-chip.tfm-chip--clean:hover:not(:disabled),
-.dp-chip.tfm-chip.tfm-chip--clean[aria-expanded="true"] {
+.dp-chip.tfm-chip.tfm-chip--clean[aria-expanded='true'] {
   background: var(--color-surface-secondary);
   border-color: transparent;
   box-shadow: none;
@@ -133,7 +134,7 @@
 }
 
 .dp-chip.tfm-chip--clean:hover:not(:disabled),
-.dp-chip.tfm-chip--clean[aria-expanded="true"] {
+.dp-chip.tfm-chip--clean[aria-expanded='true'] {
   background: var(--color-surface-secondary) !important;
   border-color: var(--color-border) !important;
 }
@@ -286,7 +287,9 @@
   background: transparent;
   color: var(--color-text-secondary);
   cursor: pointer;
-  transition: background-color 0.15s ease, color 0.15s ease;
+  transition:
+    background-color 0.15s ease,
+    color 0.15s ease;
 }
 
 .dp-nav-btn:hover {
@@ -337,7 +340,9 @@
   font-weight: 500;
   color: var(--color-text-primary);
   cursor: pointer;
-  transition: background-color 0.12s ease, color 0.12s ease;
+  transition:
+    background-color 0.12s ease,
+    color 0.12s ease;
   user-select: none;
 }
 
@@ -412,7 +417,9 @@
   cursor: pointer;
   padding: 0.125rem 0.375rem;
   border-radius: 4px;
-  transition: background-color 0.15s ease, color 0.15s ease;
+  transition:
+    background-color 0.15s ease,
+    color 0.15s ease;
 }
 
 .dp-clear-link:hover {
@@ -466,7 +473,9 @@
   background: transparent;
   cursor: pointer;
   font: inherit;
-  transition: color 0.15s ease, background-color 0.15s ease;
+  transition:
+    color 0.15s ease,
+    background-color 0.15s ease;
 }
 
 .dp-addon-btn:hover:not(:disabled) {
@@ -524,7 +533,9 @@
   font-weight: 600;
   color: var(--color-text-secondary);
   cursor: pointer;
-  transition: background-color 0.15s ease, color 0.15s ease;
+  transition:
+    background-color 0.15s ease,
+    color 0.15s ease;
 }
 
 .dp-step-pill:hover {
@@ -577,7 +588,9 @@
   border-radius: 6px;
   font-family: inherit;
   cursor: pointer;
-  transition: background-color 0.15s ease, color 0.15s ease;
+  transition:
+    background-color 0.15s ease,
+    color 0.15s ease;
 }
 
 .dp-title-btn:hover {
@@ -609,7 +622,10 @@
   font-family: inherit;
   color: var(--color-text-primary);
   cursor: pointer;
-  transition: background-color 0.12s ease, border-color 0.12s ease, color 0.12s ease;
+  transition:
+    background-color 0.12s ease,
+    border-color 0.12s ease,
+    color 0.12s ease;
 }
 
 .dp-year-btn {
