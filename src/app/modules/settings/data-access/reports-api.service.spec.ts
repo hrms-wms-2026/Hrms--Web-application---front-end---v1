@@ -167,6 +167,50 @@ describe('ReportsApiService', () => {
     other.flush(new Blob(['x']));
   });
 
+  it("asks for the productivity summary without other reports' filters", () => {
+    let view: ReportView | undefined;
+    service
+      .run('productivity', { ...filters, statuses: ['approved'], leaveTypeId: 't1' })
+      .subscribe((v) => (view = v));
+    const req = http.expectOne((r) => r.url.endsWith('/reports/productivity'));
+    expect(req.request.params.get('search')).toBe('ann');
+    expect(req.request.params.has('statuses')).toBe(false);
+    expect(req.request.params.has('leaveTypeId')).toBe(false);
+    expect(req.request.params.has('previewLimit')).toBe(false);
+    req.flush({
+      from: '2026-11-01',
+      to: '2026-11-30',
+      countedTo: '2026-11-09',
+      rows: [],
+      departments: [],
+      totals: {
+        employees: 4,
+        daysWithData: 20,
+        workedHours: 160,
+        activeHours: 120,
+        idleHours: 30,
+        meetingHours: 10,
+        focusHours: 60,
+        workAppHours: 100,
+        personalAppHours: 5,
+        unknownAppHours: 15,
+        activePercent: 80,
+      },
+      generatedAt: '2026-11-10T00:00:00Z',
+    });
+    expect(view?.totalCount).toBe(4);
+    expect(view?.totals['activePercent']).toBe(80);
+    expect(view?.totals['employees']).toBeUndefined();
+  });
+
+  it('exports the productivity summary from its own endpoint', () => {
+    service.exportReport('productivity', filters, 'xlsx', ['activeHours']).subscribe();
+    const req = http.expectOne((r) => r.url.endsWith('/reports/productivity/export'));
+    expect(req.request.params.getAll('columns')).toEqual(['activeHours']);
+    expect(req.request.params.get('format')).toBe('xlsx');
+    req.flush(new Blob(['x']));
+  });
+
   it('falls back to a built file name when the header is hidden', () => {
     expect(fileNameFrom(null)).toBeNull();
     expect(fileNameFrom('attachment; filename="a b.xlsx"')).toBe('a b.xlsx');

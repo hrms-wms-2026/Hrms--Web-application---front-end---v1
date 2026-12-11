@@ -7,6 +7,7 @@ import {
   AttendanceSummaryReport,
   DailyRegisterReport,
   LeaveTakenReport,
+  ProductivityReport,
   ReportExportFormat,
   ReportFile,
   ReportFilters,
@@ -34,6 +35,8 @@ export class ReportsApiService {
         return this.dailyRegister(filters).pipe(map(dailyRegisterView));
       case 'leave-taken':
         return this.leaveTaken(filters).pipe(map(leaveTakenView));
+      case 'productivity':
+        return this.productivity(filters).pipe(map(productivityView));
       default:
         return this.attendanceSummary(filters).pipe(map(attendanceSummaryView));
     }
@@ -75,6 +78,12 @@ export class ReportsApiService {
         ...leaveTakenParams(filters),
         previewLimit: REPORT_PREVIEW_LIMIT,
       }),
+    });
+  }
+
+  productivity(filters: ReportFilters): Observable<ProductivityReport> {
+    return this.http.get<ProductivityReport>(`${this.baseUrl}/productivity`, {
+      params: toHttpParams(paramValues(filters)),
     });
   }
 
@@ -131,6 +140,21 @@ function leaveTakenParams(filters: ReportFilters) {
   return {
     leaveTypeId: filters.leaveTypeId ?? '',
     statuses: [...filters.statuses],
+  };
+}
+
+export function productivityView(report: ProductivityReport): ReportView {
+  const { employees, ...totals } = report.totals;
+  return {
+    from: report.from,
+    to: report.to,
+    rows: report.rows.map((row) => ({ ...row })),
+    totalRows: report.rows.length,
+    totalCount: employees,
+    totals,
+    departments: report.departments,
+    projects: [],
+    leaveTypes: [],
   };
 }
 
