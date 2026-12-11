@@ -33,7 +33,7 @@
             Ticked columns show here and go into the file.
           </p>
           <ul class="flex flex-col gap-1">
-            @for (column of allColumns; track column.key) {
+            @for (column of definition().columns; track column.key) {
               <li>
                 <label
                   class="flex items-center gap-2 rounded-md px-1 py-1 text-sm text-[var(--color-text-primary)]"
@@ -89,7 +89,9 @@
 </p>
 
 <section
-  class="mb-4 grid gap-3 rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] p-4 sm:grid-cols-2 xl:grid-cols-4"
+  class="mb-4 grid gap-3 rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] p-4 sm:grid-cols-2"
+  [class.xl:grid-cols-4]="!definition().projectFilter"
+  [class.xl:grid-cols-5]="definition().projectFilter"
   aria-label="Report filters"
 >
   <app-select
@@ -97,7 +99,7 @@
     [options]="reportOptions"
     [searchable]="false"
     [value]="reportId()"
-    (valueChange)="reportId.set($any($event))"
+    (valueChange)="onReportChange($event)"
   />
 
   <div class="flex flex-col gap-1">
@@ -124,9 +126,18 @@
     (valueChange)="onDepartmentChange($event)"
   />
 
+  @if (definition().projectFilter) {
+    <app-select
+      label="Project"
+      [options]="projectOptions()"
+      [value]="projectId() ?? ''"
+      (valueChange)="onProjectChange($event)"
+    />
+  }
+
   <app-input
     label="Search"
-    placeholder="Name or employee no."
+    [placeholder]="definition().searchPlaceholder"
     [value]="search()"
     (valueChange)="onSearchChange($event)"
   />
@@ -134,7 +145,12 @@
 
 <p class="mb-2 text-xs text-[var(--color-text-secondary)]">{{ definition().description }}</p>
 
-@if (error(); as message) {
+@if (reports.length === 0) {
+  <app-empty-state
+    title="No reports available."
+    description="Your role or your company's plan doesn't include any of these reports."
+  />
+} @else if (error(); as message) {
   <app-error-state [message]="message" [retryable]="true" (retry)="load()" />
 } @else if (loading() && !report()) {
   <p class="py-10 text-center text-sm text-[var(--color-text-secondary)]" role="status">
@@ -143,8 +159,16 @@
 } @else if (report(); as data) {
   @if (data.rows.length === 0) {
     <app-empty-state
-      title="Nobody to show for these filters."
-      description="Try a different date range, department or search."
+      [title]="
+        definition().id === 'timesheet'
+          ? 'No time clocked for these filters.'
+          : 'Nobody to show for these filters.'
+      "
+      [description]="
+        definition().projectFilter
+          ? 'Try a different date range, department, project or search.'
+          : 'Try a different date range, department or search.'
+      "
     />
   } @else {
     <div
@@ -154,7 +178,10 @@
     >
       <table class="w-full text-left text-sm">
         <caption class="sr-only">
-          Attendance summary from
+          {{
+            definition().label
+          }}
+          from
           {{
             data.from | date: 'mediumDate'
           }}
@@ -171,7 +198,7 @@
               <th
                 scope="col"
                 class="whitespace-nowrap px-3 py-2 font-medium"
-                [class.text-right]="column.numeric"
+                [class.text-right]="isNumeric(column)"
               >
                 {{ column.label }}
               </th>
@@ -179,17 +206,18 @@
           </tr>
         </thead>
         <tbody>
-          @for (row of data.rows; track row.employeeId) {
+          @for (row of data.rows; track $index) {
             <tr class="border-t border-[var(--color-border)]">
               @for (column of visibleColumns(); track column.key) {
                 <td
                   class="px-3 py-2"
-                  [class.text-right]="column.numeric"
-                  [class.tabular-nums]="column.numeric"
-                  [class.font-mono]="column.key === 'employeeNumber'"
-                  [class.text-xs]="column.key === 'employeeNumber'"
+                  [class.whitespace-nowrap]="column.format === 'date'"
+                  [class.text-right]="isNumeric(column)"
+                  [class.tabular-nums]="isNumeric(column)"
+                  [class.font-mono]="column.format === 'code'"
+                  [class.text-xs]="column.format === 'code'"
                 >
-                  {{ cellText(row, column.key) }}
+                  {{ cellText(row, column) }}
                 </td>
               }
             </tr>
@@ -200,16 +228,15 @@
             @for (column of visibleColumns(); track column.key; let first = $first) {
               @if (first) {
                 <th scope="row" class="whitespace-nowrap px-3 py-2 text-left">
-                  {{ data.totals.employees }}
-                  {{ data.totals.employees === 1 ? 'employee' : 'employees' }}
+                  {{ totalLabel() }}
                 </th>
               } @else {
                 <td
                   class="px-3 py-2"
-                  [class.text-right]="column.numeric"
-                  [class.tabular-nums]="column.numeric"
+                  [class.text-right]="isNumeric(column)"
+                  [class.tabular-nums]="isNumeric(column)"
                 >
-                  {{ totalText(data, column.key) }}
+                  {{ totalText(data, column) }}
                 </td>
               }
             }
@@ -217,9 +244,12 @@
         </tfoot>
       </table>
     </div>
-    <p class="mt-2 text-xs text-[var(--color-text-secondary)]">
-      Present includes late days. Attendance is present ÷ (present + absent); leave is not counted
-      against it.
-    </p>
+    @if (data.rows.length < data.totalRows) {
+      <p class="mt-2 text-xs text-[var(--color-text-primary)]" data-testid="report-preview-limit">
+        Showing the first {{ data.rows.length }} of {{ data.totalRows }} rows. The download has all
+        of them; the totals above already count every row.
+      </p>
+    }
+    <p class="mt-2 text-xs text-[var(--color-text-secondary)]">{{ definition().footnote }}</p>
   }
 }

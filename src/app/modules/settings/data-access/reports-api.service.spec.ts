@@ -8,7 +8,13 @@ import { ReportFile } from '../models/report.model';
 describe('ReportsApiService', () => {
   let service: ReportsApiService;
   let http: HttpTestingController;
-  const filters = { from: '2026-11-01', to: '2026-11-30', departmentId: null, search: '  ann ' };
+  const filters = {
+    from: '2026-11-01',
+    to: '2026-11-30',
+    departmentId: null,
+    projectId: null,
+    search: '  ann ',
+  };
 
   beforeEach(() => {
     TestBed.configureTestingModule({
@@ -33,16 +39,18 @@ describe('ReportsApiService', () => {
   it('downloads the export as a blob with the server file name', () => {
     let file: ReportFile | undefined;
     service
-      .exportAttendanceSummary({ ...filters, departmentId: 'd1' }, 'csv', [
-        'employeeNumber',
-        'name',
-        'absentDays',
-      ])
+      .exportReport(
+        'attendance-summary',
+        { ...filters, departmentId: 'd1', projectId: 'p1' },
+        'csv',
+        ['employeeNumber', 'name', 'absentDays'],
+      )
       .subscribe((f) => (file = f));
     const req = http.expectOne((r) => r.url.endsWith('/reports/attendance-summary/export'));
     expect(req.request.params.get('format')).toBe('csv');
     expect(req.request.params.getAll('columns')).toEqual(['employeeNumber', 'name', 'absentDays']);
     expect(req.request.params.get('departmentId')).toBe('d1');
+    expect(req.request.params.has('projectId')).toBe(false);
     expect(req.request.responseType).toBe('blob');
     req.flush(new Blob(['a,b']), {
       headers: {
@@ -51,6 +59,21 @@ describe('ReportsApiService', () => {
       },
     });
     expect(file?.fileName).toBe('attendance-summary-x.csv');
+  });
+
+  it('asks for a capped timesheet preview with the project filter', () => {
+    service.timesheet({ ...filters, projectId: 'p1' }).subscribe();
+    const req = http.expectOne((r) => r.url.endsWith('/reports/timesheet'));
+    expect(req.request.params.get('projectId')).toBe('p1');
+    expect(req.request.params.get('previewLimit')).toBe('500');
+    req.flush({});
+  });
+
+  it('exports the timesheet from its own endpoint', () => {
+    service.exportReport('timesheet', { ...filters, projectId: 'p1' }, 'xlsx', []).subscribe();
+    const req = http.expectOne((r) => r.url.endsWith('/reports/timesheet/export'));
+    expect(req.request.params.get('projectId')).toBe('p1');
+    req.flush(new Blob(['x']));
   });
 
   it('falls back to a built file name when the header is hidden', () => {

@@ -20,28 +20,30 @@ import { InputComponent } from '../../../../shared/ui/input/input.component';
 import { SelectComponent, SelectOption } from '../../../../shared/ui/select/select.component';
 import { dateOnly } from '../../../../shared/data-access/api-params';
 import { NotificationService } from '../../../../core/services/notification.service';
+import { PermissionService } from '../../../../core/auth/state/permission.service';
 import { ReportsApiService } from '../../data-access/reports-api.service';
 import {
-  ATTENDANCE_SUMMARY_COLUMNS,
-  AttendanceSummaryColumnKey,
-  AttendanceSummaryReport,
-  AttendanceSummaryRow,
-  DEFAULT_ATTENDANCE_SUMMARY_COLUMNS,
   REPORTS,
   REPORT_MAX_RANGE_DAYS,
+  ReportColumn,
+  ReportDefinition,
   ReportExportFormat,
   ReportFilters,
   ReportId,
+  ReportView,
 } from '../../models/report.model';
 
 const SEARCH_DEBOUNCE_MS = 300;
 const DAY_MS = 24 * 60 * 60 * 1000;
 
 /** Each user's chosen attendance summary columns, on this browser. */
-export const ATTENDANCE_SUMMARY_COLUMNS_STORAGE_KEY = 'crownus.reports.attendanceSummary.columns';
+export const ATTENDANCE_SUMMARY_COLUMNS_STORAGE_KEY = REPORTS[0].columnsStorageKey;
 
 /** The saved column keys that still exist, locked ones always included; the defaults when nothing valid is saved. */
-export function readSavedColumns(raw: string | null): AttendanceSummaryColumnKey[] {
+export function readSavedColumns(
+  raw: string | null,
+  definition: ReportDefinition = REPORTS[0],
+): string[] {
   let saved: unknown;
   try {
     saved = raw ? JSON.parse(raw) : null;
@@ -49,13 +51,26 @@ export function readSavedColumns(raw: string | null): AttendanceSummaryColumnKey
     saved = null;
   }
   const keys = new Set(Array.isArray(saved) ? saved.filter((k) => typeof k === 'string') : []);
-  if (keys.size === 0) return [...DEFAULT_ATTENDANCE_SUMMARY_COLUMNS];
-  return ATTENDANCE_SUMMARY_COLUMNS.filter((c) => c.locked || keys.has(c.key)).map((c) => c.key);
+  if (keys.size === 0) return [...definition.defaultColumns];
+  return definition.columns.filter((c) => c.locked || keys.has(c.key)).map((c) => c.key);
 }
 
 /** Inclusive day count between two yyyy-MM-dd dates. */
 export function rangeDays(from: string, to: string): number {
   return Math.round((Date.parse(`${to}T00:00:00Z`) - Date.parse(`${from}T00:00:00Z`)) / DAY_MS) + 1;
+}
+
+/** One preview cell as text; the file gets the raw value. */
+export function formatCell(
+  column: ReportColumn,
+  value: string | number | null | undefined,
+): string {
+  if (value === null || value === undefined || value === '') return '—';
+  if (typeof value === 'number') {
+    if (column.format === 'percent') return `${formatRate(value)}%`;
+    if (column.format === 'hours') return value.toFixed(2);
+  }
+  return String(value);
 }
 
 /**
@@ -82,6 +97,7 @@ export function rangeDays(from: string, to: string): number {
 export class ReportsComponent implements OnInit {
   private readonly api = inject(ReportsApiService);
   private readonly notifications = inject(NotificationService);
+  private readonly permissions = inject(PermissionService);
   private readonly destroyRef = inject(DestroyRef);
 
   /** Today's local date; a field so a test can fix it. */
@@ -96,38 +112,51 @@ export class ReportsComponent implements OnInit {
     URL.revokeObjectURL(url);
   };
 
-  protected readonly reportOptions: readonly SelectOption[] = REPORTS.map((r) => ({
+  /** The reports this tenant has the modules for and this user has the permissions for. */
+  protected readonly reports: readonly ReportDefinition[] = REPORTS.filter(
+    (r) =>
+      r.modules.every((m) => this.permissions.hasModule(m)) &&
+      r.permissions.every((p) => this.permissions.hasPermission(p)),
+  );
+  protected readonly reportOptions: readonly SelectOption[] = this.reports.map((r) => ({
     value: r.id,
     label: r.label,
   }));
   protected readonly maxRangeDays = REPORT_MAX_RANGE_DAYS;
 
-  readonly reportId = signal<ReportId>('attendance-summary');
+  readonly reportId = signal<ReportId>(this.reports[0]?.id ?? 'attendance-summary');
   readonly from = signal('');
   readonly to = signal('');
   readonly departmentId = signal<string | null>(null);
+  readonly projectId = signal<string | null>(null);
   readonly search = signal('');
 
   readonly loading = signal(false);
   readonly error = signal<string | null>(null);
-  readonly report = signal<AttendanceSummaryReport | null>(null);
+  readonly report = signal<ReportView | null>(null);
   readonly exporting = signal<ReportExportFormat | null>(null);
 
-  protected readonly allColumns = ATTENDANCE_SUMMARY_COLUMNS;
-  readonly columnKeys = signal<AttendanceSummaryColumnKey[]>(
-    readSavedColumns(readStorage(ATTENDANCE_SUMMARY_COLUMNS_STORAGE_KEY)),
-  );
+  readonly definition = computed(() => REPORTS.find((r) => r.id === this.reportId()) ?? REPORTS[0]);
+
+  /** Each report's chosen column keys, read from this browser the first time the report is opened. */
+  private readonly columnChoices = signal<Partial<Record<ReportId, string[]>>>({});
+  readonly columnKeys = computed(() => {
+    const definition = this.definition();
+    return (
+      this.columnChoices()[definition.id] ??
+      readSavedColumns(readStorage(definition.columnsStorageKey), definition)
+    );
+  });
   readonly columnsOpen = signal(false);
   /** The shown columns in table/file order: the preview and the download both use this. */
   readonly visibleColumns = computed(() => {
     const keys = new Set(this.columnKeys());
-    return ATTENDANCE_SUMMARY_COLUMNS.filter((c) => c.locked || keys.has(c.key));
+    return this.definition().columns.filter((c) => c.locked || keys.has(c.key));
   });
   readonly hiddenCount = computed(
-    () => ATTENDANCE_SUMMARY_COLUMNS.length - this.visibleColumns().length,
+    () => this.definition().columns.length - this.visibleColumns().length,
   );
 
-  readonly definition = computed(() => REPORTS.find((r) => r.id === this.reportId()) ?? REPORTS[0]);
   readonly maxDate = computed(() => dateOnly(this.today));
   readonly rangeError = computed(() => {
     if (!this.from() || !this.to()) return 'Pick a date range.';
@@ -139,9 +168,19 @@ export class ReportsComponent implements OnInit {
     { value: '', label: 'All departments' },
     ...(this.report()?.departments ?? []).map((d) => ({ value: d.id, label: d.name })),
   ]);
+  readonly projectOptions = computed<readonly SelectOption[]>(() => [
+    { value: '', label: 'All projects' },
+    ...(this.report()?.projects ?? []).map((p) => ({ value: p.id, label: p.name })),
+  ]);
   readonly canExport = computed(
     () => !this.rangeError() && !this.loading() && (this.report()?.rows.length ?? 0) > 0,
   );
+  /** The words after the count in the totals row. */
+  readonly totalLabel = computed(() => {
+    const count = this.report()?.totalCount ?? 0;
+    const [one, many] = this.definition().rowNoun;
+    return `${count} ${count === 1 ? one : many}`;
+  });
 
   private loadSub: Subscription | null = null;
   private searchTimer: ReturnType<typeof setTimeout> | null = null;
@@ -160,6 +199,16 @@ export class ReportsComponent implements OnInit {
     this.load();
   }
 
+  onReportChange(value: string): void {
+    const next = this.reports.find((r) => r.id === value);
+    if (!next || next.id === this.reportId()) return;
+    this.reportId.set(next.id);
+    this.projectId.set(null);
+    this.columnsOpen.set(false);
+    this.report.set(null);
+    this.load();
+  }
+
   onRangeChange(range: { from: string; to: string }): void {
     this.from.set(range.from);
     this.to.set(range.to);
@@ -171,6 +220,11 @@ export class ReportsComponent implements OnInit {
     this.load();
   }
 
+  onProjectChange(value: string): void {
+    this.projectId.set(value || null);
+    this.load();
+  }
+
   onSearchChange(value: string): void {
     this.search.set(value);
     if (this.searchTimer) clearTimeout(this.searchTimer);
@@ -179,7 +233,7 @@ export class ReportsComponent implements OnInit {
 
   load(): void {
     this.loadSub?.unsubscribe();
-    if (this.rangeError()) {
+    if (this.reports.length === 0 || this.rangeError()) {
       this.report.set(null);
       this.loading.set(false);
       return;
@@ -188,7 +242,7 @@ export class ReportsComponent implements OnInit {
     this.loading.set(true);
     this.error.set(null);
     this.loadSub = this.api
-      .attendanceSummary(this.filters())
+      .run(this.reportId(), this.filters())
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: (report) => {
@@ -206,7 +260,8 @@ export class ReportsComponent implements OnInit {
     if (!this.canExport() || this.exporting()) return;
     this.exporting.set(format);
     this.api
-      .exportAttendanceSummary(
+      .exportReport(
+        this.reportId(),
         this.filters(),
         format,
         this.visibleColumns().map((c) => c.key),
@@ -224,56 +279,42 @@ export class ReportsComponent implements OnInit {
       });
   }
 
-  isColumnShown(key: AttendanceSummaryColumnKey): boolean {
+  isColumnShown(key: string): boolean {
     return this.visibleColumns().some((c) => c.key === key);
   }
 
   /** Locked columns (employee no, name) cannot be turned off. */
-  toggleColumn(key: AttendanceSummaryColumnKey): void {
-    if (ATTENDANCE_SUMMARY_COLUMNS.find((c) => c.key === key)?.locked) return;
+  toggleColumn(key: string): void {
+    const columns = this.definition().columns;
+    if (columns.find((c) => c.key === key)?.locked) return;
     const next = new Set(this.columnKeys());
     if (next.has(key)) next.delete(key);
     else next.add(key);
-    this.saveColumns(
-      ATTENDANCE_SUMMARY_COLUMNS.filter((c) => c.locked || next.has(c.key)).map((c) => c.key),
-    );
+    this.saveColumns(columns.filter((c) => c.locked || next.has(c.key)).map((c) => c.key));
   }
 
   resetColumns(): void {
-    this.saveColumns([...DEFAULT_ATTENDANCE_SUMMARY_COLUMNS]);
+    this.saveColumns([...this.definition().defaultColumns]);
   }
 
-  /** One cell of the preview, as text. */
-  cellText(row: AttendanceSummaryRow, key: AttendanceSummaryColumnKey): string {
-    const value = row[key];
-    if (value === null || value === '') return '—';
-    if (key === 'attendanceRate' && typeof value === 'number') return `${formatRate(value)}%`;
-    return String(value);
+  cellText(row: Readonly<Record<string, string | number | null>>, column: ReportColumn): string {
+    return formatCell(column, row[column.key]);
   }
 
-  /** The totals-row cell for a column: blank for text columns. */
-  totalText(report: AttendanceSummaryReport, key: AttendanceSummaryColumnKey): string {
-    const totals = report.totals;
-    switch (key) {
-      case 'workingDays':
-      case 'presentDays':
-      case 'lateDays':
-      case 'absentDays':
-      case 'leaveDays':
-        return String(totals[key]);
-      case 'pendingDays':
-        return String(report.rows.reduce((sum, row) => sum + row.pendingDays, 0));
-      case 'attendanceRate':
-        return totals.attendanceRate === null ? '—' : `${formatRate(totals.attendanceRate)}%`;
-      default:
-        return '';
-    }
+  /** The totals-row cell for a column: blank for columns without a total. */
+  totalText(report: ReportView, column: ReportColumn): string {
+    return column.key in report.totals ? formatCell(column, report.totals[column.key]) : '';
   }
 
-  private saveColumns(keys: AttendanceSummaryColumnKey[]): void {
-    this.columnKeys.set(keys);
+  isNumeric(column: ReportColumn): boolean {
+    return column.format === 'number' || column.format === 'percent' || column.format === 'hours';
+  }
+
+  private saveColumns(keys: string[]): void {
+    const definition = this.definition();
+    this.columnChoices.update((choices) => ({ ...choices, [definition.id]: keys }));
     try {
-      localStorage.setItem(ATTENDANCE_SUMMARY_COLUMNS_STORAGE_KEY, JSON.stringify(keys));
+      localStorage.setItem(definition.columnsStorageKey, JSON.stringify(keys));
     } catch {
       // Private mode or a full quota: the choice still applies for this visit.
     }
@@ -284,6 +325,7 @@ export class ReportsComponent implements OnInit {
       from: this.from(),
       to: this.to(),
       departmentId: this.departmentId(),
+      projectId: this.definition().projectFilter ? this.projectId() : null,
       search: this.search(),
     };
   }

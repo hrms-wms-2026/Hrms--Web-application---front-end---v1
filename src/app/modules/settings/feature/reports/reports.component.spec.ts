@@ -8,13 +8,56 @@ import {
   rangeDays,
   readSavedColumns,
 } from './reports.component';
-import { ReportsApiService } from '../../data-access/reports-api.service';
+import {
+  ReportsApiService,
+  attendanceSummaryView,
+  timesheetView,
+} from '../../data-access/reports-api.service';
+import { PermissionService } from '../../../../core/auth/state/permission.service';
 import { NotificationService } from '../../../../core/services/notification.service';
 import {
   AttendanceSummaryReport,
   AttendanceSummaryRow,
   DEFAULT_ATTENDANCE_SUMMARY_COLUMNS,
+  REPORTS,
+  TimesheetReport,
+  TimesheetRow,
 } from '../../models/report.model';
+
+const TIMESHEET_STORAGE_KEY = REPORTS[1].columnsStorageKey;
+
+function timesheetRow(overrides: Partial<TimesheetRow> = {}): TimesheetRow {
+  return {
+    employeeId: 'e1',
+    employeeNumber: 'UT010020',
+    name: 'Suntharalingam Sutharsan',
+    department: 'Engineering',
+    date: '2026-11-03',
+    project: 'Payroll revamp',
+    taskId: 'PAY-12',
+    task: 'Payslip PDF',
+    minutes: 135,
+    hours: 2.25,
+    ...overrides,
+  };
+}
+
+function timesheet(
+  rows: TimesheetRow[] = [timesheetRow()],
+  totalRows = rows.length,
+): TimesheetReport {
+  const minutes = rows.reduce((s, r) => s + r.minutes, 0);
+  return {
+    from: '2026-11-01',
+    to: '2026-11-10',
+    rows,
+    totalRows,
+    departments: [{ id: 'd1', name: 'Engineering' }],
+    projects: [{ id: 'p1', name: 'Payroll revamp' }],
+    totals: { employees: 1, tasks: rows.length, minutes, hours: minutes / 60 },
+    generatedAt: '2026-11-10T10:00:00Z',
+  };
+}
 
 function row(overrides: Partial<AttendanceSummaryRow> = {}): AttendanceSummaryRow {
   return {
@@ -57,15 +100,22 @@ describe('ReportsComponent', () => {
   let fixture: ComponentFixture<ReportsComponent>;
   let component: ReportsComponent;
   let api: {
-    attendanceSummary: ReturnType<typeof vi.fn>;
-    exportAttendanceSummary: ReturnType<typeof vi.fn>;
+    run: ReturnType<typeof vi.fn>;
+    exportReport: ReturnType<typeof vi.fn>;
   };
   let notifications: { error: ReturnType<typeof vi.fn> };
 
-  beforeEach(() => localStorage.removeItem(ATTENDANCE_SUMMARY_COLUMNS_STORAGE_KEY));
+  let modules: string[];
+
+  beforeEach(() => {
+    modules = ['time_attendance', 'work_management'];
+    localStorage.removeItem(ATTENDANCE_SUMMARY_COLUMNS_STORAGE_KEY);
+    localStorage.removeItem(TIMESHEET_STORAGE_KEY);
+  });
   afterEach(() => {
     vi.useRealTimers();
     localStorage.removeItem(ATTENDANCE_SUMMARY_COLUMNS_STORAGE_KEY);
+    localStorage.removeItem(TIMESHEET_STORAGE_KEY);
   });
 
   function headers(): string[] {
@@ -94,7 +144,7 @@ describe('ReportsComponent', () => {
   it('removes a column from the preview and the export, and remembers it', async () => {
     await setup();
     const blob = new Blob(['x']);
-    api.exportAttendanceSummary.mockReturnValue(of({ blob, fileName: 'a.csv' }));
+    api.exportReport.mockReturnValue(of({ blob, fileName: 'a.csv' }));
     component.saveFile = vi.fn();
 
     component.toggleColumn('department');
@@ -104,15 +154,20 @@ describe('ReportsComponent', () => {
     expect(headers()).not.toContain('Department');
     expect(headers()).not.toContain('Late');
     component.export('csv');
-    expect(api.exportAttendanceSummary).toHaveBeenLastCalledWith(expect.anything(), 'csv', [
-      'employeeNumber',
-      'name',
-      'workingDays',
-      'presentDays',
-      'absentDays',
-      'leaveDays',
-      'attendanceRate',
-    ]);
+    expect(api.exportReport).toHaveBeenLastCalledWith(
+      'attendance-summary',
+      expect.anything(),
+      'csv',
+      [
+        'employeeNumber',
+        'name',
+        'workingDays',
+        'presentDays',
+        'absentDays',
+        'leaveDays',
+        'attendanceRate',
+      ],
+    );
     expect(
       JSON.parse(localStorage.getItem(ATTENDANCE_SUMMARY_COLUMNS_STORAGE_KEY) ?? '[]'),
     ).not.toContain('department');
@@ -165,10 +220,17 @@ describe('ReportsComponent', () => {
     expect(readSavedColumns(null)).toEqual([...DEFAULT_ATTENDANCE_SUMMARY_COLUMNS]);
   });
 
-  async function setup(data: AttendanceSummaryReport = report()) {
+  async function setup(
+    data: AttendanceSummaryReport = report(),
+    timesheetData: TimesheetReport = timesheet(),
+  ) {
     api = {
-      attendanceSummary: vi.fn().mockReturnValue(of(data)),
-      exportAttendanceSummary: vi.fn(),
+      run: vi
+        .fn()
+        .mockImplementation((id: string) =>
+          of(id === 'timesheet' ? timesheetView(timesheetData) : attendanceSummaryView(data)),
+        ),
+      exportReport: vi.fn(),
     };
     notifications = { error: vi.fn() };
     TestBed.resetTestingModule();
@@ -177,6 +239,13 @@ describe('ReportsComponent', () => {
       providers: [
         { provide: ReportsApiService, useValue: api },
         { provide: NotificationService, useValue: notifications },
+        {
+          provide: PermissionService,
+          useValue: {
+            hasModule: (m: string) => modules.includes(m),
+            hasPermission: () => true,
+          },
+        },
       ],
     }).compileComponents();
     fixture = TestBed.createComponent(ReportsComponent);
@@ -188,10 +257,11 @@ describe('ReportsComponent', () => {
   it('opens on this month so far and shows the rows and totals', async () => {
     await setup();
 
-    expect(api.attendanceSummary).toHaveBeenCalledWith({
+    expect(api.run).toHaveBeenCalledWith('attendance-summary', {
       from: '2026-11-01',
       to: '2026-11-10',
       departmentId: null,
+      projectId: null,
       search: '',
     });
     const text: string = fixture.nativeElement.textContent;
@@ -204,11 +274,13 @@ describe('ReportsComponent', () => {
   it('reloads with the department filter', async () => {
     await setup();
     component.onDepartmentChange('d1');
-    expect(api.attendanceSummary).toHaveBeenLastCalledWith(
+    expect(api.run).toHaveBeenLastCalledWith(
+      'attendance-summary',
       expect.objectContaining({ departmentId: 'd1' }),
     );
     component.onDepartmentChange('');
-    expect(api.attendanceSummary).toHaveBeenLastCalledWith(
+    expect(api.run).toHaveBeenLastCalledWith(
+      'attendance-summary',
       expect.objectContaining({ departmentId: null }),
     );
   });
@@ -218,10 +290,11 @@ describe('ReportsComponent', () => {
     vi.useFakeTimers();
     component.onSearchChange('UT');
     component.onSearchChange('UT0100');
-    expect(api.attendanceSummary).toHaveBeenCalledTimes(1);
+    expect(api.run).toHaveBeenCalledTimes(1);
     vi.advanceTimersByTime(300);
-    expect(api.attendanceSummary).toHaveBeenCalledTimes(2);
-    expect(api.attendanceSummary).toHaveBeenLastCalledWith(
+    expect(api.run).toHaveBeenCalledTimes(2);
+    expect(api.run).toHaveBeenLastCalledWith(
+      'attendance-summary',
       expect.objectContaining({ search: 'UT0100' }),
     );
   });
@@ -230,7 +303,7 @@ describe('ReportsComponent', () => {
     await setup();
     component.onRangeChange({ from: '2026-01-01', to: '2026-11-10' });
     fixture.detectChanges();
-    expect(api.attendanceSummary).toHaveBeenCalledTimes(1);
+    expect(api.run).toHaveBeenCalledTimes(1);
     expect(fixture.nativeElement.textContent).toContain('Pick a range of 92 days or fewer.');
     expect(component.canExport()).toBe(false);
   });
@@ -238,13 +311,14 @@ describe('ReportsComponent', () => {
   it('downloads the server file in the chosen format', async () => {
     await setup();
     const blob = new Blob(['x']);
-    api.exportAttendanceSummary.mockReturnValue(of({ blob, fileName: 'attendance-summary.xlsx' }));
+    api.exportReport.mockReturnValue(of({ blob, fileName: 'attendance-summary.xlsx' }));
     const save = vi.fn();
     component.saveFile = save;
 
     component.export('xlsx');
 
-    expect(api.exportAttendanceSummary).toHaveBeenCalledWith(
+    expect(api.exportReport).toHaveBeenCalledWith(
+      'attendance-summary',
       expect.objectContaining({ from: '2026-11-01' }),
       'xlsx',
       [...DEFAULT_ATTENDANCE_SUMMARY_COLUMNS],
@@ -255,9 +329,7 @@ describe('ReportsComponent', () => {
 
   it('tells the user when the download fails', async () => {
     await setup();
-    api.exportAttendanceSummary.mockReturnValue(
-      throwError(() => new HttpErrorResponse({ status: 500 })),
-    );
+    api.exportReport.mockReturnValue(throwError(() => new HttpErrorResponse({ status: 500 })));
     component.export('csv');
     expect(notifications.error).toHaveBeenCalled();
   });
@@ -270,7 +342,7 @@ describe('ReportsComponent', () => {
 
   it('shows the server message when the report fails', async () => {
     await setup();
-    api.attendanceSummary.mockReturnValue(
+    api.run.mockReturnValue(
       throwError(
         () =>
           new HttpErrorResponse({
@@ -287,5 +359,82 @@ describe('ReportsComponent', () => {
   it('counts range days inclusively', () => {
     expect(rangeDays('2026-11-01', '2026-11-01')).toBe(1);
     expect(rangeDays('2026-11-01', '2026-11-30')).toBe(30);
+  });
+  it('offers the timesheet only when the company has work management', async () => {
+    modules = ['time_attendance'];
+    await setup();
+    expect(component['reportOptions'].map((o) => o.value)).toEqual(['attendance-summary']);
+  });
+
+  it('switches to the timesheet with its own columns, project filter and totals', async () => {
+    await setup();
+    component.onDepartmentChange('d1');
+    component.onReportChange('timesheet');
+    fixture.detectChanges();
+
+    expect(api.run).toHaveBeenLastCalledWith(
+      'timesheet',
+      expect.objectContaining({ departmentId: 'd1', projectId: null }),
+    );
+    expect(headers()).toEqual([
+      'Employee no',
+      'Name',
+      'Department',
+      'Date',
+      'Project',
+      'Task ID',
+      'Task',
+      'Hours',
+    ]);
+    const text: string = fixture.nativeElement.textContent;
+    expect(text).toContain('PAY-12');
+    expect(text).toContain('2.25');
+    expect(text).toContain('1 entry');
+    expect(text).toContain('Project');
+
+    component.onProjectChange('p1');
+    expect(api.run).toHaveBeenLastCalledWith(
+      'timesheet',
+      expect.objectContaining({ projectId: 'p1' }),
+    );
+  });
+
+  it("keeps each report's column choice apart", async () => {
+    await setup();
+    component.toggleColumn('department');
+    component.onReportChange('timesheet');
+    expect(component.visibleColumns().map((c) => c.key)).toContain('department');
+    component.toggleColumn('taskId');
+    expect(JSON.parse(localStorage.getItem(TIMESHEET_STORAGE_KEY) ?? '[]')).not.toContain('taskId');
+    component.onReportChange('attendance-summary');
+    expect(component.visibleColumns().map((c) => c.key)).not.toContain('department');
+  });
+
+  it('exports the timesheet with its visible columns', async () => {
+    await setup();
+    component.onReportChange('timesheet');
+    api.exportReport.mockReturnValue(of({ blob: new Blob(['x']), fileName: 't.xlsx' }));
+    component.saveFile = vi.fn();
+    component.export('xlsx');
+    expect(api.exportReport).toHaveBeenCalledWith('timesheet', expect.anything(), 'xlsx', [
+      'employeeNumber',
+      'name',
+      'department',
+      'date',
+      'project',
+      'taskId',
+      'task',
+      'hours',
+    ]);
+  });
+
+  it('says when the timesheet preview is cut short', async () => {
+    await setup(report(), timesheet([timesheetRow()], 812));
+    component.onReportChange('timesheet');
+    fixture.detectChanges();
+    const note = (fixture.nativeElement as HTMLElement).querySelector(
+      '[data-testid="report-preview-limit"]',
+    );
+    expect(note?.textContent).toContain('first 1 of 812 rows');
   });
 });
