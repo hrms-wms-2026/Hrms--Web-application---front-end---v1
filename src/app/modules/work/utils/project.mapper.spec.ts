@@ -726,7 +726,10 @@ describe('project.mapper', () => {
     it('treats a root whose parentObjectiveId is left out of the JSON as the root', () => {
       const root = item({ id: 'root', title: 'Default', isDefault: true });
       delete (root as Partial<ObjectiveTreeItemDto>).parentObjectiveId;
-      const tree = buildObjectiveForest([root, item({ id: 'child', title: 'Child', parentObjectiveId: 'root' })]);
+      const tree = buildObjectiveForest([
+        root,
+        item({ id: 'child', title: 'Child', parentObjectiveId: 'root' }),
+      ]);
 
       expect(tree?.id).toBe('root');
       expect(tree?.children.map((c) => c.id)).toEqual(['child']);

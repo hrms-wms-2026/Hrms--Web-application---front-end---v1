@@ -4,9 +4,13 @@ import { MeetingAttendanceOutcome, MeetingAttendanceSyncStatus } from '../models
  * Attendance wording (spec D21, D16): "No join recorded" only once attendance has synced; anything not yet known reads
  * "Unknown". The UI never says "absent" - absence is never inferred.
  */
-export function attendanceOutcomeLabel(outcome: MeetingAttendanceOutcome | null, status: MeetingAttendanceSyncStatus): string {
+export function attendanceOutcomeLabel(
+  outcome: MeetingAttendanceOutcome | null,
+  status: MeetingAttendanceSyncStatus,
+): string {
   if (outcome === 'joined') return 'Joined';
-  if (status === 'synced' && (outcome === 'no_join_recorded' || outcome == null)) return 'No join recorded';
+  if (status === 'synced' && (outcome === 'no_join_recorded' || outcome == null))
+    return 'No join recorded';
   return 'Unknown';
 }
 

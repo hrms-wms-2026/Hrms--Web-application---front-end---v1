@@ -67,7 +67,10 @@ export class TeamProgressTimeComponent {
   protected readonly unscheduledTop = computed(() => {
     const rows = (this.time()?.workload ?? [])
       .filter((w) => w.unscheduledMinutes > 0)
-      .sort((a, b) => b.unscheduledMinutes - a.unscheduledMinutes || a.displayName.localeCompare(b.displayName))
+      .sort(
+        (a, b) =>
+          b.unscheduledMinutes - a.unscheduledMinutes || a.displayName.localeCompare(b.displayName),
+      )
       .slice(0, UNSCHEDULED_TOP);
     const max = Math.max(1, ...rows.map((w) => w.unscheduledMinutes));
     return rows.map((w) => ({ row: w, share: (w.unscheduledMinutes * 100) / max }));

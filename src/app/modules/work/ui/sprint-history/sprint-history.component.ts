@@ -12,7 +12,7 @@ const VERBS: Record<SprintActivityDto['action'], string> = {
   completed: 'completed the sprint',
   achieved: 'achieved the sprint',
   tasks_added: 'added {n} task(s)',
-  tasks_removed: 'removed {n} task(s)'
+  tasks_removed: 'removed {n} task(s)',
 };
 
 interface HistoryRow {
@@ -28,8 +28,25 @@ interface HistoryRow {
   imports: [DatePipe],
   template: `
     <div class="sprint-history">
-      <button type="button" class="sprint-history__toggle" (click)="expanded.set(!expanded())" [attr.aria-expanded]="expanded()">
-        <svg class="sprint-history__toggle-icon" [class.rotate-90]="expanded()" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6" /></svg>
+      <button
+        type="button"
+        class="sprint-history__toggle"
+        (click)="expanded.set(!expanded())"
+        [attr.aria-expanded]="expanded()"
+      >
+        <svg
+          class="sprint-history__toggle-icon"
+          [class.rotate-90]="expanded()"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          aria-hidden="true"
+        >
+          <path d="m9 6 6 6-6 6" />
+        </svg>
         <span>History ({{ entries().length }})</span>
       </button>
 
@@ -53,16 +70,56 @@ interface HistoryRow {
       }
     </div>
   `,
-  styles: [`
-    .sprint-history { margin-top: 10px; border-top: 1px solid var(--color-border); padding-top: 8px; }
-    .sprint-history__toggle { display: inline-flex; align-items: center; gap: 6px; background: none; border: none; cursor: pointer; font-size: 12px; font-weight: 600; color: var(--color-text-secondary); padding: 0; }
-    .sprint-history__toggle-icon { width: 12px; height: 12px; transition: transform 150ms ease; }
-    .sprint-history__toggle-icon.rotate-90 { transform: rotate(90deg); }
-    .sprint-history__body { margin-top: 6px; display: flex; flex-direction: column; gap: 4px; }
-    .sprint-history__row { display: flex; justify-content: space-between; gap: 10px; font-size: 12px; color: var(--color-text-secondary); }
-    .sprint-history__date { flex: 0 0 auto; color: var(--color-text-tertiary, var(--color-text-secondary)); }
-    .sprint-history__state { font-size: 12px; color: var(--color-text-secondary); }
-  `]
+  styles: [
+    `
+      .sprint-history {
+        margin-top: 10px;
+        border-top: 1px solid var(--color-border);
+        padding-top: 8px;
+      }
+      .sprint-history__toggle {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        background: none;
+        border: none;
+        cursor: pointer;
+        font-size: 12px;
+        font-weight: 600;
+        color: var(--color-text-secondary);
+        padding: 0;
+      }
+      .sprint-history__toggle-icon {
+        width: 12px;
+        height: 12px;
+        transition: transform 150ms ease;
+      }
+      .sprint-history__toggle-icon.rotate-90 {
+        transform: rotate(90deg);
+      }
+      .sprint-history__body {
+        margin-top: 6px;
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+      }
+      .sprint-history__row {
+        display: flex;
+        justify-content: space-between;
+        gap: 10px;
+        font-size: 12px;
+        color: var(--color-text-secondary);
+      }
+      .sprint-history__date {
+        flex: 0 0 auto;
+        color: var(--color-text-tertiary, var(--color-text-secondary));
+      }
+      .sprint-history__state {
+        font-size: 12px;
+        color: var(--color-text-secondary);
+      }
+    `,
+  ],
 })
 export class SprintHistoryComponent {
   sprintId = input.required<string>();
@@ -92,7 +149,7 @@ export class SprintHistoryComponent {
       await this.directory.ensureLoaded(uniqueEmployeeIds);
 
       const sorted = [...activities].sort(
-        (a, b) => new Date(b.occurredAt).getTime() - new Date(a.occurredAt).getTime()
+        (a, b) => new Date(b.occurredAt).getTime() - new Date(a.occurredAt).getTime(),
       );
 
       this.entries.set(
@@ -100,8 +157,8 @@ export class SprintHistoryComponent {
           id: activity.id,
           employeeName: this.directory.get(activity.employeeId)?.name ?? 'Unknown employee',
           verb: this.formatVerb(activity),
-          occurredAt: activity.occurredAt
-        }))
+          occurredAt: activity.occurredAt,
+        })),
       );
     } catch {
       this.error.set(true);

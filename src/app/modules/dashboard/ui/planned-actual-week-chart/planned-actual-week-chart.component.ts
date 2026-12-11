@@ -1,12 +1,20 @@
 import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
-import { PLANNED_ACTUAL_COLORS, PlannedActualDay, actualOf } from '../../utils/planned-actual-format.util';
+import {
+  PLANNED_ACTUAL_COLORS,
+  PlannedActualDay,
+  actualOf,
+} from '../../utils/planned-actual-format.util';
 import { minutesText } from '../../utils/team-presence-format.util';
-import { barDayTitle, barHours, barWeekday } from '../../../../shared/ui/charts/dashboard-bar-chart/bar-chart-dates.util';
+import {
+  barDayTitle,
+  barHours,
+  barWeekday,
+} from '../../../../shared/ui/charts/dashboard-bar-chart/bar-chart-dates.util';
 import {
   DashboardBar,
   DashboardBarChartComponent,
   DashboardBarHeadline,
-  DashboardBarLegendItem
+  DashboardBarLegendItem,
 } from '../../../../shared/ui/charts/dashboard-bar-chart/dashboard-bar-chart.component';
 
 /**
@@ -33,7 +41,7 @@ import {
     />
   `,
   host: { class: 'flex min-h-0 flex-col' },
-  changeDetection: ChangeDetectionStrategy.OnPush
+  changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class PlannedActualWeekChartComponent {
   readonly days = input.required<readonly PlannedActualDay[]>();
@@ -52,7 +60,7 @@ export class PlannedActualWeekChartComponent {
     { label: 'Planned', color: PLANNED_ACTUAL_COLORS.planned },
     { label: 'In plan', color: PLANNED_ACTUAL_COLORS.scheduled },
     { label: 'Outside slot', color: PLANNED_ACTUAL_COLORS.outside },
-    { label: 'No plan', color: PLANNED_ACTUAL_COLORS.noPlan }
+    { label: 'No plan', color: PLANNED_ACTUAL_COLORS.noPlan },
   ];
 
   private label(d: PlannedActualDay, i: number): string {
@@ -71,7 +79,8 @@ export class PlannedActualWeekChartComponent {
       const future = this.isFuture(d);
       const label = this.label(d, i);
       const actual = actualOf(d);
-      const coverageText = coverage && d.coveragePercent != null ? ` · coverage ${d.coveragePercent}%` : '';
+      const coverageText =
+        coverage && d.coveragePercent != null ? ` · coverage ${d.coveragePercent}%` : '';
       return {
         key: d.date,
         label,
@@ -84,14 +93,14 @@ export class PlannedActualWeekChartComponent {
           : [
               { key: 'scheduled', value: d.scheduled / 60, color: PLANNED_ACTUAL_COLORS.scheduled },
               { key: 'outside', value: d.outside / 60, color: PLANNED_ACTUAL_COLORS.outside },
-              { key: 'noPlan', value: d.noPlan / 60, color: PLANNED_ACTUAL_COLORS.noPlan }
+              { key: 'noPlan', value: d.noPlan / 60, color: PLANNED_ACTUAL_COLORS.noPlan },
             ],
         state: d.date === today ? 'current' : 'done',
         tooltip: future
           ? `${label}: planned ${minutesText(d.planned)}`
           : `${label}: planned ${minutesText(d.planned)}, actual ${minutesText(actual)} ` +
             `(${minutesText(d.scheduled)} in plan, ${minutesText(d.outside)} outside slot, ${minutesText(d.noPlan)} no plan)` +
-            (coverage && d.coveragePercent != null ? `, coverage ${d.coveragePercent}%` : '')
+            (coverage && d.coveragePercent != null ? `, coverage ${d.coveragePercent}%` : ''),
       };
     });
   });
@@ -104,7 +113,7 @@ export class PlannedActualWeekChartComponent {
     return {
       label: this.heading(),
       value: `${barHours(actual)} actual`,
-      chip: planned > 0 ? { text: `of ${barHours(planned)} planned`, tone: 'neutral' } : null
+      chip: planned > 0 ? { text: `of ${barHours(planned)} planned`, tone: 'neutral' } : null,
     };
   });
 
@@ -118,6 +127,6 @@ export class PlannedActualWeekChartComponent {
           const coverage = d.coveragePercent == null ? '' : `, coverage ${d.coveragePercent}%`;
           return `${label}: planned ${minutesText(d.planned)}, actual ${minutesText(actualOf(d))}${coverage}`;
         })
-        .join('; ')
+        .join('; '),
   );
 }

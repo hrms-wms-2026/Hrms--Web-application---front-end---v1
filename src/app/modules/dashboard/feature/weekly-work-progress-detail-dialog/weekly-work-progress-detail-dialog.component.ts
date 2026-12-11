@@ -1,4 +1,15 @@
-import { ChangeDetectionStrategy, Component, DestroyRef, computed, effect, inject, input, output, signal, untracked } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  DestroyRef,
+  computed,
+  effect,
+  inject,
+  input,
+  output,
+  signal,
+  untracked,
+} from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { KpiTilesComponent } from '../../../../shared/ui/kpi-tiles/kpi-tiles.component';
 import { ModalComponent } from '../../../../shared/ui/modal/modal.component';
@@ -7,9 +18,16 @@ import { WeeklyWorkProgressApiService } from '../../data-access/weekly-work-prog
 import { WeeklyWorkProgressResponse } from '../../models/weekly-work-progress.model';
 import { DailyWorkChartComponent } from '../../ui/daily-work-chart/daily-work-chart.component';
 import { DASHBOARD_DONUT_PX } from '../../../../shared/ui/charts/utils/dashboard-donut.util';
-import { DashboardDonutComponent, DashboardDonutSlice } from '../../../../shared/ui/charts/dashboard-donut/dashboard-donut.component';
+import {
+  DashboardDonutComponent,
+  DashboardDonutSlice,
+} from '../../../../shared/ui/charts/dashboard-donut/dashboard-donut.component';
 import { DonutKeyComponent } from '../../../../shared/ui/charts/dashboard-donut/donut-key.component';
-import { WeeklyInsight, buildWeeklyInsights, progressDeltaPoints } from '../../utils/weekly-work-progress-insights.util';
+import {
+  WeeklyInsight,
+  buildWeeklyInsights,
+  progressDeltaPoints,
+} from '../../utils/weekly-work-progress-insights.util';
 import { WIDGET } from '../../../../shared/utils/widget-palette';
 import {
   WEEKLY_STATUS_LABELS,
@@ -18,11 +36,18 @@ import {
   deltaOf,
   formatWeekHours,
   mondayBefore,
-  weeklyTiles
+  weeklyTiles,
 } from '../../utils/weekly-work-progress-format.util';
 
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-const COLORS = { worked: 'var(--color-widget-shade-1)', notWorked: 'var(--color-widget-shade-3)', scheduled: 'var(--color-widget-shade-2)', completed: 'var(--color-widget-shade-1)', inProgress: 'var(--color-widget-shade-2)', notStarted: 'var(--color-widget-shade-3)' };
+const COLORS = {
+  worked: 'var(--color-widget-shade-1)',
+  notWorked: 'var(--color-widget-shade-3)',
+  scheduled: 'var(--color-widget-shade-2)',
+  completed: 'var(--color-widget-shade-1)',
+  inProgress: 'var(--color-widget-shade-2)',
+  notStarted: 'var(--color-widget-shade-3)',
+};
 
 /** "Oct 26 – Nov 1, 2026", or with both years when the week spans New Year. */
 export function weekRangeLabel(weekStart: string, weekEnd: string): string {
@@ -41,10 +66,17 @@ export function weekRangeLabel(weekStart: string, weekEnd: string): string {
 @Component({
   selector: 'app-weekly-work-progress-detail-dialog',
   standalone: true,
-  imports: [ModalComponent, KpiTilesComponent, SelectComponent, DailyWorkChartComponent, DashboardDonutComponent, DonutKeyComponent],
+  imports: [
+    ModalComponent,
+    KpiTilesComponent,
+    SelectComponent,
+    DailyWorkChartComponent,
+    DashboardDonutComponent,
+    DonutKeyComponent,
+  ],
   templateUrl: './weekly-work-progress-detail-dialog.component.html',
   styleUrl: './weekly-work-progress-detail-dialog.component.css',
-  changeDetection: ChangeDetectionStrategy.OnPush
+  changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class WeeklyWorkProgressDetailDialogComponent {
   readonly open = input(false);
@@ -61,18 +93,26 @@ export class WeeklyWorkProgressDetailDialogComponent {
 
   protected readonly weekOptions: SelectOption[] = [
     { value: 'this', label: 'This week' },
-    { value: 'last', label: 'Last week' }
+    { value: 'last', label: 'Last week' },
   ];
   protected readonly donutPx = DASHBOARD_DONUT_PX;
   protected readonly statusLabels = WEEKLY_STATUS_LABELS;
   protected readonly formatMinutes = formatWeekHours;
   protected readonly colors = COLORS;
 
-  protected readonly data = computed(() => (this.selectedWeek() === 'last' ? this.lastWeek() : null) ?? this.initial());
-  protected readonly rangeLabel = computed(() => weekRangeLabel(this.data().weekStart, this.data().weekEnd));
-  protected readonly tiles = computed(() => weeklyTiles(this.data().thisWeek, this.data().plannerEnabled));
+  protected readonly data = computed(
+    () => (this.selectedWeek() === 'last' ? this.lastWeek() : null) ?? this.initial(),
+  );
+  protected readonly rangeLabel = computed(() =>
+    weekRangeLabel(this.data().weekStart, this.data().weekEnd),
+  );
+  protected readonly tiles = computed(() =>
+    weeklyTiles(this.data().thisWeek, this.data().plannerEnabled),
+  );
   protected readonly insights = computed<WeeklyInsight[]>(() => buildWeeklyInsights(this.data()));
-  protected readonly ring = computed(() => Math.min(100, Math.max(0, this.data().thisWeek.progressPercent)));
+  protected readonly ring = computed(() =>
+    Math.min(100, Math.max(0, this.data().thisWeek.progressPercent)),
+  );
 
   protected readonly delta = computed<WeeklyDelta | null>(() => {
     const points = progressDeltaPoints(this.data());
@@ -81,14 +121,19 @@ export class WeeklyWorkProgressDetailDialogComponent {
   });
 
   protected readonly workedChange = computed(() =>
-    changeAgainst(this.data().thisWeek.workedMinutes, this.data().lastWeek.workedMinutes)
+    changeAgainst(this.data().thisWeek.workedMinutes, this.data().lastWeek.workedMinutes),
   );
 
   /** Schedule adherence: of the scheduled time, how much was worked; the centre shows coverage of Expected. */
   protected readonly adherence = computed(() => {
     const w = this.data().thisWeek;
     const notWorked = Math.max(0, w.scheduledMinutes - w.workedMinutes);
-    return { coverage: Math.round(w.planningCoveragePercent), worked: w.workedMinutes, scheduled: w.scheduledMinutes, notWorked };
+    return {
+      coverage: Math.round(w.planningCoveragePercent),
+      worked: w.workedMinutes,
+      scheduled: w.scheduledMinutes,
+      notWorked,
+    };
   });
 
   protected readonly taskTotal = computed(() => {
@@ -99,12 +144,16 @@ export class WeeklyWorkProgressDetailDialogComponent {
   /** The task donut and its key: completed, in progress and not started estimate hours, each with its share. */
   protected readonly taskSlices = computed<DashboardDonutSlice[]>(() => {
     const t = this.data().tasks;
-    const slice = (key: string, label: string, hours: number, color: string): DashboardDonutSlice =>
-      ({ key, label, value: hours, valueText: `${hours}h`, color });
+    const slice = (
+      key: string,
+      label: string,
+      hours: number,
+      color: string,
+    ): DashboardDonutSlice => ({ key, label, value: hours, valueText: `${hours}h`, color });
     return [
       slice('completed', 'Completed', t.completedHours, COLORS.completed),
       slice('inProgress', 'In progress', t.inProgressHours, COLORS.inProgress),
-      slice('notStarted', 'Not started', t.notStartedHours, COLORS.notStarted)
+      slice('notStarted', 'Not started', t.notStartedHours, COLORS.notStarted),
     ];
   });
 
@@ -112,8 +161,20 @@ export class WeeklyWorkProgressDetailDialogComponent {
   protected readonly adherenceSlices = computed<DashboardDonutSlice[]>(() => {
     const a = this.adherence();
     return [
-      { key: 'worked', label: 'Worked', value: Math.min(a.worked, a.scheduled), valueText: formatWeekHours(a.worked), color: COLORS.worked },
-      { key: 'notWorked', label: 'Not Worked', value: a.notWorked, valueText: formatWeekHours(a.notWorked), color: COLORS.notWorked }
+      {
+        key: 'worked',
+        label: 'Worked',
+        value: Math.min(a.worked, a.scheduled),
+        valueText: formatWeekHours(a.worked),
+        color: COLORS.worked,
+      },
+      {
+        key: 'notWorked',
+        label: 'Not Worked',
+        value: a.notWorked,
+        valueText: formatWeekHours(a.notWorked),
+        color: COLORS.notWorked,
+      },
     ];
   });
 
@@ -123,8 +184,22 @@ export class WeeklyWorkProgressDetailDialogComponent {
     const ring = this.ring();
     const left = Math.max(0, w.expectedMinutes - w.workedMinutes);
     return [
-      { key: 'worked', label: 'Worked', value: w.workedMinutes, valueText: formatWeekHours(w.workedMinutes), percentText: `${Math.round(ring)}%`, color: WIDGET.shade1 },
-      { key: 'left', label: 'Left', value: left, valueText: formatWeekHours(left), percentText: `${Math.round(100 - ring)}%`, color: 'transparent' }
+      {
+        key: 'worked',
+        label: 'Worked',
+        value: w.workedMinutes,
+        valueText: formatWeekHours(w.workedMinutes),
+        percentText: `${Math.round(ring)}%`,
+        color: WIDGET.shade1,
+      },
+      {
+        key: 'left',
+        label: 'Left',
+        value: left,
+        valueText: formatWeekHours(left),
+        percentText: `${Math.round(100 - ring)}%`,
+        color: 'transparent',
+      },
     ];
   });
 
@@ -169,7 +244,7 @@ export class WeeklyWorkProgressDetailDialogComponent {
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: (week) => this.lastWeek.set(week),
-        error: () => this.loadFailed.set(true)
+        error: () => this.loadFailed.set(true),
       });
   }
 }

@@ -4,7 +4,11 @@ import { patchState, signalStore, withMethods, withState } from '@ngrx/signals';
 import { firstValueFrom } from 'rxjs';
 import { AuthStore } from '../../../../core/auth/state/auth.store';
 import { MeetingApiService } from '../data-access/meeting-api.service';
-import { MeetingEditResponse, MeetingOccurrenceResponse, MeetingScope } from '../models/meeting.models';
+import {
+  MeetingEditResponse,
+  MeetingOccurrenceResponse,
+  MeetingScope,
+} from '../models/meeting.models';
 import { meetingErrorMessage } from '../utils/meeting-error-messages';
 
 /** How an occurrence is opened: by its key (works before it is materialized) or by its task id (board links). */
@@ -17,7 +21,12 @@ interface MeetingOccurrenceState {
   error: string | null;
 }
 
-const initialState: MeetingOccurrenceState = { occurrence: null, loading: false, notFound: false, error: null };
+const initialState: MeetingOccurrenceState = {
+  occurrence: null,
+  loading: false,
+  notFound: false,
+  error: null,
+};
 
 function codeOf(e: unknown): string | undefined {
   return e instanceof HttpErrorResponse ? (e.error?.code as string | undefined) : undefined;
@@ -32,14 +41,21 @@ export const MeetingOccurrenceStore = signalStore(
     async function fetch(next: MeetingOccurrenceKey): Promise<void> {
       patchState(store, { loading: true, error: null });
       try {
-        const occurrence = await firstValueFrom('taskId' in next
-          ? api.getOccurrence(next.taskId)
-          : api.getOccurrenceAt(next.seriesId, next.originalStart));
+        const occurrence = await firstValueFrom(
+          'taskId' in next
+            ? api.getOccurrence(next.taskId)
+            : api.getOccurrenceAt(next.seriesId, next.originalStart),
+        );
         key = { seriesId: occurrence.seriesId, originalStart: occurrence.originalStart };
         patchState(store, { occurrence, notFound: false, loading: false });
       } catch (e) {
         const notFound = e instanceof HttpErrorResponse && e.status === 404;
-        patchState(store, { loading: false, notFound, occurrence: notFound ? null : store.occurrence(), error: notFound ? null : meetingErrorMessage(codeOf(e)) });
+        patchState(store, {
+          loading: false,
+          notFound,
+          occurrence: notFound ? null : store.occurrence(),
+          error: notFound ? null : meetingErrorMessage(codeOf(e)),
+        });
       }
     }
 
@@ -69,7 +85,8 @@ export const MeetingOccurrenceStore = signalStore(
         await fetch({ seriesId: result.seriesId, originalStart: sentStart ?? key.originalStart });
         if (!store.notFound()) return;
         try {
-          const next = (await firstValueFrom(api.getSeries(result.seriesId))).upcomingOccurrences[0];
+          const next = (await firstValueFrom(api.getSeries(result.seriesId)))
+            .upcomingOccurrences[0];
           if (next) await fetch({ seriesId: result.seriesId, originalStart: next.originalStart });
         } catch {
           // Stays on the not-available state.
@@ -81,10 +98,16 @@ export const MeetingOccurrenceStore = signalStore(
         const k = key;
         // Someone added to this occurrence only answers for it (spec 5.3); everyone else answers for the series.
         const me = auth.employeeId();
-        const mine = store.occurrence()?.attendees.find((a) => a.employeeId != null && a.employeeId === me);
+        const mine = store
+          .occurrence()
+          ?.attendees.find((a) => a.employeeId != null && a.employeeId === me);
         const originalStart = mine?.source === 'occurrence' ? k.originalStart : null;
         // Declining keeps access (D18): the drawer reloads and stays open with read access.
-        const done = await write(() => firstValueFrom(api.respond(k.seriesId, { status, reason, originalStart })).then(() => true));
+        const done = await write(() =>
+          firstValueFrom(api.respond(k.seriesId, { status, reason, originalStart })).then(
+            () => true,
+          ),
+        );
         if (done) await fetch(k);
         return done === true;
       },
@@ -92,19 +115,28 @@ export const MeetingOccurrenceStore = signalStore(
       async cancel(scope: MeetingScope): Promise<boolean> {
         if (!key) return false;
         const k = key;
-        const done = await write(() => firstValueFrom(api.cancel(k.seriesId, k.originalStart, scope)).then(() => true));
+        const done = await write(() =>
+          firstValueFrom(api.cancel(k.seriesId, k.originalStart, scope)).then(() => true),
+        );
         if (done) await fetch(k);
         return done === true;
       },
 
-      async move(scope: 'this' | 'following', projectId: string, objectiveId: string): Promise<'moved' | 'requested' | null> {
+      async move(
+        scope: 'this' | 'following',
+        projectId: string,
+        objectiveId: string,
+      ): Promise<'moved' | 'requested' | null> {
         if (!key) return null;
         const k = key;
-        const result = await write(() => firstValueFrom(api.move(k.seriesId, k.originalStart, { scope, projectId, objectiveId })));
+        const result = await write(() =>
+          firstValueFrom(api.move(k.seriesId, k.originalStart, { scope, projectId, objectiveId })),
+        );
         if (!result) return null;
-        if (result.outcome === 'moved') await fetch({ seriesId: result.seriesId, originalStart: k.originalStart });
+        if (result.outcome === 'moved')
+          await fetch({ seriesId: result.seriesId, originalStart: k.originalStart });
         return result.outcome;
       },
     };
-  })
+  }),
 );

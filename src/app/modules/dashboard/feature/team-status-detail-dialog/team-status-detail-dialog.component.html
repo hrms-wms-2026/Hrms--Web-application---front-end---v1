@@ -40,7 +40,9 @@
           />
         </section>
         <section class="wbld-panel" data-testid="wbld-hours-donut">
-          <p class="wbld-title">Today's hours <span class="wbld-muted">· the team's scheduled time</span></p>
+          <p class="wbld-title">
+            Today's hours <span class="wbld-muted">· the team's scheduled time</span>
+          </p>
           <app-donut-breakdown
             [slices]="hoursSlices()"
             [centerValue]="hoursWorkedText()"
@@ -119,7 +121,10 @@
             <span class="wbld-progress">
               <span class="wbld-bar" aria-hidden="true">
                 @if (p != null) {
-                  <span [style.width.%]="p" [style.background]="stateColor(row) ?? 'var(--color-widget-shade-4)'"></span>
+                  <span
+                    [style.width.%]="p"
+                    [style.background]="stateColor(row) ?? 'var(--color-widget-shade-4)'"
+                  ></span>
                 }
               </span>
               <span class="wbld-pct">{{ progressText(row) }}</span>
@@ -134,7 +139,11 @@
       @if (banners().length > 0) {
         <ul class="wbld-banners" aria-label="Insights">
           @for (b of banners(); track b.key) {
-            <li class="wbld-banner" [style.--tone]="b.color" [attr.data-testid]="'wbld-banner-' + b.key">
+            <li
+              class="wbld-banner"
+              [style.--tone]="b.color"
+              [attr.data-testid]="'wbld-banner-' + b.key"
+            >
               <p class="wbld-banner-text">{{ b.text }}</p>
               <p class="wbld-muted">{{ b.detail }}</p>
             </li>

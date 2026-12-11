@@ -54,9 +54,7 @@ export function teamEmployeeForecastSummaryCards(
           gap == null
             ? null
             : summaryDelta(gap, 'pp', true, `vs ${rateText(t.requiredRate)} needed`),
-        points: data.rateTrend.map((p) =>
-          p.rate == null ? null : Math.round(p.rate * 1000) / 10,
-        ),
+        points: data.rateTrend.map((p) => (p.rate == null ? null : Math.round(p.rate * 1000) / 10)),
       },
     },
     {

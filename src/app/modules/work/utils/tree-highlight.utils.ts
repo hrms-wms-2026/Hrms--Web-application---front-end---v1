@@ -22,7 +22,10 @@ export function treeNodeKey(parentKey: string, id: string): string {
 
 const DAY_MS = 86_400_000;
 
-export function collectNodes(root: MilestoneTreeNode, predicate: (node: MilestoneTreeNode) => boolean): MilestoneTreeNode[] {
+export function collectNodes(
+  root: MilestoneTreeNode,
+  predicate: (node: MilestoneTreeNode) => boolean,
+): MilestoneTreeNode[] {
   const found: MilestoneTreeNode[] = [];
   const walk = (node: MilestoneTreeNode): void => {
     if (predicate(node)) found.push(node);
@@ -49,16 +52,28 @@ function activeFields(values: TreeHighlightValues): [string, string[]][] {
  * are scope filters (the node itself or any ancestor is selected) so they combine with task-level
  * fields; every other field only applies to the node kinds that carry that attribute.
  */
-export function computeTreeHighlight(root: MilestoneTreeNode, values: TreeHighlightValues, today: Date): TreeHighlightResult {
+export function computeTreeHighlight(
+  root: MilestoneTreeNode,
+  values: TreeHighlightValues,
+  today: Date,
+): TreeHighlightResult {
   const matchedKeys = new Set<string>();
   const ancestorKeys = new Set<string>();
   const active = activeFields(values);
   if (active.length === 0) return { matchedKeys, ancestorKeys };
 
   const todayDay = dayNumber(today);
-  const walk = (node: MilestoneTreeNode, ancestors: MilestoneTreeNode[], ancestorPath: string[]): void => {
+  const walk = (
+    node: MilestoneTreeNode,
+    ancestors: MilestoneTreeNode[],
+    ancestorPath: string[],
+  ): void => {
     const key = treeNodeKey(ancestorPath[ancestorPath.length - 1] ?? '', node.id);
-    if (active.every(([field, selected]) => matchesField(field, new Set(selected), node, ancestors, todayDay))) {
+    if (
+      active.every(([field, selected]) =>
+        matchesField(field, new Set(selected), node, ancestors, todayDay),
+      )
+    ) {
       matchedKeys.add(key);
       for (const ancestorKey of ancestorPath) ancestorKeys.add(ancestorKey);
     }
@@ -72,7 +87,13 @@ function kindOf(node: MilestoneTreeNode): MilestoneTreeNodeKind {
   return node.kind ?? 'objective';
 }
 
-function matchesField(key: string, selected: ReadonlySet<string>, node: MilestoneTreeNode, ancestors: MilestoneTreeNode[], today: number): boolean {
+function matchesField(
+  key: string,
+  selected: ReadonlySet<string>,
+  node: MilestoneTreeNode,
+  ancestors: MilestoneTreeNode[],
+  today: number,
+): boolean {
   const kind = kindOf(node);
   const task = node.taskSource;
   switch (key) {
@@ -89,9 +110,11 @@ function matchesField(key: string, selected: ReadonlySet<string>, node: Mileston
       return false;
     case 'activeStatus':
       if (kind !== 'objective') return false;
-      return (selected.has('active') && node.isActive && !node.isAchieved)
-        || (selected.has('inactive') && !node.isActive)
-        || (selected.has('achieved') && node.isAchieved);
+      return (
+        (selected.has('active') && node.isActive && !node.isAchieved) ||
+        (selected.has('inactive') && !node.isActive) ||
+        (selected.has('achieved') && node.isAchieved)
+      );
     case 'dueDate':
       return [...selected].some((bucket) => inDueBucket(bucket, node, today));
     case 'duration':
@@ -113,7 +136,8 @@ function matchesField(key: string, selected: ReadonlySet<string>, node: Mileston
 
 function dueDay(node: MilestoneTreeNode): number | null {
   // Task nodes fall back to the parent's end date in endDate - use the task's own due date instead.
-  if (kindOf(node) === 'task') return node.taskSource?.dueDate ? dayNumber(node.taskSource.dueDate) : null;
+  if (kindOf(node) === 'task')
+    return node.taskSource?.dueDate ? dayNumber(node.taskSource.dueDate) : null;
   return node.endDate ? dayNumber(node.endDate) : null;
 }
 
@@ -122,10 +146,14 @@ function inDueBucket(bucket: string, node: MilestoneTreeNode, today: number): bo
   if (bucket === 'none') return due == null;
   if (due == null) return false;
   switch (bucket) {
-    case 'overdue': return due < today && !node.isAchieved && node.progress < 100;
-    case 'due7': return due >= today && due <= today + 7;
-    case 'due30': return due >= today && due <= today + 30;
-    default: return false;
+    case 'overdue':
+      return due < today && !node.isAchieved && node.progress < 100;
+    case 'due7':
+      return due >= today && due <= today + 7;
+    case 'due30':
+      return due >= today && due <= today + 30;
+    default:
+      return false;
   }
 }
 
@@ -133,21 +161,31 @@ function inDurationBucket(bucket: string, node: MilestoneTreeNode): boolean {
   if (!node.startDate || !node.endDate) return false;
   const days = dayNumber(node.endDate) - dayNumber(node.startDate);
   switch (bucket) {
-    case 'lt2w': return days < 14;
-    case '2w1m': return days >= 14 && days <= 31;
-    case '1m3m': return days > 31 && days <= 92;
-    case 'gt3m': return days > 92;
-    default: return false;
+    case 'lt2w':
+      return days < 14;
+    case '2w1m':
+      return days >= 14 && days <= 31;
+    case '1m3m':
+      return days > 31 && days <= 92;
+    case 'gt3m':
+      return days > 92;
+    default:
+      return false;
   }
 }
 
 function inProgressBucket(bucket: string, progress: number): boolean {
   switch (bucket) {
-    case '0': return progress <= 0;
-    case '1-50': return progress > 0 && progress <= 50;
-    case '51-99': return progress > 50 && progress < 100;
-    case '100': return progress >= 100;
-    default: return false;
+    case '0':
+      return progress <= 0;
+    case '1-50':
+      return progress > 0 && progress <= 50;
+    case '51-99':
+      return progress > 50 && progress < 100;
+    case '100':
+      return progress >= 100;
+    default:
+      return false;
   }
 }
 

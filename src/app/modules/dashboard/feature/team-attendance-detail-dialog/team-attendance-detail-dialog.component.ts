@@ -1,4 +1,15 @@
-import { ChangeDetectionStrategy, Component, DestroyRef, computed, effect, inject, input, output, signal, untracked } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  DestroyRef,
+  computed,
+  effect,
+  inject,
+  input,
+  output,
+  signal,
+  untracked,
+} from '@angular/core';
 import { firstValueFrom, Subscription } from 'rxjs';
 import { buildFileUrl } from '../../../../shared/data-access/file-api.service';
 import { AvatarComponent } from '../../../../shared/ui/avatar/avatar.component';
@@ -12,7 +23,7 @@ import {
   TeamAttendanceBucket,
   TeamAttendanceEmployeeRow,
   TeamAttendanceEmployeesQuery,
-  TeamAttendancePage
+  TeamAttendancePage,
 } from '../../models/team-attendance.model';
 import { TeamAttendanceStore } from '../../state/team-attendance.store';
 import { injectPopupSectionFocus } from '../../utils/popup-section-focus.util';
@@ -22,7 +33,9 @@ import {
   TEAM_ATTENDANCE_COLORS,
   TEAM_ATTENDANCE_LABELS,
   teamAttendanceDelta,
-  teamAttendanceRangeLabel, departmentsWorstFirst } from '../../utils/team-attendance-format.util';
+  teamAttendanceRangeLabel,
+  departmentsWorstFirst,
+} from '../../utils/team-attendance-format.util';
 
 const PAGE_SIZE = 20;
 const EXPORT_PAGE_SIZE = 50;
@@ -44,10 +57,17 @@ function dateHeader(iso: string): { day: number; weekday: string } {
 @Component({
   selector: 'app-team-attendance-detail-dialog',
   standalone: true,
-  imports: [ModalComponent, KpiTilesComponent, AvatarComponent, InputComponent, SelectComponent, AttendanceDayChartComponent],
+  imports: [
+    ModalComponent,
+    KpiTilesComponent,
+    AvatarComponent,
+    InputComponent,
+    SelectComponent,
+    AttendanceDayChartComponent,
+  ],
   templateUrl: './team-attendance-detail-dialog.component.html',
   styleUrl: './team-attendance-detail-dialog.component.css',
-  changeDetection: ChangeDetectionStrategy.OnPush
+  changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class TeamAttendanceDetailDialogComponent {
   readonly open = input(false);
@@ -90,12 +110,12 @@ export class TeamAttendanceDetailDialogComponent {
   });
 
   protected readonly dates = computed(() =>
-    (this.store.data()?.trend ?? []).map((p) => ({ date: p.date, ...dateHeader(p.date) }))
+    (this.store.data()?.trend ?? []).map((p) => ({ date: p.date, ...dateHeader(p.date) })),
   );
 
   protected readonly departmentOptions = computed<SelectOption[]>(() => [
     { value: '', label: 'All departments' },
-    ...(this.store.data()?.departments ?? []).map((d) => ({ value: d.id, label: d.name }))
+    ...(this.store.data()?.departments ?? []).map((d) => ({ value: d.id, label: d.name })),
   ]);
 
   protected readonly tiles = computed<KpiTile[]>(() => {
@@ -104,19 +124,53 @@ export class TeamAttendanceDetailDialogComponent {
     const c = data.periodCounts;
     const days = (n: number) => `${n} ${n === 1 ? 'day' : 'days'}`;
     return [
-      { label: 'Team', value: data.teamSize, hint: 'people', icon: 'users', tone: 'neutral', testId: 'tad-tile-team' },
-      { label: 'Present', value: days(c.present), hint: this.share(c.present), icon: 'check-circle', tone: 'success', testId: 'tad-tile-present' },
-      { label: 'Absent', value: days(c.absent), hint: this.share(c.absent), icon: 'alert-triangle', tone: 'danger', testId: 'tad-tile-absent' },
-      { label: 'Late', value: days(c.late), hint: this.share(c.late), icon: 'clock', tone: 'warning', testId: 'tad-tile-late' },
-      { label: 'On leave', value: days(c.onLeave), hint: 'not counted in the rate', icon: 'users', tone: 'accent', testId: 'tad-tile-leave' }
+      {
+        label: 'Team',
+        value: data.teamSize,
+        hint: 'people',
+        icon: 'users',
+        tone: 'neutral',
+        testId: 'tad-tile-team',
+      },
+      {
+        label: 'Present',
+        value: days(c.present),
+        hint: this.share(c.present),
+        icon: 'check-circle',
+        tone: 'success',
+        testId: 'tad-tile-present',
+      },
+      {
+        label: 'Absent',
+        value: days(c.absent),
+        hint: this.share(c.absent),
+        icon: 'alert-triangle',
+        tone: 'danger',
+        testId: 'tad-tile-absent',
+      },
+      {
+        label: 'Late',
+        value: days(c.late),
+        hint: this.share(c.late),
+        icon: 'clock',
+        tone: 'warning',
+        testId: 'tad-tile-late',
+      },
+      {
+        label: 'On leave',
+        value: days(c.onLeave),
+        hint: 'not counted in the rate',
+        icon: 'users',
+        tone: 'accent',
+        testId: 'tad-tile-leave',
+      },
     ];
   });
 
   /** Department comparison bars: width = rate, shade 1 from 90%, shade 3 from 75%, else maroon. */
   protected readonly departmentBars = computed(() =>
     // Worst rate first so problem departments sit at the top; departments with no rate (all on leave) go last.
-    departmentsWorstFirst(this.store.data()?.departmentRates ?? [])
-      .map((d) => ({
+    departmentsWorstFirst(this.store.data()?.departmentRates ?? []).map((d) => ({
       key: d.id ?? 'none',
       name: d.name,
       people: d.people,
@@ -151,7 +205,17 @@ export class TeamAttendanceDetailDialogComponent {
           return;
         }
       }
-      untracked(() => this.loadRows({ mode: data.mode, anchor: data.rangeStart, departmentId, search, page, pageSize: PAGE_SIZE, sort: 'rate' }));
+      untracked(() =>
+        this.loadRows({
+          mode: data.mode,
+          anchor: data.rangeStart,
+          departmentId,
+          search,
+          page,
+          pageSize: PAGE_SIZE,
+          sort: 'rate',
+        }),
+      );
     });
 
     this.destroyRef.onDestroy(() => {
@@ -216,7 +280,7 @@ export class TeamAttendanceDetailDialogComponent {
         departmentId: this.store.query().departmentId,
         search: this.search(),
         pageSize: EXPORT_PAGE_SIZE,
-        sort: 'rate'
+        sort: 'rate',
       };
       const items: TeamAttendanceEmployeeRow[] = [];
       for (let page = 1; ; page++) {
@@ -224,7 +288,15 @@ export class TeamAttendanceDetailDialogComponent {
         items.push(...result.items);
         if (page >= result.totalPages || result.items.length === 0) break;
       }
-      const header = ['Rank', 'Name', 'Department', ...data.trend.map((p) => p.date), 'Attended', 'Eligible days', 'Rate %'];
+      const header = [
+        'Rank',
+        'Name',
+        'Department',
+        ...data.trend.map((p) => p.date),
+        'Attended',
+        'Eligible days',
+        'Rate %',
+      ];
       const lines = items.map((r) => [
         r.rank == null ? '' : String(r.rank),
         r.name,
@@ -232,9 +304,12 @@ export class TeamAttendanceDetailDialogComponent {
         ...r.days.map((d) => this.labels[d.bucket]),
         String(r.attended),
         String(r.eligibleDays),
-        r.rate == null ? '' : String(r.rate)
+        r.rate == null ? '' : String(r.rate),
       ]);
-      this.downloadFile(`team-attendance-${data.rangeStart}_${data.rangeEnd}.csv`, toCsv([header, ...lines]));
+      this.downloadFile(
+        `team-attendance-${data.rangeStart}_${data.rangeEnd}.csv`,
+        toCsv([header, ...lines]),
+      );
     } catch {
       this.exportError.set(true);
     } finally {
@@ -253,7 +328,7 @@ export class TeamAttendanceDetailDialogComponent {
     this.rowsError.set(false);
     this.rowsSub = this.api.getEmployees(query).subscribe({
       next: (page) => this.rows.set(page),
-      error: () => this.rowsError.set(true)
+      error: () => this.rowsError.set(true),
     });
   }
 }

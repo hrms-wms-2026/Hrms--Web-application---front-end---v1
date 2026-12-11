@@ -24,7 +24,9 @@
       }
       @if (alertLine()) {
         <!-- Kept whenever a bar has an alert, so the plot never jumps; it reads only for a hovered alert bar. -->
-        <p class="bc-alert" [title]="h.alert ?? ''" data-testid="bar-chart-alert">{{ h.alert ?? '' }}</p>
+        <p class="bc-alert" [title]="h.alert ?? ''" data-testid="bar-chart-alert">
+          {{ h.alert ?? '' }}
+        </p>
       }
     </div>
   }

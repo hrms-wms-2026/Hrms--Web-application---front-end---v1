@@ -107,7 +107,9 @@ export function isNotPlanned(member: TeamScheduleMember): boolean {
 
 /** More planned than the work window holds. Never without a work window. */
 export function isOverCapacity(member: TeamScheduleMember): boolean {
-  return !isOnLeave(member) && !!member.expectedMinutes && loadMinutes(member) > member.expectedMinutes;
+  return (
+    !isOnLeave(member) && !!member.expectedMinutes && loadMinutes(member) > member.expectedMinutes
+  );
 }
 
 /** The work window: 0 on leave, null when Team Status has none for this person. */
@@ -136,7 +138,11 @@ export function loadPercent(member: TeamScheduleMember): number | null {
 }
 
 /** Load bar colours: a light shade under capacity, the darkest at it, maroon over it. */
-export const LOAD_COLORS = { under: WIDGET.shade3, full: WIDGET.shade1, over: WIDGET.maroon } as const;
+export const LOAD_COLORS = {
+  under: WIDGET.shade3,
+  full: WIDGET.shade1,
+  over: WIDGET.maroon,
+} as const;
 
 export function loadColor(member: TeamScheduleMember): string {
   if (isOverCapacity(member)) return LOAD_COLORS.over;
@@ -158,7 +164,9 @@ export function scheduleFlags(members: readonly TeamScheduleMember[]): ScheduleF
 }
 
 /** The three status chips, in the design's order, with their counts. */
-export function scheduleFlagChips(flags: ScheduleFlags): { key: keyof ScheduleFlags; text: string; count: number }[] {
+export function scheduleFlagChips(
+  flags: ScheduleFlags,
+): { key: keyof ScheduleFlags; text: string; count: number }[] {
   return [
     { key: 'overCapacity', text: `${flags.overCapacity} over capacity`, count: flags.overCapacity },
     { key: 'notPlanned', text: `${flags.notPlanned} not planned`, count: flags.notPlanned },
@@ -186,7 +194,10 @@ export function scheduleHours(members: readonly TeamScheduleMember[]): ScheduleH
   for (const m of members) {
     for (const item of m.items) {
       if (item.status === 'cancelled') continue;
-      const minutes = Math.max(0, (new Date(item.end).getTime() - new Date(item.start).getTime()) / 60_000);
+      const minutes = Math.max(
+        0,
+        (new Date(item.end).getTime() - new Date(item.start).getTime()) / 60_000,
+      );
       if (item.kind === 'meeting') h.meetings += minutes;
       else if (item.status === 'completed') h.completed += minutes;
       else if (item.status === 'in_progress') h.inProgress += minutes;
@@ -244,10 +255,14 @@ export function spanPosition(
 
 /** Hour ticks of a span: every hour (or every 2 when it is long). With maxLabels the step widens further so no
  * more than that many labels are drawn (a narrow axis never overlaps them). */
-export function hourTicks(span: { start: Date; end: Date }, maxLabels?: number): { label: string; left: number }[] {
+export function hourTicks(
+  span: { start: Date; end: Date },
+  maxLabels?: number,
+): { label: string; left: number }[] {
   const total = span.end.getTime() - span.start.getTime();
   let step = total > 10 * HOUR ? 2 : 1;
-  if (maxLabels && maxLabels > 1 && total > 0) step = Math.max(step, Math.ceil(total / HOUR / (maxLabels - 1)));
+  if (maxLabels && maxLabels > 1 && total > 0)
+    step = Math.max(step, Math.ceil(total / HOUR / (maxLabels - 1)));
   const ticks: { label: string; left: number }[] = [];
   for (let t = span.start.getTime(); t <= span.end.getTime(); t += step * HOUR) {
     ticks.push({
@@ -288,7 +303,10 @@ export function toPlannedActualRows(members: readonly TeamScheduleMember[]): Pla
 }
 
 /** Today's breaks as closed intervals: an open break runs to now. */
-export function breakSegments(member: TeamScheduleMember, now: Date): { start: string; end: string }[] {
+export function breakSegments(
+  member: TeamScheduleMember,
+  now: Date,
+): { start: string; end: string }[] {
   return member.breaks.map((b) => ({ start: b.start, end: b.end ?? now.toISOString() }));
 }
 
@@ -302,7 +320,10 @@ export function workloadLevel(member: TeamScheduleMember): 'High' | 'Medium' | '
 
 /** The week's days for app-planned-actual-week-chart. A day's coverage (in plan / planned task minutes, capped at 100)
  * only once the day is over: today's plan has not all elapsed, and the response has no per-day elapsed plan. */
-export function toWeekChartDays(week: TeamScheduleWeekResponse, today: string | null): PlannedActualDay[] {
+export function toWeekChartDays(
+  week: TeamScheduleWeekResponse,
+  today: string | null,
+): PlannedActualDay[] {
   return week.days.map((d) => ({
     date: d.date,
     planned: d.plannedTaskMinutes + d.plannedMeetingMinutes,

@@ -20,7 +20,10 @@ import { TeamWorkTaskStore } from '../../state/team-work-task.store';
 import { WorkTaskDayChartComponent } from '../../ui/work-task-day-chart/work-task-day-chart.component';
 import { DASHBOARD_DONUT_PX } from '../../../../shared/ui/charts/utils/dashboard-donut.util';
 import { DashboardBarChip } from '../../../../shared/ui/charts/dashboard-bar-chart/dashboard-bar-chart.component';
-import { DashboardDonutComponent, DashboardDonutSlice } from '../../../../shared/ui/charts/dashboard-donut/dashboard-donut.component';
+import {
+  DashboardDonutComponent,
+  DashboardDonutSlice,
+} from '../../../../shared/ui/charts/dashboard-donut/dashboard-donut.component';
 import { DonutKeyComponent } from '../../../../shared/ui/charts/dashboard-donut/donut-key.component';
 import {
   TEAM_WORK_TASK_COLORS,
@@ -217,7 +220,9 @@ export class TeamWorkTaskDetailDialogComponent {
       color: s.color,
     })),
   );
-  protected readonly totalMinutes = computed(() => this.slices().reduce((sum, s) => sum + s.minutes, 0));
+  protected readonly totalMinutes = computed(() =>
+    this.slices().reduce((sum, s) => sum + s.minutes, 0),
+  );
   /** The slice the pie lights (hovered there or on a key row). */
   protected readonly hovered = signal<string | null>(null);
   /** The popup's pie: the dashboard donut size. */

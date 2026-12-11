@@ -1,10 +1,21 @@
 import { computed, inject } from '@angular/core';
-import { patchState, signalStore, withComputed, withHooks, withMethods, withState } from '@ngrx/signals';
+import {
+  patchState,
+  signalStore,
+  withComputed,
+  withHooks,
+  withMethods,
+  withState,
+} from '@ngrx/signals';
 import { Subscription, firstValueFrom, merge } from 'rxjs';
 import { AuthStore } from '../../../core/auth/state/auth.store';
 import { InboxRealtimeService } from '../../../core/realtime/inbox-realtime.service';
 import { ConversationsApiService } from '../data-access/conversations-api.service';
-import { ConversationMessageDto, ConversationParticipantDto, InboxItemRef } from '../models/inbox.dto';
+import {
+  ConversationMessageDto,
+  ConversationParticipantDto,
+  InboxItemRef,
+} from '../models/inbox.dto';
 import { InboxStore } from './inbox.store';
 import { toSafeErrorMessage } from '../../../core/services/error-handler.service';
 
@@ -42,7 +53,7 @@ const initialState: ConversationState = {
   olderLoading: false,
   error: null,
   sending: false,
-  sendError: null
+  sendError: null,
 };
 
 function extractError(err: unknown, fallback: string): string {
@@ -66,10 +77,12 @@ export const ConversationStore = signalStore(
     unreadFromId: computed(() => {
       const since = store.openedLastReadAt();
       // The evidence card is not a message anyone sent: it never counts as unread.
-      const first = store.messages().find((m) => m.kind !== 'evidence' && (since == null || m.createdAt > since));
+      const first = store
+        .messages()
+        .find((m) => m.kind !== 'evidence' && (since == null || m.createdAt > since));
       return first?.id ?? null;
     }),
-    participantIds: computed(() => store.participants().map((p) => p.employeeId))
+    participantIds: computed(() => store.participants().map((p) => p.employeeId)),
   })),
   withMethods((store, api = inject(ConversationsApiService), inbox = inject(InboxStore)) => {
     let openRequest = 0;
@@ -77,16 +90,21 @@ export const ConversationStore = signalStore(
     function appendMessages(incoming: readonly ConversationMessageDto[]): void {
       const known = new Set(store.messages().map((m) => m.id));
       const fresh = incoming.filter((m) => !known.has(m.id));
-      if (fresh.length) patchState(store, { messages: [...store.messages(), ...fresh].sort(byTime) });
+      if (fresh.length)
+        patchState(store, { messages: [...store.messages(), ...fresh].sort(byTime) });
     }
 
     function replaceMessage(message: ConversationMessageDto): void {
       if (store.messages().some((m) => m.id === message.id))
-        patchState(store, { messages: store.messages().map((m) => (m.id === message.id ? message : m)) });
+        patchState(store, {
+          messages: store.messages().map((m) => (m.id === message.id ? message : m)),
+        });
     }
 
     function markDeleted(messageId: string): void {
-      patchState(store, { messages: store.messages().map((m) => (m.id === messageId ? asDeleted(m) : m)) });
+      patchState(store, {
+        messages: store.messages().map((m) => (m.id === messageId ? asDeleted(m) : m)),
+      });
     }
 
     function removeMessage(messageId: string): void {
@@ -95,7 +113,9 @@ export const ConversationStore = signalStore(
 
     function updateParticipantRead(employeeId: string, readAt: string): void {
       patchState(store, {
-        participants: store.participants().map((p) => p.employeeId === employeeId ? { ...p, lastReadAt: readAt } : p)
+        participants: store
+          .participants()
+          .map((p) => (p.employeeId === employeeId ? { ...p, lastReadAt: readAt } : p)),
       });
     }
 
@@ -106,7 +126,9 @@ export const ConversationStore = signalStore(
     }
 
     function dropParticipant(employeeId: string): void {
-      patchState(store, { participants: store.participants().filter((p) => p.employeeId !== employeeId) });
+      patchState(store, {
+        participants: store.participants().filter((p) => p.employeeId !== employeeId),
+      });
     }
 
     async function markRead(): Promise<void> {
@@ -124,8 +146,14 @@ export const ConversationStore = signalStore(
 
     async function open(ref: InboxItemRef): Promise<void> {
       const request = ++openRequest;
-      const sameItem = store.ref()?.source === ref.source && store.ref()?.kind === ref.kind && store.ref()?.id === ref.id;
-      patchState(store, sameItem ? { ref, loading: true, error: null } : { ...initialState, ref, loading: true });
+      const sameItem =
+        store.ref()?.source === ref.source &&
+        store.ref()?.kind === ref.kind &&
+        store.ref()?.id === ref.id;
+      patchState(
+        store,
+        sameItem ? { ref, loading: true, error: null } : { ...initialState, ref, loading: true },
+      );
       try {
         const conversation = await firstValueFrom(api.open(ref));
         if (request !== openRequest) return;
@@ -138,16 +166,23 @@ export const ConversationStore = signalStore(
           openedLastReadAt: sameItem ? store.openedLastReadAt() : conversation.lastReadAt,
           subjectEmployeeId: conversation.subjectEmployeeId ?? null,
           removed: false,
-          loading: false
+          loading: false,
         });
         await markRead();
       } catch (err) {
-        if (request === openRequest) patchState(store, { loading: false, error: extractError(err, 'Could not open the conversation.') });
+        if (request === openRequest)
+          patchState(store, {
+            loading: false,
+            error: extractError(err, 'Could not open the conversation.'),
+          });
       }
     }
 
     /** Runs a call against the open conversation; false (with sendError) when it fails. */
-    async function run(call: (conversationId: string) => Promise<void>, fallback: string): Promise<boolean> {
+    async function run(
+      call: (conversationId: string) => Promise<void>,
+      fallback: string,
+    ): Promise<boolean> {
       const id = store.conversationId();
       if (!id) return false;
       patchState(store, { sendError: null });
@@ -187,14 +222,26 @@ export const ConversationStore = signalStore(
       },
       /** True when posted. Mentions must be participant ids (add-and-tag adds them first). */
       async send(
-        bodyHtml: string, mentionEmployeeIds: readonly string[], attachmentFileIds: readonly string[] = [], tag: string | null = null,
-        replyToMessageId: string | null = null
+        bodyHtml: string,
+        mentionEmployeeIds: readonly string[],
+        attachmentFileIds: readonly string[] = [],
+        tag: string | null = null,
+        replyToMessageId: string | null = null,
       ): Promise<boolean> {
         const id = store.conversationId();
         if (!id || store.removed()) return false;
         patchState(store, { sending: true, sendError: null });
         try {
-          const message = await firstValueFrom(api.post(id, bodyHtml, [...mentionEmployeeIds], [...attachmentFileIds], tag, replyToMessageId));
+          const message = await firstValueFrom(
+            api.post(
+              id,
+              bodyHtml,
+              [...mentionEmployeeIds],
+              [...attachmentFileIds],
+              tag,
+              replyToMessageId,
+            ),
+          );
           // Posted to its own ticket; only shown if that ticket is still the open one.
           if (store.conversationId() === id) {
             appendMessages([message]);
@@ -202,19 +249,38 @@ export const ConversationStore = signalStore(
           }
           return true;
         } catch (err) {
-          if (store.conversationId() === id) patchState(store, { sending: false, sendError: extractError(err, 'Could not send the message.') });
+          if (store.conversationId() === id)
+            patchState(store, {
+              sending: false,
+              sendError: extractError(err, 'Could not send the message.'),
+            });
           return false;
         }
       },
-      editMessage(messageId: string, bodyHtml: string, mentionEmployeeIds: readonly string[]): Promise<boolean> {
-        return run(async (id) => replaceMessage(await firstValueFrom(api.edit(id, messageId, bodyHtml, [...mentionEmployeeIds]))),
-          'Could not edit the message.');
+      editMessage(
+        messageId: string,
+        bodyHtml: string,
+        mentionEmployeeIds: readonly string[],
+      ): Promise<boolean> {
+        return run(
+          async (id) =>
+            replaceMessage(
+              await firstValueFrom(api.edit(id, messageId, bodyHtml, [...mentionEmployeeIds])),
+            ),
+          'Could not edit the message.',
+        );
       },
       /** Sets (or, with null, removes) the caller's one reaction on a message. */
       react(messageId: string, emoji: string | null): Promise<boolean> {
-        return run(async (id) => replaceMessage(await firstValueFrom(emoji
-          ? api.react(id, messageId, emoji)
-          : api.unreact(id, messageId))), 'Could not react to the message.');
+        return run(
+          async (id) =>
+            replaceMessage(
+              await firstValueFrom(
+                emoji ? api.react(id, messageId, emoji) : api.unreact(id, messageId),
+              ),
+            ),
+          'Could not react to the message.',
+        );
       },
       deleteMessage(messageId: string, forEveryone: boolean): Promise<boolean> {
         return run(async (id) => {
@@ -250,56 +316,83 @@ export const ConversationStore = signalStore(
           if (store.conversationId() === id) addParticipantRows(addedRows);
           return addedRows;
         } catch (err) {
-          if (store.conversationId() === id) patchState(store, { sendError: extractError(err, 'Could not add them to the conversation.') });
+          if (store.conversationId() === id)
+            patchState(store, {
+              sendError: extractError(err, 'Could not add them to the conversation.'),
+            });
           return [];
         }
       },
       close(): void {
         openRequest++;
         patchState(store, initialState);
-      }
+      },
     };
   }),
-  withHooks((store, realtime = inject(InboxRealtimeService), auth = inject(AuthStore, { optional: true })) => {
-    let subscription: Subscription | null = null;
-    const mine = (conversationId: string) => !!conversationId && conversationId === store.conversationId();
-    return {
-      onInit(): void {
-        subscription = new Subscription();
-        subscription.add(realtime.messageCreated$.subscribe((event) => {
-          if (!mine(event.conversationId)) return;
-          const before = store.messages().length;
-          store.appendMessages([event.message]);
-          if (store.messages().length > before) void store.markRead();
-        }));
-        subscription.add(realtime.participantAdded$.subscribe((event) => {
-          if (mine(event.conversationId)) store.addParticipantRows([event.participant]);
-        }));
-        subscription.add(realtime.messageUpdated$.subscribe((event) => {
-          if (mine(event.conversationId)) store.replaceMessage(event.message);
-        }));
-        subscription.add(realtime.messageDeleted$.subscribe((event) => {
-          if (mine(event.conversationId)) store.markDeleted(event.messageId);
-        }));
-        subscription.add(realtime.messageHidden$?.subscribe((event) => {
-          if (mine(event.conversationId)) store.removeMessage(event.messageId);
-        }));
-        subscription.add(realtime.participantRead$?.subscribe((event) => {
-          if (mine(event.conversationId)) store.updateParticipantRead(event.employeeId, event.readAt);
-        }));
-        subscription.add(realtime.participantRemoved$.subscribe((event) => {
-          if (!mine(event.conversationId)) return;
-          store.dropParticipant(event.employeeId);
-          if (event.employeeId === auth?.employeeId?.()) store.setRemoved();
-        }));
-        subscription.add(merge(realtime.reconnected$).subscribe(() => {
-          const ref = store.ref();
-          if (ref && store.conversationId()) void store.open(ref);
-        }));
-      },
-      onDestroy(): void {
-        subscription?.unsubscribe();
-      }
-    };
-  })
+  withHooks(
+    (
+      store,
+      realtime = inject(InboxRealtimeService),
+      auth = inject(AuthStore, { optional: true }),
+    ) => {
+      let subscription: Subscription | null = null;
+      const mine = (conversationId: string) =>
+        !!conversationId && conversationId === store.conversationId();
+      return {
+        onInit(): void {
+          subscription = new Subscription();
+          subscription.add(
+            realtime.messageCreated$.subscribe((event) => {
+              if (!mine(event.conversationId)) return;
+              const before = store.messages().length;
+              store.appendMessages([event.message]);
+              if (store.messages().length > before) void store.markRead();
+            }),
+          );
+          subscription.add(
+            realtime.participantAdded$.subscribe((event) => {
+              if (mine(event.conversationId)) store.addParticipantRows([event.participant]);
+            }),
+          );
+          subscription.add(
+            realtime.messageUpdated$.subscribe((event) => {
+              if (mine(event.conversationId)) store.replaceMessage(event.message);
+            }),
+          );
+          subscription.add(
+            realtime.messageDeleted$.subscribe((event) => {
+              if (mine(event.conversationId)) store.markDeleted(event.messageId);
+            }),
+          );
+          subscription.add(
+            realtime.messageHidden$?.subscribe((event) => {
+              if (mine(event.conversationId)) store.removeMessage(event.messageId);
+            }),
+          );
+          subscription.add(
+            realtime.participantRead$?.subscribe((event) => {
+              if (mine(event.conversationId))
+                store.updateParticipantRead(event.employeeId, event.readAt);
+            }),
+          );
+          subscription.add(
+            realtime.participantRemoved$.subscribe((event) => {
+              if (!mine(event.conversationId)) return;
+              store.dropParticipant(event.employeeId);
+              if (event.employeeId === auth?.employeeId?.()) store.setRemoved();
+            }),
+          );
+          subscription.add(
+            merge(realtime.reconnected$).subscribe(() => {
+              const ref = store.ref();
+              if (ref && store.conversationId()) void store.open(ref);
+            }),
+          );
+        },
+        onDestroy(): void {
+          subscription?.unsubscribe();
+        },
+      };
+    },
+  ),
 );

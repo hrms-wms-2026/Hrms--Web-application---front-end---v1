@@ -1,5 +1,13 @@
 import { CommonModule } from '@angular/common';
-import { ChangeDetectionStrategy, Component, computed, effect, inject, signal, untracked } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  effect,
+  inject,
+  signal,
+  untracked,
+} from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { PermissionService } from '../../../../core/auth/state/permission.service';
 import { NotificationService } from '../../../../core/services/notification.service';
@@ -16,7 +24,7 @@ import {
   MonitoringPolicyOverride,
   MonitoringPolicyOverrideRequest,
   MonitoringScopeType,
-  MONITORING_SCOPE_LABELS
+  MONITORING_SCOPE_LABELS,
 } from '../../models/monitoring.model';
 
 const emptyOverride = (): MonitoringPolicyOverrideRequest => ({
@@ -33,7 +41,7 @@ const emptyOverride = (): MonitoringPolicyOverrideRequest => ({
   biometric: null,
   idleThresholdMinutes: null,
   allowedRadiusMeters: null,
-  overrideReason: null
+  overrideReason: null,
 });
 
 @Component({
@@ -42,7 +50,7 @@ const emptyOverride = (): MonitoringPolicyOverrideRequest => ({
   imports: [CommonModule, FormsModule, BreadcrumbHeaderComponent, SelectComponent],
   templateUrl: './monitoring.component.html',
   styleUrl: './monitoring.component.css',
-  changeDetection: ChangeDetectionStrategy.OnPush
+  changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class MonitoringComponent {
   private readonly permissions = inject(PermissionService);
@@ -55,7 +63,9 @@ export class MonitoringComponent {
   readonly workModeStore = inject(WorkModeStore);
 
   readonly hasReadAccess = computed(
-    () => this.permissions.hasModule('time_attendance') && this.permissions.hasPermission('monitoring:read')
+    () =>
+      this.permissions.hasModule('time_attendance') &&
+      this.permissions.hasPermission('monitoring:read'),
   );
   readonly hasWriteAccess = computed(() => this.permissions.hasPermission('monitoring:configure'));
   readonly selectedScope = this.monitoringStore.selectedScope;
@@ -65,7 +75,12 @@ export class MonitoringComponent {
   readonly selectedTargetId = signal('');
   readonly editMode = signal(false);
   readonly scopeLabels = MONITORING_SCOPE_LABELS;
-  readonly scopeOptions: readonly MonitoringScopeType[] = ['department', 'position', 'role', 'work_mode'];
+  readonly scopeOptions: readonly MonitoringScopeType[] = [
+    'department',
+    'position',
+    'role',
+    'work_mode',
+  ];
 
   scopeLabel(scope: MonitoringScopeType): string {
     return this.scopeLabels[scope];
@@ -76,19 +91,28 @@ export class MonitoringComponent {
   }
 
   readonly visibleOverrides = computed(() =>
-    this.monitoringStore.overrides().filter((item) => item.scopeType === this.selectedScope())
+    this.monitoringStore.overrides().filter((item) => item.scopeType === this.selectedScope()),
   );
 
   readonly targetOptions = computed(() => {
     switch (this.selectedScope()) {
       case 'department':
-        return this.departmentStore.allFlatList().filter((item) => item.isActive).map((item) => ({ id: item.id, name: item.name }));
+        return this.departmentStore
+          .allFlatList()
+          .filter((item) => item.isActive)
+          .map((item) => ({ id: item.id, name: item.name }));
       case 'position':
-        return this.positionStore.allPositionsList().filter((item) => item.isActive).map((item) => ({ id: item.id, name: item.name }));
+        return this.positionStore
+          .allPositionsList()
+          .filter((item) => item.isActive)
+          .map((item) => ({ id: item.id, name: item.name }));
       case 'role':
         return this.roleStore.roles().map((item) => ({ id: item.id, name: item.name }));
       case 'work_mode':
-        return this.workModeStore.items().filter((item) => item.isActive).map((item) => ({ id: item.id, name: item.name }));
+        return this.workModeStore
+          .items()
+          .filter((item) => item.isActive)
+          .map((item) => ({ id: item.id, name: item.name }));
       default:
         return [];
     }
@@ -97,7 +121,7 @@ export class MonitoringComponent {
   readonly targetSelectOptions = computed<readonly SelectOption[]>(() => {
     return this.targetOptions().map((item) => ({
       value: item.id,
-      label: item.name
+      label: item.name,
     }));
   });
 
@@ -116,11 +140,14 @@ export class MonitoringComponent {
     }
   }
 
-  readonly overrideFieldList: readonly { readonly key: keyof MonitoringPolicyOverrideRequest; readonly label: string }[] = [
+  readonly overrideFieldList: readonly {
+    readonly key: keyof MonitoringPolicyOverrideRequest;
+    readonly label: string;
+  }[] = [
     { key: 'workLocationVerification', label: 'Location tracking' },
     { key: 'activityMonitoring', label: 'Keyboard and mouse activity' },
     { key: 'applicationTracking', label: 'Application usage' },
-    { key: 'screenshotCapture', label: 'Screenshot capture' }
+    { key: 'screenshotCapture', label: 'Screenshot capture' },
   ];
 
   getOverrideFlag(key: keyof MonitoringPolicyOverrideRequest): boolean | null {
@@ -170,20 +197,43 @@ export class MonitoringComponent {
   }
 
   setCompanyFlag(key: keyof MonitoringFeatureToggles, value: boolean): void {
-    if (!this.hasWriteAccess() || key === 'updatedAt' || key === 'idleThresholdMinutes' || key === 'allowedRadiusMeters') return;
-    this.companyForm.update((current) => current ? { ...current, [key]: value } : current);
+    if (
+      !this.hasWriteAccess() ||
+      key === 'updatedAt' ||
+      key === 'idleThresholdMinutes' ||
+      key === 'allowedRadiusMeters'
+    )
+      return;
+    this.companyForm.update((current) => (current ? { ...current, [key]: value } : current));
   }
 
   setCompanyThreshold(value: string): void {
     if (!this.hasWriteAccess()) return;
     const threshold = Number(value);
-    this.companyForm.update((current) => current ? { ...current, idleThresholdMinutes: Number.isFinite(threshold) ? threshold : current.idleThresholdMinutes } : current);
+    this.companyForm.update((current) =>
+      current
+        ? {
+            ...current,
+            idleThresholdMinutes: Number.isFinite(threshold)
+              ? threshold
+              : current.idleThresholdMinutes,
+          }
+        : current,
+    );
   }
 
   setCompanyAllowedRadius(value: string): void {
     if (!this.hasWriteAccess()) return;
     const parsed = value.trim() === '' ? null : Number(value);
-    this.companyForm.update((current) => current ? { ...current, allowedRadiusMeters: parsed === null || Number.isFinite(parsed) ? parsed : current.allowedRadiusMeters } : current);
+    this.companyForm.update((current) =>
+      current
+        ? {
+            ...current,
+            allowedRadiusMeters:
+              parsed === null || Number.isFinite(parsed) ? parsed : current.allowedRadiusMeters,
+          }
+        : current,
+    );
   }
 
   async saveCompany(): Promise<void> {
@@ -198,7 +248,9 @@ export class MonitoringComponent {
       this.notifications.success('Monitoring defaults saved.');
       this.companyForm.set({ ...this.monitoringStore.companyDefault()! });
     } else {
-      this.notifications.error(this.monitoringStore.saveError() ?? 'Could not save monitoring defaults.');
+      this.notifications.error(
+        this.monitoringStore.saveError() ?? 'Could not save monitoring defaults.',
+      );
     }
   }
 
@@ -210,18 +262,32 @@ export class MonitoringComponent {
   }
 
   setOverrideFlag(key: keyof MonitoringPolicyOverrideRequest, value: boolean | null): void {
-    if (!this.hasWriteAccess() || key === 'idleThresholdMinutes' || key === 'allowedRadiusMeters' || key === 'overrideReason') return;
+    if (
+      !this.hasWriteAccess() ||
+      key === 'idleThresholdMinutes' ||
+      key === 'allowedRadiusMeters' ||
+      key === 'overrideReason'
+    )
+      return;
     this.overrideForm.update((current) => ({ ...current, [key]: value }));
   }
 
   setOverrideThreshold(value: string): void {
     const parsed = value.trim() === '' ? null : Number(value);
-    this.overrideForm.update((current) => ({ ...current, idleThresholdMinutes: parsed === null || Number.isFinite(parsed) ? parsed : current.idleThresholdMinutes }));
+    this.overrideForm.update((current) => ({
+      ...current,
+      idleThresholdMinutes:
+        parsed === null || Number.isFinite(parsed) ? parsed : current.idleThresholdMinutes,
+    }));
   }
 
   setOverrideAllowedRadius(value: string): void {
     const parsed = value.trim() === '' ? null : Number(value);
-    this.overrideForm.update((current) => ({ ...current, allowedRadiusMeters: parsed === null || Number.isFinite(parsed) ? parsed : current.allowedRadiusMeters }));
+    this.overrideForm.update((current) => ({
+      ...current,
+      allowedRadiusMeters:
+        parsed === null || Number.isFinite(parsed) ? parsed : current.allowedRadiusMeters,
+    }));
   }
 
   overrideSelectValue(key: keyof MonitoringPolicyOverrideRequest): string {
@@ -248,11 +314,15 @@ export class MonitoringComponent {
       this.notifications.error('Activity threshold must be between 1 and 1440 minutes.');
       return;
     }
-    if (await this.monitoringStore.saveOverride(this.selectedScope(), targetId, this.overrideForm())) {
+    if (
+      await this.monitoringStore.saveOverride(this.selectedScope(), targetId, this.overrideForm())
+    ) {
       this.notifications.success('Monitoring override saved.');
       this.clearOverrideForm();
     } else {
-      this.notifications.error(this.monitoringStore.saveError() ?? 'Could not save this monitoring override.');
+      this.notifications.error(
+        this.monitoringStore.saveError() ?? 'Could not save this monitoring override.',
+      );
     }
   }
 
@@ -263,7 +333,9 @@ export class MonitoringComponent {
       this.notifications.success('Monitoring override removed.');
       if (this.selectedTargetId() === item.scopeId) this.clearOverrideForm();
     } else {
-      this.notifications.error(this.monitoringStore.saveError() ?? 'Could not remove this monitoring override.');
+      this.notifications.error(
+        this.monitoringStore.saveError() ?? 'Could not remove this monitoring override.',
+      );
     }
   }
 
@@ -292,7 +364,7 @@ export class MonitoringComponent {
       biometric: item.biometric,
       idleThresholdMinutes: item.idleThresholdMinutes,
       allowedRadiusMeters: item.allowedRadiusMeters,
-      overrideReason: item.overrideReason
+      overrideReason: item.overrideReason,
     };
   }
 }

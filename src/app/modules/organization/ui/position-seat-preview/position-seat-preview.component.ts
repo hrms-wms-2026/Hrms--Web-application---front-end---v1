@@ -37,7 +37,7 @@ export type SeatSlot =
   imports: [CommonModule],
   templateUrl: './position-seat-preview.component.html',
   styleUrl: './position-seat-preview.component.css',
-  changeDetection: ChangeDetectionStrategy.OnPush
+  changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class PositionSeatPreviewComponent {
   /** Total active PrimaryEmployment assignments. Default 0 for stale-backend safety. */
@@ -106,9 +106,7 @@ export class PositionSeatPreviewComponent {
 
   /** Aria-label for an assigned employee circle. */
   employeeAriaLabel(item: OccupantPreviewItem): string {
-    return item.displayName?.trim()
-      ? `Assigned: ${item.displayName}`
-      : 'Assigned employee';
+    return item.displayName?.trim() ? `Assigned: ${item.displayName}` : 'Assigned employee';
   }
 
   /** Title tooltip for an assigned employee circle. */

@@ -1,7 +1,4 @@
-import {
-  ModuleForecastItem,
-  ModuleForecastTotals,
-} from '../models/team-module-forecast.model';
+import { ModuleForecastItem, ModuleForecastTotals } from '../models/team-module-forecast.model';
 import {
   FORECAST_COLORS,
   ForecastTileRow,

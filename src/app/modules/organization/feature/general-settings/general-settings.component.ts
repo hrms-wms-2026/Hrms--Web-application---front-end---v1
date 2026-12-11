@@ -1,20 +1,36 @@
-import { ChangeDetectionStrategy, Component, computed, effect, inject, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  effect,
+  inject,
+  signal,
+} from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { PermissionService } from '../../../../core/auth/state/permission.service';
 import { NotificationService } from '../../../../core/services/notification.service';
 import { BreadcrumbHeaderComponent } from '../../../../shared/ui/breadcrumb-header/breadcrumb-header.component';
 import { ButtonComponent } from '../../../../shared/ui/button/button.component';
 import { CompanyLogoTileComponent } from '../../../../shared/ui/company-logo-tile/company-logo-tile.component';
-import { ChangePhotoDialogComponent, PHOTO_ACCEPT } from '../../../../shared/ui/change-photo-dialog/change-photo-dialog.component';
+import {
+  ChangePhotoDialogComponent,
+  PHOTO_ACCEPT,
+} from '../../../../shared/ui/change-photo-dialog/change-photo-dialog.component';
 import { EmptyStateComponent } from '../../../../shared/ui/empty-state/empty-state.component';
 import { ErrorStateComponent } from '../../../../shared/ui/error-state/error-state.component';
 import { InputComponent } from '../../../../shared/ui/input/input.component';
 import { SelectComponent } from '../../../../shared/ui/select/select.component';
 import { LegalEntityApiService } from '../../data-access/legal-entity-api.service';
-import { LegalEntityGeneralSettings, UpdateLegalEntityGeneralSettingsRequest } from '../../models/legal-entity.model';
+import {
+  LegalEntityGeneralSettings,
+  UpdateLegalEntityGeneralSettingsRequest,
+} from '../../models/legal-entity.model';
 import { GeneralSettingsStore } from '../../state/general-settings.store';
 import { LegalEntityStore } from '../../state/legal-entity.store';
-import { OfficeLocationChange, OfficeLocationPickerComponent } from './office-location-picker/office-location-picker.component';
+import {
+  OfficeLocationChange,
+  OfficeLocationPickerComponent,
+} from './office-location-picker/office-location-picker.component';
 import { TimePickerComponent } from '../../../../shared/ui/time-picker/time-picker.component';
 import {
   COUNTRY_CODE_OPTIONS,
@@ -26,17 +42,22 @@ import {
   normalizeCountryCode,
   TIME_FORMAT_OPTIONS,
   TIMEZONE_OPTIONS,
-  WEEKDAY_OPTIONS
+  WEEKDAY_OPTIONS,
 } from '../../utils/general-settings-options';
 import {
   absoluteUrlValidator,
   nonEmptyArrayValidator,
   officeLocationValidator,
   oneOfValidator,
-  workTimePairValidator
+  workTimePairValidator,
 } from '../../utils/general-settings-validators';
 import { computeWorkDayHours, isOvernightWorkWindow } from '../../utils/work-day-hours';
-import { AppValidators, applyServerFieldErrors, fieldError, validationMessage } from '../../../../shared/utils/validators';
+import {
+  AppValidators,
+  applyServerFieldErrors,
+  fieldError,
+  validationMessage,
+} from '../../../../shared/utils/validators';
 import { COMPANY_LIMITS } from '../../utils/organization-limits';
 
 /**
@@ -61,11 +82,11 @@ import { COMPANY_LIMITS } from '../../utils/organization-limits';
     InputComponent,
     SelectComponent,
     TimePickerComponent,
-    OfficeLocationPickerComponent
+    OfficeLocationPickerComponent,
   ],
   templateUrl: './general-settings.component.html',
   styleUrl: './general-settings.component.css',
-  changeDetection: ChangeDetectionStrategy.OnPush
+  changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class GeneralSettingsComponent {
   private readonly fb = inject(FormBuilder);
@@ -87,7 +108,7 @@ export class GeneralSettingsComponent {
   readonly TIMEZONE_OPTIONS = TIMEZONE_OPTIONS;
 
   readonly hasAccess = computed(() =>
-    this.permissionService.hasAnyPermission(['legal_entity:read', 'legal_entity:update'])
+    this.permissionService.hasAnyPermission(['legal_entity:read', 'legal_entity:update']),
   );
   /** legal_entity:read alone opens the page read-only; saving and logo changes need update. */
   readonly canEdit = computed(() => this.permissionService.hasPermission('legal_entity:update'));
@@ -104,41 +125,56 @@ export class GeneralSettingsComponent {
   protected readonly fieldError = fieldError;
   protected readonly validationMessage = validationMessage;
 
-  readonly form = this.fb.nonNullable.group({
-    name: ['', AppValidators.name(COMPANY_LIMITS.nameMax)],
-    companyCode: ['', AppValidators.name(COMPANY_LIMITS.codeMax)],
-    registrationNumber: ['', AppValidators.name(COMPANY_LIMITS.registrationNumberMax)],
-    taxRegistrationNumber: ['', AppValidators.maxLength(COMPANY_LIMITS.taxRegistrationNumberMax)],
-    vatGstNumber: ['', AppValidators.maxLength(COMPANY_LIMITS.vatGstNumberMax)],
-    // Validators.email like the backend's EmailAddress(), which allows a dotless domain.
-    email: ['', [Validators.email, AppValidators.maxLength(COMPANY_LIMITS.emailMax)]],
-    phoneNumber: ['', AppValidators.maxLength(COMPANY_LIMITS.phoneMax)],
-    website: ['', [AppValidators.maxLength(COMPANY_LIMITS.websiteMax), absoluteUrlValidator()]],
-    countryCode: ['', [Validators.required, Validators.maxLength(COMPANY_LIMITS.countryCodeMax)]],
-    currencyCode: ['', [Validators.required, Validators.maxLength(COMPANY_LIMITS.currencyCodeMax)]],
-    timezone: ['', [Validators.required, Validators.maxLength(COMPANY_LIMITS.timezoneMax)]],
-    financialYearStartMonth: [1, [Validators.required, Validators.min(1), Validators.max(12)]],
-    firstDayOfWeek: [1, [Validators.required, Validators.min(1), Validators.max(7)]],
-    standardWorkingDays: this.fb.nonNullable.control<number[]>([], [nonEmptyArrayValidator()]),
-    // Phase 1 supports English only - locked, not user-editable (CreateLegalEntityCommandHandler.cs
-    // always sets DefaultLanguage = "en-US" for new legal entities).
-    defaultLanguage: [{ value: 'en-US', disabled: true }, [Validators.required, Validators.maxLength(COMPANY_LIMITS.defaultLanguageMax)]],
-    dateFormat: ['DD/MM/YYYY', [Validators.required, Validators.maxLength(COMPANY_LIMITS.dateFormatMax)]],
-    timeFormat: ['24h' as '12h' | '24h', [Validators.required, oneOfValidator(['12h', '24h'])]],
-    status: ['active' as 'active' | 'inactive', [Validators.required, oneOfValidator(['active', 'inactive'])]],
-    // Work hours — optional pair, validated as a group (both-or-neither, start < end).
-    workStartTime: ['', [Validators.pattern(/^([01]\d|2[0-3]):[0-5]\d$/)]],
-    workEndTime: ['', [Validators.pattern(/^([01]\d|2[0-3]):[0-5]\d$/)]],
-    // Break duration — optional, independent of work start/end time. Blank allowed;
-    // non-negative whole-minute values only (the pattern rejects decimals/negatives).
-    breakDurationMinutes: ['', [Validators.pattern(/^\d+$/)]],
-    // Office location for the on-site work-location warning — optional, all-or-nothing
-    // (officeLocationValidator). officeLatitude/officeLongitude are set by the map picker, never
-    // typed directly. The geofence radius lives on Clock-in Policy (Allowed distance), not here.
-    officeAddress: ['', AppValidators.maxLength(COMPANY_LIMITS.officeAddressMax)],
-    officeLatitude: this.fb.control<number | null>(null),
-    officeLongitude: this.fb.control<number | null>(null)
-  }, { validators: [workTimePairValidator(), officeLocationValidator()] });
+  readonly form = this.fb.nonNullable.group(
+    {
+      name: ['', AppValidators.name(COMPANY_LIMITS.nameMax)],
+      companyCode: ['', AppValidators.name(COMPANY_LIMITS.codeMax)],
+      registrationNumber: ['', AppValidators.name(COMPANY_LIMITS.registrationNumberMax)],
+      taxRegistrationNumber: ['', AppValidators.maxLength(COMPANY_LIMITS.taxRegistrationNumberMax)],
+      vatGstNumber: ['', AppValidators.maxLength(COMPANY_LIMITS.vatGstNumberMax)],
+      // Validators.email like the backend's EmailAddress(), which allows a dotless domain.
+      email: ['', [Validators.email, AppValidators.maxLength(COMPANY_LIMITS.emailMax)]],
+      phoneNumber: ['', AppValidators.maxLength(COMPANY_LIMITS.phoneMax)],
+      website: ['', [AppValidators.maxLength(COMPANY_LIMITS.websiteMax), absoluteUrlValidator()]],
+      countryCode: ['', [Validators.required, Validators.maxLength(COMPANY_LIMITS.countryCodeMax)]],
+      currencyCode: [
+        '',
+        [Validators.required, Validators.maxLength(COMPANY_LIMITS.currencyCodeMax)],
+      ],
+      timezone: ['', [Validators.required, Validators.maxLength(COMPANY_LIMITS.timezoneMax)]],
+      financialYearStartMonth: [1, [Validators.required, Validators.min(1), Validators.max(12)]],
+      firstDayOfWeek: [1, [Validators.required, Validators.min(1), Validators.max(7)]],
+      standardWorkingDays: this.fb.nonNullable.control<number[]>([], [nonEmptyArrayValidator()]),
+      // Phase 1 supports English only - locked, not user-editable (CreateLegalEntityCommandHandler.cs
+      // always sets DefaultLanguage = "en-US" for new legal entities).
+      defaultLanguage: [
+        { value: 'en-US', disabled: true },
+        [Validators.required, Validators.maxLength(COMPANY_LIMITS.defaultLanguageMax)],
+      ],
+      dateFormat: [
+        'DD/MM/YYYY',
+        [Validators.required, Validators.maxLength(COMPANY_LIMITS.dateFormatMax)],
+      ],
+      timeFormat: ['24h' as '12h' | '24h', [Validators.required, oneOfValidator(['12h', '24h'])]],
+      status: [
+        'active' as 'active' | 'inactive',
+        [Validators.required, oneOfValidator(['active', 'inactive'])],
+      ],
+      // Work hours — optional pair, validated as a group (both-or-neither, start < end).
+      workStartTime: ['', [Validators.pattern(/^([01]\d|2[0-3]):[0-5]\d$/)]],
+      workEndTime: ['', [Validators.pattern(/^([01]\d|2[0-3]):[0-5]\d$/)]],
+      // Break duration — optional, independent of work start/end time. Blank allowed;
+      // non-negative whole-minute values only (the pattern rejects decimals/negatives).
+      breakDurationMinutes: ['', [Validators.pattern(/^\d+$/)]],
+      // Office location for the on-site work-location warning — optional, all-or-nothing
+      // (officeLocationValidator). officeLatitude/officeLongitude are set by the map picker, never
+      // typed directly. The geofence radius lives on Clock-in Policy (Allowed distance), not here.
+      officeAddress: ['', AppValidators.maxLength(COMPANY_LIMITS.officeAddressMax)],
+      officeLatitude: this.fb.control<number | null>(null),
+      officeLongitude: this.fb.control<number | null>(null),
+    },
+    { validators: [workTimePairValidator(), officeLocationValidator()] },
+  );
 
   constructor() {
     // Reload (or clear) whenever the selected company changes - never patch across companies.
@@ -168,7 +204,7 @@ export class GeneralSettingsComponent {
     this.form.patchValue({
       officeAddress: change.address,
       officeLatitude: change.latitude,
-      officeLongitude: change.longitude
+      officeLongitude: change.longitude,
     });
     this.form.controls.officeAddress.markAsDirty();
     this.form.controls.officeLatitude.markAsDirty();
@@ -197,7 +233,7 @@ export class GeneralSettingsComponent {
     const hours = computeWorkDayHours(
       this.form.controls.workStartTime.value,
       this.form.controls.workEndTime.value,
-      this.form.controls.breakDurationMinutes.value
+      this.form.controls.breakDurationMinutes.value,
     );
     if (hours == null || hours <= 0) return null;
     return `${hours.toFixed(1)} working hours / day · this is 1 leave day`;
@@ -233,7 +269,7 @@ export class GeneralSettingsComponent {
         this.legalEntityStore.updateCompanyDisplay(company.id, {
           name: result.name,
           companyCode: result.companyCode,
-          isActive: result.status === 'active'
+          isActive: result.status === 'active',
         });
         this.notificationService.success('General Settings saved.');
       } else {
@@ -243,7 +279,12 @@ export class GeneralSettingsComponent {
         if (apiError && (apiError.kind === 'server' || apiError.kind === 'network')) return;
         const formLevel = apiError ? applyServerFieldErrors(this.form, apiError) : null;
         const hasFieldErrors = !!apiError && Object.keys(apiError.fieldErrors).length > 0;
-        this.notificationService.error(formLevel ?? (hasFieldErrors ? 'Please check the highlighted fields.' : this.settingsStore.saveError() ?? 'Failed to save General Settings.'));
+        this.notificationService.error(
+          formLevel ??
+            (hasFieldErrors
+              ? 'Please check the highlighted fields.'
+              : (this.settingsStore.saveError() ?? 'Failed to save General Settings.')),
+        );
         // Failed values stay in the form - no reset here.
       }
     } finally {
@@ -349,7 +390,7 @@ export class GeneralSettingsComponent {
       breakDurationMinutes: '',
       officeAddress: '',
       officeLatitude: null as number | null,
-      officeLongitude: null as number | null
+      officeLongitude: null as number | null,
     };
   }
 
@@ -375,10 +416,11 @@ export class GeneralSettingsComponent {
       status: settings.status,
       workStartTime: settings.workStartTime ?? '',
       workEndTime: settings.workEndTime ?? '',
-      breakDurationMinutes: settings.breakDurationMinutes != null ? String(settings.breakDurationMinutes) : '',
+      breakDurationMinutes:
+        settings.breakDurationMinutes != null ? String(settings.breakDurationMinutes) : '',
       officeAddress: settings.officeAddress ?? '',
       officeLatitude: settings.officeLatitude,
-      officeLongitude: settings.officeLongitude
+      officeLongitude: settings.officeLongitude,
     };
   }
 
@@ -407,10 +449,11 @@ export class GeneralSettingsComponent {
       status: v.status,
       workStartTime: v.workStartTime.trim() !== '' ? v.workStartTime : null,
       workEndTime: v.workEndTime.trim() !== '' ? v.workEndTime : null,
-      breakDurationMinutes: v.breakDurationMinutes.trim() !== '' ? Number(v.breakDurationMinutes) : null,
+      breakDurationMinutes:
+        v.breakDurationMinutes.trim() !== '' ? Number(v.breakDurationMinutes) : null,
       officeAddress: nullIfBlank(v.officeAddress),
       officeLatitude: v.officeLatitude,
-      officeLongitude: v.officeLongitude
+      officeLongitude: v.officeLongitude,
     };
   }
 }

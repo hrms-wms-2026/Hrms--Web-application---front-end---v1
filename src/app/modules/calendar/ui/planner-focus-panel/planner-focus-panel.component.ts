@@ -1,19 +1,42 @@
-import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, computed, effect, inject, input, model, output, signal, viewChild } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  DestroyRef,
+  ElementRef,
+  computed,
+  effect,
+  inject,
+  input,
+  model,
+  output,
+  signal,
+  viewChild,
+} from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { PlannerFocusGroup, PlannerFocusItem, PlannerFocusReason, PlannerFocusResponse } from '../../../work/planner/models/planner.models';
+import {
+  PlannerFocusGroup,
+  PlannerFocusItem,
+  PlannerFocusReason,
+  PlannerFocusResponse,
+} from '../../../work/planner/models/planner.models';
 import { PlannerDragService } from '../../state/planner-drag.service';
 import { KIND_META, TASK_KINDS, TaskKind, kindOf } from '../../../work/utils/task-kind';
 import { TaskKindIconComponent } from '../../../work/ui/task-kind-icon/task-kind-icon.component';
 import { dateOnlyInTimezone } from '../../../../shared/utils/timezone.util';
 
 const GROUP_TITLES: Record<PlannerFocusReason, string> = {
-  overdue: 'Overdue', due_today: 'Due today', due_this_week: 'Due this week', backlog: 'Assigned backlog',
+  overdue: 'Overdue',
+  due_today: 'Due today',
+  due_this_week: 'Due this week',
+  backlog: 'Assigned backlog',
 };
 const REASONS: readonly PlannerFocusReason[] = ['overdue', 'due_today', 'due_this_week', 'backlog'];
 /** The section dot: red overdue, orange due today, grey otherwise. */
 const REASON_DOTS: Record<PlannerFocusReason, string> = {
-  overdue: 'bg-[var(--color-danger)]', due_today: 'bg-[var(--color-warning)]',
-  due_this_week: 'bg-[var(--color-text-secondary)]', backlog: 'bg-[var(--color-text-secondary)]',
+  overdue: 'bg-[var(--color-danger)]',
+  due_today: 'bg-[var(--color-warning)]',
+  due_this_week: 'bg-[var(--color-text-secondary)]',
+  backlog: 'bg-[var(--color-text-secondary)]',
 };
 /** Cards per section before "See all". */
 const SECTION_SIZE = 3;
@@ -73,10 +96,14 @@ export class PlannerFocusPanelComponent {
   private readonly expanded = signal<ReadonlySet<string>>(new Set());
   /** The card being dragged, drawn dimmed and dashed in the list. */
   readonly draggingId = signal<string | null>(null);
-  readonly ghost = signal<{ title: string; length: string | null; x: number; y: number } | null>(null);
+  readonly ghost = signal<{ title: string; length: string | null; x: number; y: number } | null>(
+    null,
+  );
   private justDragged = false;
   /** The card's details, above it, or below when it is too near the top of the window. */
-  readonly tooltip = signal<{ card: QueueCard; left: number; top: number; above: boolean } | null>(null);
+  readonly tooltip = signal<{ card: QueueCard; left: number; top: number; above: boolean } | null>(
+    null,
+  );
 
   readonly query = signal('');
   /** The search opens from an icon (the page's, in the sub-sidebar header); closing it clears it. */
@@ -85,43 +112,71 @@ export class PlannerFocusPanelComponent {
   /** Selected type chips; none selected is "All". */
   readonly kinds = signal<ReadonlySet<TaskKind>>(new Set());
 
-  readonly total = computed(() => (this.focus()?.groups ?? []).reduce((sum, g) => sum + g.count, 0));
+  readonly total = computed(() =>
+    (this.focus()?.groups ?? []).reduce((sum, g) => sum + g.count, 0),
+  );
   private readonly allItems = computed(() => (this.focus()?.groups ?? []).flatMap((g) => g.items));
   /** The type chips: each kind present in the queue, with its count. */
-  readonly presentKinds = computed(() => TASK_KINDS
-    .map((kind) => ({ kind, label: KIND_META[kind].label, count: this.allItems().filter((i) => kindOf(i.categoryKind) === kind).length }))
-    .filter((k) => k.count > 0));
+  readonly presentKinds = computed(() =>
+    TASK_KINDS.map((kind) => ({
+      kind,
+      label: KIND_META[kind].label,
+      count: this.allItems().filter((i) => kindOf(i.categoryKind) === kind).length,
+    })).filter((k) => k.count > 0),
+  );
   /** The type chips and the search, together. */
   private readonly visibleItems = computed(() => {
     const q = this.query().trim().toLowerCase();
     const selected = this.kinds();
-    return this.allItems().filter((i) => (selected.size === 0 || selected.has(kindOf(i.categoryKind)))
-      && (!q || i.title.toLowerCase().includes(q) || i.projectName.toLowerCase().includes(q)));
+    return this.allItems().filter(
+      (i) =>
+        (selected.size === 0 || selected.has(kindOf(i.categoryKind))) &&
+        (!q || i.title.toLowerCase().includes(q) || i.projectName.toLowerCase().includes(q)),
+    );
   });
   readonly sections = computed(() => {
     const items = this.visibleItems();
     // Unfiltered, a section counts every task in its group; the server sends at most 50 of them.
     const unfiltered = this.query().trim() === '' && this.kinds().size === 0;
-    const serverCount = (r: PlannerFocusReason) => (this.focus()?.groups ?? []).find((g) => g.reason === r)?.count;
-    const raw = REASONS.map((r) => ({ key: r as string, testid: `queue-section-${r}`, title: GROUP_TITLES[r], dot: REASON_DOTS[r],
-      items: items.filter((i) => i.reason === r), count: unfiltered ? serverCount(r) : undefined }));
-    return raw.filter((section) => section.items.length > 0).map((section) => {
-      const all = this.expanded().has(section.key);
-      return {
-        key: section.key, testid: section.testid, title: section.title, dot: section.dot, count: section.count ?? section.items.length,
-        more: all ? 0 : Math.max(0, section.items.length - SECTION_SIZE),
-        cards: (all ? section.items : section.items.slice(0, SECTION_SIZE)).map((item) => this.card(item)),
-      };
-    });
+    const serverCount = (r: PlannerFocusReason) =>
+      (this.focus()?.groups ?? []).find((g) => g.reason === r)?.count;
+    const raw = REASONS.map((r) => ({
+      key: r as string,
+      testid: `queue-section-${r}`,
+      title: GROUP_TITLES[r],
+      dot: REASON_DOTS[r],
+      items: items.filter((i) => i.reason === r),
+      count: unfiltered ? serverCount(r) : undefined,
+    }));
+    return raw
+      .filter((section) => section.items.length > 0)
+      .map((section) => {
+        const all = this.expanded().has(section.key);
+        return {
+          key: section.key,
+          testid: section.testid,
+          title: section.title,
+          dot: section.dot,
+          count: section.count ?? section.items.length,
+          more: all ? 0 : Math.max(0, section.items.length - SECTION_SIZE),
+          cards: (all ? section.items : section.items.slice(0, SECTION_SIZE)).map((item) =>
+            this.card(item),
+          ),
+        };
+      });
   });
   readonly noMatch = computed(() => this.allItems().length > 0 && this.visibleItems().length === 0);
-  readonly empty = computed(() => (this.focus()?.groups ?? []).every((g: PlannerFocusGroup) => g.count === 0));
+  readonly empty = computed(() =>
+    (this.focus()?.groups ?? []).every((g: PlannerFocusGroup) => g.count === 0),
+  );
 
   constructor() {
     // The sub-sidebar around the panel is what scrolls, and scroll events do not bubble.
     const hide = () => this.hideTooltip();
     document.addEventListener('scroll', hide, { capture: true, passive: true });
-    inject(DestroyRef).onDestroy(() => document.removeEventListener('scroll', hide, { capture: true }));
+    inject(DestroyRef).onDestroy(() =>
+      document.removeEventListener('scroll', hide, { capture: true }),
+    );
     effect(() => {
       if (this.searchOpen()) setTimeout(() => this.searchInput()?.nativeElement.focus());
       else this.query.set('');
@@ -140,7 +195,12 @@ export class PlannerFocusPanelComponent {
     if (this.draggingId()) return;
     const rect = (event.currentTarget as HTMLElement).getBoundingClientRect();
     const above = rect.top > TOOLTIP_ROOM_PX;
-    this.tooltip.set({ card, left: rect.left, top: above ? rect.top - TOOLTIP_GAP_PX : rect.bottom + TOOLTIP_GAP_PX, above });
+    this.tooltip.set({
+      card,
+      left: rect.left,
+      top: above ? rect.top - TOOLTIP_GAP_PX : rect.bottom + TOOLTIP_GAP_PX,
+      above,
+    });
   }
 
   hideTooltip(): void {
@@ -186,7 +246,12 @@ export class PlannerFocusPanelComponent {
         this.draggingId.set(item.taskId);
         document.body.style.cursor = 'grabbing';
       }
-      this.ghost.set({ title: item.title, length: item.remainingMinutes ? duration(item.remainingMinutes) : null, x: e.clientX, y: e.clientY });
+      this.ghost.set({
+        title: item.title,
+        length: item.remainingMinutes ? duration(item.remainingMinutes) : null,
+        x: e.clientX,
+        y: e.clientY,
+      });
     };
     const up = () => {
       document.removeEventListener('pointermove', move);
@@ -233,28 +298,43 @@ export class PlannerFocusPanelComponent {
         detail = left ? `${left} left` : 'Today';
         break;
       case 'due_this_week':
-        detail = [item.dueDate ? localDate(item.dueDate).toLocaleDateString('en-US', { weekday: 'short' }) : null, left]
-          .filter((part) => !!part).join(' · ');
+        detail = [
+          item.dueDate
+            ? localDate(item.dueDate).toLocaleDateString('en-US', { weekday: 'short' })
+            : null,
+          left,
+        ]
+          .filter((part) => !!part)
+          .join(' · ');
         break;
       default:
         detail = [this.dueLabel(item.dueDate), left].filter((part) => !!part).join(' · ');
     }
     const planned = item.firstPlannedDate
-      ? `Planned ${localDate(item.firstPlannedDate).toLocaleDateString('en-US', { weekday: 'short' })}`
-        + (item.plannedDayCount > 1 ? ` +${item.plannedDayCount - 1}` : '')
+      ? `Planned ${localDate(item.firstPlannedDate).toLocaleDateString('en-US', { weekday: 'short' })}` +
+        (item.plannedDayCount > 1 ? ` +${item.plannedDayCount - 1}` : '')
       : null;
-    return { item, kind: kindOf(item.categoryKind), age, rest: [detail, planned].filter((part) => !!part).join(' · ') };
+    return {
+      item,
+      kind: kindOf(item.categoryKind),
+      age,
+      rest: [detail, planned].filter((part) => !!part).join(' · '),
+    };
   }
 
   private dueLabel(dueDate: string | null): string {
-    return dueDate ? `Due ${localDate(dueDate).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}` : 'No due date';
+    return dueDate
+      ? `Due ${localDate(dueDate).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}`
+      : 'No due date';
   }
 
   /** "Open N days": whole days from the task's creation to today (the queue's own today). */
   private openFor(createdAt: string): string {
     const tz = this.timezone();
     const created = new Date(createdAt);
-    const from = tz ? localDate(dateOnlyInTimezone(createdAt, tz)) : new Date(created.getFullYear(), created.getMonth(), created.getDate());
+    const from = tz
+      ? localDate(dateOnlyInTimezone(createdAt, tz))
+      : new Date(created.getFullYear(), created.getMonth(), created.getDate());
     const todayIso = this.focus()?.today;
     const today = todayIso ? localDate(todayIso) : new Date();
     const days = Math.max(0, Math.round((today.getTime() - from.getTime()) / 86_400_000));
