@@ -7,6 +7,7 @@ import {
   ReportsApiService,
   attendanceSummaryView,
   dailyRegisterView,
+  leaveTakenView,
   timesheetView,
 } from '../../data-access/reports-api.service';
 import { PermissionService } from '../../../../core/auth/state/permission.service';
@@ -16,6 +17,7 @@ import {
   AttendanceSummaryRow,
   DailyRegisterReport,
   DEFAULT_ATTENDANCE_SUMMARY_COLUMNS,
+  LeaveTakenReport,
   REPORTS,
   TimesheetReport,
   TimesheetRow,
@@ -24,6 +26,52 @@ import { toggleColumnKey } from '../../../../shared/ui/column-picker/column-pick
 
 const ATTENDANCE_SUMMARY_COLUMNS_STORAGE_KEY = REPORTS[0].columnsStorageKey;
 const TIMESHEET_STORAGE_KEY = REPORTS.find((r) => r.id === 'timesheet')!.columnsStorageKey;
+
+function leaveReport(): LeaveTakenReport {
+  return {
+    from: '2026-11-01',
+    to: '2026-11-10',
+    rows: [
+      {
+        requestId: 'r1',
+        employeeId: 'e1',
+        employeeNumber: 'UT010020',
+        name: 'Suntharalingam Sutharsan',
+        department: 'Engineering',
+        leaveType: 'Annual leave',
+        paid: 'Paid',
+        startDate: '2026-10-30',
+        endDate: '2026-11-03',
+        statusKey: 'approved',
+        status: 'Approved',
+        days: 3,
+        paidHours: 24,
+        unpaidHours: 0,
+        daysInRange: 2,
+        paidHoursInRange: 16,
+        unpaidHoursInRange: 0,
+        reason: 'Family trip',
+        submittedOn: '2026-10-20',
+        approvedBy: 'Bob Boss',
+        approvedOn: '2026-10-21',
+        onBehalf: 'No',
+        noticeMissed: 'No',
+        overBalanceHours: null,
+      },
+    ],
+    totalRows: 1,
+    departments: [{ id: 'd1', name: 'Engineering' }],
+    leaveTypes: [{ id: 't1', name: 'Annual leave' }],
+    totals: {
+      requests: 1,
+      employees: 1,
+      daysInRange: 2,
+      paidHoursInRange: 16,
+      unpaidHoursInRange: 0,
+    },
+    generatedAt: '2026-11-10T10:00:00Z',
+  };
+}
 
 function registerReport(): DailyRegisterReport {
   return {
@@ -140,7 +188,7 @@ describe('ReportsComponent', () => {
   let modules: string[];
 
   beforeEach(() => {
-    modules = ['time_attendance', 'work_management'];
+    modules = ['time_attendance', 'work_management', 'leave'];
     localStorage.removeItem(ATTENDANCE_SUMMARY_COLUMNS_STORAGE_KEY);
     localStorage.removeItem(TIMESHEET_STORAGE_KEY);
   });
@@ -261,7 +309,9 @@ describe('ReportsComponent', () => {
               ? timesheetView(timesheetData)
               : id === 'daily-register'
                 ? dailyRegisterView(registerReport())
-                : attendanceSummaryView(data),
+                : id === 'leave-taken'
+                  ? leaveTakenView(leaveReport())
+                  : attendanceSummaryView(data),
           ),
         ),
       exportReport: vi.fn(),
@@ -296,6 +346,7 @@ describe('ReportsComponent', () => {
       to: '2026-11-10',
       departmentId: null,
       projectId: null,
+      leaveTypeId: null,
       search: '',
       statuses: [],
       includeDaysOff: false,
@@ -529,5 +580,76 @@ describe('ReportsComponent', () => {
     expect(
       (fixture.nativeElement as HTMLElement).querySelector('[data-testid="report-status-late"]'),
     ).toBeNull();
+  });
+
+  it('runs leave taken with approved chips on, a leave type filter and its totals', async () => {
+    await setup();
+    component.onReportChange('leave-taken');
+    fixture.detectChanges();
+
+    expect(api.run).toHaveBeenLastCalledWith(
+      'leave-taken',
+      expect.objectContaining({
+        statuses: ['approved', 'partly_cancelled'],
+        leaveTypeId: null,
+        includeDaysOff: false,
+      }),
+    );
+    expect(headers()).toEqual([
+      'Employee no',
+      'Name',
+      'Department',
+      'Leave type',
+      'Paid',
+      'From',
+      'To',
+      'Status',
+      'Days',
+      'Days in range',
+      'Paid hours in range',
+      'Unpaid hours in range',
+      'Approved by',
+    ]);
+    const element = fixture.nativeElement as HTMLElement;
+    expect(element.textContent).toContain('Bob Boss');
+    expect(element.textContent).toContain('16.00');
+    expect(element.textContent).toContain('1 request');
+    expect(element.querySelector('[data-testid="report-days-off"]')).toBeNull();
+    expect(
+      element.querySelector('[data-testid="report-status-approved"]')!.getAttribute('aria-pressed'),
+    ).toBe('true');
+    expect(component.leaveTypeOptions().map((o) => o.label)).toEqual([
+      'All leave types',
+      'Annual leave',
+    ]);
+
+    component.toggleStatus('pending');
+    expect(api.run).toHaveBeenLastCalledWith(
+      'leave-taken',
+      expect.objectContaining({ statuses: ['approved', 'partly_cancelled', 'pending'] }),
+    );
+    component.onLeaveTypeChange('t1');
+    expect(api.run).toHaveBeenLastCalledWith(
+      'leave-taken',
+      expect.objectContaining({ leaveTypeId: 't1' }),
+    );
+  });
+
+  it('resets status chips and the leave type when switching reports', async () => {
+    await setup();
+    component.onReportChange('leave-taken');
+    component.onLeaveTypeChange('t1');
+    component.onReportChange('daily-register');
+
+    expect(api.run).toHaveBeenLastCalledWith(
+      'daily-register',
+      expect.objectContaining({ statuses: [], leaveTypeId: null }),
+    );
+  });
+
+  it('offers leave taken only with the leave module', async () => {
+    modules = ['time_attendance', 'work_management'];
+    await setup();
+    expect(component['reportOptions'].map((o) => o.value)).not.toContain('leave-taken');
   });
 });

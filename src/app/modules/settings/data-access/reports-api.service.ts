@@ -6,6 +6,7 @@ import { toHttpParams } from '../../../shared/data-access/api-params';
 import {
   AttendanceSummaryReport,
   DailyRegisterReport,
+  LeaveTakenReport,
   ReportExportFormat,
   ReportFile,
   ReportFilters,
@@ -31,6 +32,8 @@ export class ReportsApiService {
         return this.timesheet(filters).pipe(map(timesheetView));
       case 'daily-register':
         return this.dailyRegister(filters).pipe(map(dailyRegisterView));
+      case 'leave-taken':
+        return this.leaveTaken(filters).pipe(map(leaveTakenView));
       default:
         return this.attendanceSummary(filters).pipe(map(attendanceSummaryView));
     }
@@ -64,6 +67,17 @@ export class ReportsApiService {
     });
   }
 
+  /** The first REPORT_PREVIEW_LIMIT requests; totals cover every row. */
+  leaveTaken(filters: ReportFilters): Observable<LeaveTakenReport> {
+    return this.http.get<LeaveTakenReport>(`${this.baseUrl}/leave-taken`, {
+      params: toHttpParams({
+        ...paramValues(filters),
+        ...leaveTakenParams(filters),
+        previewLimit: REPORT_PREVIEW_LIMIT,
+      }),
+    });
+  }
+
   /** `columns` are the column keys to write (repeated `columns=` params); the server always adds no + name. */
   exportReport(
     reportId: ReportId,
@@ -72,10 +86,15 @@ export class ReportsApiService {
     columns: readonly string[],
   ): Observable<ReportFile> {
     const projectId = reportId === 'timesheet' ? (filters.projectId ?? '') : '';
-    const register = reportId === 'daily-register' ? registerParams(filters) : {};
+    const extra =
+      reportId === 'daily-register'
+        ? registerParams(filters)
+        : reportId === 'leave-taken'
+          ? leaveTakenParams(filters)
+          : {};
     return this.http
       .get(`${this.baseUrl}/${reportId}/export`, {
-        params: toHttpParams({ ...paramValues(filters), ...register, projectId, format, columns }),
+        params: toHttpParams({ ...paramValues(filters), ...extra, projectId, format, columns }),
         responseType: 'blob',
         observe: 'response',
       })
@@ -107,6 +126,33 @@ function registerParams(filters: ReportFilters) {
   };
 }
 
+/** Status keys repeat as `statuses=`. */
+function leaveTakenParams(filters: ReportFilters) {
+  return {
+    leaveTypeId: filters.leaveTypeId ?? '',
+    statuses: [...filters.statuses],
+  };
+}
+
+export function leaveTakenView(report: LeaveTakenReport): ReportView {
+  const t = report.totals;
+  return {
+    from: report.from,
+    to: report.to,
+    rows: report.rows.map((row) => ({ ...row })),
+    totalRows: report.totalRows,
+    totalCount: report.totalRows,
+    totals: {
+      daysInRange: t.daysInRange,
+      paidHoursInRange: t.paidHoursInRange,
+      unpaidHoursInRange: t.unpaidHoursInRange,
+    },
+    departments: report.departments,
+    projects: [],
+    leaveTypes: report.leaveTypes,
+  };
+}
+
 export function dailyRegisterView(report: DailyRegisterReport): ReportView {
   const t = report.totals;
   return {
@@ -122,6 +168,7 @@ export function dailyRegisterView(report: DailyRegisterReport): ReportView {
     },
     departments: report.departments,
     projects: [],
+    leaveTypes: [],
   };
 }
 
@@ -144,6 +191,7 @@ export function attendanceSummaryView(report: AttendanceSummaryReport): ReportVi
     },
     departments: report.departments,
     projects: [],
+    leaveTypes: [],
   };
 }
 
@@ -157,6 +205,7 @@ export function timesheetView(report: TimesheetReport): ReportView {
     totals: { hours: report.totals.hours, minutes: report.totals.minutes },
     departments: report.departments,
     projects: report.projects,
+    leaveTypes: [],
   };
 }
 

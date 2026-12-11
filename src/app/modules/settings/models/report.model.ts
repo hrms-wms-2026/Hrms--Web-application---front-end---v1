@@ -1,5 +1,5 @@
 /** Settings → Reports. One entry per report the page can run; new reports are added here. */
-export type ReportId = 'attendance-summary' | 'daily-register' | 'timesheet';
+export type ReportId = 'attendance-summary' | 'daily-register' | 'leave-taken' | 'timesheet';
 
 export type ReportExportFormat = 'xlsx' | 'csv';
 
@@ -13,6 +13,11 @@ export interface ReportColumn {
   /** Always shown and exported, so every row says who it is. */
   locked?: boolean;
   format?: ReportColumnFormat;
+}
+
+export interface ReportStatusOption {
+  value: string;
+  label: string;
 }
 
 export interface ReportDefinition {
@@ -32,8 +37,14 @@ export interface ReportDefinition {
   searchPlaceholder: string;
   /** Shows the Project filter. */
   projectFilter: boolean;
-  /** Shows the Status chips and the "Show days off" box. */
-  statusFilter: boolean;
+  /** Shows the Leave type filter. */
+  leaveTypeFilter: boolean;
+  /** The Status chips, in order; none hides them. */
+  statusOptions: readonly ReportStatusOption[];
+  /** Chips ticked when the report is opened; none ticked means every status. */
+  defaultStatuses: readonly string[];
+  /** Shows the "Show weekends and holidays" box. */
+  daysOffFilter: boolean;
   /** Rows per row noun in the totals row ("12 employees", "40 entries"). */
   rowNoun: [singular: string, plural: string];
   footnote: string;
@@ -104,12 +115,60 @@ export const DEFAULT_DAILY_REGISTER_COLUMNS: readonly string[] = DAILY_REGISTER_
 ).map((c) => c.key);
 
 /** The status chips; "off" days come from the "Show days off" box instead. */
-export const DAILY_REGISTER_STATUSES: readonly { value: string; label: string }[] = [
+export const DAILY_REGISTER_STATUSES: readonly ReportStatusOption[] = [
   { value: 'present', label: 'Present' },
   { value: 'late', label: 'Late' },
   { value: 'absent', label: 'Absent' },
   { value: 'leave', label: 'Leave' },
   { value: 'pending', label: 'Not yet recorded' },
+];
+
+/** Every leave taken column. Matches LeaveTakenReportColumns.All. */
+export const LEAVE_TAKEN_COLUMNS: readonly ReportColumn[] = [
+  { key: 'employeeNumber', label: 'Employee no', locked: true, format: 'code' },
+  { key: 'name', label: 'Name', locked: true },
+  { key: 'department', label: 'Department' },
+  { key: 'leaveType', label: 'Leave type' },
+  { key: 'paid', label: 'Paid' },
+  { key: 'startDate', label: 'From', format: 'date' },
+  { key: 'endDate', label: 'To', format: 'date' },
+  { key: 'status', label: 'Status' },
+  { key: 'days', label: 'Days', format: 'number' },
+  { key: 'paidHours', label: 'Paid hours', format: 'hours' },
+  { key: 'unpaidHours', label: 'Unpaid hours', format: 'hours' },
+  { key: 'daysInRange', label: 'Days in range', format: 'number' },
+  { key: 'paidHoursInRange', label: 'Paid hours in range', format: 'hours' },
+  { key: 'unpaidHoursInRange', label: 'Unpaid hours in range', format: 'hours' },
+  { key: 'reason', label: 'Reason' },
+  { key: 'submittedOn', label: 'Submitted on', format: 'date' },
+  { key: 'approvedBy', label: 'Approved by' },
+  { key: 'approvedOn', label: 'Approved on', format: 'date' },
+  { key: 'onBehalf', label: 'Submitted for them' },
+  { key: 'noticeMissed', label: 'Notice missed' },
+  { key: 'overBalanceHours', label: 'Over balance (hours)', format: 'hours' },
+];
+
+/** Whole-request hours, the reason, dates of submission/approval and the flags are opt-in. */
+export const DEFAULT_LEAVE_TAKEN_COLUMNS: readonly string[] = LEAVE_TAKEN_COLUMNS.filter(
+  (c) =>
+    ![
+      'paidHours',
+      'unpaidHours',
+      'reason',
+      'submittedOn',
+      'approvedOn',
+      'onBehalf',
+      'noticeMissed',
+      'overBalanceHours',
+    ].includes(c.key),
+).map((c) => c.key);
+
+export const LEAVE_TAKEN_STATUSES: readonly ReportStatusOption[] = [
+  { value: 'approved', label: 'Approved' },
+  { value: 'partly_cancelled', label: 'Partly cancelled' },
+  { value: 'pending', label: 'Pending' },
+  { value: 'rejected', label: 'Rejected' },
+  { value: 'cancelled', label: 'Cancelled' },
 ];
 
 export const REPORTS: readonly ReportDefinition[] = [
@@ -124,7 +183,10 @@ export const REPORTS: readonly ReportDefinition[] = [
     columnsStorageKey: 'crownus.reports.attendanceSummary.columns',
     searchPlaceholder: 'Name or employee no.',
     projectFilter: false,
-    statusFilter: false,
+    leaveTypeFilter: false,
+    statusOptions: [],
+    defaultStatuses: [],
+    daysOffFilter: false,
     rowNoun: ['employee', 'employees'],
     footnote:
       'Present includes late days. Attendance is present ÷ (present + absent); leave is not counted against it.',
@@ -141,10 +203,33 @@ export const REPORTS: readonly ReportDefinition[] = [
     columnsStorageKey: 'crownus.reports.dailyRegister.columns',
     searchPlaceholder: 'Name or employee no.',
     projectFilter: false,
-    statusFilter: true,
+    leaveTypeFilter: false,
+    statusOptions: DAILY_REGISTER_STATUSES,
+    defaultStatuses: [],
+    daysOffFilter: true,
     rowNoun: ['day', 'days'],
     footnote:
       "Statuses match the attendance summary. Times are in each day's schedule timezone; left early is scheduled end minus clock out.",
+  },
+  {
+    id: 'leave-taken',
+    label: 'Leave taken',
+    description:
+      'Each leave request in the date range: type, dates, days and paid/unpaid hours, status and approver.',
+    permissions: ['leave:read'],
+    modules: ['leave'],
+    columns: LEAVE_TAKEN_COLUMNS,
+    defaultColumns: DEFAULT_LEAVE_TAKEN_COLUMNS,
+    columnsStorageKey: 'crownus.reports.leaveTaken.columns',
+    searchPlaceholder: 'Name, employee no. or leave type',
+    projectFilter: false,
+    leaveTypeFilter: true,
+    statusOptions: LEAVE_TAKEN_STATUSES,
+    defaultStatuses: ['approved', 'partly_cancelled'],
+    daysOffFilter: false,
+    rowNoun: ['request', 'requests'],
+    footnote:
+      'Days and hours are what is booked now, after partial cancels or date changes. "In range" counts only the days between the chosen dates, so a leave that crosses the start or end still shows its full dates.',
   },
   {
     id: 'timesheet',
@@ -157,7 +242,10 @@ export const REPORTS: readonly ReportDefinition[] = [
     columnsStorageKey: 'crownus.reports.timesheet.columns',
     searchPlaceholder: 'Name, employee no., project or task',
     projectFilter: true,
-    statusFilter: false,
+    leaveTypeFilter: false,
+    statusOptions: [],
+    defaultStatuses: [],
+    daysOffFilter: false,
     rowNoun: ['entry', 'entries'],
     footnote:
       "Days follow each person's own timezone. A session past midnight is split across both days; a session still running counts up to now.",
@@ -167,7 +255,7 @@ export const REPORTS: readonly ReportDefinition[] = [
 /** The longest range the server accepts, in days (inclusive). */
 export const REPORT_MAX_RANGE_DAYS = 92;
 
-/** Rows the page shows for row-per-day reports; the download always has every row. */
+/** Rows the page shows for row-per-day and row-per-request reports; the download always has every row. */
 export const REPORT_PREVIEW_LIMIT = 500;
 
 export interface ReportFilters {
@@ -177,7 +265,9 @@ export interface ReportFilters {
   /** Timesheet only. */
   projectId: string | null;
   search: string;
-  /** Daily register only: status keys to keep (none = all). */
+  /** Leave taken only. */
+  leaveTypeId: string | null;
+  /** Reports with status chips: status keys to keep (none = all). */
   statuses: readonly string[];
   /** Daily register only: include weekends and holidays. */
   includeDaysOff: boolean;
@@ -293,6 +383,53 @@ export interface DailyRegisterReport {
   generatedAt: string;
 }
 
+export interface LeaveTakenRow {
+  requestId: string;
+  employeeId: string;
+  employeeNumber: string;
+  name: string;
+  department: string | null;
+  leaveType: string;
+  paid: string;
+  /** yyyy-MM-dd. */
+  startDate: string;
+  endDate: string;
+  statusKey: string;
+  status: string;
+  days: number | null;
+  paidHours: number;
+  unpaidHours: number;
+  daysInRange: number | null;
+  paidHoursInRange: number | null;
+  unpaidHoursInRange: number | null;
+  reason: string | null;
+  submittedOn: string;
+  approvedBy: string | null;
+  approvedOn: string | null;
+  onBehalf: string;
+  noticeMissed: string;
+  overBalanceHours: number | null;
+}
+
+export interface LeaveTakenReport {
+  from: string;
+  to: string;
+  /** Capped at the preview limit. */
+  rows: readonly LeaveTakenRow[];
+  /** Every row the filters match; the download has all of them. */
+  totalRows: number;
+  departments: readonly ReportOption[];
+  leaveTypes: readonly ReportOption[];
+  totals: {
+    requests: number;
+    employees: number;
+    daysInRange: number;
+    paidHoursInRange: number;
+    unpaidHoursInRange: number;
+  };
+  generatedAt: string;
+}
+
 /** Any report, ready for the table: cells by column key, totals by column key. */
 export interface ReportView {
   from: string;
@@ -305,6 +442,7 @@ export interface ReportView {
   totals: Readonly<Record<string, string | number | null>>;
   departments: readonly ReportOption[];
   projects: readonly ReportOption[];
+  leaveTypes: readonly ReportOption[];
 }
 
 export interface ReportFile {

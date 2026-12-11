@@ -3,7 +3,7 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { ReportsApiService, fileNameFrom } from './reports-api.service';
-import { ReportFile } from '../models/report.model';
+import { ReportFile, ReportView } from '../models/report.model';
 
 describe('ReportsApiService', () => {
   let service: ReportsApiService;
@@ -13,6 +13,7 @@ describe('ReportsApiService', () => {
     to: '2026-11-30',
     departmentId: null,
     projectId: null,
+    leaveTypeId: null,
     search: '  ann ',
     statuses: [] as string[],
     includeDaysOff: false,
@@ -110,6 +111,60 @@ describe('ReportsApiService', () => {
     expect(req.request.params.getAll('statuses')).toEqual(['absent']);
     expect(req.request.params.getAll('columns')).toEqual(['date']);
     req.flush(new Blob(['x']));
+  });
+
+  it('asks for a capped leave taken preview with leave type and statuses', () => {
+    let view: ReportView | undefined;
+    service
+      .run('leave-taken', { ...filters, leaveTypeId: 't1', statuses: ['approved', 'pending'] })
+      .subscribe((v) => (view = v));
+    const req = http.expectOne((r) => r.url.endsWith('/reports/leave-taken'));
+    expect(req.request.params.get('leaveTypeId')).toBe('t1');
+    expect(req.request.params.getAll('statuses')).toEqual(['approved', 'pending']);
+    expect(req.request.params.get('previewLimit')).toBe('500');
+    expect(req.request.params.has('includeDaysOff')).toBe(false);
+    req.flush({
+      from: '2026-11-01',
+      to: '2026-11-30',
+      rows: [],
+      totalRows: 7,
+      departments: [],
+      leaveTypes: [{ id: 't1', name: 'Annual leave' }],
+      totals: {
+        requests: 7,
+        employees: 3,
+        daysInRange: 9,
+        paidHoursInRange: 64,
+        unpaidHoursInRange: 8,
+      },
+      generatedAt: '2026-12-01T00:00:00Z',
+    });
+    expect(view?.totalCount).toBe(7);
+    expect(view?.totals).toEqual({ daysInRange: 9, paidHoursInRange: 64, unpaidHoursInRange: 8 });
+    expect(view?.leaveTypes).toEqual([{ id: 't1', name: 'Annual leave' }]);
+  });
+
+  it('exports leave taken with its filters only', () => {
+    service
+      .exportReport(
+        'leave-taken',
+        { ...filters, leaveTypeId: 't1', statuses: ['approved'] },
+        'csv',
+        ['leaveType'],
+      )
+      .subscribe();
+    const req = http.expectOne((r) => r.url.endsWith('/reports/leave-taken/export'));
+    expect(req.request.params.get('leaveTypeId')).toBe('t1');
+    expect(req.request.params.getAll('statuses')).toEqual(['approved']);
+    expect(req.request.params.getAll('columns')).toEqual(['leaveType']);
+    req.flush(new Blob(['x']));
+
+    service
+      .exportReport('attendance-summary', { ...filters, leaveTypeId: 't1' }, 'csv', [])
+      .subscribe();
+    const other = http.expectOne((r) => r.url.endsWith('/reports/attendance-summary/export'));
+    expect(other.request.params.has('leaveTypeId')).toBe(false);
+    other.flush(new Blob(['x']));
   });
 
   it('falls back to a built file name when the header is hidden', () => {
