@@ -4,6 +4,7 @@ export type ReportId =
   | 'daily-register'
   | 'leave-balance'
   | 'leave-taken'
+  | 'overtime'
   | 'productivity'
   | 'timesheet';
 
@@ -21,6 +22,8 @@ export interface ReportColumn {
   format?: ReportColumnFormat;
   /** A value below zero is shown in the danger colour (a negative leave balance). */
   negativeIsDanger?: boolean;
+  /** A value above zero is shown in the danger colour (short hours). */
+  positiveIsDanger?: boolean;
 }
 
 export interface ReportStatusOption {
@@ -49,6 +52,8 @@ export interface ReportDefinition {
   leaveTypeFilter: boolean;
   /** The Status chips, in order; none hides them. */
   statusOptions: readonly ReportStatusOption[];
+  /** The chips' heading when they are not statuses (default "Status"). */
+  statusHeading?: string;
   /** Chips ticked when the report is opened; none ticked means every status. */
   defaultStatuses: readonly string[];
   /** Shows the "Show weekends and holidays" box. */
@@ -227,6 +232,35 @@ export const DEFAULT_LEAVE_BALANCE_COLUMNS: readonly string[] = LEAVE_BALANCE_CO
   (c) => c.key !== 'legalEntity' && c.key !== 'source',
 ).map((c) => c.key);
 
+/** Every overtime & short hours column. Matches OvertimeReportColumns.All. */
+export const OVERTIME_COLUMNS: readonly ReportColumn[] = [
+  { key: 'employeeNumber', label: 'Employee no', locked: true, format: 'code' },
+  { key: 'name', label: 'Name', locked: true },
+  { key: 'department', label: 'Department' },
+  { key: 'requiredHours', label: 'Required hours', format: 'hours' },
+  { key: 'workedHours', label: 'Worked hours', format: 'hours' },
+  { key: 'overtimeHours', label: 'Overtime hours', format: 'hours' },
+  { key: 'shortHours', label: 'Short hours', format: 'hours', positiveIsDanger: true },
+  { key: 'netHours', label: 'Net hours', format: 'hours', negativeIsDanger: true },
+  { key: 'overtimeDays', label: 'Overtime days', format: 'number' },
+  { key: 'shortDays', label: 'Short days', format: 'number' },
+  { key: 'daysOffWorkedHours', label: 'Weekend/holiday hours', format: 'hours' },
+  { key: 'absentDays', label: 'Absent days', format: 'number' },
+  { key: 'leaveDays', label: 'Leave days', format: 'number' },
+  { key: 'missingClockOutDays', label: 'Days missing clock-out', format: 'number' },
+];
+
+/** Day counts beyond overtime/short, weekend hours and missing clock-outs are opt-in. */
+export const DEFAULT_OVERTIME_COLUMNS: readonly string[] = OVERTIME_COLUMNS.filter(
+  (c) => !['daysOffWorkedHours', 'absentDays', 'leaveDays', 'missingClockOutDays'].includes(c.key),
+).map((c) => c.key);
+
+/** The chips: keep people with overtime and/or short hours (none ticked = everyone). */
+export const OVERTIME_HOURS: readonly ReportStatusOption[] = [
+  { value: 'overtime', label: 'With overtime' },
+  { value: 'short', label: 'With short hours' },
+];
+
 export const REPORTS: readonly ReportDefinition[] = [
   {
     id: 'attendance-summary',
@@ -314,6 +348,29 @@ export const REPORTS: readonly ReportDefinition[] = [
     rowNoun: ['request', 'requests'],
     footnote:
       'Days and hours are what is booked now, after partial cancels or date changes. "In range" counts only the days between the chosen dates, so a leave that crosses the start or end still shows its full dates.',
+  },
+  {
+    id: 'overtime',
+    label: 'Overtime & short hours',
+    description:
+      'Required against worked hours per employee for a date range: overtime, short hours and net, day by day.',
+    permissions: ['attendance:read'],
+    modules: ['time_attendance'],
+    columns: OVERTIME_COLUMNS,
+    defaultColumns: DEFAULT_OVERTIME_COLUMNS,
+    columnsStorageKey: 'crownus.reports.overtime.columns',
+    searchPlaceholder: 'Name or employee no.',
+    projectFilter: false,
+    leaveTypeFilter: false,
+    statusOptions: OVERTIME_HOURS,
+    statusHeading: 'Show only',
+    defaultStatuses: [],
+    daysOffFilter: false,
+    yearFilter: false,
+    negativeFilter: false,
+    rowNoun: ['employee', 'employees'],
+    footnote:
+      'Each day is measured on its own, so an overtime day does not cancel a short one. Required hours leave out the break; all time worked on a weekend or holiday is overtime. Absent and leave days are counted, not measured, and days missing a clock-out are left out of the hours.',
   },
   {
     id: 'productivity',
@@ -580,6 +637,46 @@ export interface ProductivityReport {
     personalAppHours: number;
     unknownAppHours: number;
     activePercent: number | null;
+  };
+  generatedAt: string;
+}
+
+export interface OvertimeRow {
+  employeeId: string;
+  employeeNumber: string;
+  name: string;
+  department: string | null;
+  requiredHours: number;
+  workedHours: number;
+  overtimeHours: number;
+  shortHours: number;
+  netHours: number;
+  overtimeDays: number;
+  shortDays: number;
+  daysOffWorkedHours: number;
+  absentDays: number;
+  leaveDays: number;
+  missingClockOutDays: number;
+}
+
+export interface OvertimeReport {
+  from: string;
+  to: string;
+  rows: readonly OvertimeRow[];
+  departments: readonly ReportOption[];
+  totals: {
+    employees: number;
+    requiredHours: number;
+    workedHours: number;
+    overtimeHours: number;
+    shortHours: number;
+    netHours: number;
+    overtimeDays: number;
+    shortDays: number;
+    daysOffWorkedHours: number;
+    absentDays: number;
+    leaveDays: number;
+    missingClockOutDays: number;
   };
   generatedAt: string;
 }

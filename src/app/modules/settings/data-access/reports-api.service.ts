@@ -8,6 +8,7 @@ import {
   DailyRegisterReport,
   LeaveBalanceReport,
   LeaveTakenReport,
+  OvertimeReport,
   ProductivityReport,
   ReportExportFormat,
   ReportFile,
@@ -40,6 +41,8 @@ export class ReportsApiService {
         return this.leaveBalance(filters).pipe(map(leaveBalanceView));
       case 'productivity':
         return this.productivity(filters).pipe(map(productivityView));
+      case 'overtime':
+        return this.overtime(filters).pipe(map(overtimeView));
       default:
         return this.attendanceSummary(filters).pipe(map(attendanceSummaryView));
     }
@@ -97,6 +100,13 @@ export class ReportsApiService {
     });
   }
 
+  /** One row per employee, so no preview cap. */
+  overtime(filters: ReportFilters): Observable<OvertimeReport> {
+    return this.http.get<OvertimeReport>(`${this.baseUrl}/overtime`, {
+      params: toHttpParams({ ...paramValues(filters), ...overtimeParams(filters) }),
+    });
+  }
+
   /** `columns` are the column keys to write (repeated `columns=` params); the server always adds no + name. */
   exportReport(
     reportId: ReportId,
@@ -110,7 +120,9 @@ export class ReportsApiService {
         ? registerParams(filters)
         : reportId === 'leave-taken'
           ? leaveTakenParams(filters)
-          : {};
+          : reportId === 'overtime'
+            ? overtimeParams(filters)
+            : {};
     const params =
       reportId === 'leave-balance'
         ? { ...leaveBalanceParams(filters), format, columns }
@@ -159,6 +171,11 @@ function leaveTakenParams(filters: ReportFilters) {
   };
 }
 
+/** The chip keys (overtime, short) repeat as `hours=`. */
+function overtimeParams(filters: ReportFilters) {
+  return { hours: [...filters.statuses] };
+}
+
 /** The year replaces the date range; `negativeOnly` is only sent when on. */
 function leaveBalanceParams(filters: ReportFilters) {
   return {
@@ -188,6 +205,21 @@ export function leaveBalanceView(report: LeaveBalanceReport): ReportView {
     departments: report.departments,
     projects: [],
     leaveTypes: report.leaveTypes,
+  };
+}
+
+export function overtimeView(report: OvertimeReport): ReportView {
+  const { employees, ...totals } = report.totals;
+  return {
+    from: report.from,
+    to: report.to,
+    rows: report.rows.map((row) => ({ ...row })),
+    totalRows: report.rows.length,
+    totalCount: employees,
+    totals,
+    departments: report.departments,
+    projects: [],
+    leaveTypes: [],
   };
 }
 

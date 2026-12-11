@@ -9,6 +9,7 @@ import {
   dailyRegisterView,
   leaveBalanceView,
   leaveTakenView,
+  overtimeView,
   productivityView,
   timesheetView,
 } from '../../data-access/reports-api.service';
@@ -21,6 +22,7 @@ import {
   LeaveBalanceReport,
   DEFAULT_ATTENDANCE_SUMMARY_COLUMNS,
   LeaveTakenReport,
+  OvertimeReport,
   ProductivityReport,
   REPORTS,
   TimesheetReport,
@@ -251,6 +253,64 @@ function balanceReport(): LeaveBalanceReport {
   };
 }
 
+function overtimeReport(): OvertimeReport {
+  const base = {
+    department: 'Engineering',
+    absentDays: 0,
+    leaveDays: 0,
+    missingClockOutDays: 0,
+    daysOffWorkedHours: 0,
+  };
+  return {
+    from: '2026-11-01',
+    to: '2026-11-10',
+    rows: [
+      {
+        ...base,
+        employeeId: 'e1',
+        employeeNumber: 'UT010020',
+        name: 'Suntharalingam Sutharsan',
+        requiredHours: 48,
+        workedHours: 51.5,
+        overtimeHours: 4.5,
+        shortHours: 1,
+        netHours: 3.5,
+        overtimeDays: 2,
+        shortDays: 1,
+      },
+      {
+        ...base,
+        employeeId: 'e2',
+        employeeNumber: 'UT010021',
+        name: 'Kavitha Raj',
+        requiredHours: 48,
+        workedHours: 45,
+        overtimeHours: 0,
+        shortHours: 3,
+        netHours: -3,
+        overtimeDays: 0,
+        shortDays: 2,
+      },
+    ],
+    departments: [{ id: 'd1', name: 'Engineering' }],
+    totals: {
+      employees: 2,
+      requiredHours: 96,
+      workedHours: 96.5,
+      overtimeHours: 4.5,
+      shortHours: 4,
+      netHours: 0.5,
+      overtimeDays: 2,
+      shortDays: 3,
+      daysOffWorkedHours: 0,
+      absentDays: 0,
+      leaveDays: 0,
+      missingClockOutDays: 0,
+    },
+    generatedAt: '2026-11-10T10:00:00Z',
+  };
+}
+
 function row(overrides: Partial<AttendanceSummaryRow> = {}): AttendanceSummaryRow {
   return {
     employeeId: 'e1',
@@ -443,7 +503,9 @@ describe('ReportsComponent', () => {
                     ? leaveBalanceView(balanceReport())
                     : id === 'productivity'
                       ? productivityView(productivityReport())
-                      : attendanceSummaryView(data),
+                      : id === 'overtime'
+                        ? overtimeView(overtimeReport())
+                        : attendanceSummaryView(data),
           ),
         ),
       exportReport: vi.fn(),
@@ -587,6 +649,7 @@ describe('ReportsComponent', () => {
     expect(component['reportOptions'].map((o) => o.value)).toEqual([
       'attendance-summary',
       'daily-register',
+      'overtime',
     ]);
   });
 
@@ -885,6 +948,44 @@ describe('ReportsComponent', () => {
     expect(api.run).toHaveBeenLastCalledWith(
       'leave-balance',
       expect.objectContaining({ year: 2025 }),
+    );
+  });
+
+  it('runs overtime & short hours with its columns, short hours in red and the show-only chips', async () => {
+    await setup();
+    component.onReportChange('overtime');
+    fixture.detectChanges();
+    const element = fixture.nativeElement as HTMLElement;
+
+    expect(api.run).toHaveBeenLastCalledWith(
+      'overtime',
+      expect.objectContaining({ statuses: [], leaveTypeId: null, projectId: null }),
+    );
+    expect(headers()).toEqual([
+      'Employee no',
+      'Name',
+      'Department',
+      'Required hours',
+      'Worked hours',
+      'Overtime hours',
+      'Short hours',
+      'Net hours',
+      'Overtime days',
+      'Short days',
+    ]);
+    const red = Array.from(
+      element.querySelectorAll('tbody span.text-\\[var\\(--color-danger-text\\)\\]'),
+      (span) => span.textContent?.trim(),
+    );
+    // Both people's short hours, the negative net, and the short hours total.
+    expect(red).toEqual(['1.00', '3.00', '-3.00', '4.00']);
+    expect(element.textContent).toContain('2 employees');
+    expect(element.textContent).toContain('Show only');
+
+    element.querySelector<HTMLButtonElement>('[data-testid="report-status-short"]')!.click();
+    expect(api.run).toHaveBeenLastCalledWith(
+      'overtime',
+      expect.objectContaining({ statuses: ['short'] }),
     );
   });
 
