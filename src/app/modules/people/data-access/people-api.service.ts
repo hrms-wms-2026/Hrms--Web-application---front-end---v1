@@ -1,6 +1,7 @@
-import { HttpClient, HttpParams } from '@angular/common/http';
+import { HttpClient, HttpContext, HttpParams } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
+import { SILENT_HTTP_ERRORS } from '../../../core/interceptors/error.interceptor';
 import {
   UpdateBankDetailsRequest,
   UpdatePersonalInformationRequest,
@@ -91,6 +92,13 @@ export class PeopleApiService {
 
   getEmployee(id: string): Observable<EmployeeListItemResponse> {
     return this.http.get<EmployeeListItemResponse>(`${environment.apiUrl}/employees/${id}`);
+  }
+
+  /** Same as getEmployee, for "show more if you may" lookups: a 403/404 is not toasted, the caller just shows less. */
+  getEmployeeIfVisible(id: string): Observable<EmployeeListItemResponse> {
+    return this.http.get<EmployeeListItemResponse>(`${environment.apiUrl}/employees/${id}`, {
+      context: new HttpContext().set(SILENT_HTTP_ERRORS, true),
+    });
   }
 
   /** Name + avatar only, for any employee in the tenant - no employees:read required. */
