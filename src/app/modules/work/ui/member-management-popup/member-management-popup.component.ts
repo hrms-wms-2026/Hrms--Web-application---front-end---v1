@@ -63,7 +63,10 @@ export class MemberManagementPopupComponent {
   protected readonly fileApi = inject(FileApiService);
   private readonly people = inject(PeopleApiService);
   private readonly projectApi = inject(ProjectApiService);
-  /** Inviting to a project offers everyone who can join one, not the caller's own (relationship-scoped) directory page. */
+  /**
+   * Inviting to a project, and choosing a module's new owner, offer everyone who can join a project - including
+   * people above the caller - not the caller's own (relationship-scoped, capped) directory page.
+   */
   protected readonly projectMemberSearch: MemberSearchSource = (text) =>
     this.projectApi.searchMemberCandidates(text).pipe(
       map((people) =>
@@ -187,7 +190,7 @@ export class MemberManagementPopupComponent {
       if (untracked(() => member.id in this.details())) return;
       this.details.update((d) => ({ ...d, [member.id]: null }));
       this.people
-        .getEmployee(member.id)
+        .getEmployeeIfVisible(member.id)
         .pipe(catchError(() => of(null)))
         .subscribe((employee) => {
           this.details.update((d) => ({ ...d, [member.id]: employee }));

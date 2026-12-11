@@ -2,6 +2,7 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { environment } from '../../../../environments/environment';
+import { SILENT_HTTP_ERRORS } from '../../../core/interceptors/error.interceptor';
 import { PeopleApiService } from './people-api.service';
 import {
   EmployeeDetailResponse,
@@ -456,6 +457,19 @@ describe('PeopleApiService', () => {
     const req = httpMock.expectOne(`${environment.apiUrl}/employees/emp-1`);
     expect(req.request.method).toBe('GET');
     req.flush(mockEmployee);
+  });
+
+  it('getEmployee keeps the global error toast; getEmployeeIfVisible opts out of it', () => {
+    service.getEmployee('emp-1').subscribe();
+    const loud = httpMock.expectOne(`${environment.apiUrl}/employees/emp-1`);
+    expect(loud.request.context.get(SILENT_HTTP_ERRORS)).toBe(false);
+    loud.flush(mockEmployee);
+
+    service.getEmployeeIfVisible('emp-2').subscribe();
+    const quiet = httpMock.expectOne(`${environment.apiUrl}/employees/emp-2`);
+    expect(quiet.request.method).toBe('GET');
+    expect(quiet.request.context.get(SILENT_HTTP_ERRORS)).toBe(true);
+    quiet.flush(mockEmployee);
   });
 
   it('fetches an employee identity (name + avatar only) by id', () => {
