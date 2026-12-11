@@ -40,14 +40,12 @@ const LOAD_RED_PERCENT = 120;
 const hours = (minutes: number): number => Math.round(minutes / 60);
 
 function needsPlanRows(members: readonly TeamScheduleMember[]): SummaryRankRow[] {
-  const notPlanned = members
-    .filter(isNotPlanned)
-    .map((m) => ({
-      id: m.employeeId,
-      name: m.displayName,
-      avatarFileId: m.avatarFileId,
-      chips: [{ text: 'not planned', tone: NOW_TONE.notPlanned }],
-    }));
+  const notPlanned = members.filter(isNotPlanned).map((m) => ({
+    id: m.employeeId,
+    name: m.displayName,
+    avatarFileId: m.avatarFileId,
+    chips: [{ text: 'not planned', tone: NOW_TONE.notPlanned }],
+  }));
   const over = members
     .filter(isOverCapacity)
     .map((m) => ({ m, load: Math.round((loadMinutes(m) * 100) / (m.expectedMinutes ?? 1)) }))
