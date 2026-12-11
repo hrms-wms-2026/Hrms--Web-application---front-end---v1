@@ -18,8 +18,8 @@ export function comparisonText(
   previous: number | null,
   period: LedTimePeriod,
 ): string | null {
-  if (current === null) return null;
-  if (previous === null) return 'New';
+  if (current == null) return null;
+  if (previous == null) return 'New';
   const delta = Math.round((current - previous) * 10) / 10;
   const arrow = delta > 0 ? '↑' : delta < 0 ? '↓' : '±';
   return `${arrow} ${Math.abs(delta)} pp vs last ${period}`;
@@ -32,7 +32,7 @@ export function hoursText(minutes: number): string {
 
 /** The coverage denominator in words, for the tooltip next to the percentage. */
 export function coverageTooltip(time: LedTimeProgress): string {
-  if (time.coveragePercent === null)
+  if (time.coveragePercent == null)
     return 'No planned task time yet, so there is nothing to cover.';
   return `Worked inside a matching Planner slot as a share of the planned task time so far (${time.coveragePercent}%).`;
 }
@@ -69,7 +69,10 @@ export function bucketLabel(from: string, to: string): string {
  * split outside slot from no plan, so all of it reads as no plan). A bucket's coverage (in plan / planned, capped at 100)
  * only once it has ended before today; a later bucket is future (planned only).
  */
-export function bucketChart(time: LedTimeProgress, today: string): { days: PlannedActualDay[]; labels: string[]; today: string } {
+export function bucketChart(
+  time: LedTimeProgress,
+  today: string,
+): { days: PlannedActualDay[]; labels: string[]; today: string } {
   const days = time.buckets.map((b) => ({
     date: b.from,
     planned: b.plannedMinutes,
@@ -83,7 +86,11 @@ export function bucketChart(time: LedTimeProgress, today: string): { days: Plann
   }));
   // The chart treats a column dated after `today` as future; a month bucket that started already is not.
   const current = time.buckets.find((b) => b.from <= today && today <= b.to);
-  return { days, labels: time.buckets.map((b) => bucketLabel(b.from, b.to)), today: current ? current.from : today };
+  return {
+    days,
+    labels: time.buckets.map((b) => bucketLabel(b.from, b.to)),
+    today: current ? current.from : today,
+  };
 }
 
 /** Today in the viewer's zone, yyyy-MM-dd. */

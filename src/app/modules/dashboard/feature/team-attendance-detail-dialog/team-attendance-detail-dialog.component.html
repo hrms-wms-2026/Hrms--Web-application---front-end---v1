@@ -1,7 +1,13 @@
 <!-- Same shell as the Team Progress popup: app-modal's own header is hidden by this component's CSS (its
      title still names the dialog for screen readers); the header below has the title on the left and the
      period / department dropdowns and the close button on the right. -->
-<app-modal [open]="open()" title="My team attendance" size="2xl" panelClass="team-attendance-detail" (closed)="close()">
+<app-modal
+  [open]="open()"
+  title="My team attendance"
+  size="2xl"
+  panelClass="team-attendance-detail"
+  (closed)="close()"
+>
   <div class="tad-head">
     <div class="tad-head__row">
       <div class="tad-head__title">
@@ -16,7 +22,10 @@
             icon="calendar"
             size="sm"
             [searchable]="false"
-            [options]="[{ value: 'week', label: 'Week' }, { value: 'month', label: 'Month' }]"
+            [options]="[
+              { value: 'week', label: 'Week' },
+              { value: 'month', label: 'Month' },
+            ]"
             [value]="data.mode"
             (valueChange)="onModeSelect($event)"
           />
@@ -33,7 +42,13 @@
             />
           }
         }
-        <button type="button" class="tad-close" aria-label="Close" data-testid="tad-close" (click)="close()">
+        <button
+          type="button"
+          class="tad-close"
+          aria-label="Close"
+          data-testid="tad-close"
+          (click)="close()"
+        >
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12" /></svg>
         </button>
       </div>
@@ -43,16 +58,32 @@
   @if (store.data(); as data) {
     <div class="tad">
       <div class="tad-range" data-testid="tad-range-row">
-        <button type="button" class="tad-nav" aria-label="Previous period" (click)="shift(-1)">‹</button>
+        <button type="button" class="tad-nav" aria-label="Previous period" (click)="shift(-1)">
+          ‹
+        </button>
         <span class="tad-range-label" data-testid="tad-range">{{ rangeLabel() }}</span>
-        <button type="button" class="tad-nav" aria-label="Next period" [disabled]="data.isProvisional" (click)="shift(1)">›</button>
+        <button
+          type="button"
+          class="tad-nav"
+          aria-label="Next period"
+          [disabled]="data.isProvisional"
+          (click)="shift(1)"
+        >
+          ›
+        </button>
         @if (data.isProvisional) {
           <span class="tad-muted">Today in progress</span>
         }
       </div>
 
       <!-- All five period tiles on one row. -->
-      <app-kpi-tiles palette="widget" data-section="summary" [tiles]="tiles()" [maxColumns]="5" ariaLabel="Period attendance" />
+      <app-kpi-tiles
+        palette="widget"
+        data-section="summary"
+        [tiles]="tiles()"
+        [maxColumns]="5"
+        ariaLabel="Period attendance"
+      />
 
       <div class="tad-charts">
         <section class="tad-panel" data-section="trend">
@@ -64,7 +95,11 @@
             [points]="data.trend"
           />
         </section>
-        <section class="tad-panel tad-departments" data-testid="tad-departments" data-section="departments">
+        <section
+          class="tad-panel tad-departments"
+          data-testid="tad-departments"
+          data-section="departments"
+        >
           <p class="tad-title">By department</p>
           @if (departmentBars().length === 0) {
             <p class="tad-muted">No attendance to compare.</p>
@@ -74,17 +109,26 @@
                 <li class="tad-dept" data-testid="tad-dept" [attr.title]="d.title">
                   <span class="tad-dept-name">{{ d.name }}</span>
                   <span class="tad-dept-track" aria-hidden="true">
-                    <span class="tad-dept-bar" [style.width.%]="d.width" [style.background]="d.color"></span>
-                    @if (data.periodRate !== null) {
+                    <span
+                      class="tad-dept-bar"
+                      [style.width.%]="d.width"
+                      [style.background]="d.color"
+                    ></span>
+                    @if (data.periodRate != null) {
                       <span class="tad-dept-avg" [style.left.%]="data.periodRate"></span>
                     }
                   </span>
-                  <span class="tad-dept-rate" data-testid="tad-dept-rate">{{ percentText(d.rate) }}</span>
+                  <span class="tad-dept-rate" data-testid="tad-dept-rate">{{
+                    percentText(d.rate)
+                  }}</span>
                 </li>
               }
             </ul>
-            @if (data.periodRate !== null) {
-              <p class="tad-dept-note"><span class="tad-dept-avg-key" aria-hidden="true"></span>Team {{ percentText(data.periodRate) }}</p>
+            @if (data.periodRate != null) {
+              <p class="tad-dept-note">
+                <span class="tad-dept-avg-key" aria-hidden="true"></span>Team
+                {{ percentText(data.periodRate) }}
+              </p>
             }
           }
         </section>
@@ -92,17 +136,32 @@
 
       <section class="tad-panel" data-section="ranking">
         <div class="tad-table-head">
-          <p class="tad-title">Employee ranking <span class="tad-muted">· best attendance rate first</span></p>
+          <p class="tad-title">
+            Employee ranking <span class="tad-muted">· best attendance rate first</span>
+          </p>
           <div class="tad-table-actions">
-            <app-input class="tad-search" placeholder="Search employee…" [value]="search()" (valueChange)="onSearch($event)" />
-            <button type="button" class="tad-button" data-testid="tad-export" [disabled]="exporting()" (click)="exportCsv()">
+            <app-input
+              class="tad-search"
+              placeholder="Search employee…"
+              [value]="search()"
+              (valueChange)="onSearch($event)"
+            />
+            <button
+              type="button"
+              class="tad-button"
+              data-testid="tad-export"
+              [disabled]="exporting()"
+              (click)="exportCsv()"
+            >
               {{ exporting() ? 'Exporting…' : 'Export CSV' }}
             </button>
           </div>
         </div>
 
         @if (exportError()) {
-          <p class="tad-error" role="alert" data-testid="tad-export-error">Couldn't export the list. Please try again.</p>
+          <p class="tad-error" role="alert" data-testid="tad-export-error">
+            Couldn't export the list. Please try again.
+          </p>
         }
         @if (rowsError()) {
           <p class="tad-muted tad-pad">Couldn't load the employee list.</p>
@@ -111,10 +170,18 @@
             <table class="tad-table">
               <thead>
                 <tr>
-                  <th class="tad-sticky tad-sticky--name" scope="col"><span class="tad-rank-head">#</span>Employee</th>
+                  <th class="tad-sticky tad-sticky--name" scope="col">
+                    <span class="tad-rank-head">#</span>Employee
+                  </th>
                   @for (d of dates(); track d.date) {
-                    <th class="tad-date" scope="col" data-testid="tad-date-col" [attr.title]="d.date">
-                      <span>{{ d.day }}</span><span class="tad-weekday">{{ d.weekday }}</span>
+                    <th
+                      class="tad-date"
+                      scope="col"
+                      data-testid="tad-date-col"
+                      [attr.title]="d.date"
+                    >
+                      <span>{{ d.day }}</span
+                      ><span class="tad-weekday">{{ d.weekday }}</span>
                     </th>
                   }
                   <th class="tad-rate-col" scope="col">Rate</th>
@@ -125,8 +192,17 @@
                   <tr>
                     <th class="tad-sticky tad-sticky--name" scope="row">
                       <span class="tad-person">
-                        <span class="tad-rank" [class.tad-rank--top]="r.rank !== null && r.rank <= 3" data-testid="tad-rank">{{ r.rank ?? '—' }}</span>
-                        <app-avatar size="xs" [avatarUrl]="avatarUrl(r.avatarFileId)" [userName]="r.name" />
+                        <span
+                          class="tad-rank"
+                          [class.tad-rank--top]="r.rank != null && r.rank <= 3"
+                          data-testid="tad-rank"
+                          >{{ r.rank ?? '—' }}</span
+                        >
+                        <app-avatar
+                          size="xs"
+                          [avatarUrl]="avatarUrl(r.avatarFileId)"
+                          [userName]="r.name"
+                        />
                         <span class="tad-person-text">
                           <span class="tad-name">{{ r.name }}</span>
                           @if (r.department) {
@@ -152,7 +228,9 @@
                   </tr>
                 } @empty {
                   <tr>
-                    <td class="tad-muted tad-pad" [attr.colspan]="dates().length + 2">No employees match.</td>
+                    <td class="tad-muted tad-pad" [attr.colspan]="dates().length + 2">
+                      No employees match.
+                    </td>
                   </tr>
                 }
               </tbody>
@@ -160,9 +238,23 @@
           </div>
           @if ((rows()?.totalPages ?? 1) > 1) {
             <div class="tad-pager">
-              <button type="button" class="tad-button" [disabled]="page() <= 1" (click)="goToPage(page() - 1)">Previous</button>
+              <button
+                type="button"
+                class="tad-button"
+                [disabled]="page() <= 1"
+                (click)="goToPage(page() - 1)"
+              >
+                Previous
+              </button>
               <span class="tad-muted">Page {{ page() }} of {{ rows()?.totalPages }}</span>
-              <button type="button" class="tad-button" [disabled]="page() >= (rows()?.totalPages ?? 1)" (click)="goToPage(page() + 1)">Next</button>
+              <button
+                type="button"
+                class="tad-button"
+                [disabled]="page() >= (rows()?.totalPages ?? 1)"
+                (click)="goToPage(page() + 1)"
+              >
+                Next
+              </button>
             </div>
           }
         }

@@ -1,6 +1,19 @@
 import { AttendanceDayStatus, EmployeeUpcomingItem } from '../models/employee-overview.model';
 
-const MONTH_NAMES = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'] as const;
+const MONTH_NAMES = [
+  'Jan',
+  'Feb',
+  'Mar',
+  'Apr',
+  'May',
+  'Jun',
+  'Jul',
+  'Aug',
+  'Sep',
+  'Oct',
+  'Nov',
+  'Dec',
+] as const;
 
 const pad2 = (n: number) => String(n).padStart(2, '0');
 
@@ -31,7 +44,10 @@ export function shiftMonth(month: string, delta: number): string {
 }
 
 /** Inclusive, newest first. */
-export function monthsBetween(min: string, max: string): readonly { value: string; label: string }[] {
+export function monthsBetween(
+  min: string,
+  max: string,
+): readonly { value: string; label: string }[] {
   const months: { value: string; label: string }[] = [];
   for (let month = max; month >= min; month = shiftMonth(month, -1)) {
     months.push({ value: month, label: monthLabel(month) });
@@ -40,7 +56,10 @@ export function monthsBetween(min: string, max: string): readonly { value: strin
 }
 
 /** Newest first, starting at the month containing `now`. */
-export function recentMonths(now: Date = new Date(), count = 12): readonly { value: string; label: string }[] {
+export function recentMonths(
+  now: Date = new Date(),
+  count = 12,
+): readonly { value: string; label: string }[] {
   const months: { value: string; label: string }[] = [];
   for (let i = 0; i < count; i++) {
     const date = new Date(now.getFullYear(), now.getMonth() - i, 1);
@@ -75,7 +94,7 @@ const DAY_LABELS: Record<AttendanceDayStatus, string> = {
   leave: 'On leave',
   off: 'Day off',
   absent: 'Absent',
-  none: 'Upcoming'
+  none: 'Upcoming',
 };
 
 export function attendanceDayLabel(status: AttendanceDayStatus): string {
@@ -101,16 +120,17 @@ export function computeDelta(
   current: number,
   previous: number,
   polarity: DeltaPolarity,
-  format: (n: number) => string = String
+  format: (n: number) => string = String,
 ): Delta {
   const diff = current - previous;
   if (diff === 0) return { text: 'No change', direction: 'flat', tone: 'neutral' };
 
-  const improved = polarity === 'higher-better' ? diff > 0 : polarity === 'lower-better' ? diff < 0 : null;
+  const improved =
+    polarity === 'higher-better' ? diff > 0 : polarity === 'lower-better' ? diff < 0 : null;
   return {
     text: `${diff > 0 ? '+' : '-'}${format(Math.abs(diff))}`,
     direction: diff > 0 ? 'up' : 'down',
-    tone: improved === null ? 'neutral' : improved ? 'good' : 'bad'
+    tone: improved == null ? 'neutral' : improved ? 'good' : 'bad',
   };
 }
 
@@ -122,7 +142,12 @@ export function formatShortDate(iso: string): string {
 
 /** 24-hour 'HH:mm' in the given time zone (default: the viewer's local zone). */
 export function formatEventTime(iso: string, timeZone?: string): string {
-  return new Date(iso).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', hourCycle: 'h23', timeZone });
+  return new Date(iso).toLocaleTimeString('en-GB', {
+    hour: '2-digit',
+    minute: '2-digit',
+    hourCycle: 'h23',
+    timeZone,
+  });
 }
 
 /** 'YYYY-MM-DD' of an instant in the given time zone ('en-CA' formats dates as ISO). */
@@ -137,7 +162,10 @@ export interface UpcomingDateBlock {
   readonly time: string;
 }
 
-export function upcomingDateBlock(item: EmployeeUpcomingItem, timeZone?: string): UpcomingDateBlock {
+export function upcomingDateBlock(
+  item: EmployeeUpcomingItem,
+  timeZone?: string,
+): UpcomingDateBlock {
   let day: string;
   let time: string;
   if (item.isAllDay) {

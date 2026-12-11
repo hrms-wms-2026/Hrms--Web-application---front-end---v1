@@ -2,7 +2,11 @@ import { TeamTodayMember, TeamTodaySummary } from '../models/my-team-today.model
 import { WIDGET } from '../../../shared/utils/widget-palette';
 
 /** Working / Break / Leave colours (My Team widgets design 2026-10-29). Everything else is a neutral line, never a 4th colour. */
-export const PRESENCE_COLORS = { working: WIDGET.shade1, break: WIDGET.shade3, leave: WIDGET.shade2 } as const;
+export const PRESENCE_COLORS = {
+  working: WIDGET.shade1,
+  break: WIDGET.shade3,
+  leave: WIDGET.shade2,
+} as const;
 
 export type PresenceState = 'working' | 'break' | 'leave';
 
@@ -119,7 +123,7 @@ export function timeLeft(
   member: TeamTodayMember,
   now: Date,
 ): { text: string; usedPercent: number } | null {
-  if (member.status === 'on_break' && member.breakRemainingMinutes !== null) {
+  if (member.status === 'on_break' && member.breakRemainingMinutes != null) {
     const used = member.stateSince ? minutesSince(member.stateSince, now) : 0;
     const total = used + member.breakRemainingMinutes;
     return {
@@ -143,11 +147,14 @@ export function timeLeft(
 
 /** Minutes left in the current state (break allowance or shift), the figure timeLeft's text shows; null without one. */
 export function minutesLeft(member: TeamTodayMember, now: Date): number | null {
-  if (member.status === 'on_break' && member.breakRemainingMinutes !== null) {
+  if (member.status === 'on_break' && member.breakRemainingMinutes != null) {
     return member.breakRemainingMinutes;
   }
   if (member.status === 'working' && member.shiftEndsAt && member.stateSince) {
-    return Math.max(0, Math.round((new Date(member.shiftEndsAt).getTime() - now.getTime()) / 60_000));
+    return Math.max(
+      0,
+      Math.round((new Date(member.shiftEndsAt).getTime() - now.getTime()) / 60_000),
+    );
   }
   return null;
 }

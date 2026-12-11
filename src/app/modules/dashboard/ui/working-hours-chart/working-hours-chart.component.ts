@@ -2,12 +2,16 @@ import { ChangeDetectionStrategy, Component, computed, input } from '@angular/co
 import { TeamWorkingHoursDay } from '../../models/my-team-today.model';
 import { minutesText } from '../../utils/team-presence-format.util';
 import { WIDGET } from '../../../../shared/utils/widget-palette';
-import { barDayTitle, barHours, barWeekday } from '../../../../shared/ui/charts/dashboard-bar-chart/bar-chart-dates.util';
+import {
+  barDayTitle,
+  barHours,
+  barWeekday,
+} from '../../../../shared/ui/charts/dashboard-bar-chart/bar-chart-dates.util';
 import {
   DashboardBar,
   DashboardBarChartComponent,
   DashboardBarHeadline,
-  DashboardBarLegendItem
+  DashboardBarLegendItem,
 } from '../../../../shared/ui/charts/dashboard-bar-chart/dashboard-bar-chart.component';
 
 const WORKED_COLOR = WIDGET.shade1;
@@ -43,7 +47,7 @@ function perPerson(d: TeamWorkingHoursDay): number {
     />
   `,
   host: { class: 'flex min-h-0 flex-col' },
-  changeDetection: ChangeDetectionStrategy.OnPush
+  changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class WorkingHoursChartComponent {
   readonly days = input.required<readonly TeamWorkingHoursDay[]>();
@@ -58,7 +62,7 @@ export class WorkingHoursChartComponent {
 
   protected readonly legend: DashboardBarLegendItem[] = [
     { label: 'Worked', color: WORKED_COLOR },
-    { label: 'Break', color: BREAK_COLOR }
+    { label: 'Break', color: BREAK_COLOR },
   ];
 
   protected readonly bars = computed<DashboardBar[]>(() => {
@@ -75,13 +79,16 @@ export class WorkingHoursChartComponent {
           : `${minutesText(d.breakMinutes)} break`,
       segments: [
         { key: 'worked', value: d.workedMinutes / 60, color: WORKED_COLOR },
-        { key: 'break', value: d.breakMinutes / 60, color: BREAK_COLOR }
+        { key: 'break', value: d.breakMinutes / 60, color: BREAK_COLOR },
       ],
-      badge: showLeave && d.onLeaveCount > 0 ? { text: String(d.onLeaveCount), title: `${d.onLeaveCount} on leave` } : undefined,
+      badge:
+        showLeave && d.onLeaveCount > 0
+          ? { text: String(d.onLeaveCount), title: `${d.onLeaveCount} on leave` }
+          : undefined,
       tooltip:
         `${barWeekday(d.date)} ${d.date}: ${minutesText(d.workedMinutes)} worked, ${minutesText(d.breakMinutes)} break` +
         `, ${d.peopleWithRecord} clocked in` +
-        (d.onLeaveCount > 0 ? `, ${d.onLeaveCount} on leave` : '')
+        (d.onLeaveCount > 0 ? `, ${d.onLeaveCount} on leave` : ''),
     }));
   });
 
@@ -99,16 +106,22 @@ export class WorkingHoursChartComponent {
     return {
       label: this.heading(),
       value: `${barHours(worked)} worked`,
-      chip: average === null ? null : { text: `${minutesText(average)} avg per person`, tone: 'neutral' }
+      chip:
+        average == null
+          ? null
+          : { text: `${minutesText(average)} avg per person`, tone: 'neutral' },
     };
   });
 
   protected readonly summary = computed(() => {
     const byDay = this.days()
-      .map((d) => `${barWeekday(d.date)}: ${minutesText(d.workedMinutes)} worked, ${minutesText(d.breakMinutes)} break`)
+      .map(
+        (d) =>
+          `${barWeekday(d.date)}: ${minutesText(d.workedMinutes)} worked, ${minutesText(d.breakMinutes)} break`,
+      )
       .join('; ');
     if (!this.teamAverage()) return `Team working hours by day. ${byDay}`;
     const average = this.weekAverage();
-    return `Team working hours by day, ${average === null ? 'no average yet' : `${minutesText(average)} average per person`}. ${byDay}`;
+    return `Team working hours by day, ${average == null ? 'no average yet' : `${minutesText(average)} average per person`}. ${byDay}`;
   });
 }

@@ -13,11 +13,21 @@ import {
   output,
   signal,
   untracked,
-  WritableSignal
+  WritableSignal,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Router } from '@angular/router';
-import { Observable, Subject, Subscription, catchError, debounceTime, map, of, switchMap, tap } from 'rxjs';
+import {
+  Observable,
+  Subject,
+  Subscription,
+  catchError,
+  debounceTime,
+  map,
+  of,
+  switchMap,
+  tap,
+} from 'rxjs';
 import { EmptyStateComponent } from '../../../../shared/ui/empty-state/empty-state.component';
 import { ErrorStateComponent } from '../../../../shared/ui/error-state/error-state.component';
 import { ModalComponent } from '../../../../shared/ui/modal/modal.component';
@@ -31,7 +41,7 @@ import {
   LedModuleProgress,
   LedOverdueTask,
   LedProjectProgress,
-  LedWorkProgressResponse
+  LedWorkProgressResponse,
 } from '../../models/my-team-led-progress.model';
 import {
   LedEmployeeProgressPage,
@@ -41,12 +51,15 @@ import {
   LedProgressPeriod,
   LedTaskStatus,
   LedTimeProgress,
-  LedWeeklyCompletion
+  LedWeeklyCompletion,
 } from '../../models/team-progress-detail.model';
 import { hoursText, timePeriodFor } from '../../utils/team-progress-time-format.util';
 import { downloadCsv, toCsv } from '../../../../shared/utils/csv.util';
 import { WeeklyCompletionChartComponent } from '../../ui/weekly-completion-chart/weekly-completion-chart.component';
-import { DashboardDonutComponent, DashboardDonutSlice } from '../../../../shared/ui/charts/dashboard-donut/dashboard-donut.component';
+import {
+  DashboardDonutComponent,
+  DashboardDonutSlice,
+} from '../../../../shared/ui/charts/dashboard-donut/dashboard-donut.component';
 import { DonutKeyComponent } from '../../../../shared/ui/charts/dashboard-donut/donut-key.component';
 import {
   PROGRESS_STATUSES,
@@ -54,7 +67,7 @@ import {
   ProgressStatusKey,
   ProgressStatusMeta,
   formatHourValue,
-  formatPercent
+  formatPercent,
 } from '../../utils/team-progress-format.util';
 import { WIDGET, WIDGET_RAMP, widgetRamp } from '../../../../shared/utils/widget-palette';
 
@@ -136,7 +149,7 @@ interface RemoteState<T> {
 const TASK_STATUS_META: Readonly<Record<LedTaskStatus, ProgressStatusMeta>> = {
   completed: PROGRESS_STATUS_BY_KEY.completed,
   inProgress: PROGRESS_STATUS_BY_KEY.inProgress,
-  notStarted: PROGRESS_STATUS_BY_KEY.notStarted
+  notStarted: PROGRESS_STATUS_BY_KEY.notStarted,
 };
 
 /**
@@ -155,7 +168,13 @@ interface OverdueHoursView {
   readonly unestimated: number;
   /** Module filter: the figures cover only the listed overdue tasks. */
   readonly listedOnly: boolean;
-  readonly slices: readonly { projectId: string; name: string; hours: number; color: string; percent: string }[];
+  readonly slices: readonly {
+    projectId: string;
+    name: string;
+    hours: number;
+    color: string;
+    percent: string;
+  }[];
   readonly arcs: readonly DonutArc[];
 }
 
@@ -171,11 +190,11 @@ interface OverdueHoursView {
     WeeklyCompletionChartComponent,
     DashboardDonutComponent,
     DonutKeyComponent,
-    ProjectHoursChartComponent
+    ProjectHoursChartComponent,
   ],
   templateUrl: './team-progress-detail-dialog.component.html',
   styleUrl: './team-progress-detail-dialog.component.css',
-  changeDetection: ChangeDetectionStrategy.OnPush
+  changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class TeamProgressDetailDialogComponent {
   readonly open = input(false);
@@ -196,7 +215,7 @@ export class TeamProgressDetailDialogComponent {
   protected readonly periodOptions: readonly SelectOption[] = [
     { value: 'all', label: 'All time' },
     { value: 'month', label: 'This month' },
-    { value: 'week', label: 'This week' }
+    { value: 'week', label: 'This week' },
   ];
 
   protected readonly projectFilter = signal('');
@@ -204,27 +223,44 @@ export class TeamProgressDetailDialogComponent {
 
   /** True for This week / This month. */
   protected readonly isPeriod = computed(() => this.period() !== 'all');
-  protected readonly periodCaption = computed(() => (this.period() === 'week' ? 'Due this week' : 'Due this month'));
+  protected readonly periodCaption = computed(() =>
+    this.period() === 'week' ? 'Due this week' : 'Due this month',
+  );
   /** The `period` query param: omitted for All time so the backend keeps its default. */
-  private readonly periodParam = computed<LedProgressPeriod | undefined>(() => (this.period() === 'all' ? undefined : this.period()));
+  private readonly periodParam = computed<LedProgressPeriod | undefined>(() =>
+    this.period() === 'all' ? undefined : this.period(),
+  );
 
   // ---- Employee Breakdown (server, top 5) ----
   protected readonly overviewEmployeeSearchText = signal('');
   private readonly overviewEmployeeSearch = signal('');
   /** Pages reset to 1 whenever the period changes (linkedSignal), in the same change as the period. */
-  protected readonly overviewEmployeePage = linkedSignal({ source: () => `${this.period()}|${this.membersTab()}`, computation: () => 1 });
-  protected readonly overviewEmployees = signal<RemoteState<LedEmployeeProgressPage>>({ status: 'idle', data: null });
+  protected readonly overviewEmployeePage = linkedSignal({
+    source: () => `${this.period()}|${this.membersTab()}`,
+    computation: () => 1,
+  });
+  protected readonly overviewEmployees = signal<RemoteState<LedEmployeeProgressPage>>({
+    status: 'idle',
+    data: null,
+  });
 
   // ---- Period summary (server, week / month only) ----
-  protected readonly periodSummary = signal<RemoteState<LedPeriodProgress>>({ status: 'idle', data: null });
+  protected readonly periodSummary = signal<RemoteState<LedPeriodProgress>>({
+    status: 'idle',
+    data: null,
+  });
 
   // ---- Weekly completion (server: last 10 weeks for All time, the days of this week or the weeks of this month) ----
-  protected readonly weekly = signal<RemoteState<LedWeeklyCompletion>>({ status: 'idle', data: null });
+  protected readonly weekly = signal<RemoteState<LedWeeklyCompletion>>({
+    status: 'idle',
+    data: null,
+  });
   /** What the chart's buckets cover. A server without period support (no `granularity`) always sends
    * the last 10 weeks, so the tag says so whatever period is selected. */
   protected readonly weeklyRange = computed(() => {
     const period = this.period();
-    if (period === 'all' || !this.weekly().data?.granularity) return `Last ${TEAM_PROGRESS_WEEKS} weeks`;
+    if (period === 'all' || !this.weekly().data?.granularity)
+      return `Last ${TEAM_PROGRESS_WEEKS} weeks`;
     return period === 'week' ? 'This week' : 'This month';
   });
 
@@ -232,9 +268,13 @@ export class TeamProgressDetailDialogComponent {
   protected readonly time = signal<RemoteState<LedTimeProgress>>({ status: 'idle', data: null });
 
   /** Team members table: each person's planned / worked time for the time period, by employee id. */
-  protected readonly memberTime = computed(() => new Map((this.time().data?.workload ?? []).map((w) => [w.employeeId, w])));
+  protected readonly memberTime = computed(
+    () => new Map((this.time().data?.workload ?? []).map((w) => [w.employeeId, w])),
+  );
   protected readonly plannerEnabled = computed(() => this.time().data?.plannerEnabled ?? false);
-  protected readonly timePeriodLabel = computed(() => (this.time().data?.period === 'month' ? 'This month' : 'This week'));
+  protected readonly timePeriodLabel = computed(() =>
+    this.time().data?.period === 'month' ? 'This month' : 'This week',
+  );
 
   /** Team members: a ranked bar list per person (default) or the full table. */
   protected readonly membersView = signal<'chart' | 'table'>('chart');
@@ -242,17 +282,35 @@ export class TeamProgressDetailDialogComponent {
   protected readonly membersTab = signal<MemberTab>('totalHours');
   protected readonly memberTabs: readonly { key: MemberTab; label: string; color: string }[] = [
     { key: 'totalHours', label: 'Total', color: WIDGET.shade1 },
-    { key: 'completedHours', label: PROGRESS_STATUS_BY_KEY.completed.label, color: PROGRESS_STATUS_BY_KEY.completed.color },
-    { key: 'inProgressHours', label: PROGRESS_STATUS_BY_KEY.inProgress.label, color: PROGRESS_STATUS_BY_KEY.inProgress.color },
-    { key: 'notStartedHours', label: PROGRESS_STATUS_BY_KEY.notStarted.label, color: PROGRESS_STATUS_BY_KEY.notStarted.color }
+    {
+      key: 'completedHours',
+      label: PROGRESS_STATUS_BY_KEY.completed.label,
+      color: PROGRESS_STATUS_BY_KEY.completed.color,
+    },
+    {
+      key: 'inProgressHours',
+      label: PROGRESS_STATUS_BY_KEY.inProgress.label,
+      color: PROGRESS_STATUS_BY_KEY.inProgress.color,
+    },
+    {
+      key: 'notStartedHours',
+      label: PROGRESS_STATUS_BY_KEY.notStarted.label,
+      color: PROGRESS_STATUS_BY_KEY.notStarted.color,
+    },
   ];
-  protected readonly memberTabColor = computed(() => this.memberTabs.find((t) => t.key === this.membersTab())?.color ?? WIDGET.shade1);
+  protected readonly memberTabColor = computed(
+    () => this.memberTabs.find((t) => t.key === this.membersTab())?.color ?? WIDGET.shade1,
+  );
   /** The page's people: the tab's hours, the bar as a share of the page's largest value. */
   protected readonly memberBars = computed(() => {
     const items = this.overviewEmployees().data?.items ?? [];
     const tab = this.membersTab();
     const scale = Math.max(0, ...items.map((e) => e[tab]));
-    return items.map((e) => ({ row: e, hours: e[tab], width: scale > 0 ? (e[tab] / scale) * 100 : 0 }));
+    return items.map((e) => ({
+      row: e,
+      hours: e[tab],
+      width: scale > 0 ? (e[tab] / scale) * 100 : 0,
+    }));
   });
 
   setMembersTab(tab: MemberTab): void {
@@ -282,7 +340,9 @@ export class TeamProgressDetailDialogComponent {
   });
 
   /** The selected module, when it's still in the summary. */
-  private readonly selectedModule = computed(() => this.moduleIndex().get(this.moduleFilter()) ?? null);
+  private readonly selectedModule = computed(
+    () => this.moduleIndex().get(this.moduleFilter()) ?? null,
+  );
 
   /** The selected project; picking a module implies its project. */
   private readonly selectedProject = computed<LedProjectProgress | null>(() => {
@@ -291,24 +351,28 @@ export class TeamProgressDetailDialogComponent {
     return fromProject ?? this.selectedModule()?.project ?? null;
   });
 
-  protected readonly hasFilters = computed(() => !!this.selectedProject() || !!this.selectedModule());
+  protected readonly hasFilters = computed(
+    () => !!this.selectedProject() || !!this.selectedModule(),
+  );
 
   protected readonly projectOptions = computed<SelectOption[]>(() => [
     { value: '', label: 'All projects' },
-    ...this.projects().map((p) => ({ value: p.projectId, label: p.projectName }))
+    ...this.projects().map((p) => ({ value: p.projectId, label: p.projectName })),
   ]);
 
   protected readonly moduleOptions = computed<SelectOption[]>(() => {
-    const scoped = this.projectFilter() ? this.projects().filter((p) => p.projectId === this.projectFilter()) : this.projects();
+    const scoped = this.projectFilter()
+      ? this.projects().filter((p) => p.projectId === this.projectFilter())
+      : this.projects();
     const showProject = scoped.length > 1;
     return [
       { value: '', label: 'All milestones' },
       ...scoped.flatMap((p) =>
         p.modules.map((m) => ({
           value: m.objectiveId,
-          label: `${'– '.repeat(m.depth)}${m.title}${showProject && m.depth === 0 ? ` (${p.projectName})` : ''}`
-        }))
-      )
+          label: `${'– '.repeat(m.depth)}${m.title}${showProject && m.depth === 0 ? ` (${p.projectName})` : ''}`,
+        })),
+      ),
     ];
   });
 
@@ -349,7 +413,9 @@ export class TeamProgressDetailDialogComponent {
     if (this.isPeriod()) {
       // Only a loaded summary for the period now selected: never last period's numbers under this label.
       const state = this.periodSummary();
-      return state.status === 'ready' && state.data && state.data.period === this.period() ? periodView(state.data, this.periodCaption()) : null;
+      return state.status === 'ready' && state.data && state.data.period === this.period()
+        ? periodView(state.data, this.periodCaption())
+        : null;
     }
     const h = this.overviewHours();
     return h ? allTimeView(h) : null;
@@ -357,20 +423,26 @@ export class TeamProgressDetailDialogComponent {
 
   /** All time: overdue hours (as of today) in the filtered scope, split like the hour totals. Null for a period view
    * (its tasks are those due in the window) or when the API sends no split. */
-  private readonly overdueSplit = computed<{ inProgress: number; notStarted: number } | null>(() => {
-    const rows = this.summary()?.overdueByModule;
-    if (!rows || this.isPeriod()) return null;
-    const project = this.selectedProject();
-    const subtree = this.selectedSubtree();
-    let inProgress = 0;
-    let notStarted = 0;
-    for (const r of rows) {
-      if ((project && r.projectId !== project.projectId) || (subtree && !subtree.has(r.objectiveId))) continue;
-      inProgress += r.inProgressHours;
-      notStarted += r.notStartedHours;
-    }
-    return inProgress + notStarted > 0 ? { inProgress, notStarted } : null;
-  });
+  private readonly overdueSplit = computed<{ inProgress: number; notStarted: number } | null>(
+    () => {
+      const rows = this.summary()?.overdueByModule;
+      if (!rows || this.isPeriod()) return null;
+      const project = this.selectedProject();
+      const subtree = this.selectedSubtree();
+      let inProgress = 0;
+      let notStarted = 0;
+      for (const r of rows) {
+        if (
+          (project && r.projectId !== project.projectId) ||
+          (subtree && !subtree.has(r.objectiveId))
+        )
+          continue;
+        inProgress += r.inProgressHours;
+        notStarted += r.notStartedHours;
+      }
+      return inProgress + notStarted > 0 ? { inProgress, notStarted } : null;
+    },
+  );
 
   /** The donut and its legend. Overdue tasks are open work, so their hours come out of In progress / Not started and
    * show as their own slice: the parts still add up to the total. */
@@ -388,18 +460,26 @@ export class TeamProgressDetailDialogComponent {
       value: Math.max(0, p.hours),
       valueText: `${formatHourValue(p.hours)} h`,
       percentText: p.percent,
-      color: p.color
-    }))
+      color: p.color,
+    })),
   );
 
-  protected overdueSlices(slices: readonly { projectId: string; name: string; hours: number; color: string; percent: string }[]): DashboardDonutSlice[] {
+  protected overdueSlices(
+    slices: readonly {
+      projectId: string;
+      name: string;
+      hours: number;
+      color: string;
+      percent: string;
+    }[],
+  ): DashboardDonutSlice[] {
     return slices.map((s) => ({
       key: s.projectId,
       label: s.name,
       value: s.hours,
       valueText: `${formatHourValue(s.hours)} h`,
       percentText: s.percent,
-      color: s.color
+      color: s.color,
     }));
   }
 
@@ -425,20 +505,29 @@ export class TeamProgressDetailDialogComponent {
     let cumulative = 0;
     return rows.map((r) => {
       const share = scale > 0 ? (r.hours / scale) * 100 : 0;
-      const part: DonutPart = { ...r, percent: formatPercent(r.hours, scale), dash: `${share} ${100 - share}`, offset: 25 - cumulative };
+      const part: DonutPart = {
+        ...r,
+        percent: formatPercent(r.hours, scale),
+        dash: `${share} ${100 - share}`,
+        offset: 25 - cumulative,
+      };
       cumulative += share;
       return part;
     });
   });
 
-  protected readonly donutHasOverdue = computed(() => this.donutParts().some((p) => p.key === OVERDUE_PART.key));
+  protected readonly donutHasOverdue = computed(() =>
+    this.donutParts().some((p) => p.key === OVERDUE_PART.key),
+  );
 
   protected readonly donutLabel = computed(() => {
     const ov = this.overview();
     if (!ov) return '';
     if (!this.donutHasOverdue()) return ov.chartLabel;
     const prefix = ov.chartLabel.slice(0, Math.max(0, ov.chartLabel.indexOf(':')));
-    return `${prefix}: ${this.donutParts().map((p) => `${p.label} ${formatHourValue(p.hours)} h (${p.percent})`).join(', ')}`;
+    return `${prefix}: ${this.donutParts()
+      .map((p) => `${p.label} ${formatHourValue(p.hours)} h (${p.percent})`)
+      .join(', ')}`;
   });
 
   protected readonly modulesAtRisk = computed(() => {
@@ -447,14 +536,19 @@ export class TeamProgressDetailDialogComponent {
     const sel = this.selectedModule();
     if (sel) return sel.module.atRisk ? 1 : 0;
     const project = this.selectedProject();
-    return project ? project.modules.filter((m) => m.depth === 0 && m.atRisk).length : summary.modulesAtRisk;
+    return project
+      ? project.modules.filter((m) => m.depth === 0 && m.atRisk).length
+      : summary.modulesAtRisk;
   });
 
   protected readonly overdueTasks = computed<LedOverdueTask[]>(() => {
     const all = this.summary()?.overdueTasks ?? [];
     const project = this.selectedProject();
     const subtree = this.selectedSubtree();
-    return all.filter((t) => (!project || t.projectId === project.projectId) && (!subtree || subtree.has(t.objectiveId)));
+    return all.filter(
+      (t) =>
+        (!project || t.projectId === project.projectId) && (!subtree || subtree.has(t.objectiveId)),
+    );
   });
 
   protected readonly overdueTotal = computed(() => this.summary()?.overdueTotal ?? 0);
@@ -475,14 +569,21 @@ export class TeamProgressDetailDialogComponent {
       const tasks = this.overdueTasks();
       const names = new Map(summary.projects.map((p) => [p.projectId, p.projectName]));
       const byProject = new Map<string, number>();
-      for (const t of tasks) byProject.set(t.projectId, (byProject.get(t.projectId) ?? 0) + (t.estimatedHours ?? 0));
-      rows = [...byProject].map(([projectId, hours]) => ({ projectId, name: names.get(projectId) ?? 'Unknown project', hours }));
-      unestimated = tasks.filter((t) => t.estimatedHours === null).length;
+      for (const t of tasks)
+        byProject.set(t.projectId, (byProject.get(t.projectId) ?? 0) + (t.estimatedHours ?? 0));
+      rows = [...byProject].map(([projectId, hours]) => ({
+        projectId,
+        name: names.get(projectId) ?? 'Unknown project',
+        hours,
+      }));
+      unestimated = tasks.filter((t) => t.estimatedHours == null).length;
       taskCount = tasks.length;
       listedOnly = true;
     } else {
       const project = this.selectedProject();
-      const all = summary.overdueByProject.filter((p) => !project || p.projectId === project.projectId);
+      const all = summary.overdueByProject.filter(
+        (p) => !project || p.projectId === project.projectId,
+      );
       rows = all.map((p) => ({ projectId: p.projectId, name: p.projectName, hours: p.hours }));
       unestimated = all.reduce((sum, p) => sum + p.unestimatedTaskCount, 0);
       taskCount = project ? all.reduce((sum, p) => sum + p.taskCount, 0) : summary.overdueTotal;
@@ -492,20 +593,26 @@ export class TeamProgressDetailDialogComponent {
     const ramp = widgetRamp(Math.min(rows.length, WIDGET_RAMP.length));
     const slices = rows
       .sort((a, b) => b.hours - a.hours || a.name.localeCompare(b.name))
-      .map((r, i) => ({ ...r, color: ramp[i % ramp.length], percent: formatPercent(r.hours, total) }));
-    const arcs: DonutArc[] = donutArcs(slices.map((s) => ({ key: s.projectId, count: s.hours, color: s.color })));
+      .map((r, i) => ({
+        ...r,
+        color: ramp[i % ramp.length],
+        percent: formatPercent(r.hours, total),
+      }));
+    const arcs: DonutArc[] = donutArcs(
+      slices.map((s) => ({ key: s.projectId, count: s.hours, color: s.color })),
+    );
     return { total, taskCount, unestimated, listedOnly, slices, arcs };
   });
 
   protected overdueTaskHours(task: LedOverdueTask): string {
-    return task.estimatedHours === null ? '—' : `${formatHourValue(task.estimatedHours)} h`;
+    return task.estimatedHours == null ? '—' : `${formatHourValue(task.estimatedHours)} h`;
   }
 
   // ---- Server queries ----
 
   private readonly serverFilters = computed<ScopeFilters>(() => ({
     projectId: this.selectedProject()?.projectId,
-    objectiveId: this.selectedModule()?.module.objectiveId
+    objectiveId: this.selectedModule()?.module.objectiveId,
   }));
 
   /** Null while the dialog is closed: nothing is fetched then. */
@@ -518,7 +625,7 @@ export class TeamProgressDetailDialogComponent {
       ...this.serverFilters(),
       period: this.periodParam(),
       sort: this.membersTab(),
-      direction: 'desc'
+      direction: 'desc',
     };
   });
 
@@ -570,20 +677,26 @@ export class TeamProgressDetailDialogComponent {
       this.overviewEmployeeRequests,
       (q) => this.api.getEmployees(q),
       this.overviewEmployees,
-      () => (this.overviewEmployeeKey = null)
+      () => (this.overviewEmployeeKey = null),
     );
     this.connect(
       this.periodRequests,
       // Served from the cache inside the switchMap, so it still cancels an older request in flight.
-      (q) => cached(this.periodCache, JSON.stringify(q), () => this.api.getPeriodProgress(q.period, q.filters)),
+      (q) =>
+        cached(this.periodCache, JSON.stringify(q), () =>
+          this.api.getPeriodProgress(q.period, q.filters),
+        ),
       this.periodSummary,
-      () => (this.periodKey = null)
+      () => (this.periodKey = null),
     );
     this.connect(
       this.weeklyRequests,
-      (q) => cached(this.weeklyCache, JSON.stringify(q), () => this.api.getWeeklyCompletion(TEAM_PROGRESS_WEEKS, q.filters, q.period)),
+      (q) =>
+        cached(this.weeklyCache, JSON.stringify(q), () =>
+          this.api.getWeeklyCompletion(TEAM_PROGRESS_WEEKS, q.filters, q.period),
+        ),
       this.weekly,
-      () => (this.weeklyKey = null)
+      () => (this.weeklyKey = null),
     );
 
     this.overviewEmployeeSearchInput
@@ -644,7 +757,7 @@ export class TeamProgressDetailDialogComponent {
       error: () => {
         this.timeKey = null;
         this.time.set({ status: 'error', data: null });
-      }
+      },
     });
   }
 
@@ -652,7 +765,7 @@ export class TeamProgressDetailDialogComponent {
     requests: Subject<Q>,
     fetch: (q: Q) => Observable<R>,
     state: WritableSignal<RemoteState<R>>,
-    forgetKey: () => void
+    forgetKey: () => void,
   ): void {
     requests
       .pipe(
@@ -663,10 +776,10 @@ export class TeamProgressDetailDialogComponent {
             catchError(() => {
               forgetKey();
               return of<RemoteState<R>>({ status: 'error', data: null });
-            })
-          )
+            }),
+          ),
         ),
-        takeUntilDestroyed(this.destroyRef)
+        takeUntilDestroyed(this.destroyRef),
       )
       .subscribe((next) => state.set(next));
   }
@@ -738,7 +851,7 @@ export class TeamProgressDetailDialogComponent {
   openTask(task: { taskId: string; projectId: string; objectiveId: string }): void {
     this.closed.emit();
     void this.router.navigate(['/work', task.projectId, 'milestones', task.objectiveId, 'board'], {
-      queryParams: { highlightTaskId: task.taskId }
+      queryParams: { highlightTaskId: task.taskId },
     });
   }
 
@@ -763,18 +876,48 @@ export class TeamProgressDetailDialogComponent {
   exportMembers(): void {
     const t = this.time().data;
     if (!t) return;
-    const estimates = new Map((this.overviewEmployees().data?.items ?? []).map((e) => [e.employeeId, e]));
+    const estimates = new Map(
+      (this.overviewEmployees().data?.items ?? []).map((e) => [e.employeeId, e]),
+    );
     const n = (v: number | null | undefined) => (v === null || v === undefined ? '' : String(v));
-    const header = ['Rank', 'Person', 'Completed h', 'In progress h', 'Not started h', 'Total h', 'Planned min', 'Worked min', 'Unscheduled min', 'Expected min', 'Capacity used %'];
+    const header = [
+      'Rank',
+      'Person',
+      'Completed h',
+      'In progress h',
+      'Not started h',
+      'Total h',
+      'Planned min',
+      'Worked min',
+      'Unscheduled min',
+      'Expected min',
+      'Capacity used %',
+    ];
     const lines = t.workload.map((w) => {
       const e = estimates.get(w.employeeId);
-      return [String(w.rank), w.displayName, n(e?.completedHours), n(e?.inProgressHours), n(e?.notStartedHours), n(e?.totalHours),
-        String(w.plannedMinutes), String(w.clockedMinutes), String(w.unscheduledMinutes), n(w.expectedMinutes), n(w.utilizationPercent)];
+      return [
+        String(w.rank),
+        w.displayName,
+        n(e?.completedHours),
+        n(e?.inProgressHours),
+        n(e?.notStartedHours),
+        n(e?.totalHours),
+        String(w.plannedMinutes),
+        String(w.clockedMinutes),
+        String(w.unscheduledMinutes),
+        n(w.expectedMinutes),
+        n(w.utilizationPercent),
+      ];
     });
     this.downloadFile(`team-members-${t.from}_${t.to}.csv`, toCsv([header, ...lines]));
   }
 
-  rangeLabel(page: { pageNumber: number; pageSize: number; totalCount: number; items: readonly unknown[] }): string {
+  rangeLabel(page: {
+    pageNumber: number;
+    pageSize: number;
+    totalCount: number;
+    items: readonly unknown[];
+  }): string {
     if (page.totalCount === 0) return '0 of 0';
     const start = (page.pageNumber - 1) * page.pageSize + 1;
     return `${start}–${start + page.items.length - 1} of ${page.totalCount}`;
@@ -804,18 +947,21 @@ function statusSegments(h: LedHourTotals): StatusSegment[] {
     completed: h.completedHours,
     inProgress: h.inProgressHours,
     notStarted: h.notStartedHours,
-    untasked: h.untaskedHours
+    untasked: h.untaskedHours,
   };
   return PROGRESS_STATUSES.filter((meta) => value[meta.key] > 0).map((meta) => ({
     meta,
     hours: value[meta.key],
-    percent: (value[meta.key] / scale) * 100
+    percent: (value[meta.key] / scale) * 100,
   }));
 }
 
 /** Completed hours against the allocation (against the task estimates when nothing is allocated). */
 function completionLabel(h: LedHourTotals): string {
-  const base = h.allocatedHours > 0 ? h.allocatedHours : h.completedHours + h.inProgressHours + h.notStartedHours;
+  const base =
+    h.allocatedHours > 0
+      ? h.allocatedHours
+      : h.completedHours + h.inProgressHours + h.notStartedHours;
   return formatPercent(h.completedHours, base);
 }
 
@@ -831,13 +977,13 @@ function allTimeView(h: LedHourTotals): OverviewView {
     completed: h.completedHours,
     inProgress: h.inProgressHours,
     notStarted: h.notStartedHours,
-    untasked: h.untaskedHours
+    untasked: h.untaskedHours,
   };
   const tiles = PROGRESS_STATUSES.map((meta) => ({
     meta,
     hours: value[meta.key],
     percent: formatPercent(value[meta.key], scale),
-    taskCount: null
+    taskCount: null,
   }));
   return {
     tiles,
@@ -848,7 +994,10 @@ function allTimeView(h: LedHourTotals): OverviewView {
     completion: completionLabel(h),
     overTaskedHours: h.overTaskedHours,
     unestimatedTaskCount: h.unestimatedTaskCount,
-    chartLabel: chartLabelOf(`Estimated hours by status, ${formatHourValue(h.allocatedHours)} h allocated`, tiles)
+    chartLabel: chartLabelOf(
+      `Estimated hours by status, ${formatHourValue(h.allocatedHours)} h allocated`,
+      tiles,
+    ),
   };
 }
 
@@ -859,18 +1008,31 @@ function periodView(p: LedPeriodProgress, caption: string): OverviewView {
   const rows: { key: LedTaskStatus; hours: number; count: number }[] = [
     { key: 'completed', hours: p.completedHours, count: p.completedTaskCount },
     { key: 'inProgress', hours: p.inProgressHours, count: p.inProgressTaskCount },
-    { key: 'notStarted', hours: p.notStartedHours, count: p.notStartedTaskCount }
+    { key: 'notStarted', hours: p.notStartedHours, count: p.notStartedTaskCount },
   ];
-  const tiles = rows.map((r) => ({ meta: TASK_STATUS_META[r.key], hours: r.hours, percent: formatPercent(r.hours, total), taskCount: r.count }));
+  const tiles = rows.map((r) => ({
+    meta: TASK_STATUS_META[r.key],
+    hours: r.hours,
+    percent: formatPercent(r.hours, total),
+    taskCount: r.count,
+  }));
   return {
     tiles,
-    segments: total > 0 ? tiles.filter((t) => t.hours > 0).map((t) => ({ meta: t.meta, hours: t.hours, percent: (t.hours / total) * 100 })) : [],
+    segments:
+      total > 0
+        ? tiles
+            .filter((t) => t.hours > 0)
+            .map((t) => ({ meta: t.meta, hours: t.hours, percent: (t.hours / total) * 100 }))
+        : [],
     totalHours: total,
     totalLabel: caption,
     taskCount: p.taskCount,
     completion: formatPercent(p.completedHours, total),
     overTaskedHours: 0,
     unestimatedTaskCount: p.unestimatedTaskCount,
-    chartLabel: chartLabelOf(`Estimated hours of tasks ${caption.toLowerCase()} by status, ${formatHourValue(total)} h`, tiles)
+    chartLabel: chartLabelOf(
+      `Estimated hours of tasks ${caption.toLowerCase()} by status, ${formatHourValue(total)} h`,
+      tiles,
+    ),
   };
 }

@@ -14,14 +14,24 @@ function formatUtcDateOnly(value: string, options: Intl.DateTimeFormatOptions): 
   if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return 'Date unavailable';
   const [year, month, day] = value.split('-').map(Number);
   const date = new Date(Date.UTC(year, month - 1, day, 12));
-  if (Number.isNaN(date.getTime()) || date.getUTCFullYear() !== year || date.getUTCMonth() !== month - 1 || date.getUTCDate() !== day) {
+  if (
+    Number.isNaN(date.getTime()) ||
+    date.getUTCFullYear() !== year ||
+    date.getUTCMonth() !== month - 1 ||
+    date.getUTCDate() !== day
+  ) {
     return 'Date unavailable';
   }
   return new Intl.DateTimeFormat(undefined, { ...options, timeZone: 'UTC' }).format(date);
 }
 
 export function fullDateLabel(value: string): string {
-  return formatUtcDateOnly(value, { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' });
+  return formatUtcDateOnly(value, {
+    weekday: 'long',
+    month: 'long',
+    day: 'numeric',
+    year: 'numeric',
+  });
 }
 
 /** Greeting is based on the company's local wall-clock hour (via `timezone`), not the
@@ -30,7 +40,13 @@ export function greetingForTime(now: Date, timezone: string | null | undefined):
   const displayTimezone = validDisplayTimezone(timezone) ?? DISPLAY_TIMEZONE_FALLBACK;
   let hour: number;
   try {
-    hour = Number(new Intl.DateTimeFormat('en-US', { hour: 'numeric', hour12: false, timeZone: displayTimezone }).format(now));
+    hour = Number(
+      new Intl.DateTimeFormat('en-US', {
+        hour: 'numeric',
+        hour12: false,
+        timeZone: displayTimezone,
+      }).format(now),
+    );
   } catch {
     hour = now.getHours();
   }
@@ -46,7 +62,7 @@ export function formatDate(value: string): string {
 function formatTimeInZone(
   value: string | null,
   timezone: string | null | undefined,
-  options: Intl.DateTimeFormatOptions
+  options: Intl.DateTimeFormatOptions,
 ): string {
   if (!value) {
     return '—';
@@ -63,7 +79,9 @@ function formatTimeInZone(
   }
 
   try {
-    return new Intl.DateTimeFormat(undefined, { ...options, timeZone: displayTimezone }).format(date);
+    return new Intl.DateTimeFormat(undefined, { ...options, timeZone: displayTimezone }).format(
+      date,
+    );
   } catch {
     // Invalid runtime timezone data must not surface a technical error to users.
     return '—';
@@ -80,7 +98,7 @@ export function formatClockTime(value: string | null, timezone?: string | null):
 }
 
 export function formatMinutes(value: number | null): string {
-  if (value === null || value < 0) {
+  if (value == null || value < 0) {
     return '—';
   }
   const hours = Math.floor(value / 60);
@@ -124,25 +142,34 @@ export function statusLabel(value: string, backendLabel?: string | null): string
     present: 'Present',
     absent: 'Absent',
     late: 'Late',
-    off_day: 'Off day'
+    off_day: 'Off day',
   });
 }
 
 export function workModeLabel(value: string | null): string {
-  return value ? humanizeValue(value, { onsite: 'Onsite', remote: 'Remote', hybrid: 'Hybrid', field: 'Field' }) : 'Not specified';
+  return value
+    ? humanizeValue(value, { onsite: 'Onsite', remote: 'Remote', hybrid: 'Hybrid', field: 'Field' })
+    : 'Not specified';
 }
 
 export function sourceLabel(value: string | null): string {
-  return value ? humanizeValue(value, { web: 'Web', desktop_tray: 'Desktop tray', biometric: 'Biometric' }) : '—';
+  return value
+    ? humanizeValue(value, { web: 'Web', desktop_tray: 'Desktop tray', biometric: 'Biometric' })
+    : '—';
 }
 
 export function timelineEventLabel(eventType: string): string {
   switch (eventType) {
-    case 'ClockIn': return 'Clocked in';
-    case 'ClockOut': return 'Clocked out';
-    case 'BreakStart': return 'Break started';
-    case 'BreakEnd': return 'Break ended';
-    default: return eventType;
+    case 'ClockIn':
+      return 'Clocked in';
+    case 'ClockOut':
+      return 'Clocked out';
+    case 'BreakStart':
+      return 'Break started';
+    case 'BreakEnd':
+      return 'Break ended';
+    default:
+      return eventType;
   }
 }
 
@@ -152,17 +179,17 @@ export function checkInLocationLabel(
   latitude: number | null,
   longitude: number | null,
   accuracy: number | null,
-  address: string | null
+  address: string | null,
 ): string {
   const trimmedAddress = address?.trim();
   if (trimmedAddress) {
     return trimmedAddress;
   }
-  if (latitude === null || longitude === null) {
+  if (latitude == null || longitude == null) {
     return 'Location unavailable';
   }
   const coords = `${latitude.toFixed(5)}, ${longitude.toFixed(5)}`;
-  return accuracy !== null ? `${coords} (±${Math.round(accuracy)} m)` : coords;
+  return accuracy != null ? `${coords} (±${Math.round(accuracy)} m)` : coords;
 }
 
 export function formatWorkAreaDate(value: string, timezone: string | null | undefined): string {
@@ -170,23 +197,38 @@ export function formatWorkAreaDate(value: string, timezone: string | null | unde
   if (!displayTimezone || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return formatDate(value);
   const [year, month, day] = value.split('-').map(Number);
   try {
-    return new Intl.DateTimeFormat(undefined, { year: 'numeric', month: 'short', day: 'numeric', timeZone: displayTimezone }).format(new Date(Date.UTC(year, month - 1, day, 12)));
+    return new Intl.DateTimeFormat(undefined, {
+      year: 'numeric',
+      month: 'short',
+      day: 'numeric',
+      timeZone: displayTimezone,
+    }).format(new Date(Date.UTC(year, month - 1, day, 12)));
   } catch {
     return formatDate(value);
   }
 }
 
-export function localDateTimeToIso(workDate: string, time: string, timezone: string): string | null {
+export function localDateTimeToIso(
+  workDate: string,
+  time: string,
+  timezone: string,
+): string | null {
   const [year, month, day] = workDate.split('-').map(Number);
   const [hour, minute] = time.split(':').map(Number);
-  if (![year, month, day, hour, minute].every(Number.isFinite) || hour > 23 || minute > 59) return null;
+  if (![year, month, day, hour, minute].every(Number.isFinite) || hour > 23 || minute > 59)
+    return null;
   const target = Date.UTC(year, month - 1, day, hour, minute);
   let candidate = new Date(target);
   for (let attempt = 0; attempt < 3; attempt += 1) {
-    const parts = new Intl.DateTimeFormat('en-CA', { timeZone: timezone, hour: '2-digit', minute: '2-digit', hour12: false }).formatToParts(candidate);
+    const parts = new Intl.DateTimeFormat('en-CA', {
+      timeZone: timezone,
+      hour: '2-digit',
+      minute: '2-digit',
+      hour12: false,
+    }).formatToParts(candidate);
     const shownHour = Number(parts.find((part) => part.type === 'hour')?.value);
     const shownMinute = Number(parts.find((part) => part.type === 'minute')?.value);
-    const delta = ((shownHour * 60 + shownMinute) - (hour * 60 + minute)) * 60_000;
+    const delta = (shownHour * 60 + shownMinute - (hour * 60 + minute)) * 60_000;
     if (!delta) return candidate.toISOString();
     candidate = new Date(candidate.getTime() - delta);
   }
@@ -194,7 +236,11 @@ export function localDateTimeToIso(workDate: string, time: string, timezone: str
 }
 
 export function dateOnlyForZone(value: string, timezone: string): string {
-  const parts = new Intl.DateTimeFormat('en-CA', { timeZone: timezone, year: 'numeric', month: '2-digit', day: '2-digit' }).formatToParts(new Date(value));
+  const parts = new Intl.DateTimeFormat('en-CA', {
+    timeZone: timezone,
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  }).formatToParts(new Date(value));
   return `${parts.find((part) => part.type === 'year')?.value}-${parts.find((part) => part.type === 'month')?.value}-${parts.find((part) => part.type === 'day')?.value}`;
 }
-

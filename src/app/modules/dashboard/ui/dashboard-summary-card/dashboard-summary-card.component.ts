@@ -1,6 +1,17 @@
 import { WIDGET } from '../../../../shared/utils/widget-palette';
 import { NgTemplateOutlet } from '@angular/common';
-import { ChangeDetectionStrategy, Component, DestroyRef, computed, effect, inject, input, output, signal, untracked } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  DestroyRef,
+  computed,
+  effect,
+  inject,
+  input,
+  output,
+  signal,
+  untracked,
+} from '@angular/core';
 import { buildFileUrl } from '../../../../shared/data-access/file-api.service';
 import { AvatarComponent } from '../../../../shared/ui/avatar/avatar.component';
 import { IconComponent } from '../../../../shared/ui/icon/icon.component';
@@ -23,13 +34,15 @@ interface Spark {
 
 /** Line and area paths for a sparkline in a 100 x 38 box; a missing point breaks the line. */
 function sparkPaths(points: readonly (number | null)[]): Spark {
-  const values = points.filter((p): p is number => p !== null && Number.isFinite(p));
+  const values = points.filter((p): p is number => p != null && Number.isFinite(p));
   if (values.length === 0) return { line: '', area: '' };
   const min = Math.min(...values);
   const range = Math.max(...values) - min || 1;
   const last = Math.max(points.length - 1, 1);
   const xy = points.map((p, i) =>
-    p === null || !Number.isFinite(p) ? null : { x: (i * 100) / last, y: SPARK_H - 4 - ((p - min) / range) * (SPARK_H - 4 - SPARK_TOP) }
+    p == null || !Number.isFinite(p)
+      ? null
+      : { x: (i * 100) / last, y: SPARK_H - 4 - ((p - min) / range) * (SPARK_H - 4 - SPARK_TOP) },
   );
   const segments: { x: number; y: number }[][] = [];
   let run: { x: number; y: number }[] = [];
@@ -42,10 +55,15 @@ function sparkPaths(points: readonly (number | null)[]): Spark {
   }
   if (run.length) segments.push(run);
   const f = (n: number) => n.toFixed(1);
-  const line = segments.map((s) => s.map((p, i) => `${i ? 'L' : 'M'}${f(p.x)} ${f(p.y)}`).join(' ')).join(' ');
+  const line = segments
+    .map((s) => s.map((p, i) => `${i ? 'L' : 'M'}${f(p.x)} ${f(p.y)}`).join(' '))
+    .join(' ');
   const area = segments
     .filter((s) => s.length > 1)
-    .map((s) => `${s.map((p, i) => `${i ? 'L' : 'M'}${f(p.x)} ${f(p.y)}`).join(' ')} L${f(s[s.length - 1].x)} ${SPARK_H} L${f(s[0].x)} ${SPARK_H} Z`)
+    .map(
+      (s) =>
+        `${s.map((p, i) => `${i ? 'L' : 'M'}${f(p.x)} ${f(p.y)}`).join(' ')} L${f(s[s.length - 1].x)} ${SPARK_H} L${f(s[0].x)} ${SPARK_H} Z`,
+    )
     .join(' ');
   return { line, area };
 }
@@ -65,7 +83,7 @@ const easeOutCubic = (t: number): number => 1 - Math.pow(1 - Math.min(Math.max(t
   templateUrl: './dashboard-summary-card.component.html',
   styleUrl: './dashboard-summary-card.component.css',
   host: { class: 'block min-w-0' },
-  changeDetection: ChangeDetectionStrategy.OnPush
+  changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class DashboardSummaryCardComponent {
   readonly card = input.required<SummaryCardModel>();
@@ -141,22 +159,31 @@ export class DashboardSummaryCardComponent {
     return pair.pairs.map(([a, b]) => [h(a), h(b)] as const);
   });
 
-  protected readonly chipTotal = computed(() => (this.chips()?.items ?? []).reduce((sum, item) => sum + Math.max(item.value, 0), 0));
+  protected readonly chipTotal = computed(() =>
+    (this.chips()?.items ?? []).reduce((sum, item) => sum + Math.max(item.value, 0), 0),
+  );
 
   protected readonly ariaLabel = computed(() => {
     const card = this.card();
     const body = this.body();
-    const lead = body ? (this.figure() ?? ('headline' in body ? body.headline : 'count' in body ? body.count : null)) : null;
+    const lead = body
+      ? (this.figure() ??
+        ('headline' in body ? body.headline : 'count' in body ? body.count : null))
+      : null;
     return `${card.title}${lead ? `: ${lead}` : ''}. Open details`;
   });
 
-  protected readonly tint = (percent: number, tone?: string): string => `color-mix(in srgb, ${tone ?? this.card().tone} ${percent}%, var(--color-card-bg))`;
+  protected readonly tint = (percent: number, tone?: string): string =>
+    `color-mix(in srgb, ${tone ?? this.card().tone} ${percent}%, var(--color-card-bg))`;
   /** Monochrome text on the mild card: maroon for a "bad" tone, otherwise the darkest theme shade. */
-  protected readonly ink = (tone: string): string => (tone === WIDGET.maroon ? WIDGET.maroon : WIDGET.shade1);
+  protected readonly ink = (tone: string): string =>
+    tone === WIDGET.maroon ? WIDGET.maroon : WIDGET.shade1;
   /** Chip background: the solid maroon alert chip for a "bad" tone, otherwise the mild card colour. */
-  protected readonly chipBg = (tone: string): string => (tone === WIDGET.maroon ? WIDGET.maroon : WIDGET.mild);
+  protected readonly chipBg = (tone: string): string =>
+    tone === WIDGET.maroon ? WIDGET.maroon : WIDGET.mild;
   /** Chip text: white on the solid maroon alert chip, otherwise the darkest theme shade. */
-  protected readonly chipInk = (tone: string): string => (tone === WIDGET.maroon ? WIDGET.onSolid : WIDGET.shade1);
+  protected readonly chipInk = (tone: string): string =>
+    tone === WIDGET.maroon ? WIDGET.onSolid : WIDGET.shade1;
   protected readonly widget = WIDGET;
 
   constructor() {
@@ -185,11 +212,11 @@ export class DashboardSummaryCardComponent {
   }
 
   protected pct(value: number | null): number {
-    return value === null || !Number.isFinite(value) ? 0 : Math.min(Math.max(value, 0), 100);
+    return value == null || !Number.isFinite(value) ? 0 : Math.min(Math.max(value, 0), 100);
   }
 
   protected percentText(value: number | null): string {
-    return value === null || !Number.isFinite(value) ? '—' : `${Math.round(value)}%`;
+    return value == null || !Number.isFinite(value) ? '—' : `${Math.round(value)}%`;
   }
 
   /** A card's refresh replay (dashboard-motion.css) restarts a no-op animation on the card; play again. */
@@ -228,7 +255,8 @@ export class DashboardSummaryCardComponent {
   }
 
   private stop(): void {
-    if (this.frame !== null && typeof cancelAnimationFrame === 'function') cancelAnimationFrame(this.frame);
+    if (this.frame !== null && typeof cancelAnimationFrame === 'function')
+      cancelAnimationFrame(this.frame);
     this.frame = null;
   }
 
@@ -239,7 +267,10 @@ export class DashboardSummaryCardComponent {
     if (!found) return text;
     // Keep the figure's own decimals while counting ("12.5 h" counts 0.0, 0.1, ... 12.5).
     const decimals = found.match.split('.')[1]?.length ?? 0;
-    const value = (found.value * progress).toLocaleString('en-US', { minimumFractionDigits: decimals, maximumFractionDigits: decimals });
+    const value = (found.value * progress).toLocaleString('en-US', {
+      minimumFractionDigits: decimals,
+      maximumFractionDigits: decimals,
+    });
     return text.replace(found.match, value);
   }
 }

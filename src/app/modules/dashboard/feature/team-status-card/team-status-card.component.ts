@@ -1,17 +1,40 @@
-import { ChangeDetectionStrategy, Component, DestroyRef, OnInit, computed, effect, inject, signal, untracked } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  DestroyRef,
+  OnInit,
+  computed,
+  effect,
+  inject,
+  signal,
+  untracked,
+} from '@angular/core';
 import { NgTemplateOutlet } from '@angular/common';
 import { injectNow } from '../../../../core/clock/clock.service';
 import { buildFileUrl } from '../../../../shared/data-access/file-api.service';
 import { AvatarComponent } from '../../../../shared/ui/avatar/avatar.component';
 import { IconComponent, IconName } from '../../../../shared/ui/icon/icon.component';
 import { PopoutHeaderActionsComponent } from '../../../../shared/ui/popout-header-actions/popout-header-actions.component';
-import { WidgetCardComponent, WidgetState } from '../../../../shared/ui/widget-card/widget-card.component';
+import {
+  WidgetCardComponent,
+  WidgetState,
+} from '../../../../shared/ui/widget-card/widget-card.component';
 import { TeamWorkingHoursApiService } from '../../data-access/team-working-hours-api.service';
-import { TeamTodayMember, TeamTodayResponse, TeamWorkingHoursDay } from '../../models/my-team-today.model';
+import {
+  TeamTodayMember,
+  TeamTodayResponse,
+  TeamWorkingHoursDay,
+} from '../../models/my-team-today.model';
 import { MyTeamTodayStore } from '../../state/my-team-today.store';
 import { WorkingHoursChartComponent } from '../../ui/working-hours-chart/working-hours-chart.component';
-import { dashboardDonutPx, donutValueFontPx } from '../../../../shared/ui/charts/utils/dashboard-donut.util';
-import { DashboardDonutComponent, DashboardDonutSlice } from '../../../../shared/ui/charts/dashboard-donut/dashboard-donut.component';
+import {
+  dashboardDonutPx,
+  donutValueFontPx,
+} from '../../../../shared/ui/charts/utils/dashboard-donut.util';
+import {
+  DashboardDonutComponent,
+  DashboardDonutSlice,
+} from '../../../../shared/ui/charts/dashboard-donut/dashboard-donut.component';
 import { DonutKeyComponent } from '../../../../shared/ui/charts/dashboard-donut/donut-key.component';
 import { injectHostSize } from '../../utils/host-size.util';
 import { DonutArc, donutArcs } from '../../../../shared/ui/charts/utils/status-donut.util';
@@ -30,9 +53,15 @@ import {
   presencePill,
   presenceState,
   todayHoursText,
-  todayProgress
+  todayProgress,
 } from '../../utils/team-presence-format.util';
-import { EMPTY_PRESENCE_PLAN, PresencePlan, PresenceView, planPresenceLayout, resolvePresenceView } from '../../utils/team-presence-layout.util';
+import {
+  EMPTY_PRESENCE_PLAN,
+  PresencePlan,
+  PresenceView,
+  planPresenceLayout,
+  resolvePresenceView,
+} from '../../utils/team-presence-layout.util';
 import { formatPercent } from '../../utils/team-progress-format.util';
 import { injectWidgetDataFeed } from '../../widgets/widget-data-feed';
 import { TeamStatusDetailDialogComponent } from '../team-status-detail-dialog/team-status-detail-dialog.component';
@@ -69,12 +98,12 @@ interface Counter {
     WidgetCardComponent,
     PopoutHeaderActionsComponent,
     TeamStatusDetailDialogComponent,
-    WorkingHoursChartComponent
+    WorkingHoursChartComponent,
   ],
   templateUrl: './team-status-card.component.html',
   styleUrl: './team-status-card.component.css',
   host: { class: 'block h-full' },
-  changeDetection: ChangeDetectionStrategy.OnPush
+  changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class TeamStatusCardComponent implements OnInit {
   protected readonly store = inject(MyTeamTodayStore);
@@ -83,7 +112,7 @@ export class TeamStatusCardComponent implements OnInit {
   private readonly feed = injectWidgetDataFeed<TeamTodayResponse>({
     apply: (data) => this.store.seed(data),
     fetch: () => void this.store.load(),
-    refreshing: () => this.store.markLoading()
+    refreshing: () => this.store.markLoading(),
   });
   private readonly hoursApi = inject(TeamWorkingHoursApiService);
   private readonly destroyRef = inject(DestroyRef);
@@ -116,7 +145,9 @@ export class TeamStatusCardComponent implements OnInit {
 
   protected readonly plan = computed<PresencePlan>(() => {
     const { width, height } = this.size();
-    return width > 0 && height > 0 ? planPresenceLayout(this.view(), width, height, this.ordered().length) : EMPTY_PRESENCE_PLAN;
+    return width > 0 && height > 0
+      ? planPresenceLayout(this.view(), width, height, this.ordered().length)
+      : EMPTY_PRESENCE_PLAN;
   });
 
   protected readonly widgetState = computed<WidgetState>(() => {
@@ -135,38 +166,68 @@ export class TeamStatusCardComponent implements OnInit {
     const g = this.groups();
     const total = this.store.data()?.totalMembers ?? 0;
     if (!g) return [];
-    const counter = (key: PresenceState, tileLabel: string, icon: IconName, count: number): Counter => ({
+    const counter = (
+      key: PresenceState,
+      tileLabel: string,
+      icon: IconName,
+      count: number,
+    ): Counter => ({
       key,
       label: PRESENCE_LABELS[key],
       tileLabel,
       icon,
       count,
       percent: formatPercent(count, total),
-      color: PRESENCE_COLORS[key]
+      color: PRESENCE_COLORS[key],
     });
     return [
       counter('working', 'Working', 'users', g.working),
       counter('break', 'On break', 'clock', g.onBreak),
-      counter('leave', 'On leave', 'alert-triangle', g.onLeave)
+      counter('leave', 'On leave', 'alert-triangle', g.onLeave),
     ];
   });
 
   /** The team's time today: worked, break and leave minutes (the donut, its legend and the hours rows). */
-  protected readonly hours = computed(() => hoursBreakdown(this.store.data()?.members ?? [], this.now()));
+  protected readonly hours = computed(() =>
+    hoursBreakdown(this.store.data()?.members ?? [], this.now()),
+  );
   protected readonly hourLegend = computed(() => {
     const h = this.hours();
     return [
-      { key: 'working' as const, label: PRESENCE_LABELS.working, minutes: h.worked, color: PRESENCE_COLORS.working },
-      { key: 'break' as const, label: PRESENCE_LABELS.break, minutes: h.break, color: PRESENCE_COLORS.break },
-      { key: 'leave' as const, label: PRESENCE_LABELS.leave, minutes: h.leave, color: PRESENCE_COLORS.leave }
+      {
+        key: 'working' as const,
+        label: PRESENCE_LABELS.working,
+        minutes: h.worked,
+        color: PRESENCE_COLORS.working,
+      },
+      {
+        key: 'break' as const,
+        label: PRESENCE_LABELS.break,
+        minutes: h.break,
+        color: PRESENCE_COLORS.break,
+      },
+      {
+        key: 'leave' as const,
+        label: PRESENCE_LABELS.leave,
+        minutes: h.leave,
+        color: PRESENCE_COLORS.leave,
+      },
     ];
   });
   protected readonly donut = computed<DonutArc[]>(() =>
-    donutArcs(this.hourLegend().map((row) => ({ key: row.key, count: row.minutes, color: row.color })))
+    donutArcs(
+      this.hourLegend().map((row) => ({ key: row.key, count: row.minutes, color: row.color })),
+    ),
   );
   /** The donut and its key: worked, break and leave time, with each one's share of the day's total. */
   protected readonly hourSlices = computed<DashboardDonutSlice[]>(() =>
-    this.hourLegend().map((row) => ({ key: row.key, label: row.label, value: row.minutes, valueText: minutesText(row.minutes), color: row.color }))
+    this.hourLegend().map((row) => ({
+      key: row.key,
+      label: row.label,
+      value: row.minutes,
+      valueText: minutesText(row.minutes),
+      color: row.color,
+    })),
   );
   /** The slice the donut lights (hovered there or on a key row). */
   protected readonly hovered = signal<string | null>(null);
@@ -174,7 +235,7 @@ export class TeamStatusCardComponent implements OnInit {
     () =>
       `Team time today: ${this.hourLegend()
         .map((row) => `${minutesText(row.minutes)} ${row.label.toLowerCase()}`)
-        .join(', ')}`
+        .join(', ')}`,
   );
   /** Each employee's time today, most worked first: the bars share the largest worked + break + leave. */
   protected readonly hourRows = computed(() => {
@@ -183,9 +244,14 @@ export class TeamStatusCardComponent implements OnInit {
       member: m,
       worked: m.attendanceMinutes,
       break: breakMinutes(m, now),
-      leave: m.leaveMinutes
+      leave: m.leaveMinutes,
     }));
-    rows.sort((a, b) => b.worked - a.worked || b.leave - a.leave || a.member.displayName.localeCompare(b.member.displayName));
+    rows.sort(
+      (a, b) =>
+        b.worked - a.worked ||
+        b.leave - a.leave ||
+        a.member.displayName.localeCompare(b.member.displayName),
+    );
     const scale = Math.max(1, ...rows.map((r) => r.worked + r.break + r.leave));
     const share = (n: number) => Math.round((n * 1000) / scale) / 10;
     return rows.map((r) => ({
@@ -193,7 +259,8 @@ export class TeamStatusCardComponent implements OnInit {
       workedShare: share(r.worked),
       breakShare: share(r.break),
       leaveShare: share(r.leave),
-      total: r.worked === 0 && r.leave > 0 ? `Leave ${minutesText(r.leave)}` : minutesText(r.worked)
+      total:
+        r.worked === 0 && r.leave > 0 ? `Leave ${minutesText(r.leave)}` : minutesText(r.worked),
     }));
   });
   protected readonly visibleHourRows = computed(() => this.hourRows().slice(0, this.plan().rows));
@@ -255,7 +322,7 @@ export class TeamStatusCardComponent implements OnInit {
   /** "2h 30m left" of the break allowance or the shift; null without a denominator (no guessed figure). */
   protected leftText(member: TeamTodayMember): string | null {
     const left = minutesLeft(member, this.now());
-    return left === null ? null : `${minutesText(left)} left`;
+    return left == null ? null : `${minutesText(left)} left`;
   }
 
   protected todayHours(member: TeamTodayMember): string {
@@ -267,7 +334,9 @@ export class TeamStatusCardComponent implements OnInit {
   }
 
   protected progressText(member: TeamTodayMember): string {
-    return member.expectedMinutes ? formatPercent(member.attendanceMinutes, member.expectedMinutes) : '—';
+    return member.expectedMinutes
+      ? formatPercent(member.attendanceMinutes, member.expectedMinutes)
+      : '—';
   }
 
   /** Leave never counts down: its type and end only where Team Status shows them (leave-authorized viewers). */
@@ -295,7 +364,7 @@ export class TeamStatusCardComponent implements OnInit {
   private loadTrend(): void {
     this.hoursApi.getWeek(null).subscribe({
       next: (week) => this.trendDays.set(week.days),
-      error: () => this.trendFailed.set(true)
+      error: () => this.trendFailed.set(true),
     });
   }
 
