@@ -260,6 +260,48 @@ describe('ReportsApiService', () => {
     req.flush(new Blob(['x']));
   });
 
+  it('asks for joiners & leavers with the chips as movements=', () => {
+    let view: ReportView | undefined;
+    service
+      .run('joiners-leavers', { ...filters, statuses: ['left'], leaveTypeId: 't1' })
+      .subscribe((v) => (view = v));
+    const req = http.expectOne((r) => r.url.endsWith('/reports/joiners-leavers'));
+    expect(req.request.params.getAll('movements')).toEqual(['left']);
+    expect(req.request.params.has('statuses')).toBe(false);
+    expect(req.request.params.has('leaveTypeId')).toBe(false);
+    req.flush({
+      from: '2026-11-01',
+      to: '2026-11-30',
+      formerStaffIncluded: false,
+      rows: [],
+      departments: [],
+      totals: {
+        rows: 3,
+        joined: 3,
+        left: 0,
+        leaving: 0,
+        netChange: 3,
+        startHeadcount: null,
+        endHeadcount: null,
+        turnoverPercent: null,
+      },
+      generatedAt: '2026-11-10T00:00:00Z',
+    });
+    expect(view?.totalCount).toBe(3);
+    expect(view?.summary).toContain('3 joined.');
+    expect(view?.summary).toContain('shown only to those who see the whole company');
+  });
+
+  it('exports joiners & leavers with its chips', () => {
+    service
+      .exportReport('joiners-leavers', { ...filters, statuses: ['joined'] }, 'xlsx', ['reason'])
+      .subscribe();
+    const req = http.expectOne((r) => r.url.endsWith('/reports/joiners-leavers/export'));
+    expect(req.request.params.getAll('movements')).toEqual(['joined']);
+    expect(req.request.params.getAll('columns')).toEqual(['reason']);
+    req.flush(new Blob(['x']));
+  });
+
   it('falls back to a built file name when the header is hidden', () => {
     expect(fileNameFrom(null)).toBeNull();
     expect(fileNameFrom('attachment; filename="a b.xlsx"')).toBe('a b.xlsx');

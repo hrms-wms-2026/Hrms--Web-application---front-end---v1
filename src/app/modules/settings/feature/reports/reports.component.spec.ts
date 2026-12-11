@@ -7,6 +7,7 @@ import {
   ReportsApiService,
   attendanceSummaryView,
   dailyRegisterView,
+  joinersLeaversView,
   leaveBalanceView,
   leaveTakenView,
   overtimeView,
@@ -19,6 +20,7 @@ import {
   AttendanceSummaryReport,
   AttendanceSummaryRow,
   DailyRegisterReport,
+  JoinersLeaversReport,
   LeaveBalanceReport,
   DEFAULT_ATTENDANCE_SUMMARY_COLUMNS,
   LeaveTakenReport,
@@ -248,6 +250,58 @@ function balanceReport(): LeaveBalanceReport {
       pendingHours: 0,
       remainingHours: 64,
       negativeRows: 1,
+    },
+    generatedAt: '2026-11-10T10:00:00Z',
+  };
+}
+
+function joinersReport(): JoinersLeaversReport {
+  const base = {
+    department: 'Engineering',
+    position: 'Developer',
+    employmentType: 'Full time',
+    rehireEligible: null,
+  };
+  return {
+    from: '2026-11-01',
+    to: '2026-11-10',
+    formerStaffIncluded: true,
+    rows: [
+      {
+        ...base,
+        employeeId: 'e2',
+        employeeNumber: 'UT010021',
+        name: 'Kavitha Raj',
+        movementKey: 'left',
+        movement: 'Left',
+        date: '2026-11-03',
+        status: 'Resigned',
+        reason: 'Resignation',
+        tenureYears: 4.6,
+      },
+      {
+        ...base,
+        employeeId: 'e1',
+        employeeNumber: 'UT010020',
+        name: 'Suntharalingam Sutharsan',
+        movementKey: 'joined',
+        movement: 'Joined',
+        date: '2026-11-04',
+        status: 'Active',
+        reason: null,
+        tenureYears: null,
+      },
+    ],
+    departments: [{ id: 'd1', name: 'Engineering' }],
+    totals: {
+      rows: 2,
+      joined: 1,
+      left: 1,
+      leaving: 0,
+      netChange: 0,
+      startHeadcount: 40,
+      endHeadcount: 40,
+      turnoverPercent: 2.5,
     },
     generatedAt: '2026-11-10T10:00:00Z',
   };
@@ -505,7 +559,9 @@ describe('ReportsComponent', () => {
                       ? productivityView(productivityReport())
                       : id === 'overtime'
                         ? overtimeView(overtimeReport())
-                        : attendanceSummaryView(data),
+                        : id === 'joiners-leavers'
+                          ? joinersLeaversView(joinersReport())
+                          : attendanceSummaryView(data),
           ),
         ),
       exportReport: vi.fn(),
@@ -987,6 +1043,49 @@ describe('ReportsComponent', () => {
       'overtime',
       expect.objectContaining({ statuses: ['short'] }),
     );
+  });
+
+  it('runs joiners & leavers with movement chips, its columns and the summary line', async () => {
+    modules = ['time_attendance', 'core_hr'];
+    await setup();
+    expect(component['reportOptions'].map((o) => o.value)).toContain('joiners-leavers');
+    component.onReportChange('joiners-leavers');
+    fixture.detectChanges();
+    const element = fixture.nativeElement as HTMLElement;
+
+    expect(api.run).toHaveBeenLastCalledWith(
+      'joiners-leavers',
+      expect.objectContaining({ statuses: [], leaveTypeId: null, projectId: null }),
+    );
+    expect(headers()).toEqual([
+      'Employee no',
+      'Name',
+      'Department',
+      'Position',
+      'Employment type',
+      'Movement',
+      'Date',
+      'Status',
+      'Reason',
+      'Tenure (years)',
+    ]);
+    expect(element.textContent).toContain('2 movements');
+    expect(element.textContent).toContain('Resignation');
+    expect(element.querySelector('[data-testid="report-summary"]')?.textContent?.trim()).toBe(
+      '1 joined · 1 left · 0 leaving · net 0 · headcount 40 → 40 · turnover 2.5%',
+    );
+
+    element.querySelector<HTMLButtonElement>('[data-testid="report-status-left"]')!.click();
+    expect(api.run).toHaveBeenLastCalledWith(
+      'joiners-leavers',
+      expect.objectContaining({ statuses: ['left'] }),
+    );
+  });
+
+  it('offers joiners & leavers only with the core HR module', async () => {
+    modules = ['time_attendance', 'leave'];
+    await setup();
+    expect(component['reportOptions'].map((o) => o.value)).not.toContain('joiners-leavers');
   });
 
   it('offers leave balance only with the leave module', async () => {
