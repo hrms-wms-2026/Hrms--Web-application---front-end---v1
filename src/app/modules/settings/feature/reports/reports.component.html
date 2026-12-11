@@ -1,0 +1,225 @@
+<header class="mb-4 flex flex-wrap items-center justify-between gap-3">
+  <app-breadcrumb-header parentLabel="Settings" currentLabel="Reports" icon="settings" />
+  <div class="flex flex-wrap items-center gap-2">
+    <div class="relative">
+      <button
+        type="button"
+        class="inline-flex items-center gap-1.5 rounded-lg border border-[var(--color-border)] bg-[var(--color-surface)] px-3 py-2 text-sm font-medium text-[var(--color-text-primary)] hover:bg-[var(--color-surface-muted)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-focus-ring)]"
+        aria-haspopup="true"
+        aria-controls="report-columns-panel"
+        data-testid="report-columns-toggle"
+        [attr.aria-expanded]="columnsOpen()"
+        (click)="columnsOpen.set(!columnsOpen())"
+      >
+        Columns
+        @if (hiddenCount() > 0) {
+          <span class="text-xs text-[var(--color-text-secondary)]"
+            >({{ hiddenCount() }} hidden)</span
+          >
+        }
+      </button>
+
+      @if (columnsOpen()) {
+        <div class="fixed inset-0 z-30" role="presentation" (click)="columnsOpen.set(false)"></div>
+        <div
+          id="report-columns-panel"
+          class="absolute right-0 z-40 mt-2 w-64 rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] p-3 shadow-[var(--shadow-popover)]"
+          role="group"
+          aria-label="Columns to show and export"
+          data-testid="report-columns-panel"
+          (keydown.escape)="columnsOpen.set(false)"
+        >
+          <p class="mb-2 text-xs text-[var(--color-text-secondary)]">
+            Ticked columns show here and go into the file.
+          </p>
+          <ul class="flex flex-col gap-1">
+            @for (column of allColumns; track column.key) {
+              <li>
+                <label
+                  class="flex items-center gap-2 rounded-md px-1 py-1 text-sm text-[var(--color-text-primary)]"
+                  [class.cursor-pointer]="!column.locked"
+                  [class.opacity-70]="column.locked"
+                  [attr.title]="column.locked ? 'Always included' : null"
+                >
+                  <input
+                    type="checkbox"
+                    class="h-4 w-4 accent-[var(--color-accent)]"
+                    [attr.data-testid]="'report-column-' + column.key"
+                    [checked]="isColumnShown(column.key)"
+                    [disabled]="column.locked"
+                    (change)="toggleColumn(column.key)"
+                  />
+                  {{ column.label }}
+                </label>
+              </li>
+            }
+          </ul>
+          <button
+            type="button"
+            class="mt-2 text-xs text-[var(--color-text-secondary)] hover:text-[var(--color-accent)]"
+            data-testid="report-columns-reset"
+            (click)="resetColumns()"
+          >
+            Reset to default
+          </button>
+        </div>
+      }
+    </div>
+
+    <app-button
+      variant="secondary"
+      [disabled]="!canExport()"
+      [loading]="exporting() === 'csv'"
+      (pressed)="export('csv')"
+    >
+      Export CSV
+    </app-button>
+    <app-button
+      [disabled]="!canExport()"
+      [loading]="exporting() === 'xlsx'"
+      (pressed)="export('xlsx')"
+    >
+      Export Excel
+    </app-button>
+  </div>
+</header>
+
+<p class="mb-4 max-w-3xl text-sm text-[var(--color-text-secondary)]">
+  Check the report below, then download it. Only the people you are allowed to see are included.
+</p>
+
+<section
+  class="mb-4 grid gap-3 rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] p-4 sm:grid-cols-2 xl:grid-cols-4"
+  aria-label="Report filters"
+>
+  <app-select
+    label="Report"
+    [options]="reportOptions"
+    [searchable]="false"
+    [value]="reportId()"
+    (valueChange)="reportId.set($any($event))"
+  />
+
+  <div class="flex flex-col gap-1">
+    <span id="report-range-label" class="text-sm font-medium text-[var(--color-text-primary)]"
+      >Date range</span
+    >
+    <app-date-range-picker
+      appearance="field"
+      triggerId="report-range"
+      [from]="from()"
+      [to]="to()"
+      [maxDate]="maxDate()"
+      (rangeChange)="onRangeChange($event)"
+    />
+    @if (rangeError(); as message) {
+      <p class="text-xs text-[var(--color-danger-text)]" role="alert">{{ message }}</p>
+    }
+  </div>
+
+  <app-select
+    label="Department"
+    [options]="departmentOptions()"
+    [value]="departmentId() ?? ''"
+    (valueChange)="onDepartmentChange($event)"
+  />
+
+  <app-input
+    label="Search"
+    placeholder="Name or employee no."
+    [value]="search()"
+    (valueChange)="onSearchChange($event)"
+  />
+</section>
+
+<p class="mb-2 text-xs text-[var(--color-text-secondary)]">{{ definition().description }}</p>
+
+@if (error(); as message) {
+  <app-error-state [message]="message" [retryable]="true" (retry)="load()" />
+} @else if (loading() && !report()) {
+  <p class="py-10 text-center text-sm text-[var(--color-text-secondary)]" role="status">
+    Loading the report…
+  </p>
+} @else if (report(); as data) {
+  @if (data.rows.length === 0) {
+    <app-empty-state
+      title="Nobody to show for these filters."
+      description="Try a different date range, department or search."
+    />
+  } @else {
+    <div
+      class="overflow-x-auto rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)]"
+      [class.opacity-60]="loading()"
+      [attr.aria-busy]="loading()"
+    >
+      <table class="w-full text-left text-sm">
+        <caption class="sr-only">
+          Attendance summary from
+          {{
+            data.from | date: 'mediumDate'
+          }}
+          to
+          {{
+            data.to | date: 'mediumDate'
+          }}
+        </caption>
+        <thead
+          class="bg-[var(--color-surface-muted)] text-xs uppercase text-[var(--color-text-secondary)]"
+        >
+          <tr>
+            @for (column of visibleColumns(); track column.key) {
+              <th
+                scope="col"
+                class="whitespace-nowrap px-3 py-2 font-medium"
+                [class.text-right]="column.numeric"
+              >
+                {{ column.label }}
+              </th>
+            }
+          </tr>
+        </thead>
+        <tbody>
+          @for (row of data.rows; track row.employeeId) {
+            <tr class="border-t border-[var(--color-border)]">
+              @for (column of visibleColumns(); track column.key) {
+                <td
+                  class="px-3 py-2"
+                  [class.text-right]="column.numeric"
+                  [class.tabular-nums]="column.numeric"
+                  [class.font-mono]="column.key === 'employeeNumber'"
+                  [class.text-xs]="column.key === 'employeeNumber'"
+                >
+                  {{ cellText(row, column.key) }}
+                </td>
+              }
+            </tr>
+          }
+        </tbody>
+        <tfoot class="border-t border-[var(--color-border)] font-medium">
+          <tr>
+            @for (column of visibleColumns(); track column.key; let first = $first) {
+              @if (first) {
+                <th scope="row" class="whitespace-nowrap px-3 py-2 text-left">
+                  {{ data.totals.employees }}
+                  {{ data.totals.employees === 1 ? 'employee' : 'employees' }}
+                </th>
+              } @else {
+                <td
+                  class="px-3 py-2"
+                  [class.text-right]="column.numeric"
+                  [class.tabular-nums]="column.numeric"
+                >
+                  {{ totalText(data, column.key) }}
+                </td>
+              }
+            }
+          </tr>
+        </tfoot>
+      </table>
+    </div>
+    <p class="mt-2 text-xs text-[var(--color-text-secondary)]">
+      Present includes late days. Attendance is present ÷ (present + absent); leave is not counted
+      against it.
+    </p>
+  }
+}

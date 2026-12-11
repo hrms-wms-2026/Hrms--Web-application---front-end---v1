@@ -1,0 +1,291 @@
+import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { HttpErrorResponse } from '@angular/common/http';
+import { of, throwError } from 'rxjs';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import {
+  ATTENDANCE_SUMMARY_COLUMNS_STORAGE_KEY,
+  ReportsComponent,
+  rangeDays,
+  readSavedColumns,
+} from './reports.component';
+import { ReportsApiService } from '../../data-access/reports-api.service';
+import { NotificationService } from '../../../../core/services/notification.service';
+import {
+  AttendanceSummaryReport,
+  AttendanceSummaryRow,
+  DEFAULT_ATTENDANCE_SUMMARY_COLUMNS,
+} from '../../models/report.model';
+
+function row(overrides: Partial<AttendanceSummaryRow> = {}): AttendanceSummaryRow {
+  return {
+    employeeId: 'e1',
+    employeeNumber: 'UT010020',
+    name: 'Suntharalingam Sutharsan',
+    department: 'Engineering',
+    position: 'Developer',
+    workingDays: 21,
+    presentDays: 11,
+    lateDays: 2,
+    absentDays: 10,
+    leaveDays: 0,
+    pendingDays: 0,
+    attendanceRate: 52.4,
+    ...overrides,
+  };
+}
+
+function report(rows: AttendanceSummaryRow[] = [row()]): AttendanceSummaryReport {
+  return {
+    from: '2026-11-01',
+    to: '2026-11-10',
+    rows,
+    departments: [{ id: 'd1', name: 'Engineering' }],
+    totals: {
+      employees: rows.length,
+      workingDays: rows.reduce((s, r) => s + r.workingDays, 0),
+      presentDays: rows.reduce((s, r) => s + r.presentDays, 0),
+      lateDays: rows.reduce((s, r) => s + r.lateDays, 0),
+      absentDays: rows.reduce((s, r) => s + r.absentDays, 0),
+      leaveDays: rows.reduce((s, r) => s + r.leaveDays, 0),
+      attendanceRate: 52.4,
+    },
+    generatedAt: '2026-11-10T10:00:00Z',
+  };
+}
+
+describe('ReportsComponent', () => {
+  let fixture: ComponentFixture<ReportsComponent>;
+  let component: ReportsComponent;
+  let api: {
+    attendanceSummary: ReturnType<typeof vi.fn>;
+    exportAttendanceSummary: ReturnType<typeof vi.fn>;
+  };
+  let notifications: { error: ReturnType<typeof vi.fn> };
+
+  beforeEach(() => localStorage.removeItem(ATTENDANCE_SUMMARY_COLUMNS_STORAGE_KEY));
+  afterEach(() => {
+    vi.useRealTimers();
+    localStorage.removeItem(ATTENDANCE_SUMMARY_COLUMNS_STORAGE_KEY);
+  });
+
+  function headers(): string[] {
+    return Array.from(
+      (fixture.nativeElement as HTMLElement).querySelectorAll('thead th'),
+      (th) => th.textContent?.trim() ?? '',
+    );
+  }
+
+  it('shows the default columns, hiding position and not-yet-recorded', async () => {
+    await setup();
+    expect(headers()).toEqual([
+      'Employee no',
+      'Name',
+      'Department',
+      'Working days',
+      'Present',
+      'Late',
+      'Absent',
+      'Leave',
+      'Attendance %',
+    ]);
+    expect(fixture.nativeElement.textContent).toContain('(2 hidden)');
+  });
+
+  it('removes a column from the preview and the export, and remembers it', async () => {
+    await setup();
+    const blob = new Blob(['x']);
+    api.exportAttendanceSummary.mockReturnValue(of({ blob, fileName: 'a.csv' }));
+    component.saveFile = vi.fn();
+
+    component.toggleColumn('department');
+    component.toggleColumn('lateDays');
+    fixture.detectChanges();
+
+    expect(headers()).not.toContain('Department');
+    expect(headers()).not.toContain('Late');
+    component.export('csv');
+    expect(api.exportAttendanceSummary).toHaveBeenLastCalledWith(expect.anything(), 'csv', [
+      'employeeNumber',
+      'name',
+      'workingDays',
+      'presentDays',
+      'absentDays',
+      'leaveDays',
+      'attendanceRate',
+    ]);
+    expect(
+      JSON.parse(localStorage.getItem(ATTENDANCE_SUMMARY_COLUMNS_STORAGE_KEY) ?? '[]'),
+    ).not.toContain('department');
+  });
+
+  it('never drops the employee no or name', async () => {
+    await setup();
+    component.toggleColumn('name');
+    component.toggleColumn('employeeNumber');
+    expect(component.visibleColumns().map((c) => c.key)).toContain('name');
+    expect(component.visibleColumns().map((c) => c.key)).toContain('employeeNumber');
+  });
+
+  it('opens the column panel with locked boxes disabled, and resets to default', async () => {
+    await setup();
+    (fixture.nativeElement as HTMLElement)
+      .querySelector<HTMLButtonElement>('[data-testid="report-columns-toggle"]')!
+      .click();
+    fixture.detectChanges();
+    const nameBox = (fixture.nativeElement as HTMLElement).querySelector<HTMLInputElement>(
+      '[data-testid="report-column-name"]',
+    )!;
+    expect(nameBox.disabled).toBe(true);
+    expect(nameBox.checked).toBe(true);
+
+    const positionBox = (fixture.nativeElement as HTMLElement).querySelector<HTMLInputElement>(
+      '[data-testid="report-column-position"]',
+    )!;
+    positionBox.click();
+    fixture.detectChanges();
+    expect(headers()).toContain('Position');
+
+    component.resetColumns();
+    fixture.detectChanges();
+    expect(headers()).not.toContain('Position');
+  });
+
+  it('restores a saved choice and ignores unknown keys', async () => {
+    localStorage.setItem(
+      ATTENDANCE_SUMMARY_COLUMNS_STORAGE_KEY,
+      JSON.stringify(['absentDays', 'salary']),
+    );
+    await setup();
+    expect(headers()).toEqual(['Employee no', 'Name', 'Absent']);
+    expect(fixture.nativeElement.textContent).toContain('1 employee');
+  });
+
+  it('falls back to the defaults when the saved choice is unreadable', () => {
+    expect(readSavedColumns('not json')).toEqual([...DEFAULT_ATTENDANCE_SUMMARY_COLUMNS]);
+    expect(readSavedColumns(null)).toEqual([...DEFAULT_ATTENDANCE_SUMMARY_COLUMNS]);
+  });
+
+  async function setup(data: AttendanceSummaryReport = report()) {
+    api = {
+      attendanceSummary: vi.fn().mockReturnValue(of(data)),
+      exportAttendanceSummary: vi.fn(),
+    };
+    notifications = { error: vi.fn() };
+    TestBed.resetTestingModule();
+    await TestBed.configureTestingModule({
+      imports: [ReportsComponent],
+      providers: [
+        { provide: ReportsApiService, useValue: api },
+        { provide: NotificationService, useValue: notifications },
+      ],
+    }).compileComponents();
+    fixture = TestBed.createComponent(ReportsComponent);
+    component = fixture.componentInstance;
+    component.today = new Date(2026, 10, 10);
+    fixture.detectChanges();
+  }
+
+  it('opens on this month so far and shows the rows and totals', async () => {
+    await setup();
+
+    expect(api.attendanceSummary).toHaveBeenCalledWith({
+      from: '2026-11-01',
+      to: '2026-11-10',
+      departmentId: null,
+      search: '',
+    });
+    const text: string = fixture.nativeElement.textContent;
+    expect(text).toContain('UT010020');
+    expect(text).toContain('Suntharalingam Sutharsan');
+    expect(text).toContain('52.4%');
+    expect(text).toContain('1 employee');
+  });
+
+  it('reloads with the department filter', async () => {
+    await setup();
+    component.onDepartmentChange('d1');
+    expect(api.attendanceSummary).toHaveBeenLastCalledWith(
+      expect.objectContaining({ departmentId: 'd1' }),
+    );
+    component.onDepartmentChange('');
+    expect(api.attendanceSummary).toHaveBeenLastCalledWith(
+      expect.objectContaining({ departmentId: null }),
+    );
+  });
+
+  it('debounces search', async () => {
+    await setup();
+    vi.useFakeTimers();
+    component.onSearchChange('UT');
+    component.onSearchChange('UT0100');
+    expect(api.attendanceSummary).toHaveBeenCalledTimes(1);
+    vi.advanceTimersByTime(300);
+    expect(api.attendanceSummary).toHaveBeenCalledTimes(2);
+    expect(api.attendanceSummary).toHaveBeenLastCalledWith(
+      expect.objectContaining({ search: 'UT0100' }),
+    );
+  });
+
+  it('blocks ranges over the limit without calling the server', async () => {
+    await setup();
+    component.onRangeChange({ from: '2026-01-01', to: '2026-11-10' });
+    fixture.detectChanges();
+    expect(api.attendanceSummary).toHaveBeenCalledTimes(1);
+    expect(fixture.nativeElement.textContent).toContain('Pick a range of 92 days or fewer.');
+    expect(component.canExport()).toBe(false);
+  });
+
+  it('downloads the server file in the chosen format', async () => {
+    await setup();
+    const blob = new Blob(['x']);
+    api.exportAttendanceSummary.mockReturnValue(of({ blob, fileName: 'attendance-summary.xlsx' }));
+    const save = vi.fn();
+    component.saveFile = save;
+
+    component.export('xlsx');
+
+    expect(api.exportAttendanceSummary).toHaveBeenCalledWith(
+      expect.objectContaining({ from: '2026-11-01' }),
+      'xlsx',
+      [...DEFAULT_ATTENDANCE_SUMMARY_COLUMNS],
+    );
+    expect(save).toHaveBeenCalledWith(blob, 'attendance-summary.xlsx');
+    expect(component.exporting()).toBeNull();
+  });
+
+  it('tells the user when the download fails', async () => {
+    await setup();
+    api.exportAttendanceSummary.mockReturnValue(
+      throwError(() => new HttpErrorResponse({ status: 500 })),
+    );
+    component.export('csv');
+    expect(notifications.error).toHaveBeenCalled();
+  });
+
+  it('does not export an empty report', async () => {
+    await setup(report([]));
+    expect(component.canExport()).toBe(false);
+    expect(fixture.nativeElement.textContent).toContain('Nobody to show for these filters.');
+  });
+
+  it('shows the server message when the report fails', async () => {
+    await setup();
+    api.attendanceSummary.mockReturnValue(
+      throwError(
+        () =>
+          new HttpErrorResponse({
+            status: 400,
+            error: { detail: 'Pick a range of 92 days or fewer.' },
+          }),
+      ),
+    );
+    component.load();
+    fixture.detectChanges();
+    expect(fixture.nativeElement.textContent).toContain('Pick a range of 92 days or fewer.');
+  });
+
+  it('counts range days inclusively', () => {
+    expect(rangeDays('2026-11-01', '2026-11-01')).toBe(1);
+    expect(rangeDays('2026-11-01', '2026-11-30')).toBe(30);
+  });
+});

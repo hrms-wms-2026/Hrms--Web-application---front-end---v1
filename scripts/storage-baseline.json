@@ -32,6 +32,9 @@
   "src/app/modules/people/models/employee-columns.ts": {
     "storageCalls": 2
   },
+  "src/app/modules/settings/feature/reports/reports.component.ts": {
+    "storageCalls": 2
+  },
   "src/app/modules/work/feature/project-list/project-list.component.ts": {
     "storageCalls": 2
   },
