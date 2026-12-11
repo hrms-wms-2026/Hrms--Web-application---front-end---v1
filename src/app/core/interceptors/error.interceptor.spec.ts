@@ -388,17 +388,15 @@ describe('errorInterceptor', () => {
       http
         .post('/api/v1/leave/requests', {}, { headers: { 'X-Correlation-ID': 'req-sent-1' } })
         .subscribe({ error: () => {} });
-      httpMock
-        .expectOne('/api/v1/leave/requests')
-        .flush(
-          {
-            type: 'about:blank',
-            title: 'Bad Request',
-            status: 400,
-            detail: 'End date must be after start date.',
-          },
-          { status: 400, statusText: 'Bad Request' },
-        );
+      httpMock.expectOne('/api/v1/leave/requests').flush(
+        {
+          type: 'about:blank',
+          title: 'Bad Request',
+          status: 400,
+          detail: 'End date must be after start date.',
+        },
+        { status: 400, statusText: 'Bad Request' },
+      );
 
       expect(log.recent()).toEqual([
         expect.objectContaining({
