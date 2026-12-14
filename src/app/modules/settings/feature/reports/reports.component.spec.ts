@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ReportsComponent, rangeDays } from './reports.component';
 import {
   ReportsApiService,
+  attendanceCorrectionsView,
   attendanceSummaryView,
   dailyRegisterView,
   checklistProgressView,
@@ -21,6 +22,7 @@ import {
 import { PermissionService } from '../../../../core/auth/state/permission.service';
 import { NotificationService } from '../../../../core/services/notification.service';
 import {
+  AttendanceCorrectionsReport,
   AttendanceSummaryReport,
   AttendanceSummaryRow,
   DailyRegisterReport,
@@ -359,6 +361,83 @@ function checklistReport(): ChecklistProgressReport {
       finished: 0,
       openTasks: 3,
       overdueTasks: 2,
+    },
+    generatedAt: '2026-12-14T10:00:00Z',
+  };
+}
+
+function correctionsReport(): AttendanceCorrectionsReport {
+  const row = {
+    employeeId: 'e1',
+    employeeNumber: 'UT010020',
+    name: 'Ann Able',
+    department: 'Engineering',
+    workDate: '2026-12-10',
+    originalBreakMinutes: null,
+    requestedBreakMinutes: null,
+    approvedBreakMinutes: null,
+    reason: 'Forgot to clock in',
+    autoApproved: 'No',
+    requestedBy: 'Ann Able',
+    onBehalf: 'No',
+    submittedOn: '2026-12-10 17:30',
+    reviewComment: null,
+  };
+  return {
+    from: '2026-12-01',
+    to: '2026-12-14',
+    timezone: 'Asia/Kolkata',
+    rows: [
+      {
+        ...row,
+        id: 'c1',
+        typeKey: 'clock_in',
+        type: 'Clock in',
+        originalIn: '10:00',
+        originalOut: '17:00',
+        requestedIn: '09:00',
+        requestedOut: null,
+        approvedIn: null,
+        approvedOut: null,
+        paidMinutesChange: null,
+        paidHoursChange: null,
+        statusKey: 'pending',
+        status: 'Pending',
+        reviewedBy: null,
+        reviewedOn: null,
+        daysWaiting: 5,
+      },
+      {
+        ...row,
+        id: 'c2',
+        typeKey: 'clock_out',
+        type: 'Clock out',
+        originalIn: '09:00',
+        originalOut: '16:00',
+        requestedIn: null,
+        requestedOut: '18:00',
+        approvedIn: null,
+        approvedOut: '18:00',
+        paidMinutesChange: 120,
+        paidHoursChange: 2,
+        statusKey: 'approved',
+        status: 'Approved',
+        reviewedBy: 'Hana Hr',
+        reviewedOn: '2026-12-11 11:30',
+        daysWaiting: null,
+      },
+    ],
+    totalCount: 2,
+    departments: [],
+    totals: {
+      requests: 2,
+      employees: 1,
+      pending: 1,
+      approved: 1,
+      rejected: 0,
+      cancelled: 0,
+      paidMinutesChange: 120,
+      paidHoursChange: 2,
     },
     generatedAt: '2026-12-14T10:00:00Z',
   };
@@ -769,11 +848,13 @@ describe('ReportsComponent', () => {
                             ? employeeDirectoryView(directoryReport())
                             : id === 'checklist-progress'
                               ? checklistProgressView(checklistReport())
-                              : id === 'project-hours'
-                                ? projectHoursView(projectHoursReport())
-                                : id === 'task-delivery'
-                                  ? taskDeliveryView(taskDeliveryReport())
-                                  : attendanceSummaryView(data),
+                              : id === 'attendance-corrections'
+                                ? attendanceCorrectionsView(correctionsReport())
+                                : id === 'project-hours'
+                                  ? projectHoursView(projectHoursReport())
+                                  : id === 'task-delivery'
+                                    ? taskDeliveryView(taskDeliveryReport())
+                                    : attendanceSummaryView(data),
           ),
         ),
       exportReport: vi.fn(),
@@ -918,6 +999,7 @@ describe('ReportsComponent', () => {
       'attendance-summary',
       'daily-register',
       'overtime',
+      'attendance-corrections',
     ]);
   });
 
@@ -1433,6 +1515,54 @@ describe('ReportsComponent', () => {
     modules = ['time_attendance'];
     await setup();
     expect(component['reportOptions'].map((o) => o.value)).not.toContain('task-delivery');
+  });
+
+  it('runs attendance corrections with Pending and Approved ticked, red waits over 3 days and the summary line', async () => {
+    modules = ['time_attendance'];
+    await setup();
+    expect(component['reportOptions'].map((o) => o.value)).toContain('attendance-corrections');
+    component.onReportChange('attendance-corrections');
+    fixture.detectChanges();
+    const element = fixture.nativeElement as HTMLElement;
+
+    expect(api.run).toHaveBeenLastCalledWith(
+      'attendance-corrections',
+      expect.objectContaining({ statuses: ['pending', 'approved'], projectId: null }),
+    );
+    expect(element.querySelector('#report-range')).not.toBeNull();
+    expect(headers()).toEqual([
+      'Employee no',
+      'Name',
+      'Department',
+      'Work date',
+      'Type',
+      'Was in',
+      'Was out',
+      'Asked in',
+      'Asked out',
+      'Paid time change (h)',
+      'Reason',
+      'Status',
+      'Requested by',
+      'Submitted',
+      'Reviewed by',
+      'Days waiting',
+    ]);
+    expect(element.textContent).toContain('2 corrections');
+    const red = Array.from(
+      element.querySelectorAll('tbody span.text-\\[var\\(--color-danger-text\\)\\]'),
+      (span) => span.textContent?.trim(),
+    );
+    expect(red).toEqual(['5']);
+    expect(element.querySelector('[data-testid="report-summary"]')?.textContent?.trim()).toBe(
+      '2 corrections · 1 approved · 1 pending · +2.00 h paid time',
+    );
+
+    element.querySelector<HTMLButtonElement>('[data-testid="report-status-on_behalf"]')!.click();
+    expect(api.run).toHaveBeenLastCalledWith(
+      'attendance-corrections',
+      expect.objectContaining({ statuses: ['pending', 'approved', 'on_behalf'] }),
+    );
   });
 
   it('runs checklist progress as of today with In progress ticked, red overdue and the summary line', async () => {

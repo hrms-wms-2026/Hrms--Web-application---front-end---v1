@@ -74,6 +74,63 @@ describe('ReportsApiService', () => {
     req.flush({});
   });
 
+  it('asks for attendance corrections with the range, chips as statuses= and a preview cap', () => {
+    let view: ReportView | undefined;
+    service
+      .run('attendance-corrections', {
+        ...filters,
+        departmentId: 'd1',
+        statuses: ['pending', 'on_behalf'],
+        projectId: 'p1',
+      })
+      .subscribe((v) => (view = v));
+    const req = http.expectOne((r) => r.url.endsWith('/reports/attendance-corrections'));
+    expect(req.request.params.get('from')).toBe('2026-11-01');
+    expect(req.request.params.get('to')).toBe('2026-11-30');
+    expect(req.request.params.get('departmentId')).toBe('d1');
+    expect(req.request.params.get('search')).toBe('ann');
+    expect(req.request.params.getAll('statuses')).toEqual(['pending', 'on_behalf']);
+    expect(req.request.params.get('previewLimit')).toBe('500');
+    expect(req.request.params.has('projectId')).toBe(false);
+    req.flush({
+      from: '2026-11-01',
+      to: '2026-11-30',
+      timezone: 'Asia/Kolkata',
+      rows: [],
+      totalCount: 42,
+      departments: [],
+      totals: {
+        requests: 42,
+        employees: 9,
+        pending: 8,
+        approved: 30,
+        rejected: 3,
+        cancelled: 1,
+        paidMinutesChange: 390,
+        paidHoursChange: 6.5,
+      },
+      generatedAt: '2026-11-30T10:00:00Z',
+    });
+    expect(view?.totalCount).toBe(42);
+    expect(view?.totals).toEqual({ paidHoursChange: 6.5, paidMinutesChange: 390 });
+    expect(view?.summary).toBe('42 corrections · 30 approved · 8 pending · +6.50 h paid time');
+  });
+
+  it('exports attendance corrections with the range and its chips', () => {
+    let file: { fileName: string } | undefined;
+    service
+      .exportReport('attendance-corrections', { ...filters, statuses: ['approved'] }, 'csv', [
+        'reason',
+      ])
+      .subscribe((f) => (file = f));
+    const req = http.expectOne((r) => r.url.endsWith('/reports/attendance-corrections/export'));
+    expect(req.request.params.get('from')).toBe('2026-11-01');
+    expect(req.request.params.getAll('statuses')).toEqual(['approved']);
+    expect(req.request.params.getAll('columns')).toEqual(['reason']);
+    req.flush(new Blob(['x']));
+    expect(file?.fileName).toBe('attendance-corrections-2026-11-01-to-2026-11-30.csv');
+  });
+
   it('exports the timesheet from its own endpoint', () => {
     service.exportReport('timesheet', { ...filters, projectId: 'p1' }, 'xlsx', []).subscribe();
     const req = http.expectOne((r) => r.url.endsWith('/reports/timesheet/export'));
