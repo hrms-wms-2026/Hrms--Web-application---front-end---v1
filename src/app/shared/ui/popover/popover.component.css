@@ -20,3 +20,11 @@
   right: auto;
   left: 0;
 }
+
+.app-popover__panel--flush {
+  padding: 0;
+  border: 0;
+  border-radius: 1.25rem;
+  background: transparent;
+  box-shadow: none;
+}
