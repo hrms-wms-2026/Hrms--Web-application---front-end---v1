@@ -1,6 +1,7 @@
 /** Settings → Reports. One entry per report the page can run; new reports are added here. */
 export type ReportId =
   | 'attendance-summary'
+  | 'attendance-corrections'
   | 'checklist-progress'
   | 'daily-register'
   | 'employee-directory'
@@ -417,6 +418,65 @@ export const CHECKLIST_PROGRESS_STATES: readonly ReportStatusOption[] = [
   { value: 'finished', label: 'Finished' },
 ];
 
+/** Every attendance corrections column. Matches AttendanceCorrectionsReportColumns.All. */
+export const ATTENDANCE_CORRECTIONS_COLUMNS: readonly ReportColumn[] = [
+  { key: 'employeeNumber', label: 'Employee no', locked: true, format: 'code' },
+  { key: 'name', label: 'Name', locked: true },
+  { key: 'department', label: 'Department' },
+  { key: 'workDate', label: 'Work date', format: 'date' },
+  { key: 'type', label: 'Type' },
+  { key: 'originalIn', label: 'Was in', format: 'time' },
+  { key: 'originalOut', label: 'Was out', format: 'time' },
+  { key: 'originalBreakMinutes', label: 'Was break (min)', format: 'number' },
+  { key: 'requestedIn', label: 'Asked in', format: 'time' },
+  { key: 'requestedOut', label: 'Asked out', format: 'time' },
+  { key: 'requestedBreakMinutes', label: 'Asked break (min)', format: 'number' },
+  { key: 'approvedIn', label: 'Approved in', format: 'time' },
+  { key: 'approvedOut', label: 'Approved out', format: 'time' },
+  { key: 'approvedBreakMinutes', label: 'Approved break (min)', format: 'number' },
+  { key: 'paidHoursChange', label: 'Paid time change (h)', format: 'hours' },
+  { key: 'paidMinutesChange', label: 'Paid time change (min)', format: 'number' },
+  { key: 'reason', label: 'Reason' },
+  { key: 'status', label: 'Status' },
+  { key: 'autoApproved', label: 'Auto-approved' },
+  { key: 'requestedBy', label: 'Requested by' },
+  { key: 'onBehalf', label: 'Asked by someone else' },
+  { key: 'submittedOn', label: 'Submitted' },
+  { key: 'reviewedBy', label: 'Reviewed by' },
+  { key: 'reviewedOn', label: 'Reviewed' },
+  { key: 'reviewComment', label: 'Review comment' },
+  { key: 'daysWaiting', label: 'Days waiting', format: 'number', dangerAbove: 3 },
+];
+
+/** Break minutes, approved times, minutes, auto-approved, on-behalf, review times and comment are opt-in. */
+export const DEFAULT_ATTENDANCE_CORRECTIONS_COLUMNS: readonly string[] = [
+  'employeeNumber',
+  'name',
+  'department',
+  'workDate',
+  'type',
+  'originalIn',
+  'originalOut',
+  'requestedIn',
+  'requestedOut',
+  'paidHoursChange',
+  'reason',
+  'status',
+  'requestedBy',
+  'submittedOn',
+  'reviewedBy',
+  'daysWaiting',
+];
+
+/** Status chips match any; "Asked by someone else" narrows them (none ticked = every request). */
+export const ATTENDANCE_CORRECTIONS_STATUSES: readonly ReportStatusOption[] = [
+  { value: 'pending', label: 'Pending' },
+  { value: 'approved', label: 'Approved' },
+  { value: 'rejected', label: 'Rejected' },
+  { value: 'cancelled', label: 'Cancelled' },
+  { value: 'on_behalf', label: 'Asked by someone else' },
+];
+
 export const REPORTS: readonly ReportDefinition[] = [
   {
     id: 'attendance-summary',
@@ -623,6 +683,29 @@ export const REPORTS: readonly ReportDefinition[] = [
     rowNoun: ['employee', 'employees'],
     footnote:
       'Counts up to yesterday: the daily figures are written overnight. Active % is active ÷ (active + idle) over the whole range; activity score and data coverage are averaged over days with data. A dash means no monitoring data.',
+  },
+  {
+    id: 'attendance-corrections',
+    label: 'Attendance corrections',
+    description:
+      'Every request to fix a clock-in, clock-out, break or day: what it was, what was asked and approved, and by whom.',
+    permissions: ['attendance:read'],
+    modules: ['time_attendance'],
+    columns: ATTENDANCE_CORRECTIONS_COLUMNS,
+    defaultColumns: DEFAULT_ATTENDANCE_CORRECTIONS_COLUMNS,
+    columnsStorageKey: 'crownus.reports.attendanceCorrections.columns',
+    searchPlaceholder: 'Name, employee no. or reason',
+    projectFilter: false,
+    leaveTypeFilter: false,
+    statusOptions: ATTENDANCE_CORRECTIONS_STATUSES,
+    statusHeading: 'Status',
+    defaultStatuses: ['pending', 'approved'],
+    daysOffFilter: false,
+    yearFilter: false,
+    negativeFilter: false,
+    rowNoun: ['correction', 'corrections'],
+    footnote:
+      'Rows follow the work date. Times are in the company\'s timezone. Paid time change is worked time after an approved correction minus before it. "Asked by someone else" keeps only requests a manager or HR made for the person.',
   },
   {
     id: 'timesheet',
@@ -1033,6 +1116,61 @@ export interface ChecklistProgressReport {
     finished: number;
     openTasks: number;
     overdueTasks: number;
+  };
+  generatedAt: string;
+}
+
+export interface AttendanceCorrectionsRow {
+  id: string;
+  employeeId: string;
+  employeeNumber: string;
+  name: string;
+  department: string | null;
+  workDate: string;
+  typeKey: string;
+  type: string;
+  originalIn: string | null;
+  originalOut: string | null;
+  originalBreakMinutes: number | null;
+  requestedIn: string | null;
+  requestedOut: string | null;
+  requestedBreakMinutes: number | null;
+  approvedIn: string | null;
+  approvedOut: string | null;
+  approvedBreakMinutes: number | null;
+  paidMinutesChange: number | null;
+  paidHoursChange: number | null;
+  reason: string;
+  statusKey: string;
+  status: string;
+  autoApproved: string;
+  requestedBy: string;
+  onBehalf: string;
+  /** Local "yyyy-MM-dd HH:mm" in the company's timezone. */
+  submittedOn: string;
+  reviewedBy: string | null;
+  reviewedOn: string | null;
+  reviewComment: string | null;
+  daysWaiting: number | null;
+}
+
+export interface AttendanceCorrectionsReport {
+  from: string;
+  to: string;
+  /** The legal entity's timezone the times are shown in. */
+  timezone: string;
+  rows: readonly AttendanceCorrectionsRow[];
+  totalCount: number;
+  departments: readonly ReportOption[];
+  totals: {
+    requests: number;
+    employees: number;
+    pending: number;
+    approved: number;
+    rejected: number;
+    cancelled: number;
+    paidMinutesChange: number;
+    paidHoursChange: number;
   };
   generatedAt: string;
 }
