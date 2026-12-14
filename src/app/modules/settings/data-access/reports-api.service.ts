@@ -11,6 +11,7 @@ import {
   DailyRegisterReport,
   EmployeeDirectoryReport,
   JoinersLeaversReport,
+  LeaveApprovalsReport,
   LeaveBalanceReport,
   LeaveTakenReport,
   MeetingAttendanceReport,
@@ -51,6 +52,8 @@ export class ReportsApiService {
         return this.dailyRegister(filters).pipe(map(dailyRegisterView));
       case 'leave-taken':
         return this.leaveTaken(filters).pipe(map(leaveTakenView));
+      case 'leave-approvals':
+        return this.leaveApprovals(filters).pipe(map(leaveApprovalsView));
       case 'leave-balance':
         return this.leaveBalance(filters).pipe(map(leaveBalanceView));
       case 'productivity':
@@ -134,6 +137,17 @@ export class ReportsApiService {
   }
 
   /** The first REPORT_PREVIEW_LIMIT requests; totals cover every row. */
+  /** Requests by submitted day; leave type filter and chips (`statuses=`) as in Leave taken. */
+  leaveApprovals(filters: ReportFilters): Observable<LeaveApprovalsReport> {
+    return this.http.get<LeaveApprovalsReport>(`${this.baseUrl}/leave-approvals`, {
+      params: toHttpParams({
+        ...paramValues(filters),
+        ...leaveTakenParams(filters),
+        previewLimit: REPORT_PREVIEW_LIMIT,
+      }),
+    });
+  }
+
   leaveTaken(filters: ReportFilters): Observable<LeaveTakenReport> {
     return this.http.get<LeaveTakenReport>(`${this.baseUrl}/leave-taken`, {
       params: toHttpParams({
@@ -212,7 +226,7 @@ export class ReportsApiService {
     const extra =
       reportId === 'daily-register'
         ? registerParams(filters)
-        : reportId === 'leave-taken'
+        : reportId === 'leave-taken' || reportId === 'leave-approvals'
           ? leaveTakenParams(filters)
           : reportId === 'attendance-corrections'
             ? { statuses: [...filters.statuses] }
@@ -496,6 +510,32 @@ export function leaveTakenView(report: LeaveTakenReport): ReportView {
     departments: report.departments,
     projects: [],
     leaveTypes: report.leaveTypes,
+  };
+}
+
+export function leaveApprovalsView(report: LeaveApprovalsReport): ReportView {
+  const t = report.totals;
+  const parts = [
+    `${t.requests} ${t.requests === 1 ? 'request' : 'requests'}`,
+    `${t.pending} pending`,
+  ];
+  if (t.averageHoursToDecide !== null)
+    parts.push(`${t.averageHoursToDecide.toFixed(1)} h average to decide`);
+  if (t.oldestWaitingDays !== null)
+    parts.push(
+      `oldest waiting ${t.oldestWaitingDays} ${t.oldestWaitingDays === 1 ? 'day' : 'days'}`,
+    );
+  return {
+    from: report.from,
+    to: report.to,
+    rows: report.rows.map((row) => ({ ...row })),
+    totalRows: report.rows.length,
+    totalCount: report.totalCount,
+    totals: {},
+    departments: report.departments,
+    projects: [],
+    leaveTypes: report.leaveTypes,
+    summary: parts.join(' · '),
   };
 }
 

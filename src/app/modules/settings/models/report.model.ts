@@ -7,6 +7,7 @@ export type ReportId =
   | 'daily-register'
   | 'employee-directory'
   | 'joiners-leavers'
+  | 'leave-approvals'
   | 'leave-balance'
   | 'leave-taken'
   | 'meeting-attendance'
@@ -568,6 +569,57 @@ export const MEETING_ATTENDANCE_OUTCOMES: readonly ReportStatusOption[] = [
   { value: 'late_or_left_early', label: 'Late or left early' },
 ];
 
+/** Every leave approvals column. Matches LeaveApprovalsReportColumns.All. */
+export const LEAVE_APPROVALS_COLUMNS: readonly ReportColumn[] = [
+  { key: 'employeeNumber', label: 'Employee no', locked: true, format: 'code' },
+  { key: 'name', label: 'Name', locked: true },
+  { key: 'department', label: 'Department' },
+  { key: 'leaveType', label: 'Leave type' },
+  { key: 'startDate', label: 'From', format: 'date' },
+  { key: 'endDate', label: 'To', format: 'date' },
+  { key: 'hours', label: 'Hours', format: 'hours' },
+  { key: 'submittedOn', label: 'Submitted' },
+  { key: 'status', label: 'Status' },
+  { key: 'approvers', label: 'Approvers' },
+  { key: 'decidedBy', label: 'Decided by' },
+  { key: 'decidedOn', label: 'Decided' },
+  { key: 'hoursToDecide', label: 'Hours to decide', format: 'number', dangerAbove: 48 },
+  { key: 'daysWaiting', label: 'Days waiting', format: 'number', dangerAbove: 2 },
+  { key: 'approvalRule', label: 'Approval rule' },
+  { key: 'delegates', label: 'Delegates' },
+  { key: 'onBehalf', label: 'Submitted for them' },
+  { key: 'submittedBy', label: 'Submitted by' },
+  { key: 'noticeMissed', label: 'Notice missed' },
+  { key: 'comment', label: 'Comment' },
+];
+
+/** Approval rule, delegates, who submitted, notice missed and the comment are opt-in. */
+export const DEFAULT_LEAVE_APPROVALS_COLUMNS: readonly string[] = [
+  'employeeNumber',
+  'name',
+  'department',
+  'leaveType',
+  'startDate',
+  'endDate',
+  'hours',
+  'submittedOn',
+  'status',
+  'approvers',
+  'decidedBy',
+  'decidedOn',
+  'hoursToDecide',
+  'daysWaiting',
+];
+
+/** Status chips match any; "Waiting over 2 days" narrows them (none ticked = every request). */
+export const LEAVE_APPROVALS_STATUSES: readonly ReportStatusOption[] = [
+  { value: 'pending', label: 'Pending' },
+  { value: 'approved', label: 'Approved' },
+  { value: 'rejected', label: 'Rejected' },
+  { value: 'cancelled', label: 'Cancelled' },
+  { value: 'waiting_over_2_days', label: 'Waiting over 2 days' },
+];
+
 export const REPORTS: readonly ReportDefinition[] = [
   {
     id: 'attendance-summary',
@@ -729,6 +781,28 @@ export const REPORTS: readonly ReportDefinition[] = [
     rowNoun: ['request', 'requests'],
     footnote:
       'Days and hours are what is booked now, after partial cancels or date changes. "In range" counts only the days between the chosen dates, so a leave that crosses the start or end still shows its full dates.',
+  },
+  {
+    id: 'leave-approvals',
+    label: 'Leave approvals',
+    description:
+      'Each leave request submitted in the date range: who approves it, who decided, how long it took and what is still waiting.',
+    permissions: ['leave:read'],
+    modules: ['leave'],
+    columns: LEAVE_APPROVALS_COLUMNS,
+    defaultColumns: DEFAULT_LEAVE_APPROVALS_COLUMNS,
+    columnsStorageKey: 'crownus.reports.leaveApprovals.columns',
+    searchPlaceholder: 'Name, employee no., leave type or approver',
+    projectFilter: false,
+    leaveTypeFilter: true,
+    statusOptions: LEAVE_APPROVALS_STATUSES,
+    defaultStatuses: ['pending'],
+    daysOffFilter: false,
+    yearFilter: false,
+    negativeFilter: false,
+    rowNoun: ['request', 'requests'],
+    footnote:
+      "Rows follow the day the request was submitted. Times are in the company's timezone. Hours to decide runs from submission to the final decision; auto-approved requests are left out of the average. Partly cancelled requests count as approved.",
   },
   {
     id: 'overtime',
@@ -1253,6 +1327,57 @@ export interface ChecklistProgressReport {
     finished: number;
     openTasks: number;
     overdueTasks: number;
+  };
+  generatedAt: string;
+}
+
+export interface LeaveApprovalsRow {
+  requestId: string;
+  employeeId: string;
+  employeeNumber: string;
+  name: string;
+  department: string | null;
+  leaveType: string;
+  startDate: string;
+  endDate: string;
+  hours: number;
+  /** Local "yyyy-MM-dd HH:mm" in the company's timezone. */
+  submittedOn: string;
+  statusKey: string;
+  status: string;
+  approvers: string | null;
+  decidedBy: string | null;
+  decidedOn: string | null;
+  hoursToDecide: number | null;
+  daysWaiting: number | null;
+  approvalRule: string | null;
+  delegates: string | null;
+  onBehalf: string;
+  submittedBy: string;
+  noticeMissed: string;
+  comment: string | null;
+}
+
+export interface LeaveApprovalsReport {
+  from: string;
+  to: string;
+  /** The legal entity's timezone the times are shown in. */
+  timezone: string;
+  rows: readonly LeaveApprovalsRow[];
+  totalCount: number;
+  departments: readonly ReportOption[];
+  leaveTypes: readonly ReportOption[];
+  totals: {
+    requests: number;
+    employees: number;
+    pending: number;
+    approved: number;
+    rejected: number;
+    cancelled: number;
+    /** Over decided requests, auto-approved left out; null when none. */
+    averageHoursToDecide: number | null;
+    /** Null when nothing is pending. */
+    oldestWaitingDays: number | null;
   };
   generatedAt: string;
 }
