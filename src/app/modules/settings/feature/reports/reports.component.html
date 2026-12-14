@@ -192,7 +192,9 @@
         definition().yearFilter
           ? 'Try a different year, department, leave type or search. Balances appear once entitlements are generated in Leave → Entitlements.'
           : definition().asOfToday
-            ? 'Try a different department, employment type or search.'
+            ? 'Try a different department, ' +
+              (definition().statusHeading ?? 'status').toLowerCase() +
+              ' or search.'
             : definition().projectFilter
               ? 'Try a different date range, department, project or search.'
               : definition().leaveTypeFilter
