@@ -74,6 +74,61 @@ describe('ReportsApiService', () => {
     req.flush({});
   });
 
+  it('asks for attendance alerts with the range, chips as states= and a preview cap', () => {
+    let view: ReportView | undefined;
+    service
+      .run('attendance-alerts', {
+        ...filters,
+        departmentId: 'd1',
+        statuses: ['open', 'with_deduction'],
+        projectId: 'p1',
+      })
+      .subscribe((v) => (view = v));
+    const req = http.expectOne((r) => r.url.endsWith('/reports/attendance-alerts'));
+    expect(req.request.params.get('from')).toBe('2026-11-01');
+    expect(req.request.params.get('to')).toBe('2026-11-30');
+    expect(req.request.params.get('departmentId')).toBe('d1');
+    expect(req.request.params.getAll('states')).toEqual(['open', 'with_deduction']);
+    expect(req.request.params.get('previewLimit')).toBe('500');
+    for (const name of ['statuses', 'projectId']) {
+      expect(req.request.params.has(name)).toBe(false);
+    }
+    req.flush({
+      from: '2026-11-01',
+      to: '2026-11-30',
+      timezone: 'Asia/Kolkata',
+      rows: [],
+      totalCount: 120,
+      departments: [],
+      totals: {
+        alerts: 120,
+        employees: 30,
+        open: 35,
+        excused: 40,
+        confirmed: 40,
+        convertedToLeave: 5,
+        deductedHours: 18.5,
+      },
+      generatedAt: '2026-11-30T10:00:00Z',
+    });
+    expect(view?.totalCount).toBe(120);
+    expect(view?.totals).toEqual({ deductedHours: 18.5 });
+    expect(view?.summary).toBe('120 alerts · 35 open · 18.50 h leave deducted');
+  });
+
+  it('exports attendance alerts with the range and its chips', () => {
+    let file: { fileName: string } | undefined;
+    service
+      .exportReport('attendance-alerts', { ...filters, statuses: ['excused'] }, 'xlsx', ['issue'])
+      .subscribe((f) => (file = f));
+    const req = http.expectOne((r) => r.url.endsWith('/reports/attendance-alerts/export'));
+    expect(req.request.params.get('from')).toBe('2026-11-01');
+    expect(req.request.params.getAll('states')).toEqual(['excused']);
+    expect(req.request.params.getAll('columns')).toEqual(['issue']);
+    req.flush(new Blob(['x']));
+    expect(file?.fileName).toBe('attendance-alerts-2026-11-01-to-2026-11-30.xlsx');
+  });
+
   it('asks for attendance corrections with the range, chips as statuses= and a preview cap', () => {
     let view: ReportView | undefined;
     service

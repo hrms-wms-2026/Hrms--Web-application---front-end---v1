@@ -2,6 +2,7 @@
 export type ReportId =
   | 'attendance-summary'
   | 'attendance-corrections'
+  | 'attendance-alerts'
   | 'checklist-progress'
   | 'daily-register'
   | 'employee-directory'
@@ -477,6 +478,48 @@ export const ATTENDANCE_CORRECTIONS_STATUSES: readonly ReportStatusOption[] = [
   { value: 'on_behalf', label: 'Asked by someone else' },
 ];
 
+/** Every attendance alerts column. Matches AttendanceAlertsReportColumns.All. */
+export const ATTENDANCE_ALERTS_COLUMNS: readonly ReportColumn[] = [
+  { key: 'employeeNumber', label: 'Employee no', locked: true, format: 'code' },
+  { key: 'name', label: 'Name', locked: true },
+  { key: 'department', label: 'Department' },
+  { key: 'workDate', label: 'Work date', format: 'date' },
+  { key: 'issue', label: 'Issue' },
+  { key: 'detail', label: 'Detail' },
+  { key: 'state', label: 'State' },
+  { key: 'resolvedBy', label: 'Resolved by' },
+  { key: 'resolvedOn', label: 'Resolved' },
+  { key: 'note', label: 'Note' },
+  { key: 'deductedHours', label: 'Leave deducted (h)', format: 'hours' },
+  { key: 'deductionStatus', label: 'Deduction' },
+  { key: 'leaveType', label: 'Deducted from' },
+  { key: 'detectedOn', label: 'Raised' },
+  { key: 'daysOpen', label: 'Days open', format: 'number', dangerAbove: 3 },
+];
+
+/** Detail, resolved time, note, deduction status and raised time are opt-in. */
+export const DEFAULT_ATTENDANCE_ALERTS_COLUMNS: readonly string[] = [
+  'employeeNumber',
+  'name',
+  'department',
+  'workDate',
+  'issue',
+  'state',
+  'resolvedBy',
+  'deductedHours',
+  'leaveType',
+  'daysOpen',
+];
+
+/** State chips match any; "With a deduction" narrows them (none ticked = every alert). */
+export const ATTENDANCE_ALERTS_STATES: readonly ReportStatusOption[] = [
+  { value: 'open', label: 'Open' },
+  { value: 'excused', label: 'Excused' },
+  { value: 'confirmed', label: 'Confirmed' },
+  { value: 'converted_to_leave', label: 'Converted to leave' },
+  { value: 'with_deduction', label: 'With a deduction' },
+];
+
 export const REPORTS: readonly ReportDefinition[] = [
   {
     id: 'attendance-summary',
@@ -683,6 +726,29 @@ export const REPORTS: readonly ReportDefinition[] = [
     rowNoun: ['employee', 'employees'],
     footnote:
       'Counts up to yesterday: the daily figures are written overnight. Active % is active ÷ (active + idle) over the whole range; activity score and data coverage are averaged over days with data. A dash means no monitoring data.',
+  },
+  {
+    id: 'attendance-alerts',
+    label: 'Attendance alerts',
+    description:
+      'Every attendance alert raised (late, absent, missing clock-out and more), what the reviewer decided and any leave deducted.',
+    permissions: ['attendance:read'],
+    modules: ['time_attendance'],
+    columns: ATTENDANCE_ALERTS_COLUMNS,
+    defaultColumns: DEFAULT_ATTENDANCE_ALERTS_COLUMNS,
+    columnsStorageKey: 'crownus.reports.attendanceAlerts.columns',
+    searchPlaceholder: 'Name, employee no. or issue',
+    projectFilter: false,
+    leaveTypeFilter: false,
+    statusOptions: ATTENDANCE_ALERTS_STATES,
+    statusHeading: 'State',
+    defaultStatuses: ['open'],
+    daysOffFilter: false,
+    yearFilter: false,
+    negativeFilter: false,
+    rowNoun: ['alert', 'alerts'],
+    footnote:
+      'Rows follow the work date. Times are in the company\'s timezone. Leave deducted counts charged and pending deductions; refunded ones are listed but not counted. "With a deduction" keeps only alerts that take leave.',
   },
   {
     id: 'attendance-corrections',
@@ -1116,6 +1182,49 @@ export interface ChecklistProgressReport {
     finished: number;
     openTasks: number;
     overdueTasks: number;
+  };
+  generatedAt: string;
+}
+
+export interface AttendanceAlertsRow {
+  id: string;
+  employeeId: string;
+  employeeNumber: string;
+  name: string;
+  department: string | null;
+  workDate: string;
+  issueKey: string;
+  issue: string;
+  detail: string | null;
+  stateKey: string;
+  state: string;
+  resolvedBy: string | null;
+  /** Local "yyyy-MM-dd HH:mm" in the company's timezone. */
+  resolvedOn: string | null;
+  note: string | null;
+  deductedHours: number | null;
+  deductionStatus: string | null;
+  leaveType: string | null;
+  detectedOn: string;
+  daysOpen: number | null;
+}
+
+export interface AttendanceAlertsReport {
+  from: string;
+  to: string;
+  /** The legal entity's timezone the times are shown in. */
+  timezone: string;
+  rows: readonly AttendanceAlertsRow[];
+  totalCount: number;
+  departments: readonly ReportOption[];
+  totals: {
+    alerts: number;
+    employees: number;
+    open: number;
+    excused: number;
+    confirmed: number;
+    convertedToLeave: number;
+    deductedHours: number;
   };
   generatedAt: string;
 }

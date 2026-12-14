@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ReportsComponent, rangeDays } from './reports.component';
 import {
   ReportsApiService,
+  attendanceAlertsView,
   attendanceCorrectionsView,
   attendanceSummaryView,
   dailyRegisterView,
@@ -22,6 +23,7 @@ import {
 import { PermissionService } from '../../../../core/auth/state/permission.service';
 import { NotificationService } from '../../../../core/services/notification.service';
 import {
+  AttendanceAlertsReport,
   AttendanceCorrectionsReport,
   AttendanceSummaryReport,
   AttendanceSummaryRow,
@@ -361,6 +363,66 @@ function checklistReport(): ChecklistProgressReport {
       finished: 0,
       openTasks: 3,
       overdueTasks: 2,
+    },
+    generatedAt: '2026-12-14T10:00:00Z',
+  };
+}
+
+function alertsReport(): AttendanceAlertsReport {
+  const row = {
+    employeeId: 'e1',
+    employeeNumber: 'UT010020',
+    name: 'Ann Able',
+    department: 'Engineering',
+    workDate: '2026-12-10',
+    detail: null,
+    note: null,
+    detectedOn: '2026-12-11 01:30',
+  };
+  return {
+    from: '2026-12-01',
+    to: '2026-12-14',
+    timezone: 'Asia/Kolkata',
+    rows: [
+      {
+        ...row,
+        id: 'a1',
+        issueKey: 'missing_clock_outs',
+        issue: 'Missing clock-out',
+        stateKey: 'open',
+        state: 'Open',
+        resolvedBy: null,
+        resolvedOn: null,
+        deductedHours: null,
+        deductionStatus: null,
+        leaveType: null,
+        daysOpen: 4,
+      },
+      {
+        ...row,
+        id: 'a2',
+        issueKey: 'late_clock_ins',
+        issue: 'Late clock-in',
+        stateKey: 'confirmed',
+        state: 'Confirmed',
+        resolvedBy: 'Hana Hr',
+        resolvedOn: '2026-12-11 11:30',
+        deductedHours: 0.5,
+        deductionStatus: 'Charged',
+        leaveType: 'Annual leave',
+        daysOpen: null,
+      },
+    ],
+    totalCount: 2,
+    departments: [],
+    totals: {
+      alerts: 2,
+      employees: 1,
+      open: 1,
+      excused: 0,
+      confirmed: 1,
+      convertedToLeave: 0,
+      deductedHours: 0.5,
     },
     generatedAt: '2026-12-14T10:00:00Z',
   };
@@ -850,11 +912,13 @@ describe('ReportsComponent', () => {
                               ? checklistProgressView(checklistReport())
                               : id === 'attendance-corrections'
                                 ? attendanceCorrectionsView(correctionsReport())
-                                : id === 'project-hours'
-                                  ? projectHoursView(projectHoursReport())
-                                  : id === 'task-delivery'
-                                    ? taskDeliveryView(taskDeliveryReport())
-                                    : attendanceSummaryView(data),
+                                : id === 'attendance-alerts'
+                                  ? attendanceAlertsView(alertsReport())
+                                  : id === 'project-hours'
+                                    ? projectHoursView(projectHoursReport())
+                                    : id === 'task-delivery'
+                                      ? taskDeliveryView(taskDeliveryReport())
+                                      : attendanceSummaryView(data),
           ),
         ),
       exportReport: vi.fn(),
@@ -999,6 +1063,7 @@ describe('ReportsComponent', () => {
       'attendance-summary',
       'daily-register',
       'overtime',
+      'attendance-alerts',
       'attendance-corrections',
     ]);
   });
@@ -1515,6 +1580,49 @@ describe('ReportsComponent', () => {
     modules = ['time_attendance'];
     await setup();
     expect(component['reportOptions'].map((o) => o.value)).not.toContain('task-delivery');
+  });
+
+  it('runs attendance alerts with Open ticked, red after 3 days open and the summary line', async () => {
+    modules = ['time_attendance'];
+    await setup();
+    component.onReportChange('attendance-alerts');
+    fixture.detectChanges();
+    const element = fixture.nativeElement as HTMLElement;
+
+    expect(api.run).toHaveBeenLastCalledWith(
+      'attendance-alerts',
+      expect.objectContaining({ statuses: ['open'], projectId: null }),
+    );
+    expect(element.querySelector('#report-range')).not.toBeNull();
+    expect(headers()).toEqual([
+      'Employee no',
+      'Name',
+      'Department',
+      'Work date',
+      'Issue',
+      'State',
+      'Resolved by',
+      'Leave deducted (h)',
+      'Deducted from',
+      'Days open',
+    ]);
+    expect(element.textContent).toContain('2 alerts');
+    const red = Array.from(
+      element.querySelectorAll('tbody span.text-\\[var\\(--color-danger-text\\)\\]'),
+      (span) => span.textContent?.trim(),
+    );
+    expect(red).toEqual(['4']);
+    expect(element.querySelector('[data-testid="report-summary"]')?.textContent?.trim()).toBe(
+      '2 alerts · 1 open · 0.50 h leave deducted',
+    );
+
+    element
+      .querySelector<HTMLButtonElement>('[data-testid="report-status-with_deduction"]')!
+      .click();
+    expect(api.run).toHaveBeenLastCalledWith(
+      'attendance-alerts',
+      expect.objectContaining({ statuses: ['open', 'with_deduction'] }),
+    );
   });
 
   it('runs attendance corrections with Pending and Approved ticked, red waits over 3 days and the summary line', async () => {
