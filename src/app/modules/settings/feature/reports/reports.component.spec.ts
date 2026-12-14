@@ -16,6 +16,7 @@ import {
   leaveTakenView,
   meetingAttendanceView,
   leaveApprovalsView,
+  milestoneProgressView,
   overtimeView,
   productivityView,
   projectHoursView,
@@ -38,6 +39,7 @@ import {
   LeaveTakenReport,
   MeetingAttendanceReport,
   LeaveApprovalsReport,
+  MilestoneProgressReport,
   OvertimeReport,
   ProductivityReport,
   ProjectHoursReport,
@@ -367,6 +369,70 @@ function checklistReport(): ChecklistProgressReport {
       finished: 0,
       openTasks: 3,
       overdueTasks: 2,
+    },
+    generatedAt: '2026-12-14T10:00:00Z',
+  };
+}
+
+function milestonesReport(): MilestoneProgressReport {
+  const row = {
+    projectId: 'p1',
+    project: 'Apollo',
+    statusKey: 'active',
+    status: 'Active',
+    runningLate: false,
+    finishedOn: null,
+    delivery: null,
+    goal: null,
+    createdBy: 'Maya Lead',
+    tasksAddedAfterStart: 0,
+  };
+  return {
+    from: '2026-12-01',
+    to: '2026-12-14',
+    timezone: 'Asia/Kolkata',
+    rows: [
+      {
+        ...row,
+        milestoneId: 'm1',
+        milestone: 'Sprint 7',
+        startDate: '2026-11-20',
+        endDate: '2026-12-10',
+        tasksDone: 6,
+        tasksTotal: 10,
+        percentDone: 60,
+        overdueTasks: 2,
+        daysLeft: -4,
+        runningLate: true,
+        hoursLogged: 42.5,
+      },
+      {
+        ...row,
+        milestoneId: 'm2',
+        milestone: 'Sprint 8',
+        startDate: '2026-12-11',
+        endDate: '2026-12-24',
+        tasksDone: 1,
+        tasksTotal: 5,
+        percentDone: 20,
+        overdueTasks: 0,
+        daysLeft: 10,
+        hoursLogged: 6,
+      },
+    ],
+    totalCount: 2,
+    projects: [{ id: 'p1', name: 'Apollo' }],
+    totals: {
+      milestones: 2,
+      draft: 0,
+      active: 2,
+      complete: 0,
+      achieved: 0,
+      runningLate: 1,
+      tasksDone: 7,
+      tasksTotal: 15,
+      percentDone: 46.7,
+      hoursLogged: 48.5,
     },
     generatedAt: '2026-12-14T10:00:00Z',
   };
@@ -1047,11 +1113,13 @@ describe('ReportsComponent', () => {
                                     ? meetingAttendanceView(meetingsReport())
                                     : id === 'leave-approvals'
                                       ? leaveApprovalsView(approvalsReport())
-                                      : id === 'project-hours'
-                                        ? projectHoursView(projectHoursReport())
-                                        : id === 'task-delivery'
-                                          ? taskDeliveryView(taskDeliveryReport())
-                                          : attendanceSummaryView(data),
+                                      : id === 'milestone-progress'
+                                        ? milestoneProgressView(milestonesReport())
+                                        : id === 'project-hours'
+                                          ? projectHoursView(projectHoursReport())
+                                          : id === 'task-delivery'
+                                            ? taskDeliveryView(taskDeliveryReport())
+                                            : attendanceSummaryView(data),
           ),
         ),
       exportReport: vi.fn(),
@@ -1801,6 +1869,62 @@ describe('ReportsComponent', () => {
       'meeting-attendance',
       expect.objectContaining({ statuses: ['joined', 'no_join_recorded', 'late_or_left_early'] }),
     );
+  });
+
+  it('runs milestone progress with Active ticked, a project filter, no department filter and red late milestones', async () => {
+    modules = ['work_management'];
+    await setup();
+    expect(component['reportOptions'].map((o) => o.value)).toContain('milestone-progress');
+    component.onReportChange('milestone-progress');
+    fixture.detectChanges();
+    const element = fixture.nativeElement as HTMLElement;
+
+    expect(api.run).toHaveBeenLastCalledWith(
+      'milestone-progress',
+      expect.objectContaining({ statuses: ['active'] }),
+    );
+    const labels = Array.from(element.querySelectorAll('.app-select__label'), (l) =>
+      l.textContent?.trim(),
+    );
+    expect(labels).toContain('Project');
+    expect(labels).not.toContain('Department');
+    expect(headers()).toEqual([
+      'Project',
+      'Milestone',
+      'Start',
+      'End',
+      'Status',
+      'Tasks done',
+      'Tasks',
+      '% done',
+      'Overdue tasks',
+      'Days left',
+      'Hours logged',
+      'Finished',
+    ]);
+    const red = Array.from(
+      element.querySelectorAll('tbody span.text-\\[var\\(--color-danger-text\\)\\]'),
+      (span) => span.textContent?.trim(),
+    );
+    expect(red).toEqual(['2', '-4']);
+    expect(element.querySelector('[data-testid="report-summary"]')?.textContent?.trim()).toBe(
+      '2 milestones · 2 active · 1 running late · 47% of tasks done',
+    );
+
+    element.querySelector<HTMLButtonElement>('[data-testid="report-status-running_late"]')!.click();
+    expect(api.run).toHaveBeenLastCalledWith(
+      'milestone-progress',
+      expect.objectContaining({ statuses: ['active', 'running_late'] }),
+    );
+  });
+
+  it('still shows the department filter on reports about people', async () => {
+    await setup();
+    const labels = Array.from(
+      (fixture.nativeElement as HTMLElement).querySelectorAll('.app-select__label'),
+      (l) => l.textContent?.trim(),
+    );
+    expect(labels).toContain('Department');
   });
 
   it('runs leave approvals with Pending ticked, red long waits and the summary line', async () => {

@@ -215,6 +215,100 @@ describe('ReportsApiService', () => {
     expect(file?.fileName).toBe('meeting-attendance-2026-11-01-to-2026-11-30.csv');
   });
 
+  it('asks for milestone progress with the range, project, chips as statuses= and no department', () => {
+    let view: ReportView | undefined;
+    service
+      .run('milestone-progress', {
+        ...filters,
+        departmentId: 'd1',
+        projectId: 'p1',
+        statuses: ['active', 'running_late'],
+      })
+      .subscribe((v) => (view = v));
+    const req = http.expectOne((r) => r.url.endsWith('/reports/milestone-progress'));
+    expect(req.request.params.get('from')).toBe('2026-11-01');
+    expect(req.request.params.get('to')).toBe('2026-11-30');
+    expect(req.request.params.get('projectId')).toBe('p1');
+    expect(req.request.params.getAll('statuses')).toEqual(['active', 'running_late']);
+    expect(req.request.params.get('previewLimit')).toBe('500');
+    expect(req.request.params.has('departmentId')).toBe(false);
+    req.flush({
+      from: '2026-11-01',
+      to: '2026-11-30',
+      timezone: 'Asia/Kolkata',
+      rows: [],
+      totalCount: 18,
+      projects: [{ id: 'p1', name: 'Apollo' }],
+      totals: {
+        milestones: 18,
+        draft: 2,
+        active: 5,
+        complete: 6,
+        achieved: 5,
+        runningLate: 3,
+        tasksDone: 144,
+        tasksTotal: 200,
+        percentDone: 72,
+        hoursLogged: 310.5,
+      },
+      generatedAt: '2026-11-30T10:00:00Z',
+    });
+    expect(view?.totalCount).toBe(18);
+    expect(view?.projects).toEqual([{ id: 'p1', name: 'Apollo' }]);
+    expect(view?.departments).toEqual([]);
+    expect(view?.summary).toBe('18 milestones · 5 active · 3 running late · 72% of tasks done');
+  });
+
+  it('leaves the task share out of the milestone summary when there are no tasks', () => {
+    let view: ReportView | undefined;
+    service.run('milestone-progress', filters).subscribe((v) => (view = v));
+    http
+      .expectOne((r) => r.url.endsWith('/reports/milestone-progress'))
+      .flush({
+        from: '2026-11-01',
+        to: '2026-11-30',
+        timezone: 'UTC',
+        rows: [],
+        totalCount: 1,
+        projects: [],
+        totals: {
+          milestones: 1,
+          draft: 1,
+          active: 0,
+          complete: 0,
+          achieved: 0,
+          runningLate: 0,
+          tasksDone: 0,
+          tasksTotal: 0,
+          percentDone: null,
+          hoursLogged: 0,
+        },
+        generatedAt: '2026-11-30T10:00:00Z',
+      });
+    expect(view?.summary).toBe('1 milestone · 0 active · 0 running late');
+  });
+
+  it('exports milestone progress with the range, project and its chips', () => {
+    let file: { fileName: string } | undefined;
+    service
+      .exportReport(
+        'milestone-progress',
+        { ...filters, departmentId: 'd1', projectId: 'p1', statuses: ['complete'] },
+        'csv',
+        ['delivery'],
+      )
+      .subscribe((f) => (file = f));
+    const req = http.expectOne((r) => r.url.endsWith('/reports/milestone-progress/export'));
+    expect(req.request.params.get('from')).toBe('2026-11-01');
+    expect(req.request.params.get('projectId')).toBe('p1');
+    expect(req.request.params.getAll('statuses')).toEqual(['complete']);
+    expect(req.request.params.getAll('columns')).toEqual(['delivery']);
+    expect(req.request.params.get('format')).toBe('csv');
+    expect(req.request.params.has('departmentId')).toBe(false);
+    req.flush(new Blob(['x']));
+    expect(file?.fileName).toBe('milestone-progress-2026-11-01-to-2026-11-30.csv');
+  });
+
   it('asks for leave approvals with the range, leave type, chips as statuses= and a preview cap', () => {
     let view: ReportView | undefined;
     service

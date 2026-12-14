@@ -8,6 +8,7 @@ export type ReportId =
   | 'employee-directory'
   | 'joiners-leavers'
   | 'leave-approvals'
+  | 'milestone-progress'
   | 'leave-balance'
   | 'leave-taken'
   | 'meeting-attendance'
@@ -59,6 +60,8 @@ export interface ReportDefinition {
   /** Where this browser keeps the user's column choice. */
   columnsStorageKey: string;
   searchPlaceholder: string;
+  /** Hides the Department filter when false (reports whose rows are not people). Shown by default. */
+  departmentFilter?: boolean;
   /** Shows the Project filter. */
   projectFilter: boolean;
   /** Shows the Leave type filter. */
@@ -620,6 +623,51 @@ export const LEAVE_APPROVALS_STATUSES: readonly ReportStatusOption[] = [
   { value: 'waiting_over_2_days', label: 'Waiting over 2 days' },
 ];
 
+/** Every milestone progress column. Matches MilestoneProgressReportColumns.All. */
+export const MILESTONE_PROGRESS_COLUMNS: readonly ReportColumn[] = [
+  { key: 'project', label: 'Project', locked: true },
+  { key: 'milestone', label: 'Milestone', locked: true },
+  { key: 'startDate', label: 'Start', format: 'date' },
+  { key: 'endDate', label: 'End', format: 'date' },
+  { key: 'status', label: 'Status' },
+  { key: 'tasksDone', label: 'Tasks done', format: 'number' },
+  { key: 'tasksTotal', label: 'Tasks', format: 'number' },
+  { key: 'percentDone', label: '% done', format: 'percent' },
+  { key: 'overdueTasks', label: 'Overdue tasks', format: 'number', positiveIsDanger: true },
+  { key: 'daysLeft', label: 'Days left', format: 'number', negativeIsDanger: true },
+  { key: 'hoursLogged', label: 'Hours logged', format: 'hours' },
+  { key: 'finishedOn', label: 'Finished', format: 'date' },
+  { key: 'delivery', label: 'On time' },
+  { key: 'goal', label: 'Goal' },
+  { key: 'createdBy', label: 'Created by' },
+  { key: 'tasksAddedAfterStart', label: 'Added after start', format: 'number' },
+];
+
+/** Goal, who created it, on time and tasks added after the start are opt-in. */
+export const DEFAULT_MILESTONE_PROGRESS_COLUMNS: readonly string[] = [
+  'project',
+  'milestone',
+  'startDate',
+  'endDate',
+  'status',
+  'tasksDone',
+  'tasksTotal',
+  'percentDone',
+  'overdueTasks',
+  'daysLeft',
+  'hoursLogged',
+  'finishedOn',
+];
+
+/** Status chips match any; "Running late" narrows them (none ticked = every milestone). */
+export const MILESTONE_PROGRESS_STATUSES: readonly ReportStatusOption[] = [
+  { value: 'active', label: 'Active' },
+  { value: 'draft', label: 'Draft' },
+  { value: 'complete', label: 'Complete' },
+  { value: 'achieved', label: 'Achieved' },
+  { value: 'running_late', label: 'Running late' },
+];
+
 export const REPORTS: readonly ReportDefinition[] = [
   {
     id: 'attendance-summary',
@@ -871,6 +919,29 @@ export const REPORTS: readonly ReportDefinition[] = [
     rowNoun: ['alert', 'alerts'],
     footnote:
       'Rows follow the work date. Times are in the company\'s timezone. Leave deducted counts charged and pending deductions; refunded ones are listed but not counted. "With a deduction" keeps only alerts that take leave.',
+  },
+  {
+    id: 'milestone-progress',
+    label: 'Milestone progress',
+    description:
+      'Each milestone of your projects in the date range: tasks done, overdue tasks, days left, hours logged and whether it finished on time.',
+    permissions: [],
+    modules: ['work_management'],
+    columns: MILESTONE_PROGRESS_COLUMNS,
+    defaultColumns: DEFAULT_MILESTONE_PROGRESS_COLUMNS,
+    columnsStorageKey: 'crownus.reports.milestoneProgress.columns',
+    searchPlaceholder: 'Project or milestone',
+    departmentFilter: false,
+    projectFilter: true,
+    leaveTypeFilter: false,
+    statusOptions: MILESTONE_PROGRESS_STATUSES,
+    defaultStatuses: ['active'],
+    daysOffFilter: false,
+    yearFilter: false,
+    negativeFilter: false,
+    rowNoun: ['milestone', 'milestones'],
+    footnote:
+      "Lists the milestones of the projects you are a member of whose dates overlap the range. Drafts have no dates yet, so they show whatever the range. Today is the company's. Hours logged are all clocked time on the milestone's tasks, by anyone.",
   },
   {
     id: 'meeting-attendance',
@@ -1327,6 +1398,55 @@ export interface ChecklistProgressReport {
     finished: number;
     openTasks: number;
     overdueTasks: number;
+  };
+  generatedAt: string;
+}
+
+export interface MilestoneProgressRow {
+  milestoneId: string;
+  projectId: string;
+  project: string;
+  milestone: string;
+  startDate: string | null;
+  endDate: string | null;
+  statusKey: string;
+  status: string;
+  tasksDone: number;
+  tasksTotal: number;
+  percentDone: number | null;
+  overdueTasks: number;
+  /** Active milestones with an end date only; negative once the end has passed. */
+  daysLeft: number | null;
+  runningLate: boolean;
+  hoursLogged: number;
+  finishedOn: string | null;
+  /** "On time" or "Late" once finished. */
+  delivery: string | null;
+  goal: string | null;
+  createdBy: string | null;
+  tasksAddedAfterStart: number | null;
+}
+
+export interface MilestoneProgressReport {
+  from: string;
+  to: string;
+  /** The legal entity's timezone "today" is taken in. */
+  timezone: string;
+  rows: readonly MilestoneProgressRow[];
+  totalCount: number;
+  projects: readonly ReportOption[];
+  totals: {
+    milestones: number;
+    draft: number;
+    active: number;
+    complete: number;
+    achieved: number;
+    runningLate: number;
+    tasksDone: number;
+    tasksTotal: number;
+    /** Null when the listed milestones have no tasks. */
+    percentDone: number | null;
+    hoursLogged: number;
   };
   generatedAt: string;
 }
