@@ -4,7 +4,13 @@ import { TestBed } from '@angular/core/testing';
 import { environment } from '../../../../environments/environment';
 import { ProjectApiService } from './project-api.service';
 import { ProjectDetailDto, ProjectListItemDto, PagedResultDto } from '../models/dto/project.dto';
-import { MyProjectMilestoneDto, ObjectiveDetailDto, ObjectiveSubtreeResponseDto, EditObjectiveRequestDto, CreateObjectiveRequestDto } from '../models/dto/milestone.dto';
+import {
+  MyProjectMilestoneDto,
+  ObjectiveDetailDto,
+  ObjectiveSubtreeResponseDto,
+  EditObjectiveRequestDto,
+  CreateObjectiveRequestDto,
+} from '../models/dto/milestone.dto';
 import { ObjectiveTreeItemDto } from '../models/dto/objective-tree.dto';
 import { ProjectWorkGraphDto } from '../models/dto/project-work-graph.dto';
 
@@ -14,7 +20,7 @@ describe('ProjectApiService', () => {
 
   beforeEach(() => {
     TestBed.configureTestingModule({
-      providers: [ProjectApiService, provideHttpClient(), provideHttpClientTesting()]
+      providers: [ProjectApiService, provideHttpClient(), provideHttpClientTesting()],
     });
     service = TestBed.inject(ProjectApiService);
     httpMock = TestBed.inject(HttpTestingController);
@@ -24,11 +30,19 @@ describe('ProjectApiService', () => {
 
   it('lists my projects with paging params', () => {
     const page: PagedResultDto<ProjectListItemDto> = {
-      items: [], pageNumber: 1, pageSize: 20, totalCount: 0, totalPages: 0, hasNext: false, hasPrevious: false
+      items: [],
+      pageNumber: 1,
+      pageSize: 20,
+      totalCount: 0,
+      totalPages: 0,
+      hasNext: false,
+      hasPrevious: false,
     };
     service.listMine(1, 20).subscribe((res) => expect(res).toEqual(page));
 
-    const req = httpMock.expectOne(`${environment.apiUrl}/work/projects/mine?pageNumber=1&pageSize=20`);
+    const req = httpMock.expectOne(
+      `${environment.apiUrl}/work/projects/mine?pageNumber=1&pageSize=20`,
+    );
     expect(req.request.method).toBe('GET');
     req.flush(page);
   });
@@ -39,22 +53,35 @@ describe('ProjectApiService', () => {
 
     const req = httpMock.expectOne(`${environment.apiUrl}/work/projects/member-candidates`);
     expect(req.request.method).toBe('GET');
-    req.flush([{ employeeId: 'e1', name: 'Arun Kumar', avatarFileId: 'f1' }, { employeeId: 'e2', name: 'Nila', avatarFileId: null }]);
+    req.flush([
+      {
+        employeeId: 'e1',
+        name: 'Arun Kumar',
+        avatarFileId: 'f1',
+        positionName: 'Team lead',
+        departmentName: 'Engineering',
+      },
+      { employeeId: 'e2', name: 'Nila', avatarFileId: null },
+    ]);
     expect(received).toEqual([
-      { id: 'e1', name: 'Arun Kumar', avatarFileId: 'f1' },
-      { id: 'e2', name: 'Nila', avatarFileId: null }
+      { id: 'e1', name: 'Arun Kumar', avatarFileId: 'f1', detail: 'Team lead · Engineering' },
+      { id: 'e2', name: 'Nila', avatarFileId: null, detail: null },
     ]);
   });
 
   it('passes the search text to member-candidates', () => {
     service.searchMemberCandidates('pri').subscribe();
 
-    const req = httpMock.expectOne(`${environment.apiUrl}/work/projects/member-candidates?search=pri`);
+    const req = httpMock.expectOne(
+      `${environment.apiUrl}/work/projects/member-candidates?search=pri`,
+    );
     req.flush([]);
   });
 
   it('builds a cache-busted logo URL from the project id and logo file id', () => {
-    expect(service.getLogoUrl('p1', 'file-123')).toBe(`${environment.apiUrl}/work/projects/p1/logo?v=file-123`);
+    expect(service.getLogoUrl('p1', 'file-123')).toBe(
+      `${environment.apiUrl}/work/projects/p1/logo?v=file-123`,
+    );
   });
 
   it('gets a project by id', () => {
@@ -68,11 +95,23 @@ describe('ProjectApiService', () => {
 
   it('creates a project via multipart/form-data', () => {
     const response = { project: { id: 'p1', name: 'Website Revamp' } };
-    service.create({
-      categoryId: 'cat1', name: 'Website Revamp', identifier: 'WEB', description: 'Rebuild',
-      startDate: '2026-08-01', targetDate: '2026-12-01', releaseDate: '2026-11-15', color: '#2563EB',
-      actualHours: 0, defaultObjectiveAllocatedHours: 40, logoFile: null, bannerFile: null, memberEmployeeIds: []
-    }).subscribe((res) => expect(res).toEqual(response));
+    service
+      .create({
+        categoryId: 'cat1',
+        name: 'Website Revamp',
+        identifier: 'WEB',
+        description: 'Rebuild',
+        startDate: '2026-08-01',
+        targetDate: '2026-12-01',
+        releaseDate: '2026-11-15',
+        color: '#2563EB',
+        actualHours: 0,
+        defaultObjectiveAllocatedHours: 40,
+        logoFile: null,
+        bannerFile: null,
+        memberEmployeeIds: [],
+      })
+      .subscribe((res) => expect(res).toEqual(response));
 
     const req = httpMock.expectOne(`${environment.apiUrl}/work/projects`);
     expect(req.request.method).toBe('POST');
@@ -85,11 +124,23 @@ describe('ProjectApiService', () => {
   it('includes the logo file in the multipart request when provided', () => {
     const response = { project: { id: 'p1', name: 'Website Revamp' } };
     const logoFile = new File(['fake'], 'logo.png', { type: 'image/png' });
-    service.create({
-      categoryId: 'cat1', name: 'Website Revamp', identifier: 'WEB', description: 'Rebuild',
-      startDate: '2026-08-01', targetDate: '2026-12-01', releaseDate: '2026-11-15', color: '#2563EB',
-      actualHours: 0, defaultObjectiveAllocatedHours: 40, logoFile, bannerFile: null, memberEmployeeIds: []
-    }).subscribe((res) => expect(res).toEqual(response));
+    service
+      .create({
+        categoryId: 'cat1',
+        name: 'Website Revamp',
+        identifier: 'WEB',
+        description: 'Rebuild',
+        startDate: '2026-08-01',
+        targetDate: '2026-12-01',
+        releaseDate: '2026-11-15',
+        color: '#2563EB',
+        actualHours: 0,
+        defaultObjectiveAllocatedHours: 40,
+        logoFile,
+        bannerFile: null,
+        memberEmployeeIds: [],
+      })
+      .subscribe((res) => expect(res).toEqual(response));
 
     const req = httpMock.expectOne(`${environment.apiUrl}/work/projects`);
     expect((req.request.body as FormData).get('logo')).toBe(logoFile);
@@ -99,11 +150,23 @@ describe('ProjectApiService', () => {
   it('omits releaseDate when it is null and includes banner independently of logo', () => {
     const response = { project: { id: 'p1', name: 'Website Revamp' } };
     const bannerFile = new File(['fake'], 'banner.png', { type: 'image/png' });
-    service.create({
-      categoryId: 'cat1', name: 'Website Revamp', identifier: 'WEB', description: 'Rebuild',
-      startDate: '2026-08-01', targetDate: '2026-12-01', releaseDate: null, color: '#2563EB',
-      actualHours: 0, defaultObjectiveAllocatedHours: 40, logoFile: null, bannerFile, memberEmployeeIds: []
-    }).subscribe((res) => expect(res).toEqual(response));
+    service
+      .create({
+        categoryId: 'cat1',
+        name: 'Website Revamp',
+        identifier: 'WEB',
+        description: 'Rebuild',
+        startDate: '2026-08-01',
+        targetDate: '2026-12-01',
+        releaseDate: null,
+        color: '#2563EB',
+        actualHours: 0,
+        defaultObjectiveAllocatedHours: 40,
+        logoFile: null,
+        bannerFile,
+        memberEmployeeIds: [],
+      })
+      .subscribe((res) => expect(res).toEqual(response));
 
     const req = httpMock.expectOne(`${environment.apiUrl}/work/projects`);
     const body = req.request.body as FormData;
@@ -116,8 +179,14 @@ describe('ProjectApiService', () => {
   it('edits a project', () => {
     const dto = { id: 'p1', name: 'Website Revamp v2' } as ProjectDetailDto;
     const payload = {
-      name: 'Website Revamp v2', description: 'Rebuild', categoryId: 'cat1',
-      startDate: '2026-08-01', targetDate: '2027-01-01', color: '#2563EB', actualHours: 12, allocatedHours: 60
+      name: 'Website Revamp v2',
+      description: 'Rebuild',
+      categoryId: 'cat1',
+      startDate: '2026-08-01',
+      targetDate: '2027-01-01',
+      color: '#2563EB',
+      actualHours: 12,
+      allocatedHours: 60,
     };
     service.edit('p1', payload).subscribe((res) => expect(res).toEqual(dto));
 
@@ -167,7 +236,11 @@ describe('ProjectApiService', () => {
   it('edits an objective and reports the applied-immediately status', () => {
     const dto = { id: 'o1', title: 'Design Phase v2' } as ObjectiveDetailDto;
     const payload: EditObjectiveRequestDto = {
-      title: 'Design Phase v2', description: 'Updated scope', startDate: '2026-01-01', endDate: '2026-03-01', allocatedHours: 25
+      title: 'Design Phase v2',
+      description: 'Updated scope',
+      startDate: '2026-01-01',
+      endDate: '2026-03-01',
+      allocatedHours: 25,
     };
     service.editObjective('o1', payload).subscribe((res) => {
       expect(res.status).toBe(200);
@@ -182,7 +255,11 @@ describe('ProjectApiService', () => {
 
   it('edits an objective and reports the pending-approval status', () => {
     const payload: EditObjectiveRequestDto = {
-      title: 'Design Phase v2', description: 'Updated scope', startDate: '2026-01-01', endDate: '2026-03-01', allocatedHours: 25
+      title: 'Design Phase v2',
+      description: 'Updated scope',
+      startDate: '2026-01-01',
+      endDate: '2026-03-01',
+      allocatedHours: 25,
     };
     service.editObjective('o1', payload).subscribe((res) => expect(res.status).toBe(202));
 
@@ -205,7 +282,10 @@ describe('ProjectApiService', () => {
   });
 
   it('gets a milestone subtree', () => {
-    const response = { parentObjective: null, objective: { id: 'o1' } } as unknown as ObjectiveSubtreeResponseDto;
+    const response = {
+      parentObjective: null,
+      objective: { id: 'o1' },
+    } as unknown as ObjectiveSubtreeResponseDto;
     service.getMilestoneSubtree('o1').subscribe((res) => expect(res).toEqual(response));
     const req = httpMock.expectOne(`${environment.apiUrl}/work/objectives/o1/tree`);
     expect(req.request.method).toBe('GET');
@@ -214,8 +294,12 @@ describe('ProjectApiService', () => {
 
   it('createObjective POSTs to /work/objectives', () => {
     const payload: CreateObjectiveRequestDto = {
-      parentObjectiveId: 'o1', title: 'Design Phase', description: null,
-      startDate: '2026-01-15', endDate: '2026-03-01', allocatedHours: 20
+      parentObjectiveId: 'o1',
+      title: 'Design Phase',
+      description: null,
+      startDate: '2026-01-15',
+      endDate: '2026-03-01',
+      allocatedHours: 20,
     };
     let result: ObjectiveDetailDto | undefined;
     service.createObjective(payload).subscribe((r) => (result = r));
@@ -237,15 +321,31 @@ describe('ProjectApiService', () => {
     const req = httpMock.expectOne(`${environment.apiUrl}/work/projects/p1/members`);
     expect(req.request.method).toBe('POST');
     expect(req.request.body).toEqual({ employeeId: 'e1' });
-    req.flush({ alreadyMember: false, invitation: { id: 'i1' } }, { status: 202, statusText: 'Accepted' });
+    req.flush(
+      { alreadyMember: false, invitation: { id: 'i1' } },
+      { status: 202, statusText: 'Accepted' },
+    );
   });
 
   it('gets the project-wide objective tree', () => {
-    const items: ObjectiveTreeItemDto[] = [{
-      id: 'o1', parentObjectiveId: null, isDefault: true, title: 'Root', ownerId: 'e1',
-      startDate: '2026-08-01', endDate: '2026-12-01', allocatedHours: 40, completedHours: 0,
-      isActive: true, isAchieved: false, progress: 12.5, ownerName: 'Ada', isOwner: true
-    }];
+    const items: ObjectiveTreeItemDto[] = [
+      {
+        id: 'o1',
+        parentObjectiveId: null,
+        isDefault: true,
+        title: 'Root',
+        ownerId: 'e1',
+        startDate: '2026-08-01',
+        endDate: '2026-12-01',
+        allocatedHours: 40,
+        completedHours: 0,
+        isActive: true,
+        isAchieved: false,
+        progress: 12.5,
+        ownerName: 'Ada',
+        isOwner: true,
+      },
+    ];
     service.getProjectTree('p1').subscribe((res) => expect(res).toEqual(items));
     const req = httpMock.expectOne(`${environment.apiUrl}/work/projects/p1/objectives`);
     expect(req.request.method).toBe('GET');
