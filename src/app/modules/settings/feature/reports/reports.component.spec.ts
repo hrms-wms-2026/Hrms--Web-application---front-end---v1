@@ -7,6 +7,7 @@ import {
   ReportsApiService,
   attendanceSummaryView,
   dailyRegisterView,
+  checklistProgressView,
   employeeDirectoryView,
   joinersLeaversView,
   leaveBalanceView,
@@ -23,6 +24,7 @@ import {
   AttendanceSummaryReport,
   AttendanceSummaryRow,
   DailyRegisterReport,
+  ChecklistProgressReport,
   EmployeeDirectoryReport,
   JoinersLeaversReport,
   LeaveBalanceReport,
@@ -314,6 +316,51 @@ function projectHoursReport(): ProjectHoursReport {
       noEstimate: 1,
     },
     generatedAt: '2026-11-10T10:00:00Z',
+  };
+}
+
+function checklistReport(): ChecklistProgressReport {
+  const base = {
+    department: 'Engineering',
+    position: 'Developer',
+    lastWorkingDay: null,
+    skipped: 0,
+  };
+  return {
+    asOf: '2026-12-14',
+    offboardingIncluded: false,
+    rows: [
+      {
+        ...base,
+        id: 'e1:onboarding:',
+        employeeId: 'e1',
+        employeeNumber: 'UT010020',
+        name: 'Ann Able',
+        checklistKey: 'onboarding',
+        checklist: 'Onboarding',
+        startDate: '2026-12-01',
+        tasks: 5,
+        done: 2,
+        open: 3,
+        overdue: 2,
+        percentComplete: 40,
+        nextTask: 'Badge',
+        nextDueDate: '2026-12-10',
+        stateKey: 'in_progress',
+        state: 'In progress',
+      },
+    ],
+    departments: [],
+    totals: {
+      rows: 1,
+      onboarding: 1,
+      offboarding: 0,
+      inProgress: 1,
+      finished: 0,
+      openTasks: 3,
+      overdueTasks: 2,
+    },
+    generatedAt: '2026-12-14T10:00:00Z',
   };
 }
 
@@ -720,11 +767,13 @@ describe('ReportsComponent', () => {
                           ? joinersLeaversView(joinersReport())
                           : id === 'employee-directory'
                             ? employeeDirectoryView(directoryReport())
-                            : id === 'project-hours'
-                              ? projectHoursView(projectHoursReport())
-                              : id === 'task-delivery'
-                                ? taskDeliveryView(taskDeliveryReport())
-                                : attendanceSummaryView(data),
+                            : id === 'checklist-progress'
+                              ? checklistProgressView(checklistReport())
+                              : id === 'project-hours'
+                                ? projectHoursView(projectHoursReport())
+                                : id === 'task-delivery'
+                                  ? taskDeliveryView(taskDeliveryReport())
+                                  : attendanceSummaryView(data),
           ),
         ),
       exportReport: vi.fn(),
@@ -1386,11 +1435,59 @@ describe('ReportsComponent', () => {
     expect(component['reportOptions'].map((o) => o.value)).not.toContain('task-delivery');
   });
 
+  it('runs checklist progress as of today with In progress ticked, red overdue and the summary line', async () => {
+    modules = ['time_attendance', 'core_hr'];
+    await setup();
+    expect(component['reportOptions'].map((o) => o.value)).toContain('checklist-progress');
+    component.onReportChange('checklist-progress');
+    fixture.detectChanges();
+    const element = fixture.nativeElement as HTMLElement;
+
+    expect(api.run).toHaveBeenLastCalledWith(
+      'checklist-progress',
+      expect.objectContaining({ statuses: ['in_progress'], projectId: null, leaveTypeId: null }),
+    );
+    expect(element.querySelector('#report-range')).toBeNull();
+    expect(component.rangeError()).toBe('');
+    expect(headers()).toEqual([
+      'Employee no',
+      'Name',
+      'Department',
+      'Checklist',
+      'Started',
+      'Last working day',
+      'Tasks',
+      'Done',
+      'Open',
+      'Overdue',
+      '% complete',
+      'Next task',
+      'Next due',
+    ]);
+    expect(element.textContent).toContain('1 checklist');
+    expect(element.textContent).toContain('Onboarding & offboarding progress as of');
+    const red = Array.from(
+      element.querySelectorAll('tbody span.text-\\[var\\(--color-danger-text\\)\\]'),
+      (span) => span.textContent?.trim(),
+    );
+    expect(red).toEqual(['2']);
+    expect(element.querySelector('[data-testid="report-summary"]')?.textContent?.trim()).toBe(
+      '1 onboarding · 2 overdue tasks',
+    );
+
+    element.querySelector<HTMLButtonElement>('[data-testid="report-status-overdue"]')!.click();
+    expect(api.run).toHaveBeenLastCalledWith(
+      'checklist-progress',
+      expect.objectContaining({ statuses: ['in_progress', 'overdue'] }),
+    );
+  });
+
   it('offers joiners & leavers only with the core HR module', async () => {
     modules = ['time_attendance', 'leave'];
     await setup();
     expect(component['reportOptions'].map((o) => o.value)).not.toContain('joiners-leavers');
     expect(component['reportOptions'].map((o) => o.value)).not.toContain('employee-directory');
+    expect(component['reportOptions'].map((o) => o.value)).not.toContain('checklist-progress');
   });
 
   it('offers leave balance only with the leave module', async () => {

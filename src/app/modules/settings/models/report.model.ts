@@ -1,6 +1,7 @@
 /** Settings → Reports. One entry per report the page can run; new reports are added here. */
 export type ReportId =
   | 'attendance-summary'
+  | 'checklist-progress'
   | 'daily-register'
   | 'employee-directory'
   | 'joiners-leavers'
@@ -383,6 +384,39 @@ export const TASK_DELIVERY_SHOW: readonly ReportStatusOption[] = [
   { value: 'late', label: 'With late completions' },
 ];
 
+/** Every onboarding & offboarding progress column. Matches ChecklistProgressReportColumns.All. */
+export const CHECKLIST_PROGRESS_COLUMNS: readonly ReportColumn[] = [
+  { key: 'employeeNumber', label: 'Employee no', locked: true, format: 'code' },
+  { key: 'name', label: 'Name', locked: true },
+  { key: 'department', label: 'Department' },
+  { key: 'position', label: 'Position' },
+  { key: 'checklist', label: 'Checklist' },
+  { key: 'startDate', label: 'Started', format: 'date' },
+  { key: 'lastWorkingDay', label: 'Last working day', format: 'date' },
+  { key: 'tasks', label: 'Tasks', format: 'number' },
+  { key: 'done', label: 'Done', format: 'number' },
+  { key: 'skipped', label: 'Skipped', format: 'number' },
+  { key: 'open', label: 'Open', format: 'number' },
+  { key: 'overdue', label: 'Overdue', format: 'number', positiveIsDanger: true },
+  { key: 'percentComplete', label: '% complete', format: 'percent' },
+  { key: 'nextTask', label: 'Next task' },
+  { key: 'nextDueDate', label: 'Next due', format: 'date' },
+  { key: 'state', label: 'State' },
+];
+
+/** Position, skipped and the state column are opt-in. */
+export const DEFAULT_CHECKLIST_PROGRESS_COLUMNS: readonly string[] =
+  CHECKLIST_PROGRESS_COLUMNS.filter((c) => !['position', 'skipped', 'state'].includes(c.key)).map(
+    (c) => c.key,
+  );
+
+/** The state chips (none ticked = every checklist). */
+export const CHECKLIST_PROGRESS_STATES: readonly ReportStatusOption[] = [
+  { value: 'in_progress', label: 'In progress' },
+  { value: 'overdue', label: 'With overdue tasks' },
+  { value: 'finished', label: 'Finished' },
+];
+
 export const REPORTS: readonly ReportDefinition[] = [
   {
     id: 'attendance-summary',
@@ -404,6 +438,31 @@ export const REPORTS: readonly ReportDefinition[] = [
     rowNoun: ['employee', 'employees'],
     footnote:
       'Present includes late days. Attendance is present ÷ (present + absent); leave is not counted against it.',
+  },
+  {
+    id: 'checklist-progress',
+    label: 'Onboarding & offboarding progress',
+    description:
+      'Each onboarding and offboarding checklist as of today: tasks done, open and overdue, and what is due next.',
+    // No permission, like the Employees list: what each viewer sees is decided by the server.
+    permissions: [],
+    modules: ['core_hr'],
+    columns: CHECKLIST_PROGRESS_COLUMNS,
+    defaultColumns: DEFAULT_CHECKLIST_PROGRESS_COLUMNS,
+    columnsStorageKey: 'crownus.reports.checklistProgress.columns',
+    searchPlaceholder: 'Name, employee no. or task',
+    projectFilter: false,
+    leaveTypeFilter: false,
+    statusOptions: CHECKLIST_PROGRESS_STATES,
+    statusHeading: 'State',
+    defaultStatuses: ['in_progress'],
+    daysOffFilter: false,
+    yearFilter: false,
+    asOfToday: true,
+    negativeFilter: false,
+    rowNoun: ['checklist', 'checklists'],
+    footnote:
+      '% complete counts done and skipped (approved bypass) tasks; overdue is open tasks due before today. Offboarding is shown only to those who see the whole company or can offboard employees; everyone else sees onboarding for the people in their Employees list.',
   },
   {
     id: 'daily-register',
@@ -931,6 +990,49 @@ export interface JoinersLeaversReport {
     startHeadcount: number | null;
     endHeadcount: number | null;
     turnoverPercent: number | null;
+  };
+  generatedAt: string;
+}
+
+export interface ChecklistProgressRow {
+  id: string;
+  employeeId: string;
+  employeeNumber: string;
+  name: string;
+  department: string | null;
+  position: string | null;
+  checklistKey: string;
+  checklist: string;
+  /** yyyy-MM-dd: hire date, or the day offboarding started. */
+  startDate: string;
+  lastWorkingDay: string | null;
+  tasks: number;
+  done: number;
+  skipped: number;
+  open: number;
+  overdue: number;
+  percentComplete: number;
+  nextTask: string | null;
+  nextDueDate: string | null;
+  stateKey: string;
+  state: string;
+}
+
+export interface ChecklistProgressReport {
+  /** yyyy-MM-dd (UTC), the day the report describes. */
+  asOf: string;
+  /** Whether offboarding checklists are included (company-wide viewers and offboarders). */
+  offboardingIncluded: boolean;
+  rows: readonly ChecklistProgressRow[];
+  departments: readonly ReportOption[];
+  totals: {
+    rows: number;
+    onboarding: number;
+    offboarding: number;
+    inProgress: number;
+    finished: number;
+    openTasks: number;
+    overdueTasks: number;
   };
   generatedAt: string;
 }

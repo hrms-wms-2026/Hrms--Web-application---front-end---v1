@@ -443,6 +443,82 @@ describe('ReportsApiService', () => {
     req.flush(new Blob(['x']));
   });
 
+  it('asks for checklist progress without a date range, chips as states=', () => {
+    let view: ReportView | undefined;
+    service
+      .run('checklist-progress', {
+        ...filters,
+        departmentId: 'd1',
+        statuses: ['in_progress', 'overdue'],
+        projectId: 'p1',
+      })
+      .subscribe((v) => (view = v));
+    const req = http.expectOne((r) => r.url.endsWith('/reports/checklist-progress'));
+    expect(req.request.params.get('departmentId')).toBe('d1');
+    expect(req.request.params.getAll('states')).toEqual(['in_progress', 'overdue']);
+    for (const name of ['from', 'to', 'statuses', 'projectId']) {
+      expect(req.request.params.has(name)).toBe(false);
+    }
+    req.flush({
+      asOf: '2026-12-14',
+      offboardingIncluded: true,
+      rows: [],
+      departments: [],
+      totals: {
+        rows: 5,
+        onboarding: 4,
+        offboarding: 1,
+        inProgress: 3,
+        finished: 2,
+        openTasks: 9,
+        overdueTasks: 1,
+      },
+      generatedAt: '2026-12-14T10:00:00Z',
+    });
+    expect(view?.from).toBe('2026-12-14');
+    expect(view?.totalCount).toBe(5);
+    expect(view?.summary).toBe('4 onboarding · 1 offboarding · 1 overdue task');
+  });
+
+  it('leaves offboarding out of the checklist summary when it is not shown', () => {
+    let view: ReportView | undefined;
+    service.run('checklist-progress', filters).subscribe((v) => (view = v));
+    http
+      .expectOne((r) => r.url.endsWith('/reports/checklist-progress'))
+      .flush({
+        asOf: '2026-12-14',
+        offboardingIncluded: false,
+        rows: [],
+        departments: [],
+        totals: {
+          rows: 2,
+          onboarding: 2,
+          offboarding: 0,
+          inProgress: 2,
+          finished: 0,
+          openTasks: 4,
+          overdueTasks: 3,
+        },
+        generatedAt: '2026-12-14T10:00:00Z',
+      });
+    expect(view?.summary).toBe('2 onboarding · 3 overdue tasks');
+  });
+
+  it('exports checklist progress with its chips and no date range', () => {
+    let file: { fileName: string } | undefined;
+    service
+      .exportReport('checklist-progress', { ...filters, statuses: ['finished'] }, 'xlsx', [
+        'overdue',
+      ])
+      .subscribe((f) => (file = f));
+    const req = http.expectOne((r) => r.url.endsWith('/reports/checklist-progress/export'));
+    expect(req.request.params.getAll('states')).toEqual(['finished']);
+    expect(req.request.params.getAll('columns')).toEqual(['overdue']);
+    expect(req.request.params.has('from')).toBe(false);
+    req.flush(new Blob(['x']));
+    expect(file?.fileName).toBe('checklist-progress.xlsx');
+  });
+
   it('exports joiners & leavers with its chips', () => {
     service
       .exportReport('joiners-leavers', { ...filters, statuses: ['joined'] }, 'xlsx', ['reason'])

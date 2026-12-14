@@ -5,6 +5,7 @@ import { environment } from '../../../../environments/environment';
 import { toHttpParams } from '../../../shared/data-access/api-params';
 import {
   AttendanceSummaryReport,
+  ChecklistProgressReport,
   DailyRegisterReport,
   EmployeeDirectoryReport,
   JoinersLeaversReport,
@@ -49,6 +50,8 @@ export class ReportsApiService {
         return this.overtime(filters).pipe(map(overtimeView));
       case 'joiners-leavers':
         return this.joinersLeavers(filters).pipe(map(joinersLeaversView));
+      case 'checklist-progress':
+        return this.checklistProgress(filters).pipe(map(checklistProgressView));
       case 'employee-directory':
         return this.employeeDirectory(filters).pipe(map(employeeDirectoryView));
       case 'project-hours':
@@ -139,6 +142,13 @@ export class ReportsApiService {
     });
   }
 
+  /** Onboarding and offboarding checklists as of today; no date range. */
+  checklistProgress(filters: ReportFilters): Observable<ChecklistProgressReport> {
+    return this.http.get<ChecklistProgressReport>(`${this.baseUrl}/checklist-progress`, {
+      params: toHttpParams(checklistProgressParams(filters)),
+    });
+  }
+
   /** Everyone in the caller's Employees list scope as of today; no date range. */
   employeeDirectory(filters: ReportFilters): Observable<EmployeeDirectoryReport> {
     return this.http.get<EmployeeDirectoryReport>(`${this.baseUrl}/employee-directory`, {
@@ -176,7 +186,9 @@ export class ReportsApiService {
         ? { ...leaveBalanceParams(filters), format, columns }
         : reportId === 'employee-directory'
           ? { ...employeeDirectoryParams(filters), format, columns }
-          : { ...paramValues(filters), ...extra, projectId, format, columns };
+          : reportId === 'checklist-progress'
+            ? { ...checklistProgressParams(filters), format, columns }
+            : { ...paramValues(filters), ...extra, projectId, format, columns };
     return this.http
       .get(`${this.baseUrl}/${reportId}/export`, {
         params: toHttpParams(params),
@@ -190,8 +202,8 @@ export class ReportsApiService {
             fileNameFrom(response.headers.get('Content-Disposition')) ??
             (reportId === 'leave-balance'
               ? `leave-balance-${filters.year}.${format}`
-              : reportId === 'employee-directory'
-                ? `employee-directory.${format}`
+              : reportId === 'employee-directory' || reportId === 'checklist-progress'
+                ? `${reportId}.${format}`
                 : `${reportId}-${filters.from}-to-${filters.to}.${format}`),
         })),
       );
@@ -252,6 +264,15 @@ function taskDeliveryParams(filters: ReportFilters) {
   return { projectId: filters.projectId ?? '', show: [...filters.statuses] };
 }
 
+/** No date range; the chip keys (in_progress, overdue, finished) repeat as `states=`. */
+function checklistProgressParams(filters: ReportFilters) {
+  return {
+    departmentId: filters.departmentId ?? '',
+    search: filters.search.trim(),
+    states: [...filters.statuses],
+  };
+}
+
 /** The year replaces the date range; `negativeOnly` is only sent when on. */
 function leaveBalanceParams(filters: ReportFilters) {
   return {
@@ -301,6 +322,25 @@ export function projectHoursView(report: ProjectHoursReport): ReportView {
     projects: report.projects,
     leaveTypes: [],
     summary: `${t.overEstimate} over estimate · ${t.withinEstimate} within estimate · ${t.noEstimate} with no estimate`,
+  };
+}
+
+export function checklistProgressView(report: ChecklistProgressReport): ReportView {
+  const t = report.totals;
+  const checklists = report.offboardingIncluded
+    ? `${t.onboarding} onboarding · ${t.offboarding} offboarding`
+    : `${t.onboarding} onboarding`;
+  return {
+    from: report.asOf,
+    to: report.asOf,
+    rows: report.rows.map((row) => ({ ...row })),
+    totalRows: report.rows.length,
+    totalCount: t.rows,
+    totals: {},
+    departments: report.departments,
+    projects: [],
+    leaveTypes: [],
+    summary: `${checklists} · ${t.overdueTasks} overdue ${t.overdueTasks === 1 ? 'task' : 'tasks'}`,
   };
 }
 
