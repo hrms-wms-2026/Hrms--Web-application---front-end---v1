@@ -215,6 +215,97 @@ describe('ReportsApiService', () => {
     expect(file?.fileName).toBe('meeting-attendance-2026-11-01-to-2026-11-30.csv');
   });
 
+  it('asks for leave approvals with the range, leave type, chips as statuses= and a preview cap', () => {
+    let view: ReportView | undefined;
+    service
+      .run('leave-approvals', {
+        ...filters,
+        leaveTypeId: 'lt1',
+        statuses: ['pending', 'waiting_over_2_days'],
+        projectId: 'p1',
+      })
+      .subscribe((v) => (view = v));
+    const req = http.expectOne((r) => r.url.endsWith('/reports/leave-approvals'));
+    expect(req.request.params.get('from')).toBe('2026-11-01');
+    expect(req.request.params.get('to')).toBe('2026-11-30');
+    expect(req.request.params.get('leaveTypeId')).toBe('lt1');
+    expect(req.request.params.getAll('statuses')).toEqual(['pending', 'waiting_over_2_days']);
+    expect(req.request.params.get('previewLimit')).toBe('500');
+    expect(req.request.params.has('projectId')).toBe(false);
+    req.flush({
+      from: '2026-11-01',
+      to: '2026-11-30',
+      timezone: 'Asia/Kolkata',
+      rows: [],
+      totalCount: 64,
+      departments: [],
+      leaveTypes: [{ id: 'lt1', name: 'Annual' }],
+      totals: {
+        requests: 64,
+        employees: 30,
+        pending: 7,
+        approved: 50,
+        rejected: 4,
+        cancelled: 3,
+        averageHoursToDecide: 18.5,
+        oldestWaitingDays: 6,
+      },
+      generatedAt: '2026-11-30T10:00:00Z',
+    });
+    expect(view?.totalCount).toBe(64);
+    expect(view?.leaveTypes).toEqual([{ id: 'lt1', name: 'Annual' }]);
+    expect(view?.summary).toBe(
+      '64 requests · 7 pending · 18.5 h average to decide · oldest waiting 6 days',
+    );
+  });
+
+  it('leaves the average and oldest wait out of the leave approvals summary when there are none', () => {
+    let view: ReportView | undefined;
+    service.run('leave-approvals', filters).subscribe((v) => (view = v));
+    http
+      .expectOne((r) => r.url.endsWith('/reports/leave-approvals'))
+      .flush({
+        from: '2026-11-01',
+        to: '2026-11-30',
+        timezone: 'UTC',
+        rows: [],
+        totalCount: 1,
+        departments: [],
+        leaveTypes: [],
+        totals: {
+          requests: 1,
+          employees: 1,
+          pending: 0,
+          approved: 1,
+          rejected: 0,
+          cancelled: 0,
+          averageHoursToDecide: null,
+          oldestWaitingDays: null,
+        },
+        generatedAt: '2026-11-30T10:00:00Z',
+      });
+    expect(view?.summary).toBe('1 request · 0 pending');
+  });
+
+  it('exports leave approvals with the range, leave type and its chips', () => {
+    let file: { fileName: string } | undefined;
+    service
+      .exportReport(
+        'leave-approvals',
+        { ...filters, leaveTypeId: 'lt1', statuses: ['rejected'] },
+        'xlsx',
+        ['approvers'],
+      )
+      .subscribe((f) => (file = f));
+    const req = http.expectOne((r) => r.url.endsWith('/reports/leave-approvals/export'));
+    expect(req.request.params.get('from')).toBe('2026-11-01');
+    expect(req.request.params.get('leaveTypeId')).toBe('lt1');
+    expect(req.request.params.getAll('statuses')).toEqual(['rejected']);
+    expect(req.request.params.getAll('columns')).toEqual(['approvers']);
+    req.flush(new Blob(['x']));
+    expect(file?.fileName).toBe('leave-approvals-2026-11-01-to-2026-11-30.xlsx');
+  });
+
   it('asks for attendance corrections with the range, chips as statuses= and a preview cap', () => {
     let view: ReportView | undefined;
     service

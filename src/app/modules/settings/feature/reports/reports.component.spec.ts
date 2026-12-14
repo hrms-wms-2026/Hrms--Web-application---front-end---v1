@@ -15,6 +15,7 @@ import {
   leaveBalanceView,
   leaveTakenView,
   meetingAttendanceView,
+  leaveApprovalsView,
   overtimeView,
   productivityView,
   projectHoursView,
@@ -36,6 +37,7 @@ import {
   DEFAULT_ATTENDANCE_SUMMARY_COLUMNS,
   LeaveTakenReport,
   MeetingAttendanceReport,
+  LeaveApprovalsReport,
   OvertimeReport,
   ProductivityReport,
   ProjectHoursReport,
@@ -365,6 +367,70 @@ function checklistReport(): ChecklistProgressReport {
       finished: 0,
       openTasks: 3,
       overdueTasks: 2,
+    },
+    generatedAt: '2026-12-14T10:00:00Z',
+  };
+}
+
+function approvalsReport(): LeaveApprovalsReport {
+  const row = {
+    employeeId: 'e1',
+    employeeNumber: 'UT010020',
+    name: 'Ann Able',
+    department: 'Engineering',
+    leaveType: 'Annual',
+    startDate: '2026-12-20',
+    endDate: '2026-12-21',
+    hours: 16,
+    approvalRule: 'In order',
+    delegates: null,
+    onBehalf: 'No',
+    submittedBy: 'Ann Able',
+    noticeMissed: 'No',
+    comment: null,
+  };
+  return {
+    from: '2026-12-01',
+    to: '2026-12-14',
+    timezone: 'Asia/Kolkata',
+    rows: [
+      {
+        ...row,
+        requestId: 'r1',
+        submittedOn: '2026-12-05 11:30',
+        statusKey: 'pending',
+        status: 'Pending',
+        approvers: 'Ravi Lead (approved) → Hana Head (pending)',
+        decidedBy: null,
+        decidedOn: null,
+        hoursToDecide: null,
+        daysWaiting: 6,
+      },
+      {
+        ...row,
+        requestId: 'r2',
+        submittedOn: '2026-12-08 09:00',
+        statusKey: 'pending',
+        status: 'Pending',
+        approvers: 'Ravi Lead (pending)',
+        decidedBy: null,
+        decidedOn: null,
+        hoursToDecide: null,
+        daysWaiting: 1,
+      },
+    ],
+    totalCount: 2,
+    departments: [],
+    leaveTypes: [{ id: 'lt1', name: 'Annual' }],
+    totals: {
+      requests: 2,
+      employees: 1,
+      pending: 2,
+      approved: 0,
+      rejected: 0,
+      cancelled: 0,
+      averageHoursToDecide: null,
+      oldestWaitingDays: 6,
     },
     generatedAt: '2026-12-14T10:00:00Z',
   };
@@ -979,11 +1045,13 @@ describe('ReportsComponent', () => {
                                   ? attendanceAlertsView(alertsReport())
                                   : id === 'meeting-attendance'
                                     ? meetingAttendanceView(meetingsReport())
-                                    : id === 'project-hours'
-                                      ? projectHoursView(projectHoursReport())
-                                      : id === 'task-delivery'
-                                        ? taskDeliveryView(taskDeliveryReport())
-                                        : attendanceSummaryView(data),
+                                    : id === 'leave-approvals'
+                                      ? leaveApprovalsView(approvalsReport())
+                                      : id === 'project-hours'
+                                        ? projectHoursView(projectHoursReport())
+                                        : id === 'task-delivery'
+                                          ? taskDeliveryView(taskDeliveryReport())
+                                          : attendanceSummaryView(data),
           ),
         ),
       exportReport: vi.fn(),
@@ -1732,6 +1800,52 @@ describe('ReportsComponent', () => {
     expect(api.run).toHaveBeenLastCalledWith(
       'meeting-attendance',
       expect.objectContaining({ statuses: ['joined', 'no_join_recorded', 'late_or_left_early'] }),
+    );
+  });
+
+  it('runs leave approvals with Pending ticked, red long waits and the summary line', async () => {
+    modules = ['leave'];
+    await setup();
+    expect(component['reportOptions'].map((o) => o.value)).toContain('leave-approvals');
+    component.onReportChange('leave-approvals');
+    fixture.detectChanges();
+    const element = fixture.nativeElement as HTMLElement;
+
+    expect(api.run).toHaveBeenLastCalledWith(
+      'leave-approvals',
+      expect.objectContaining({ statuses: ['pending'], projectId: null }),
+    );
+    expect(headers()).toEqual([
+      'Employee no',
+      'Name',
+      'Department',
+      'Leave type',
+      'From',
+      'To',
+      'Hours',
+      'Submitted',
+      'Status',
+      'Approvers',
+      'Decided by',
+      'Decided',
+      'Hours to decide',
+      'Days waiting',
+    ]);
+    const red = Array.from(
+      element.querySelectorAll('tbody span.text-\\[var\\(--color-danger-text\\)\\]'),
+      (span) => span.textContent?.trim(),
+    );
+    expect(red).toEqual(['6']);
+    expect(element.querySelector('[data-testid="report-summary"]')?.textContent?.trim()).toBe(
+      '2 requests · 2 pending · oldest waiting 6 days',
+    );
+
+    element
+      .querySelector<HTMLButtonElement>('[data-testid="report-status-waiting_over_2_days"]')!
+      .click();
+    expect(api.run).toHaveBeenLastCalledWith(
+      'leave-approvals',
+      expect.objectContaining({ statuses: ['pending', 'waiting_over_2_days'] }),
     );
   });
 
