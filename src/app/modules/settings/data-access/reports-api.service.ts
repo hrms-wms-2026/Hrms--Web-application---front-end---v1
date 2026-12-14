@@ -13,6 +13,7 @@ import {
   JoinersLeaversReport,
   LeaveBalanceReport,
   LeaveTakenReport,
+  MeetingAttendanceReport,
   OvertimeReport,
   ProductivityReport,
   ProjectHoursReport,
@@ -42,6 +43,8 @@ export class ReportsApiService {
         return this.attendanceAlerts(filters).pipe(map(attendanceAlertsView));
       case 'attendance-corrections':
         return this.attendanceCorrections(filters).pipe(map(attendanceCorrectionsView));
+      case 'meeting-attendance':
+        return this.meetingAttendance(filters).pipe(map(meetingAttendanceView));
       case 'timesheet':
         return this.timesheet(filters).pipe(map(timesheetView));
       case 'daily-register':
@@ -82,6 +85,17 @@ export class ReportsApiService {
       params: toHttpParams({
         ...paramValues(filters),
         states: [...filters.statuses],
+        previewLimit: REPORT_PREVIEW_LIMIT,
+      }),
+    });
+  }
+
+  /** Meeting rows for the caller's reporting line by local start date; chip keys repeat as `outcomes=`. */
+  meetingAttendance(filters: ReportFilters): Observable<MeetingAttendanceReport> {
+    return this.http.get<MeetingAttendanceReport>(`${this.baseUrl}/meeting-attendance`, {
+      params: toHttpParams({
+        ...paramValues(filters),
+        outcomes: [...filters.statuses],
         previewLimit: REPORT_PREVIEW_LIMIT,
       }),
     });
@@ -204,15 +218,17 @@ export class ReportsApiService {
             ? { statuses: [...filters.statuses] }
             : reportId === 'attendance-alerts'
               ? { states: [...filters.statuses] }
-              : reportId === 'overtime'
-                ? overtimeParams(filters)
-                : reportId === 'joiners-leavers'
-                  ? joinersLeaversParams(filters)
-                  : reportId === 'project-hours'
-                    ? { budget: [...filters.statuses] }
-                    : reportId === 'task-delivery'
-                      ? { show: [...filters.statuses] }
-                      : {};
+              : reportId === 'meeting-attendance'
+                ? { outcomes: [...filters.statuses] }
+                : reportId === 'overtime'
+                  ? overtimeParams(filters)
+                  : reportId === 'joiners-leavers'
+                    ? joinersLeaversParams(filters)
+                    : reportId === 'project-hours'
+                      ? { budget: [...filters.statuses] }
+                      : reportId === 'task-delivery'
+                        ? { show: [...filters.statuses] }
+                        : {};
     const params =
       reportId === 'leave-balance'
         ? { ...leaveBalanceParams(filters), format, columns }
@@ -538,6 +554,26 @@ export function attendanceAlertsView(report: AttendanceAlertsReport): ReportView
     projects: [],
     leaveTypes: [],
     summary: `${t.alerts} ${t.alerts === 1 ? 'alert' : 'alerts'} · ${t.open} open · ${t.deductedHours.toFixed(2)} h leave deducted`,
+  };
+}
+
+export function meetingAttendanceView(report: MeetingAttendanceReport): ReportView {
+  const t = report.totals;
+  const average =
+    t.averageAttendedPercent === null
+      ? ''
+      : ` · ${t.averageAttendedPercent.toFixed(1)}% average attended`;
+  return {
+    from: report.from,
+    to: report.to,
+    rows: report.rows.map((row) => ({ ...row })),
+    totalRows: report.rows.length,
+    totalCount: report.totalCount,
+    totals: {},
+    departments: report.departments,
+    projects: [],
+    leaveTypes: [],
+    summary: `${t.meetings} ${t.meetings === 1 ? 'meeting' : 'meetings'} · ${t.noJoinRecorded} missed${average}`,
   };
 }
 

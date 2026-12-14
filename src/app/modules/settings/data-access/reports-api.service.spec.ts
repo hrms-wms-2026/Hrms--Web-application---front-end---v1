@@ -129,6 +129,92 @@ describe('ReportsApiService', () => {
     expect(file?.fileName).toBe('attendance-alerts-2026-11-01-to-2026-11-30.xlsx');
   });
 
+  it('asks for meeting attendance with the range, chips as outcomes= and a preview cap', () => {
+    let view: ReportView | undefined;
+    service
+      .run('meeting-attendance', {
+        ...filters,
+        departmentId: 'd1',
+        statuses: ['joined', 'late_or_left_early'],
+        projectId: 'p1',
+      })
+      .subscribe((v) => (view = v));
+    const req = http.expectOne((r) => r.url.endsWith('/reports/meeting-attendance'));
+    expect(req.request.params.get('from')).toBe('2026-11-01');
+    expect(req.request.params.get('to')).toBe('2026-11-30');
+    expect(req.request.params.get('departmentId')).toBe('d1');
+    expect(req.request.params.getAll('outcomes')).toEqual(['joined', 'late_or_left_early']);
+    expect(req.request.params.get('previewLimit')).toBe('500');
+    for (const name of ['statuses', 'projectId']) {
+      expect(req.request.params.has(name)).toBe(false);
+    }
+    req.flush({
+      from: '2026-11-01',
+      to: '2026-11-30',
+      timezone: 'Asia/Kolkata',
+      rows: [],
+      totalCount: 140,
+      departments: [],
+      totals: {
+        rows: 140,
+        employees: 12,
+        meetings: 84,
+        joined: 120,
+        noJoinRecorded: 9,
+        unknown: 6,
+        notTracked: 5,
+        averageAttendedPercent: 71.25,
+      },
+      generatedAt: '2026-11-30T10:00:00Z',
+    });
+    expect(view?.totalCount).toBe(140);
+    expect(view?.totals).toEqual({});
+    expect(view?.summary).toBe('84 meetings · 9 missed · 71.3% average attended');
+  });
+
+  it('leaves the average out of the meeting attendance summary when no attendance is known', () => {
+    let view: ReportView | undefined;
+    service.run('meeting-attendance', filters).subscribe((v) => (view = v));
+    http
+      .expectOne((r) => r.url.endsWith('/reports/meeting-attendance'))
+      .flush({
+        from: '2026-11-01',
+        to: '2026-11-30',
+        timezone: 'UTC',
+        rows: [],
+        totalCount: 1,
+        departments: [],
+        totals: {
+          rows: 1,
+          employees: 1,
+          meetings: 1,
+          joined: 0,
+          noJoinRecorded: 0,
+          unknown: 0,
+          notTracked: 1,
+          averageAttendedPercent: null,
+        },
+        generatedAt: '2026-11-30T10:00:00Z',
+      });
+    expect(view?.summary).toBe('1 meeting · 0 missed');
+  });
+
+  it('exports meeting attendance with the range and its chips', () => {
+    let file: { fileName: string } | undefined;
+    service
+      .exportReport('meeting-attendance', { ...filters, statuses: ['no_join_recorded'] }, 'csv', [
+        'meeting',
+      ])
+      .subscribe((f) => (file = f));
+    const req = http.expectOne((r) => r.url.endsWith('/reports/meeting-attendance/export'));
+    expect(req.request.params.get('from')).toBe('2026-11-01');
+    expect(req.request.params.getAll('outcomes')).toEqual(['no_join_recorded']);
+    expect(req.request.params.getAll('columns')).toEqual(['meeting']);
+    expect(req.request.params.get('format')).toBe('csv');
+    req.flush(new Blob(['x']));
+    expect(file?.fileName).toBe('meeting-attendance-2026-11-01-to-2026-11-30.csv');
+  });
+
   it('asks for attendance corrections with the range, chips as statuses= and a preview cap', () => {
     let view: ReportView | undefined;
     service
