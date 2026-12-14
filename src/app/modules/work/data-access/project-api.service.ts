@@ -113,7 +113,12 @@ export class ProjectApiService {
       .get<readonly ProjectMemberCandidateDto[]>(`${this.base}/member-candidates`, { params })
       .pipe(
         map((people) =>
-          people.map((p) => ({ id: p.employeeId, name: p.name, avatarFileId: p.avatarFileId })),
+          people.map((p) => ({
+            id: p.employeeId,
+            name: p.name,
+            avatarFileId: p.avatarFileId,
+            detail: [p.positionName, p.departmentName].filter(Boolean).join(' · ') || null,
+          })),
         ),
       );
   }
