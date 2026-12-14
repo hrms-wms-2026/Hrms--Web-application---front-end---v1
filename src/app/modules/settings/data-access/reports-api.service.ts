@@ -19,6 +19,7 @@ import {
   ReportId,
   ReportView,
   REPORT_PREVIEW_LIMIT,
+  TaskDeliveryReport,
   TimesheetReport,
 } from '../models/report.model';
 
@@ -52,6 +53,8 @@ export class ReportsApiService {
         return this.employeeDirectory(filters).pipe(map(employeeDirectoryView));
       case 'project-hours':
         return this.projectHours(filters).pipe(map(projectHoursView));
+      case 'task-delivery':
+        return this.taskDelivery(filters).pipe(map(taskDeliveryView));
       default:
         return this.attendanceSummary(filters).pipe(map(attendanceSummaryView));
     }
@@ -123,6 +126,13 @@ export class ReportsApiService {
     });
   }
 
+  /** One row per employee, so no preview cap. */
+  taskDelivery(filters: ReportFilters): Observable<TaskDeliveryReport> {
+    return this.http.get<TaskDeliveryReport>(`${this.baseUrl}/task-delivery`, {
+      params: toHttpParams({ ...paramValues(filters), ...taskDeliveryParams(filters) }),
+    });
+  }
+
   joinersLeavers(filters: ReportFilters): Observable<JoinersLeaversReport> {
     return this.http.get<JoinersLeaversReport>(`${this.baseUrl}/joiners-leavers`, {
       params: toHttpParams({ ...paramValues(filters), ...joinersLeaversParams(filters) }),
@@ -144,7 +154,9 @@ export class ReportsApiService {
     columns: readonly string[],
   ): Observable<ReportFile> {
     const projectId =
-      reportId === 'timesheet' || reportId === 'project-hours' ? (filters.projectId ?? '') : '';
+      reportId === 'timesheet' || reportId === 'project-hours' || reportId === 'task-delivery'
+        ? (filters.projectId ?? '')
+        : '';
     const extra =
       reportId === 'daily-register'
         ? registerParams(filters)
@@ -156,7 +168,9 @@ export class ReportsApiService {
               ? joinersLeaversParams(filters)
               : reportId === 'project-hours'
                 ? { budget: [...filters.statuses] }
-                : {};
+                : reportId === 'task-delivery'
+                  ? { show: [...filters.statuses] }
+                  : {};
     const params =
       reportId === 'leave-balance'
         ? { ...leaveBalanceParams(filters), format, columns }
@@ -233,6 +247,11 @@ function employeeDirectoryParams(filters: ReportFilters) {
   };
 }
 
+/** The project filter, and the chip keys (overdue, late) repeated as `show=`. */
+function taskDeliveryParams(filters: ReportFilters) {
+  return { projectId: filters.projectId ?? '', show: [...filters.statuses] };
+}
+
 /** The year replaces the date range; `negativeOnly` is only sent when on. */
 function leaveBalanceParams(filters: ReportFilters) {
   return {
@@ -299,6 +318,23 @@ export function employeeDirectoryView(report: EmployeeDirectoryReport): ReportVi
     projects: [],
     leaveTypes: [],
     summary: `${departments} · ${t.recentJoiners} joined in the last 90 days`,
+  };
+}
+
+export function taskDeliveryView(report: TaskDeliveryReport): ReportView {
+  const { employees, ...totals } = report.totals;
+  const onTime = totals.onTimePercent === null ? '' : ` · ${totals.onTimePercent}% on time`;
+  return {
+    from: report.from,
+    to: report.to,
+    rows: report.rows.map((row) => ({ ...row })),
+    totalRows: report.rows.length,
+    totalCount: employees,
+    totals,
+    departments: report.departments,
+    projects: report.projects,
+    leaveTypes: [],
+    summary: `${totals.completed} completed${onTime} · ${totals.overdueNow} overdue now`,
   };
 }
 
