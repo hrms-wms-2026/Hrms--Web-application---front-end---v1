@@ -12,6 +12,7 @@ import {
   EmployeeDirectoryReport,
   JoinersLeaversReport,
   LeaveApprovalsReport,
+  MilestoneProgressReport,
   LeaveBalanceReport,
   LeaveTakenReport,
   MeetingAttendanceReport,
@@ -54,6 +55,8 @@ export class ReportsApiService {
         return this.leaveTaken(filters).pipe(map(leaveTakenView));
       case 'leave-approvals':
         return this.leaveApprovals(filters).pipe(map(leaveApprovalsView));
+      case 'milestone-progress':
+        return this.milestoneProgress(filters).pipe(map(milestoneProgressView));
       case 'leave-balance':
         return this.leaveBalance(filters).pipe(map(leaveBalanceView));
       case 'productivity':
@@ -137,6 +140,16 @@ export class ReportsApiService {
   }
 
   /** The first REPORT_PREVIEW_LIMIT requests; totals cover every row. */
+  /** Milestones of the caller's projects; project filter and chips (`statuses=`), no department. */
+  milestoneProgress(filters: ReportFilters): Observable<MilestoneProgressReport> {
+    return this.http.get<MilestoneProgressReport>(`${this.baseUrl}/milestone-progress`, {
+      params: toHttpParams({
+        ...milestoneProgressParams(filters),
+        previewLimit: REPORT_PREVIEW_LIMIT,
+      }),
+    });
+  }
+
   /** Requests by submitted day; leave type filter and chips (`statuses=`) as in Leave taken. */
   leaveApprovals(filters: ReportFilters): Observable<LeaveApprovalsReport> {
     return this.http.get<LeaveApprovalsReport>(`${this.baseUrl}/leave-approvals`, {
@@ -250,7 +263,9 @@ export class ReportsApiService {
           ? { ...employeeDirectoryParams(filters), format, columns }
           : reportId === 'checklist-progress'
             ? { ...checklistProgressParams(filters), format, columns }
-            : { ...paramValues(filters), ...extra, projectId, format, columns };
+            : reportId === 'milestone-progress'
+              ? { ...milestoneProgressParams(filters), format, columns }
+              : { ...paramValues(filters), ...extra, projectId, format, columns };
     return this.http
       .get(`${this.baseUrl}/${reportId}/export`, {
         params: toHttpParams(params),
@@ -278,6 +293,17 @@ function paramValues(filters: ReportFilters) {
     to: filters.to,
     departmentId: filters.departmentId ?? '',
     search: filters.search.trim(),
+  };
+}
+
+/** No department (rows are milestones, not people); chips repeat as `statuses=`. */
+function milestoneProgressParams(filters: ReportFilters) {
+  return {
+    from: filters.from,
+    to: filters.to,
+    projectId: filters.projectId ?? '',
+    search: filters.search.trim(),
+    statuses: [...filters.statuses],
   };
 }
 
@@ -510,6 +536,28 @@ export function leaveTakenView(report: LeaveTakenReport): ReportView {
     departments: report.departments,
     projects: [],
     leaveTypes: report.leaveTypes,
+  };
+}
+
+export function milestoneProgressView(report: MilestoneProgressReport): ReportView {
+  const t = report.totals;
+  const parts = [
+    `${t.milestones} ${t.milestones === 1 ? 'milestone' : 'milestones'}`,
+    `${t.active} active`,
+    `${t.runningLate} running late`,
+  ];
+  if (t.percentDone !== null) parts.push(`${Math.round(t.percentDone)}% of tasks done`);
+  return {
+    from: report.from,
+    to: report.to,
+    rows: report.rows.map((row) => ({ ...row, runningLate: row.runningLate ? 'yes' : 'no' })),
+    totalRows: report.rows.length,
+    totalCount: report.totalCount,
+    totals: {},
+    departments: [],
+    projects: report.projects,
+    leaveTypes: [],
+    summary: parts.join(' · '),
   };
 }
 

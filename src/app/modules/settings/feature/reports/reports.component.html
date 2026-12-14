@@ -71,12 +71,14 @@
     </div>
   }
 
-  <app-select
-    label="Department"
-    [options]="departmentOptions()"
-    [value]="departmentId() ?? ''"
-    (valueChange)="onDepartmentChange($event)"
-  />
+  @if (definition().departmentFilter !== false) {
+    <app-select
+      label="Department"
+      [options]="departmentOptions()"
+      [value]="departmentId() ?? ''"
+      (valueChange)="onDepartmentChange($event)"
+    />
+  }
 
   @if (definition().projectFilter) {
     <app-select
