@@ -9,6 +9,7 @@ export type ReportId =
   | 'joiners-leavers'
   | 'leave-balance'
   | 'leave-taken'
+  | 'meeting-attendance'
   | 'overtime'
   | 'productivity'
   | 'project-hours'
@@ -33,6 +34,8 @@ export interface ReportColumn {
   positiveIsDanger?: boolean;
   /** A value above this is shown in the danger colour (more than 100% of an estimate used). */
   dangerAbove?: number;
+  /** A value below this is shown in the danger colour (under half of a meeting attended). */
+  dangerBelow?: number;
 }
 
 export interface ReportStatusOption {
@@ -520,6 +523,51 @@ export const ATTENDANCE_ALERTS_STATES: readonly ReportStatusOption[] = [
   { value: 'with_deduction', label: 'With a deduction' },
 ];
 
+/** Every meeting attendance column. Matches MeetingAttendanceReportColumns.All. */
+export const MEETING_ATTENDANCE_COLUMNS: readonly ReportColumn[] = [
+  { key: 'employeeNumber', label: 'Employee no', locked: true, format: 'code' },
+  { key: 'name', label: 'Name', locked: true },
+  { key: 'department', label: 'Department' },
+  { key: 'date', label: 'Date', format: 'date' },
+  { key: 'time', label: 'Time' },
+  { key: 'meeting', label: 'Meeting' },
+  { key: 'organizer', label: 'Organizer' },
+  { key: 'outcome', label: 'Outcome' },
+  { key: 'minutesAttended', label: 'Minutes attended', format: 'number' },
+  { key: 'attendedPercent', label: 'Attended %', format: 'percent', dangerBelow: 50 },
+  { key: 'lateMinutes', label: 'Joined late (min)', format: 'number', dangerAbove: 10 },
+  { key: 'leftEarlyMinutes', label: 'Left early (min)', format: 'number', dangerAbove: 10 },
+  { key: 'firstJoined', label: 'First joined' },
+  { key: 'lastLeft', label: 'Last left' },
+  { key: 'scheduledMinutes', label: 'Scheduled (min)', format: 'number' },
+  { key: 'source', label: 'Attendance source' },
+];
+
+/** First joined, last left, scheduled minutes and source are opt-in. */
+export const DEFAULT_MEETING_ATTENDANCE_COLUMNS: readonly string[] = [
+  'employeeNumber',
+  'name',
+  'department',
+  'date',
+  'time',
+  'meeting',
+  'organizer',
+  'outcome',
+  'minutesAttended',
+  'attendedPercent',
+  'lateMinutes',
+  'leftEarlyMinutes',
+];
+
+/** Outcome chips match any; "Late or left early" narrows them (none ticked = every row). */
+export const MEETING_ATTENDANCE_OUTCOMES: readonly ReportStatusOption[] = [
+  { value: 'joined', label: 'Joined' },
+  { value: 'no_join_recorded', label: 'No join recorded' },
+  { value: 'unknown', label: 'Unknown' },
+  { value: 'not_tracked', label: 'Not tracked' },
+  { value: 'late_or_left_early', label: 'Late or left early' },
+];
+
 export const REPORTS: readonly ReportDefinition[] = [
   {
     id: 'attendance-summary',
@@ -749,6 +797,29 @@ export const REPORTS: readonly ReportDefinition[] = [
     rowNoun: ['alert', 'alerts'],
     footnote:
       'Rows follow the work date. Times are in the company\'s timezone. Leave deducted counts charged and pending deductions; refunded ones are listed but not counted. "With a deduction" keeps only alerts that take leave.',
+  },
+  {
+    id: 'meeting-attendance',
+    label: 'Meeting attendance',
+    description:
+      'Who joined each meeting, for how long, and who was late or left early, from Teams and Zoom attendance.',
+    permissions: [],
+    modules: ['work_management'],
+    columns: MEETING_ATTENDANCE_COLUMNS,
+    defaultColumns: DEFAULT_MEETING_ATTENDANCE_COLUMNS,
+    columnsStorageKey: 'crownus.reports.meetingAttendance.columns',
+    searchPlaceholder: 'Name, employee no., meeting or organizer',
+    projectFilter: false,
+    leaveTypeFilter: false,
+    statusOptions: MEETING_ATTENDANCE_OUTCOMES,
+    statusHeading: 'Outcome',
+    defaultStatuses: ['joined', 'no_join_recorded'],
+    daysOffFilter: false,
+    yearFilter: false,
+    negativeFilter: false,
+    rowNoun: ['row', 'rows'],
+    footnote:
+      'Lists you and the people below you in your reporting line, for meetings that have ended. Times are in the company\'s timezone. Private meetings show only on your own rows. "Late or left early" means more than 10 minutes. Not tracked means the meeting has no Teams or Zoom link; Unknown means attendance has not synced yet.',
   },
   {
     id: 'attendance-corrections',
@@ -1182,6 +1253,52 @@ export interface ChecklistProgressReport {
     finished: number;
     openTasks: number;
     overdueTasks: number;
+  };
+  generatedAt: string;
+}
+
+export interface MeetingAttendanceRow {
+  meetingId: string;
+  employeeId: string;
+  employeeNumber: string;
+  name: string;
+  department: string | null;
+  date: string;
+  /** Local "HH:mm–HH:mm" in the company's timezone, or "All day". */
+  time: string;
+  /** "Private meeting" on someone else's private meeting. */
+  meeting: string;
+  organizer: string | null;
+  outcomeKey: string;
+  outcome: string;
+  minutesAttended: number | null;
+  attendedPercent: number | null;
+  lateMinutes: number | null;
+  leftEarlyMinutes: number | null;
+  firstJoined: string | null;
+  lastLeft: string | null;
+  scheduledMinutes: number;
+  source: string;
+}
+
+export interface MeetingAttendanceReport {
+  from: string;
+  to: string;
+  /** The legal entity's timezone the times are shown in. */
+  timezone: string;
+  rows: readonly MeetingAttendanceRow[];
+  totalCount: number;
+  departments: readonly ReportOption[];
+  totals: {
+    rows: number;
+    employees: number;
+    meetings: number;
+    joined: number;
+    noJoinRecorded: number;
+    unknown: number;
+    notTracked: number;
+    /** Over rows whose attendance is known; null when there are none. */
+    averageAttendedPercent: number | null;
   };
   generatedAt: string;
 }

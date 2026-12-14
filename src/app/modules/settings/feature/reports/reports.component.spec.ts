@@ -14,6 +14,7 @@ import {
   joinersLeaversView,
   leaveBalanceView,
   leaveTakenView,
+  meetingAttendanceView,
   overtimeView,
   productivityView,
   projectHoursView,
@@ -34,6 +35,7 @@ import {
   LeaveBalanceReport,
   DEFAULT_ATTENDANCE_SUMMARY_COLUMNS,
   LeaveTakenReport,
+  MeetingAttendanceReport,
   OvertimeReport,
   ProductivityReport,
   ProjectHoursReport,
@@ -363,6 +365,67 @@ function checklistReport(): ChecklistProgressReport {
       finished: 0,
       openTasks: 3,
       overdueTasks: 2,
+    },
+    generatedAt: '2026-12-14T10:00:00Z',
+  };
+}
+
+function meetingsReport(): MeetingAttendanceReport {
+  const row = {
+    employeeId: 'e1',
+    employeeNumber: 'UT010020',
+    name: 'Ann Able',
+    department: 'Engineering',
+    date: '2026-12-10',
+    time: '15:30–16:30',
+    organizer: 'Maya Lead',
+    scheduledMinutes: 60,
+    source: 'Microsoft Teams',
+  };
+  return {
+    from: '2026-12-01',
+    to: '2026-12-14',
+    timezone: 'Asia/Kolkata',
+    rows: [
+      {
+        ...row,
+        meetingId: 'm1',
+        meeting: 'Sprint review',
+        outcomeKey: 'joined',
+        outcome: 'Joined',
+        minutesAttended: 25,
+        attendedPercent: 41.7,
+        lateMinutes: 20,
+        leftEarlyMinutes: 15,
+        firstJoined: '15:50',
+        lastLeft: '16:15',
+      },
+      {
+        ...row,
+        meetingId: 'm2',
+        meeting: 'Private meeting',
+        organizer: null,
+        outcomeKey: 'no_join_recorded',
+        outcome: 'No join recorded',
+        minutesAttended: 0,
+        attendedPercent: 0,
+        lateMinutes: null,
+        leftEarlyMinutes: null,
+        firstJoined: null,
+        lastLeft: null,
+      },
+    ],
+    totalCount: 2,
+    departments: [{ id: 'd1', name: 'Engineering' }],
+    totals: {
+      rows: 2,
+      employees: 1,
+      meetings: 2,
+      joined: 1,
+      noJoinRecorded: 1,
+      unknown: 0,
+      notTracked: 0,
+      averageAttendedPercent: 20.9,
     },
     generatedAt: '2026-12-14T10:00:00Z',
   };
@@ -914,11 +977,13 @@ describe('ReportsComponent', () => {
                                 ? attendanceCorrectionsView(correctionsReport())
                                 : id === 'attendance-alerts'
                                   ? attendanceAlertsView(alertsReport())
-                                  : id === 'project-hours'
-                                    ? projectHoursView(projectHoursReport())
-                                    : id === 'task-delivery'
-                                      ? taskDeliveryView(taskDeliveryReport())
-                                      : attendanceSummaryView(data),
+                                  : id === 'meeting-attendance'
+                                    ? meetingAttendanceView(meetingsReport())
+                                    : id === 'project-hours'
+                                      ? projectHoursView(projectHoursReport())
+                                      : id === 'task-delivery'
+                                        ? taskDeliveryView(taskDeliveryReport())
+                                        : attendanceSummaryView(data),
           ),
         ),
       exportReport: vi.fn(),
@@ -1622,6 +1687,51 @@ describe('ReportsComponent', () => {
     expect(api.run).toHaveBeenLastCalledWith(
       'attendance-alerts',
       expect.objectContaining({ statuses: ['open', 'with_deduction'] }),
+    );
+  });
+
+  it('runs meeting attendance with Joined and No join ticked, red low attendance and late joins, and the summary line', async () => {
+    modules = ['work_management'];
+    await setup();
+    expect(component['reportOptions'].map((o) => o.value)).toContain('meeting-attendance');
+    component.onReportChange('meeting-attendance');
+    fixture.detectChanges();
+    const element = fixture.nativeElement as HTMLElement;
+
+    expect(api.run).toHaveBeenLastCalledWith(
+      'meeting-attendance',
+      expect.objectContaining({ statuses: ['joined', 'no_join_recorded'], projectId: null }),
+    );
+    expect(element.querySelector('#report-range')).not.toBeNull();
+    expect(headers()).toEqual([
+      'Employee no',
+      'Name',
+      'Department',
+      'Date',
+      'Time',
+      'Meeting',
+      'Organizer',
+      'Outcome',
+      'Minutes attended',
+      'Attended %',
+      'Joined late (min)',
+      'Left early (min)',
+    ]);
+    const red = Array.from(
+      element.querySelectorAll('tbody span.text-\\[var\\(--color-danger-text\\)\\]'),
+      (span) => span.textContent?.trim(),
+    );
+    expect(red).toEqual(['41.7%', '20', '15', '0%']);
+    expect(element.querySelector('[data-testid="report-summary"]')?.textContent?.trim()).toBe(
+      '2 meetings · 1 missed · 20.9% average attended',
+    );
+
+    element
+      .querySelector<HTMLButtonElement>('[data-testid="report-status-late_or_left_early"]')!
+      .click();
+    expect(api.run).toHaveBeenLastCalledWith(
+      'meeting-attendance',
+      expect.objectContaining({ statuses: ['joined', 'no_join_recorded', 'late_or_left_early'] }),
     );
   });
 
