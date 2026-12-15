@@ -4,7 +4,8 @@
  *
  * Per non-spec .ts file under src/app it counts:
  *   unguardedSubscribe  `.subscribe(` calls beyond the teardown operators in the same file
- *                       (takeUntilDestroyed, takeUntil, take(1), first())
+ *                       (takeUntilDestroyed, takeUntil, take(1), first()); the browser's own
+ *                       `pushManager.subscribe(` returns a promise and is not counted
  *   uncheckedInterval   `setInterval(` beyond `clearInterval(`
  *   unremovedListener   `addEventListener(` beyond `removeEventListener(`
  *
@@ -24,7 +25,7 @@ for (const file of sourceFiles()) {
     /\btakeUntilDestroyed\s*\(|\btakeUntil\s*\(|\btake\s*\(\s*1\s*\)|\bfirst\s*\(\s*\)/g,
   );
   const metrics = {
-    unguardedSubscribe: Math.max(0, count(text, /\.subscribe\s*\(/g) - guards),
+    unguardedSubscribe: Math.max(0, count(text, /(?<!\bpushManager)\.subscribe\s*\(/g) - guards),
     uncheckedInterval: Math.max(
       0,
       count(text, /\bsetInterval\s*\(/g) - count(text, /\bclearInterval\s*\(/g),

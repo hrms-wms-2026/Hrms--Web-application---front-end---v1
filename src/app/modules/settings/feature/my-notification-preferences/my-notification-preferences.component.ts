@@ -6,6 +6,7 @@ import {
 } from '../../../../core/notifications/notification-preference.model';
 import { NotificationPreferenceStore } from '../../../../core/notifications/notification-preference.store';
 import { NotificationSoundService } from '../../../../core/notifications/notification-sound.service';
+import { WebPushService } from '../../../../core/notifications/web-push.service';
 import { NotificationService } from '../../../../core/services/notification.service';
 import { SelectComponent } from '../../../../shared/ui/select/select.component';
 
@@ -28,6 +29,7 @@ export class MyNotificationPreferencesComponent {
   private readonly store = inject(NotificationPreferenceStore);
   private readonly sound = inject(NotificationSoundService);
   private readonly toasts = inject(NotificationService);
+  private readonly webPush = inject(WebPushService);
 
   protected readonly preference = this.store.preference;
   protected readonly soundOptions = NOTIFICATION_SOUNDS.map(({ key, label }) => ({
@@ -67,6 +69,7 @@ export class MyNotificationPreferencesComponent {
       }
       if (this.permission() === 'granted') await this.save({ desktopEnabled: true });
     }
+    void this.webPush.sync(this.popupsOn());
     // The browser flips the checkbox on its own, also when permission was refused or the save failed.
     box.checked = this.popupsOn();
   }

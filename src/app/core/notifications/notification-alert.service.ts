@@ -2,19 +2,19 @@ import { DOCUMENT } from '@angular/common';
 import { DestroyRef, Injectable, effect, inject, untracked } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Router } from '@angular/router';
+import { fromEvent } from 'rxjs';
 import { InboxChatRowDto } from '../../modules/inbox/models/inbox-chat.dto';
 import { InboxChatsStore } from '../../modules/inbox/state/inbox-chats.store';
 import { AuthStore } from '../auth/state/auth.store';
 import { MessageCreatedEvent, NotificationsChangedEvent } from '../realtime/inbox-realtime.models';
 import { InboxRealtimeService } from '../realtime/inbox-realtime.service';
-import { NotificationItem } from '../services/notification-api.service';
-import { NotificationNavigationService } from '../services/notification-navigation.service';
 import { NotificationService } from '../services/notification.service';
-import { NotificationsStore } from '../state/notifications.store';
 import { AlertTabService } from './alert-tab.service';
+import { NotificationOpenerService } from './notification-opener.service';
 import { NotificationPreferenceStore } from './notification-preference.store';
 import { NotificationSoundService } from './notification-sound.service';
 import { OpenConversationService } from './open-conversation.service';
+import { WebPushService } from './web-push.service';
 
 /** A busy chat alerts at most once in this time; the messages in between only change the unread counts. */
 export const CHAT_ALERT_WINDOW_MS = 60_000;
@@ -42,8 +42,8 @@ export class NotificationAlertService {
   private readonly realtime = inject(InboxRealtimeService);
   private readonly chats = inject(InboxChatsStore);
   private readonly openConversation = inject(OpenConversationService);
-  private readonly notifications = inject(NotificationsStore);
-  private readonly navigation = inject(NotificationNavigationService);
+  private readonly opener = inject(NotificationOpenerService);
+  private readonly webPush = inject(WebPushService);
   private readonly router = inject(Router);
   private readonly toasts = inject(NotificationService);
   private readonly preferences = inject(NotificationPreferenceStore);
@@ -54,7 +54,7 @@ export class NotificationAlertService {
   constructor() {
     effect(() => {
       // The choice may have changed in the tab that alerted until now.
-      if (this.tab.leading()) untracked(() => void this.preferences.load());
+      if (this.tab.leading()) untracked(() => void this.loadPreferences());
     });
   }
 
@@ -62,6 +62,7 @@ export class NotificationAlertService {
     if (this.started) return;
     this.started = true;
     this.tab.start();
+    this.listenForOpenedPopups();
     this.realtime.notificationsChanged$
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe((event) => void this.onNotification(event));
@@ -70,9 +71,29 @@ export class NotificationAlertService {
       .subscribe((event) => void this.onMessage(event));
   }
 
+  /** Also keeps this browser's registration for popups while the app is closed in step with the choice. */
+  private async loadPreferences(): Promise<void> {
+    if (await this.preferences.load()) {
+      await this.webPush.sync(this.preferences.preference().desktopEnabled);
+    }
+  }
+
+  /** A popup of the closed app was clicked while this tab was open (push-sw.js). */
+  private listenForOpenedPopups(): void {
+    const worker = this.document.defaultView?.navigator.serviceWorker;
+    if (!worker) return;
+    fromEvent<MessageEvent<{ type?: string; url?: string } | null>>(worker, 'message')
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe(({ data }) => {
+        if (data?.type === 'open-notification' && data.url)
+          void this.router.navigateByUrl(data.url);
+      });
+    worker.startMessages();
+  }
+
   private async onNotification(event: NotificationsChangedEvent): Promise<void> {
     if (!this.tab.leading() || event.eventKey === CHAT_MESSAGE_EVENT) return;
-    const open = () => void this.openNotification(event);
+    const open = () => void this.opener.open(event);
 
     if (event.eventKey.startsWith(CHAT_EVENT_PREFIX)) {
       const chat = await this.findChat(
@@ -165,20 +186,6 @@ export class NotificationAlertService {
     await this.router.navigate(
       chat ? ['/inbox', chat.source, chat.kind, chat.subjectId] : ['/inbox'],
     );
-  }
-
-  private async openNotification(event: NotificationsChangedEvent): Promise<void> {
-    // The saved notification also says where an approver should land; the live event does not.
-    await this.notifications.loadMine();
-    const item: NotificationItem = this.notifications.items().find((n) => n.id === event.id) ?? {
-      ...event,
-      templateCode: event.eventKey,
-      isRead: false,
-      readAt: null,
-      createdAt: new Date(event.createdAt),
-    };
-    await this.notifications.markRead(event.id);
-    await this.navigation.navigate(item);
   }
 }
 

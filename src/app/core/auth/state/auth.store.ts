@@ -2,6 +2,7 @@ import { signalStore, withState, withMethods, patchState } from '@ngrx/signals';
 import { inject } from '@angular/core';
 import { HttpErrorResponse } from '@angular/common/http';
 import { firstValueFrom } from 'rxjs';
+import { WebPushService } from '../../notifications/web-push.service';
 import { AuthApiService } from '../data-access/auth-api.service';
 import { LoginRequestDto } from '../models/dto/login-request.dto';
 import { LegalAcceptanceRequestDto } from '../models/dto/legal-acceptance-request.dto';
@@ -68,7 +69,7 @@ function extractErrorMessage(err: unknown, fallback: string): string {
 export const AuthStore = signalStore(
   { providedIn: 'root' },
   withState<AuthState>(initialState),
-  withMethods((store, api = inject(AuthApiService)) => {
+  withMethods((store, api = inject(AuthApiService), webPush = inject(WebPushService)) => {
     /** Guards against GIS firing the credential callback twice: only one Google request at a time. */
     let googleLoginInFlight = false;
 
@@ -336,6 +337,8 @@ export const AuthStore = signalStore(
 
       async logout(): Promise<boolean> {
         try {
+          // Needs the session, so it goes first.
+          if (webPush.supported) await webPush.signOut();
           await firstValueFrom(api.logout());
           return true;
         } catch {

@@ -11,9 +11,7 @@ import {
   RealtimeConversationMessage,
 } from '../realtime/inbox-realtime.models';
 import { InboxRealtimeService } from '../realtime/inbox-realtime.service';
-import { NotificationNavigationService } from '../services/notification-navigation.service';
 import { NotificationService } from '../services/notification.service';
-import { NotificationsStore } from '../state/notifications.store';
 import { AlertTabService } from './alert-tab.service';
 import { CHAT_ALERT_WINDOW_MS, NotificationAlertService } from './notification-alert.service';
 import {
@@ -21,8 +19,10 @@ import {
   NotificationPreference,
 } from './notification-preference.model';
 import { NotificationPreferenceStore } from './notification-preference.store';
+import { NotificationOpenerService } from './notification-opener.service';
 import { NotificationSoundService } from './notification-sound.service';
 import { OpenConversationService } from './open-conversation.service';
+import { WebPushService } from './web-push.service';
 
 const row = (id: string, change: Partial<InboxChatRowDto> = {}): InboxChatRowDto => ({
   conversationId: id,
@@ -96,6 +96,7 @@ describe('NotificationAlertService', () => {
       rows?: InboxChatRowDto[];
       preference?: Partial<NotificationPreference>;
       leading?: boolean;
+      preferenceLoads?: boolean;
       inFront?: boolean;
     } = {},
   ) {
@@ -104,9 +105,10 @@ describe('NotificationAlertService', () => {
       messageCreated$: new Subject<MessageCreatedEvent>(),
     };
     const play = vi.fn().mockResolvedValue(true);
-    const navigate = vi.fn().mockResolvedValue(undefined);
+    const openNotification = vi.fn().mockResolvedValue(undefined);
+    const syncWebPush = vi.fn().mockResolvedValue(undefined);
     const routerNavigate = vi.fn().mockResolvedValue(true);
-    const loadPreference = vi.fn().mockResolvedValue(undefined);
+    const loadPreference = vi.fn().mockResolvedValue(options.preferenceLoads ?? true);
     const leading = signal(options.leading ?? true);
     vi.spyOn(document, 'hasFocus').mockReturnValue(options.inFront ?? true);
     const claimed = new Map<string, number>();
@@ -121,15 +123,8 @@ describe('NotificationAlertService', () => {
             rows: () => options.rows ?? [row('c-1'), row('c-2')],
           },
         },
-        {
-          provide: NotificationsStore,
-          useValue: {
-            loadMine: vi.fn().mockResolvedValue(undefined),
-            markRead: vi.fn().mockResolvedValue(undefined),
-            items: () => [],
-          },
-        },
-        { provide: NotificationNavigationService, useValue: { navigate } },
+        { provide: NotificationOpenerService, useValue: { open: openNotification } },
+        { provide: WebPushService, useValue: { sync: syncWebPush } },
         { provide: Router, useValue: { navigate: routerNavigate } },
         {
           provide: NotificationPreferenceStore,
@@ -183,11 +178,23 @@ describe('NotificationAlertService', () => {
       realtime.notificationsChanged$.next(event);
       await settle();
     };
-    return { toasts, play, navigate, routerNavigate, message, notify, leading, loadPreference };
+    return {
+      toasts,
+      play,
+      openNotification,
+      syncWebPush,
+      routerNavigate,
+      message,
+      notify,
+      leading,
+      loadPreference,
+    };
   }
 
   it('shows a clickable toast and plays the chosen sound for a bell notification', async () => {
-    const { toasts, play, navigate, notify } = setup({ preference: { soundKey: 'bell' } });
+    const { toasts, play, openNotification, notify } = setup({
+      preference: { soundKey: 'bell' },
+    });
     await notify(approval);
 
     expect(toasts.notifications()).toEqual([
@@ -196,11 +203,24 @@ describe('NotificationAlertService', () => {
     expect(play).toHaveBeenCalledExactlyOnceWith('bell');
 
     toasts.notifications()[0].open?.();
-    await vi.waitFor(() =>
-      expect(navigate).toHaveBeenCalledWith(
-        expect.objectContaining({ id: 'n-1', templateCode: 'work_approval_requested' }),
-      ),
-    );
+    expect(openNotification).toHaveBeenCalledWith(approval);
+  });
+
+  it.each([true, false])(
+    'registers this browser for popups after closing as the user chose (%s)',
+    async (desktopEnabled) => {
+      const { syncWebPush } = setup({ preference: { desktopEnabled } });
+      TestBed.tick();
+      await vi.waitFor(() => expect(syncWebPush).toHaveBeenCalledExactlyOnceWith(desktopEnabled));
+    },
+  );
+
+  it('leaves the registration alone while the choice is not known', async () => {
+    const { syncWebPush, loadPreference } = setup({ preferenceLoads: false });
+    TestBed.tick();
+    await vi.waitFor(() => expect(loadPreference).toHaveBeenCalled());
+    await Promise.resolve();
+    expect(syncWebPush).not.toHaveBeenCalled();
   });
 
   it('keeps the popup but plays nothing when the sound is off', async () => {
