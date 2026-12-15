@@ -10,12 +10,20 @@ import {
   input,
   output,
   signal,
-  untracked
+  untracked,
 } from '@angular/core';
 import { BootstrapWidget } from '../../models/dashboard-layout.model';
+import { DashboardInitialRevealCoordinator } from '../../state/dashboard-initial-reveal-coordinator';
+import { DASHBOARD_MANIFEST_LOADING } from '../../state/dashboard.store';
 import { WIDGET_DATA, WidgetDataStore } from '../../widgets/widget-data';
+import {
+  DASHBOARD_WIDGET_INITIAL_READY,
+  WidgetInitialReadyStore,
+} from '../../widgets/widget-initial-ready';
 import { WIDGET_REGISTRY, WidgetRegistryEntry } from '../../widgets/widget-registry';
+import { WidgetComponentLoader } from '../../widgets/widget-component-loader';
 import { UnsupportedWidgetComponent } from '../unsupported-widget/unsupported-widget.component';
+import { WidgetLazySkeletonComponent } from '../widget-lazy-skeleton/widget-lazy-skeleton.component';
 
 /**
  * Hosts one dashboard widget. Provides the per-widget WidgetDataContext to the card it renders.
@@ -26,8 +34,13 @@ import { UnsupportedWidgetComponent } from '../unsupported-widget/unsupported-wi
 @Component({
   selector: 'app-widget-frame',
   standalone: true,
-  imports: [NgComponentOutlet, UnsupportedWidgetComponent],
-  providers: [WidgetDataStore, { provide: WIDGET_DATA, useExisting: WidgetDataStore }],
+  imports: [NgComponentOutlet, UnsupportedWidgetComponent, WidgetLazySkeletonComponent],
+  providers: [
+    WidgetDataStore,
+    { provide: WIDGET_DATA, useExisting: WidgetDataStore },
+    WidgetInitialReadyStore,
+    { provide: DASHBOARD_WIDGET_INITIAL_READY, useExisting: WidgetInitialReadyStore },
+  ],
   // The dashboard's load / refresh motion (.dash-motion is this frame's content box). Loaded here, unencapsulated,
   // instead of from the global styles.css, so it ships in the lazy dashboard chunk and not in the initial bundle.
   // Every rule is scoped under .dash-motion / .dash-replay-*, so being global changes nothing outside the dashboard.
@@ -45,21 +58,58 @@ import { UnsupportedWidgetComponent } from '../unsupported-widget/unsupported-wi
     >
       <div class="relative min-h-0 w-full flex-1">
         <div
-          class="dash-motion h-full w-full [&>*]:block [&>*]:h-full"
+          class="dash-motion relative h-full w-full [&>*]:block [&>*]:h-full"
           data-testid="widget-content"
           [class.overflow-auto]="!overflowVisible() && !editing()"
           [class.overflow-hidden]="editing()"
           [class.overflow-visible]="overflowVisible() && !editing()"
-          [attr.inert]="editing() ? '' : null"
         >
           @if (entry(); as e) {
             @if (loadFailed()) {
-              <app-unsupported-widget [title]="widget().title" />
+              <div
+                class="dash-initial-live h-full w-full"
+                data-testid="widget-live-content"
+                [class.dash-initial-live--hidden]="hideLiveContent()"
+                [attr.inert]="editing() || hideLiveContent() ? '' : null"
+                [attr.aria-hidden]="hideLiveContent() ? 'true' : null"
+              >
+                <app-unsupported-widget [title]="widget().title" />
+              </div>
             } @else if (component(); as c) {
-              <ng-container *ngComponentOutlet="c; inputs: e.inputs" />
+              @if (mountComponent()) {
+                <div
+                  class="dash-initial-live h-full w-full [&>*]:block [&>*]:h-full"
+                  data-testid="widget-live-content"
+                  [class.dash-initial-live--hidden]="hideLiveContent()"
+                  [attr.inert]="editing() || hideLiveContent() ? '' : null"
+                  [attr.aria-hidden]="hideLiveContent() ? 'true' : null"
+                >
+                  <ng-container *ngComponentOutlet="c; inputs: e.inputs" />
+                </div>
+              }
             }
           } @else {
-            <app-unsupported-widget [title]="widget().title" />
+            <div
+              class="dash-initial-live h-full w-full"
+              data-testid="widget-live-content"
+              [class.dash-initial-live--hidden]="hideLiveContent()"
+              [attr.inert]="editing() || hideLiveContent() ? '' : null"
+              [attr.aria-hidden]="hideLiveContent() ? 'true' : null"
+            >
+              <app-unsupported-widget [title]="widget().title" />
+            </div>
+          }
+          @if (showInitialSkeleton()) {
+            <div
+              class="dash-initial-skeleton h-full w-full"
+              data-testid="widget-initial-skeleton"
+              [class.absolute]="coordinatedRevealActive()"
+              [class.inset-0]="coordinatedRevealActive()"
+              aria-hidden="true"
+              animate.leave="dash-initial-skeleton--leave"
+            >
+              <app-widget-lazy-skeleton [kind]="skeletonKind()" />
+            </div>
           }
         </div>
         @if (editing()) {
@@ -74,8 +124,12 @@ import { UnsupportedWidgetComponent } from '../unsupported-widget/unsupported-wi
           >
             <span class="dash-frame__grip">
               <svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
-                <circle cx="3.5" cy="5.5" r="1.25" /><circle cx="8" cy="5.5" r="1.25" /><circle cx="12.5" cy="5.5" r="1.25" />
-                <circle cx="3.5" cy="10.5" r="1.25" /><circle cx="8" cy="10.5" r="1.25" /><circle cx="12.5" cy="10.5" r="1.25" />
+                <circle cx="3.5" cy="5.5" r="1.25" />
+                <circle cx="8" cy="5.5" r="1.25" />
+                <circle cx="12.5" cy="5.5" r="1.25" />
+                <circle cx="3.5" cy="10.5" r="1.25" />
+                <circle cx="8" cy="10.5" r="1.25" />
+                <circle cx="12.5" cy="10.5" r="1.25" />
               </svg>
             </span>
           </div>
@@ -88,7 +142,15 @@ import { UnsupportedWidgetComponent } from '../unsupported-widget/unsupported-wi
             animate.leave="dash-frame__fade-leave"
             (click)="remove.emit()"
           >
-            <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true">
+            <svg
+              class="h-3.5 w-3.5"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2.4"
+              stroke-linecap="round"
+              aria-hidden="true"
+            >
               <path d="M18 6 6 18M6 6l12 12" />
             </svg>
           </button>
@@ -103,7 +165,15 @@ import { UnsupportedWidgetComponent } from '../unsupported-widget/unsupported-wi
           animate.enter="dash-frame__pop-enter"
           animate.leave="dash-frame__fade-leave"
         >
-          <svg class="h-3.5 w-3.5" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" aria-hidden="true">
+          <svg
+            class="h-3.5 w-3.5"
+            viewBox="0 0 16 16"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.75"
+            stroke-linecap="round"
+            aria-hidden="true"
+          >
             <path d="M14 6v8H6M14 14 7 7" />
           </svg>
         </div>
@@ -111,14 +181,21 @@ import { UnsupportedWidgetComponent } from '../unsupported-widget/unsupported-wi
     </div>
   `,
   host: { class: 'block h-full w-full' },
-  changeDetection: ChangeDetectionStrategy.OnPush
+  changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class WidgetFrameComponent {
   readonly widget = input.required<BootstrapWidget>();
   readonly editing = input(false);
+  readonly initialRevealGeneration = input<number | null>(null);
   readonly remove = output<void>();
 
   private readonly dataStore = inject(WidgetDataStore);
+  private readonly initialReady = inject(WidgetInitialReadyStore);
+  private readonly revealCoordinator = inject(DashboardInitialRevealCoordinator, {
+    optional: true,
+  });
+  private readonly manifestLoadingEnabled = inject(DASHBOARD_MANIFEST_LOADING);
+  private readonly componentLoader = inject(WidgetComponentLoader);
 
   /** Registry entry to render, or null for the unsupported placeholder. */
   protected readonly entry = computed(() => {
@@ -131,8 +208,44 @@ export class WidgetFrameComponent {
 
   protected readonly overflowVisible = computed(() => this.entry()?.overflowVisible === true);
 
+  protected readonly skeletonKind = computed(() => this.entry()?.skeleton ?? 'summary');
+
+  protected readonly coordinatedRevealActive = computed(
+    () =>
+      this.manifestLoadingEnabled &&
+      this.revealCoordinator !== null &&
+      this.initialRevealGeneration() !== null,
+  );
+
+  private readonly coordinatedSkeletonVisible = computed(() => {
+    const generation = this.initialRevealGeneration();
+    return (
+      this.coordinatedRevealActive() &&
+      generation !== null &&
+      this.revealCoordinator!.isSkeletonVisible(this.widget().instanceId, generation)
+    );
+  });
+
+  protected readonly hideLiveContent = computed(() => this.coordinatedSkeletonVisible());
+
+  protected readonly mountComponent = computed(
+    () => this.coordinatedRevealActive() || this.widget().dataState.status !== 'loading',
+  );
+
+  /** Coordinated first reveal, or the legacy per-frame lazy/data skeleton when the switch is off. */
+  protected readonly showInitialSkeleton = computed(() => {
+    if (this.coordinatedRevealActive()) return this.coordinatedSkeletonVisible();
+    return (
+      this.entry() !== null &&
+      !this.loadFailed() &&
+      (this.component() === null || this.widget().dataState.status === 'loading')
+    );
+  });
+
   /** The card component once its lazy chunk has loaded, tagged with the entry it belongs to. */
-  private readonly loaded = signal<{ entry: WidgetRegistryEntry; component: Type<unknown> } | null>(null);
+  private readonly loaded = signal<{ entry: WidgetRegistryEntry; component: Type<unknown> } | null>(
+    null,
+  );
   private readonly failedEntry = signal<WidgetRegistryEntry | null>(null);
 
   /** Loaded component for the current entry; null while its chunk is still downloading. */
@@ -152,12 +265,35 @@ export class WidgetFrameComponent {
 
   constructor() {
     effect(() => {
+      const generation = this.initialRevealGeneration();
+      const widget = this.widget();
+      if (!this.coordinatedRevealActive() || generation === null) return;
+      const entry = this.entry();
+      this.initialReady.bind(
+        widget.instanceId,
+        generation,
+        entry?.initialReadiness === 'component',
+      );
+      if (!entry || this.loadFailed()) {
+        this.initialReady.settle();
+        return;
+      }
+      if (
+        entry.initialReadiness === 'frame' &&
+        this.component() !== null &&
+        (widget.dataState.status === 'success' || widget.dataState.status === 'error')
+      ) {
+        this.initialReady.settle();
+      }
+    });
+
+    effect(() => {
       const e = this.entry();
       if (!e || this.loaded()?.entry === e) {
         return;
       }
       untracked(() => {
-        e.load().then(
+        this.componentLoader.load(this.widget().widgetKey).then(
           (component) => {
             if (this.entry() === e) {
               this.loaded.set({ entry: e, component });
@@ -168,7 +304,7 @@ export class WidgetFrameComponent {
             if (this.entry() === e) {
               this.failedEntry.set(e);
             }
-          }
+          },
         );
       });
     });
@@ -176,7 +312,11 @@ export class WidgetFrameComponent {
     effect(() => {
       const w = this.widget();
       // Layout-only changes (move/resize) replace the widget object; only re-seed when the seed itself changed.
-      if (w.instanceId === this.boundId && w.dataState === this.boundState && w.data === this.boundData) {
+      if (
+        w.instanceId === this.boundId &&
+        w.dataState === this.boundState &&
+        w.data === this.boundData
+      ) {
         return;
       }
       this.boundId = w.instanceId;

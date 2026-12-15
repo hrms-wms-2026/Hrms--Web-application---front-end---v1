@@ -15,7 +15,7 @@ import { MyProfile } from '@modules/profile/models/profile.model';
 
 /** The planner probe is a real HTTP call in the layout; these specs are not about it. */
 const plannerAvailabilityStub = {
-  probe: () => Promise.resolve(),
+  probe: vi.fn(() => Promise.resolve()),
   state: () => 'off' as const,
   markAvailable: () => undefined,
 };
@@ -84,6 +84,8 @@ describe('MainLayoutComponent tray activation gate', () => {
   beforeEach(async () => {
     canRenderProtectedContent.set(false);
     isBlocking.set(false);
+    emptyProfileStoreStub.loadProfile.mockClear();
+    plannerAvailabilityStub.probe.mockClear();
 
     const trayPresence = {
       canRenderProtectedContent,
@@ -157,6 +159,14 @@ describe('MainLayoutComponent tray activation gate', () => {
   });
 
   afterEach(() => TestBed.resetTestingModule());
+
+  it('starts tray presence immediately while profile and planner stay behind initial-route readiness', () => {
+    fixture.detectChanges();
+
+    expect(TestBed.inject(TrayPresenceStore).start).toHaveBeenCalledOnce();
+    expect(emptyProfileStoreStub.loadProfile).not.toHaveBeenCalled();
+    expect(plannerAvailabilityStub.probe).not.toHaveBeenCalled();
+  });
 
   it('shows the gate only for confirmed disconnection and removes it after connection', () => {
     fixture.detectChanges();

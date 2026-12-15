@@ -1,5 +1,5 @@
 import { TestBed } from '@angular/core/testing';
-import { of, throwError } from 'rxjs';
+import { of, Subject, throwError } from 'rxjs';
 import { PermissionService } from '../../core/auth/state/permission.service';
 import { PeopleApiService } from '../../modules/people/data-access/people-api.service';
 import { TaskDraftApiService } from '../../modules/work/data-access/task-draft-api.service';
@@ -21,38 +21,70 @@ describe('DraftsStore', () => {
       providers: [
         { provide: TaskDraftApiService, useValue: taskApi },
         { provide: PeopleApiService, useValue: peopleApi },
-        { provide: PermissionService, useValue: { hasPermission: (p: string) => p !== 'employees:write' || hasEmployeesRead } }
-      ]
+        {
+          provide: PermissionService,
+          useValue: { hasPermission: (p: string) => p !== 'employees:write' || hasEmployeesRead },
+        },
+      ],
     });
     store = TestBed.inject(DraftsStore);
   });
 
   it('merges task and employee drafts into labelled chips', async () => {
     taskApi.list.mockReturnValue(of([{ id: 't1', projectId: 'p1', title: '', updatedAt: '' }]));
-    peopleApi.listDrafts.mockReturnValue(of({
-      items: [
-        { id: 'e1', displayName: 'Jane Doe', status: 'draft' },
-        { id: 'e2', displayName: ' ', status: 'waiting_for_seat' }
-      ],
-      totalCount: 2, page: 1, pageSize: 50
-    }));
+    peopleApi.listDrafts.mockReturnValue(
+      of({
+        items: [
+          { id: 'e1', displayName: 'Jane Doe', status: 'draft' },
+          { id: 'e2', displayName: ' ', status: 'waiting_for_seat' },
+        ],
+        totalCount: 2,
+        page: 1,
+        pageSize: 50,
+      }),
+    );
 
     await store.load();
 
     expect(store.chips()).toEqual([
       { kind: 'task', id: 't1', label: 'Untitled task', badge: null, projectId: 'p1' },
       { kind: 'employee', id: 'e1', label: 'Jane Doe', badge: null, projectId: null },
-      { kind: 'employee', id: 'e2', label: 'Untitled employee', badge: 'Waiting for seat', projectId: null }
+      {
+        kind: 'employee',
+        id: 'e2',
+        label: 'Untitled employee',
+        badge: 'Waiting for seat',
+        projectId: null,
+      },
     ]);
     expect(peopleApi.listDrafts).toHaveBeenCalledWith({ mine: true, page: 1, pageSize: 50 });
   });
 
+  it('joins duplicate loads while the first request is in flight', async () => {
+    const taskReply = new Subject<never[]>();
+    taskApi.list.mockReturnValue(taskReply.asObservable());
+    peopleApi.listDrafts.mockReturnValue(of({ items: [], totalCount: 0, page: 1, pageSize: 50 }));
+
+    const first = store.load();
+    const second = store.load();
+    taskReply.next([]);
+    taskReply.complete();
+    await Promise.all([first, second]);
+
+    expect(taskApi.list).toHaveBeenCalledTimes(1);
+    expect(peopleApi.listDrafts).toHaveBeenCalledTimes(1);
+  });
+
   it('labels awaiting-approval drafts', async () => {
     taskApi.list.mockReturnValue(of([]));
-    peopleApi.listDrafts.mockReturnValue(of({
-      items: [{ id: 'e1', displayName: 'Jane', status: 'waiting_for_position_approval' }],
-      totalCount: 1, page: 1, pageSize: 50
-    }));
+    peopleApi.listDrafts.mockReturnValue(
+      of({
+        items: [{ id: 'e1', displayName: 'Jane', status: 'waiting_for_position_approval' }],
+        totalCount: 1,
+        page: 1,
+        pageSize: 50,
+      }),
+    );
     await store.load();
     expect(store.chips()[0].badge).toBe('Awaiting approval');
   });
@@ -72,7 +104,14 @@ describe('DraftsStore', () => {
 
   it('removeChip deletes through the right API and drops the chip', async () => {
     taskApi.list.mockReturnValue(of([{ id: 't1', projectId: 'p1', title: 'A', updatedAt: '' }]));
-    peopleApi.listDrafts.mockReturnValue(of({ items: [{ id: 'e1', displayName: 'Jane', status: 'draft' }], totalCount: 1, page: 1, pageSize: 50 }));
+    peopleApi.listDrafts.mockReturnValue(
+      of({
+        items: [{ id: 'e1', displayName: 'Jane', status: 'draft' }],
+        totalCount: 1,
+        page: 1,
+        pageSize: 50,
+      }),
+    );
     await store.load();
 
     expect(await store.removeChip(store.chips()[0])).toBe(true);

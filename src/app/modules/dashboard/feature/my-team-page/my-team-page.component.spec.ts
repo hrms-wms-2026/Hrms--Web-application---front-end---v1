@@ -10,6 +10,7 @@ import { PermissionService } from '../../../../core/auth/state/permission.servic
 import { TimeTrackingStore } from '../../../attendance/state/time-tracking.store';
 import { ProjectApiService } from '../../../work/data-access/project-api.service';
 import { MyTeamCapabilitiesStore } from '../../state/my-team-capabilities.store';
+import { DASHBOARD_MANIFEST_LOADING } from '../../state/dashboard.store';
 import { MyTeamPageComponent } from './my-team-page.component';
 
 function boot(over: Partial<DashboardBootstrap> = {}): DashboardBootstrap {
@@ -22,7 +23,7 @@ function boot(over: Partial<DashboardBootstrap> = {}): DashboardBootstrap {
     widgets: [],
     hasAllowedGatedWidgets: true,
     capabilitiesUnavailable: false,
-    ...over
+    ...over,
   };
 }
 
@@ -31,19 +32,53 @@ function setup(bootstrap: DashboardBootstrap) {
     listMine: vi.fn(() => of([{ id: 'd2', key: 'my-team', title: 'My Team', layoutVersion: 1 }])),
     bootstrap: vi.fn(() => of(bootstrap)),
     available: vi.fn(() => of([])),
-    widgetData: vi.fn(() => of())
+    widgetData: vi.fn(() => of()),
   };
   const loadCapabilities = vi.fn(() => Promise.resolve());
   TestBed.configureTestingModule({
     providers: [
       provideRouter([]),
       { provide: MyTeamCapabilitiesStore, useValue: { loadCapabilities } },
-      { provide: TimeTrackingStore, useValue: { today: signal(null), actionLoading: signal(false), activeAction: signal(null), loadToday: vi.fn(), startBreak: vi.fn(), endBreak: vi.fn() } },
-      { provide: PermissionService, useValue: { hasAnyModule: () => true, hasAnyPermission: () => true } },
-      { provide: ProjectApiService, useValue: { listMine: () => of({ items: [], pageNumber: 1, pageSize: 100, totalCount: 0, totalPages: 0, hasNext: false, hasPrevious: false }) } },
+      {
+        provide: TimeTrackingStore,
+        useValue: {
+          today: signal(null),
+          todayLoading: signal(false),
+          todayError: signal<string | null>(null),
+          todayLoadedAt: signal<Date | null>(null),
+          actionLoading: signal(false),
+          activeAction: signal(null),
+          loadToday: vi.fn(),
+          startBreak: vi.fn(),
+          endBreak: vi.fn(),
+        },
+      },
+      {
+        provide: PermissionService,
+        useValue: { hasAnyModule: () => true, hasAnyPermission: () => true },
+      },
+      { provide: DASHBOARD_MANIFEST_LOADING, useValue: false },
+      {
+        provide: ProjectApiService,
+        useValue: {
+          listMine: () =>
+            of({
+              items: [],
+              pageNumber: 1,
+              pageSize: 100,
+              totalCount: 0,
+              totalPages: 0,
+              hasNext: false,
+              hasPrevious: false,
+            }),
+        },
+      },
       { provide: DashboardLayoutApiService, useValue: api },
-      { provide: NotificationService, useValue: { warning: vi.fn(), error: vi.fn(), success: vi.fn() } }
-    ]
+      {
+        provide: NotificationService,
+        useValue: { warning: vi.fn(), error: vi.fn(), success: vi.fn() },
+      },
+    ],
   });
   const fixture = TestBed.createComponent(MyTeamPageComponent);
   return { fixture, api, loadCapabilities, el: fixture.nativeElement as HTMLElement };
@@ -53,12 +88,13 @@ async function ready(fixture: ReturnType<typeof setup>['fixture']) {
   for (let i = 0; i < 4; i++) {
     fixture.detectChanges();
     await fixture.whenStable();
-    await new Promise(resolve => setTimeout(resolve));
+    await new Promise((resolve) => setTimeout(resolve));
   }
   fixture.detectChanges();
 }
 
-const q = (el: HTMLElement, id: string) => el.querySelector(`[data-testid="${id}"]`) as HTMLElement | null;
+const q = (el: HTMLElement, id: string) =>
+  el.querySelector(`[data-testid="${id}"]`) as HTMLElement | null;
 
 describe('MyTeamPageComponent', () => {
   afterEach(() => TestBed.resetTestingModule());
@@ -70,7 +106,15 @@ describe('MyTeamPageComponent', () => {
   });
 
   it('shows_quick_actions_and_the_empty_state_together', async () => {
-    const quick = { instanceId: 'q1', widgetKey: 'team-quick-actions', title: 'Quick Actions', layout: { x: 0, y: 0, w: 4, h: 3 }, size: { minW: 2, minH: 2, maxW: 12, maxH: 6 }, dataState: { status: 'client' as const, fetchedAt: null, error: null }, data: null };
+    const quick = {
+      instanceId: 'q1',
+      widgetKey: 'team-quick-actions',
+      title: 'Quick Actions',
+      layout: { x: 0, y: 0, w: 4, h: 3 },
+      size: { minW: 2, minH: 2, maxW: 12, maxH: 6 },
+      dataState: { status: 'client' as const, fetchedAt: null, error: null },
+      data: null,
+    };
     const ctx = setup(boot({ hasAllowedGatedWidgets: false, widgets: [quick] }));
     await ready(ctx.fixture);
     expect(ctx.el.querySelector('app-quick-actions-card')).not.toBeNull();

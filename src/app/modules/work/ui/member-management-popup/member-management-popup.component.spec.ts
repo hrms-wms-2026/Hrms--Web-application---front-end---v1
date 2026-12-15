@@ -35,7 +35,10 @@ const directory = [
 
 describe('MemberManagementPopupComponent', () => {
   let fixture: ComponentFixture<MemberManagementPopupComponent>;
-  let people: { listEmployees: ReturnType<typeof vi.fn>; getEmployee: ReturnType<typeof vi.fn> };
+  let people: {
+    listEmployees: ReturnType<typeof vi.fn>;
+    getEmployeeIfVisible: ReturnType<typeof vi.fn>;
+  };
   let projectApi: { searchMemberCandidates: ReturnType<typeof vi.fn> };
   const el = () => fixture.nativeElement as HTMLElement;
   const q = (id: string) => el().querySelector(`[data-testid="${id}"]`) as HTMLElement | null;
@@ -50,7 +53,7 @@ describe('MemberManagementPopupComponent', () => {
       listEmployees: vi.fn(() =>
         of({ items: directory, totalCount: directory.length, page: 1, pageSize: 20 }),
       ),
-      getEmployee: vi.fn((id: string) => {
+      getEmployeeIfVisible: vi.fn((id: string) => {
         const e = directory.find((d) => d.id === id);
         return e ? of(e) : throwError(() => new Error('403'));
       }),
@@ -147,18 +150,32 @@ describe('MemberManagementPopupComponent', () => {
 
     expect(q('member-detail-name')?.textContent).toContain('Bravo Member');
     expect(q('member-detail')?.textContent).toContain('Member since');
-    expect(people.getEmployee).toHaveBeenCalledWith('e2');
+    expect(people.getEmployeeIfVisible).toHaveBeenCalledWith('e2');
   });
 
-  it('the + opens a search with at most 6 suggestions, existing members left out, and Invite emits addRequested', () => {
-    renderObjective();
+  it('the + opens a search where people already in or invited show their status, and Invite emits addRequested', () => {
+    fixture.componentRef.setInput('scope', 'objective');
+    fixture.componentRef.setInput('objectiveMembers', objectiveMembers);
+    fixture.componentRef.setInput('canManage', true);
+    projectApi.searchMemberCandidates.mockReturnValue(
+      of([
+        { id: 'e1', name: 'Employee One', avatarFileId: null },
+        { id: 'e2', name: 'Bravo Member', avatarFileId: null },
+        { id: 'e3', name: 'Charlie Pending', avatarFileId: null },
+        { id: 'e5', name: 'Fresh Person', avatarFileId: null },
+      ]),
+    );
+    fixture.detectChanges();
     expect(q('member-search')).toBeNull();
 
     click('add-member-button');
     expect(q('member-search')).not.toBeNull();
-    // e1 is a member already: never suggested.
-    expect(q('member-search-row-e1')).toBeNull();
-    expect(q('member-search-row-e5')).not.toBeNull();
+    // Already in or invited: listed with a status, no Invite button.
+    expect(q('member-search-status-e1')?.textContent).toContain('Owner');
+    expect(q('member-search-status-e2')?.textContent).toContain('Member');
+    expect(q('member-search-status-e3')?.textContent).toContain('Pending');
+    expect(q('member-search-action-e3')).toBeNull();
+    expect(q('member-search-action-e5')).not.toBeNull();
 
     const addRequested = vi.fn();
     fixture.componentInstance.addRequested.subscribe(addRequested);
@@ -168,7 +185,7 @@ describe('MemberManagementPopupComponent', () => {
     expect(q('member-search-row-e5')?.textContent).toContain('Invited');
   });
 
-  it('the search queries the directory as you type', () => {
+  it('milestone invites search everyone who can join (people above me too), not my directory page', () => {
     renderObjective();
     click('add-member-button');
     const input = q('member-search-input') as HTMLInputElement;
@@ -176,11 +193,8 @@ describe('MemberManagementPopupComponent', () => {
     input.dispatchEvent(new Event('input'));
     vi.advanceTimersByTime(300);
 
-    expect(people.listEmployees).toHaveBeenLastCalledWith({
-      search: 'fresh',
-      page: 1,
-      pageSize: 20,
-    });
+    expect(projectApi.searchMemberCandidates).toHaveBeenLastCalledWith('fresh');
+    expect(people.listEmployees).not.toHaveBeenCalled();
   });
 
   it('remove and make-owner ask for confirmation before emitting', () => {
@@ -204,17 +218,19 @@ describe('MemberManagementPopupComponent', () => {
     expect(transferRequested).toHaveBeenCalledWith('e2');
   });
 
-  it('the owner can transfer to someone outside the module through the same popup', () => {
+  it('the owner can transfer to anyone who can join a project, not just the people in their own directory', () => {
     renderObjective();
     const transferRequested = vi.fn();
     fixture.componentInstance.transferRequested.subscribe(transferRequested);
 
     click('transfer-other-button');
-    click('member-search-action-e6');
-    expect(q('member-confirm')?.textContent).toContain('Other Person');
+    expect(projectApi.searchMemberCandidates).toHaveBeenCalledWith('');
+    expect(people.listEmployees).not.toHaveBeenCalled();
+    click('member-search-action-e9');
+    expect(q('member-confirm')?.textContent).toContain('Anyone');
     click('member-confirm-button');
 
-    expect(transferRequested).toHaveBeenCalledWith('e6');
+    expect(transferRequested).toHaveBeenCalledWith('e9');
   });
 
   it('a pending invitation sent to someone else can be cancelled by the manager', () => {
@@ -303,8 +319,8 @@ describe('MemberManagementPopupComponent', () => {
 
     expect(projectApi.searchMemberCandidates).toHaveBeenCalledWith('');
     expect(people.listEmployees).not.toHaveBeenCalled();
-    expect(q('member-search-row-e1')).toBeNull();
-    expect(q('member-search-row-e9')).not.toBeNull();
+    expect(q('member-search-status-e1')?.textContent).toContain('Member');
+    expect(q('member-search-action-e9')).not.toBeNull();
   });
 
   it('project scope: the lead is marked Owner, listed first and selected, and their details load by employee id', () => {
@@ -320,7 +336,7 @@ describe('MemberManagementPopupComponent', () => {
     expect(rows.map((r) => r.getAttribute('data-employee-id'))).toEqual(['e1', 'e5']);
     expect(q('leader-badge')).not.toBeNull();
     expect(q('member-detail-name')?.textContent).toContain('Employee One');
-    expect(people.getEmployee).toHaveBeenCalledWith('e1');
+    expect(people.getEmployeeIfVisible).toHaveBeenCalledWith('e1');
     expect(q('member-detail')?.textContent).toContain('one@test');
   });
 

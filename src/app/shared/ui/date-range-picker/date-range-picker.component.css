@@ -3,6 +3,53 @@
   display: inline-flex;
 }
 
+/* appearance="field": a full-width form field matching app-input (.ui-field frame from fields.css). */
+:host(.drp-host--field) {
+  display: block;
+  min-width: 0;
+}
+
+:host(.drp-host--field) .drp-container {
+  display: flex;
+}
+
+/* Unlayered .drp-trigger rules beat the layered .ui-field ones, so restate the field frame here. */
+.drp-trigger.drp-trigger--field {
+  display: flex;
+  width: 100%;
+  height: var(--field-height);
+  gap: 0.625rem;
+  padding: 0 0.75rem;
+  border: 1px solid var(--color-field-border);
+  border-radius: var(--field-radius);
+  background: var(--color-field-bg);
+  font-size: var(--field-font-size);
+  font-weight: 400;
+  text-align: left;
+}
+
+.drp-trigger.drp-trigger--field:hover:not(:disabled) {
+  border-color: var(--field-border-hover);
+  color: var(--color-text-primary);
+}
+
+.drp-trigger.drp-trigger--field[aria-expanded='true'] {
+  border-color: var(--field-border-focus);
+}
+
+.drp-trigger--field > svg:first-child,
+.drp-trigger-chevron {
+  flex-shrink: 0;
+  color: var(--color-text-secondary);
+}
+
+.drp-trigger--field .drp-trigger-label {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
 .drp-trigger {
   display: inline-flex;
   align-items: center;
@@ -15,7 +62,10 @@
   font-size: 0.8125rem;
   font-weight: 600;
   cursor: pointer;
-  transition: border-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
+  transition:
+    border-color 0.15s ease,
+    color 0.15s ease,
+    box-shadow 0.15s ease;
 }
 
 .drp-trigger:hover:not(:disabled) {
@@ -68,13 +118,25 @@
 }
 
 @keyframes drpFadeIn {
-  from { opacity: 0; transform: translateY(-4px) scale(0.98); }
-  to { opacity: 1; transform: translateY(0) scale(1); }
+  from {
+    opacity: 0;
+    transform: translateY(-4px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
 }
 
 @keyframes drpFadeInUp {
-  from { opacity: 0; transform: translateY(4px) scale(0.98); }
-  to { opacity: 1; transform: translateY(0) scale(1); }
+  from {
+    opacity: 0;
+    transform: translateY(4px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
 }
 
 .drp-header {
@@ -102,7 +164,9 @@
   background: transparent;
   color: var(--color-text-secondary);
   cursor: pointer;
-  transition: background-color 0.15s ease, color 0.15s ease;
+  transition:
+    background-color 0.15s ease,
+    color 0.15s ease;
 }
 
 .drp-nav-btn:hover:not(:disabled) {
@@ -158,7 +222,9 @@
   font-weight: 500;
   color: var(--color-text-primary);
   cursor: pointer;
-  transition: background-color 0.12s ease, color 0.12s ease;
+  transition:
+    background-color 0.12s ease,
+    color 0.12s ease;
   user-select: none;
 }
 

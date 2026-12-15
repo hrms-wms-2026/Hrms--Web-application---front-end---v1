@@ -14,14 +14,14 @@ const WORK_RELATED_TYPES = new Set([
   'task_status_change_request',
   // The approval engine's direct-change notices point at the module or sprint itself.
   'module',
-  'sprint'
+  'sprint',
 ]);
 
 /** Work requests, invitations and monitor alerts live in the Inbox: type → the item's inbox kind. */
 const INBOX_WORK_KINDS: Record<string, string> = {
   work_approval_request: 'approval',
   project_member_invitation: 'invitation',
-  monitor_alert: 'monitor_alert'
+  monitor_alert: 'monitor_alert',
 };
 const INBOX_TYPE_PREFIX = 'inbox:';
 
@@ -37,13 +37,31 @@ export class NotificationNavigationService {
 
   async navigate(item: NotificationItem): Promise<void> {
     // Approvers review attendance requests in the Inbox.
-    if (item.isNavigable && item.destinationKey === 'attendance_correction_approval' && item.attendanceCorrectionId) {
-      await this.router.navigate(['/inbox', 'attendance', 'correction', item.attendanceCorrectionId]);
+    if (
+      item.isNavigable &&
+      item.destinationKey === 'attendance_correction_approval' &&
+      item.attendanceCorrectionId
+    ) {
+      await this.router.navigate([
+        '/inbox',
+        'attendance',
+        'correction',
+        item.attendanceCorrectionId,
+      ]);
       return;
     }
 
-    if (item.isNavigable && item.destinationKey === 'work_area_change_approval' && item.workAreaChangeRequestId) {
-      await this.router.navigate(['/inbox', 'attendance', 'work_mode_change', item.workAreaChangeRequestId]);
+    if (
+      item.isNavigable &&
+      item.destinationKey === 'work_area_change_approval' &&
+      item.workAreaChangeRequestId
+    ) {
+      await this.router.navigate([
+        '/inbox',
+        'attendance',
+        'work_mode_change',
+        item.workAreaChangeRequestId,
+      ]);
       return;
     }
 
@@ -82,7 +100,12 @@ export class NotificationNavigationService {
     // The backend only marks the *_request_created notice (sent to the approver) as navigable -
     // the *_request_decided/_cancelled notice sent back to the requester has isNavigable: false
     // but still carries this relatedEntityType, so it otherwise falls through and does nothing.
-    if (type === 'attendance_correction' || type === 'work_area_change_request') {
+    // A change to my own work schedule (sent to the employee) shows up in my attendance.
+    if (
+      type === 'attendance_correction' ||
+      type === 'work_area_change_request' ||
+      type === 'employee_work_schedule'
+    ) {
       await this.router.navigate(['/attendance']);
       return;
     }
@@ -104,7 +127,10 @@ export class NotificationNavigationService {
         nav.targetTab === 'board'
           ? ['/work', nav.projectId, nav.targetTab]
           : ['/work', nav.projectId, 'milestones', nav.objectiveId, nav.targetTab];
-      const extras = nav.targetTab === 'board' && nav.taskId ? { queryParams: { highlightTaskId: nav.taskId } } : {};
+      const extras =
+        nav.targetTab === 'board' && nav.taskId
+          ? { queryParams: { highlightTaskId: nav.taskId } }
+          : {};
       await this.router.navigate(commands, extras);
     } catch {
       await this.router.navigate(['/work']);

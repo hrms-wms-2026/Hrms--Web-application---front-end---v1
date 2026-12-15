@@ -38,9 +38,9 @@
             actionLabel="Invite"
             doneLabel="Invited ✓"
             hint="They get the invitation in their Inbox and join once they accept."
-            [excludeIds]="memberIds()"
+            [statusLabels]="memberStatus()"
             [doneIds]="invitedIds()"
-            [search]="scope() === 'project' ? projectMemberSearch : null"
+            [search]="projectMemberSearch"
             (picked)="onInvite($event)"
             (dismissed)="inviteOpen.set(false)"
           />
@@ -249,6 +249,7 @@
                 placeholder="Search for the new owner…"
                 actionLabel="Choose"
                 [excludeIds]="[member.id]"
+                [search]="projectMemberSearch"
                 (picked)="askTransfer($event.id, $event.name)"
                 (dismissed)="transferSearchOpen.set(false)"
               />

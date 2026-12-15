@@ -1,7 +1,12 @@
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 import { ApiClient } from '../../../shared/data-access/api-client';
-import { LeaveBalanceAllFilter, LeaveBalanceResponse, LeaveBalanceTeamFilter, LeaveWorkWindowResponse } from '../models/leave-balance.model';
+import {
+  LeaveBalanceAllFilter,
+  LeaveBalanceResponse,
+  LeaveBalanceTeamFilter,
+  LeaveWorkWindowResponse,
+} from '../models/leave-balance.model';
 
 /** Client for ONEVO.Api's LeaveBalancesController at /api/v1/leave/balances. */
 @Injectable({ providedIn: 'root' })
@@ -14,7 +19,12 @@ export class LeaveBalanceApiService {
 
   team(year: number, filter: LeaveBalanceTeamFilter): Observable<LeaveBalanceResponse[]> {
     return this.api.get<LeaveBalanceResponse[]>('/leave/balances/team', {
-      params: { year, departmentId: filter.departmentId, leaveTypeId: filter.leaveTypeId, search: filter.search }
+      params: {
+        year,
+        departmentId: filter.departmentId,
+        leaveTypeId: filter.leaveTypeId,
+        search: filter.search,
+      },
     });
   }
 
@@ -26,12 +36,15 @@ export class LeaveBalanceApiService {
         departmentId: filter.departmentId,
         leaveTypeId: filter.leaveTypeId,
         employmentStatusId: filter.employmentStatusId,
-        search: filter.search
-      }
+        search: filter.search,
+      },
     });
   }
 
-  workWindow(): Observable<LeaveWorkWindowResponse> {
-    return this.api.get<LeaveWorkWindowResponse>('/leave/balances/work-window');
+  /** The work hours in force on `date` (default: today) for the caller, or for `employeeId` (needs leave:manage). */
+  workWindow(date?: string, employeeId?: string | null): Observable<LeaveWorkWindowResponse> {
+    return this.api.get<LeaveWorkWindowResponse>('/leave/balances/work-window', {
+      params: { date, employeeId: employeeId ?? undefined },
+    });
   }
 }

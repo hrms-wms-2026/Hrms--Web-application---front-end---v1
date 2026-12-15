@@ -6,11 +6,15 @@ import { EmployeeColumnPickerComponent } from './employee-column-picker.componen
 @Component({
   standalone: true,
   imports: [EmployeeColumnPickerComponent],
-  template: `<app-employee-column-picker [visible]="visible()" (applied)="applied.push($event)" (closed)="closes = closes + 1" />`
+  template: `<app-employee-column-picker
+    [visible]="visible()"
+    (applied)="applied.push($event)"
+    (closed)="closes = closes + 1"
+  />`,
 })
 class HostComponent {
   visible = signal<readonly EmployeeColumnKey[]>(['employee', 'position']);
-  applied: EmployeeColumnKey[][] = [];
+  applied: string[][] = [];
   closes = 0;
 }
 
@@ -19,7 +23,8 @@ async function setup() {
   const fixture = TestBed.createComponent(HostComponent);
   fixture.detectChanges();
   const el = fixture.nativeElement as HTMLElement;
-  const q = <T extends HTMLElement>(id: string) => el.querySelector(`[data-testid="${id}"]`) as T | null;
+  const q = <T extends HTMLElement>(id: string) =>
+    el.querySelector(`[data-testid="${id}"]`) as T | null;
   return { fixture, q, host: fixture.componentInstance };
 }
 
@@ -49,7 +54,13 @@ describe('EmployeeColumnPickerComponent', () => {
   it('Reset to default emits the default columns', async () => {
     const { q, host } = await setup();
     q('columns-reset')!.click();
-    expect(host.applied[0]).toEqual(['employee', 'position', 'department', 'employmentType', 'reportingManager']);
+    expect(host.applied[0]).toEqual([
+      'employee',
+      'position',
+      'department',
+      'employmentType',
+      'reportingManager',
+    ]);
   });
 
   it('search filters the list by label', async () => {
@@ -66,5 +77,43 @@ describe('EmployeeColumnPickerComponent', () => {
     const { q, host } = await setup();
     q('columns-close')!.click();
     expect(host.closes).toBe(1);
+  });
+
+  it("takes another table's fields and title (Settings → Reports)", async () => {
+    @Component({
+      standalone: true,
+      imports: [EmployeeColumnPickerComponent],
+      template: `<app-employee-column-picker
+        title="Report fields"
+        [columns]="columns"
+        [defaults]="['no', 'hours']"
+        [visible]="['no', 'days']"
+        (applied)="applied.push($event)"
+      />`,
+    })
+    class ReportHost {
+      columns = [
+        { key: 'no', label: 'Employee no', locked: true },
+        { key: 'days', label: 'Days' },
+        { key: 'hours', label: 'Hours' },
+      ];
+      applied: string[][] = [];
+    }
+    TestBed.resetTestingModule();
+    await TestBed.configureTestingModule({ imports: [ReportHost] }).compileComponents();
+    const fixture = TestBed.createComponent(ReportHost);
+    fixture.detectChanges();
+    const el = fixture.nativeElement as HTMLElement;
+
+    expect(el.querySelector('.ecp__title')!.textContent).toContain('Report fields');
+    expect(
+      el.querySelector('[data-testid="column-toggle-hours"]')!.getAttribute('aria-checked'),
+    ).toBe('false');
+    (el.querySelector('[data-testid="column-toggle-hours"]') as HTMLElement).click();
+    (el.querySelector('[data-testid="columns-reset"]') as HTMLElement).click();
+    expect(fixture.componentInstance.applied).toEqual([
+      ['no', 'days', 'hours'],
+      ['no', 'hours'],
+    ]);
   });
 });

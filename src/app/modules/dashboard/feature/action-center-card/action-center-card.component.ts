@@ -1,5 +1,14 @@
 import { WidgetEmptyComponent } from '../../../../shared/ui/widget-empty/widget-empty.component';
-import { ChangeDetectionStrategy, Component, DestroyRef, OnInit, computed, effect, inject, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  DestroyRef,
+  OnInit,
+  computed,
+  effect,
+  inject,
+  signal,
+} from '@angular/core';
 import { HttpErrorResponse } from '@angular/common/http';
 import { Router } from '@angular/router';
 import { injectNow } from '../../../../core/clock/clock.service';
@@ -14,7 +23,7 @@ import {
   ApprovalDecision,
   DECISION_COMMENT_MAX,
   canDecideInline,
-  rejectReasonRequired
+  rejectReasonRequired,
 } from '../../data-access/action-center-decision.service';
 import { MyTeamDeepLinkService } from '../../data-access/my-team-deep-link.service';
 import { EmployeeDirectoryStore } from '../../../work/state/employee-directory.store';
@@ -29,12 +38,13 @@ import {
   inboxAgeClass,
   inboxBadge,
   inboxCounts,
-  isExceptionSource
+  isExceptionSource,
 } from '../../utils/action-inbox.util';
 import { actionCenterRailVisible } from '../../utils/my-team-widget-visibility.util';
 import { safeServerDetail } from '../../../../core/services/error-handler.service';
 import { StopClickPropagationDirective } from '../../../../shared/directives/stop-click-propagation.directive';
 import { KeyboardClickDirective } from '../../../../shared/directives/keyboard-click.directive';
+import { injectDashboardWidgetInitialReady } from '../../widgets/widget-initial-ready';
 
 /** Inbox rows on the compact card; "View all" pops out the rest. */
 const CARD_ROW_LIMIT = 4;
@@ -62,10 +72,18 @@ interface DecisionForm {
 @Component({
   selector: 'app-action-center-card',
   standalone: true,
-  imports: [WidgetEmptyComponent, KeyboardClickDirective, StopClickPropagationDirective, AvatarComponent, ErrorStateComponent, PopoutPanelComponent, PopoutHeaderActionsComponent],
+  imports: [
+    WidgetEmptyComponent,
+    KeyboardClickDirective,
+    StopClickPropagationDirective,
+    AvatarComponent,
+    ErrorStateComponent,
+    PopoutPanelComponent,
+    PopoutHeaderActionsComponent,
+  ],
   templateUrl: './action-center-card.component.html',
   styleUrl: './action-center-card.component.css',
-  changeDetection: ChangeDetectionStrategy.OnPush
+  changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ActionCenterCardComponent implements OnInit {
   protected readonly store = inject(MyTeamActionItemsStore);
@@ -78,12 +96,17 @@ export class ActionCenterCardComponent implements OnInit {
   private readonly notifications = inject(NotificationService);
   private readonly destroyRef = inject(DestroyRef);
   protected readonly directory = inject(EmployeeDirectoryStore);
+  private readonly initialReady = injectDashboardWidgetInitialReady();
+  private initialLoadStarted = false;
+  private didSettleInitial = false;
 
   private readonly minute = injectNow('minute');
   private readonly now = computed(() => new Date(this.minute()));
   private visibilityHandler = (): void => this.onVisibilityChange();
 
-  protected readonly showRail = computed(() => actionCenterRailVisible(this.capabilitiesStore.capabilities()));
+  protected readonly showRail = computed(() =>
+    actionCenterRailVisible(this.capabilitiesStore.capabilities()),
+  );
 
   protected readonly subtitle = computed<string | null>(() => {
     const caps = this.capabilitiesStore.capabilities();
@@ -105,19 +128,27 @@ export class ActionCenterCardComponent implements OnInit {
 
   protected readonly inbox = computed(() => {
     const decided = this.decidedKeys();
-    return buildActionInbox(this.store.data(), this.ledProgressStore.data(), this.now(), this.authStore.employeeId())
-      .filter((item) => !decided.has(item.key));
+    return buildActionInbox(
+      this.store.data(),
+      this.ledProgressStore.data(),
+      this.now(),
+      this.authStore.employeeId(),
+    ).filter((item) => !decided.has(item.key));
   });
   /** The backend's real pending totals - never shrink to the rows loaded. */
-  protected readonly counts = computed(() => inboxCounts(this.store.data(), this.ledProgressStore.data(), this.inbox()));
+  protected readonly counts = computed(() =>
+    inboxCounts(this.store.data(), this.ledProgressStore.data(), this.inbox()),
+  );
 
   /** Only the filters this viewer can have something in. */
   protected readonly chips = computed<FilterChip[]>(() => {
     const counts = this.counts();
     const sources = this.store.data()?.sources ?? [];
     const chips: FilterChip[] = [{ key: 'all', label: 'All', count: counts.all }];
-    if (sources.some((s) => !isExceptionSource(s.sourceKey))) chips.push({ key: 'approval', label: 'Approvals', count: counts.approval });
-    if (sources.some((s) => isExceptionSource(s.sourceKey))) chips.push({ key: 'exception', label: 'Alerts', count: counts.exception });
+    if (sources.some((s) => !isExceptionSource(s.sourceKey)))
+      chips.push({ key: 'approval', label: 'Approvals', count: counts.approval });
+    if (sources.some((s) => isExceptionSource(s.sourceKey)))
+      chips.push({ key: 'exception', label: 'Alerts', count: counts.exception });
     if (this.ledProgressStore.data() && this.capabilitiesStore.capabilities()?.leadsWork) {
       chips.push({ key: 'overdue', label: 'Overdue', count: counts.overdue });
     }
@@ -126,7 +157,7 @@ export class ActionCenterCardComponent implements OnInit {
 
   protected readonly filtered = computed(() => filterInbox(this.inbox(), this.filter()));
   protected readonly visibleRows = computed(() =>
-    this.showAll() ? this.filtered() : this.filtered().slice(0, CARD_ROW_LIMIT)
+    this.showAll() ? this.filtered() : this.filtered().slice(0, CARD_ROW_LIMIT),
   );
   /** The real pending total for the active filter - the backend sends only the oldest few rows. */
   protected readonly filterTotal = computed(() => {
@@ -135,24 +166,28 @@ export class ActionCenterCardComponent implements OnInit {
     return Math.max(filter === 'all' ? counts.all : counts[filter], this.filtered().length);
   });
   protected readonly hiddenCount = computed(() => Math.max(0, this.filterTotal() - CARD_ROW_LIMIT));
-  protected readonly canExpand = computed(() => Math.max(this.counts().all, this.inbox().length) > CARD_ROW_LIMIT);
+  protected readonly canExpand = computed(
+    () => Math.max(this.counts().all, this.inbox().length) > CARD_ROW_LIMIT,
+  );
   /** More are pending than the backend sent rows for - said in the pop-out, never hidden. */
-  protected readonly notLoadedCount = computed(() => Math.max(0, this.counts().all - this.inbox().length));
+  protected readonly notLoadedCount = computed(() =>
+    Math.max(0, this.counts().all - this.inbox().length),
+  );
   /** A type that failed to load: its items are missing, so say so. */
   protected readonly unavailableCount = computed(
-    () => (this.store.data()?.sources ?? []).filter((s) => s.status === 'unavailable').length
+    () => (this.store.data()?.sources ?? []).filter((s) => s.status === 'unavailable').length,
   );
 
   protected readonly refreshing = computed(() => this.store.loading() && !!this.store.data());
   protected readonly loading = computed(
     () =>
       (this.showRail() && this.store.loading() && !this.store.data()) ||
-      (this.ledProgressStore.loading() && !this.ledProgressStore.data())
+      (this.ledProgressStore.loading() && !this.ledProgressStore.data()),
   );
   protected readonly errored = computed(
     () =>
       (this.showRail() && !!this.store.error() && !this.store.data()) ||
-      (!!this.ledProgressStore.error() && !this.ledProgressStore.data())
+      (!!this.ledProgressStore.error() && !this.ledProgressStore.data()),
   );
 
   setFilter(key: InboxFilter, event: Event): void {
@@ -165,8 +200,17 @@ export class ActionCenterCardComponent implements OnInit {
 
   /** Who each row is about, as a stable string, so the photo lookup reruns only when the people change. */
   private readonly subjectIds = computed(
-    () => [...new Set(this.inbox().map((item) => item.subjectEmployeeId).filter((id): id is string => !!id))].sort().join(','),
-    { equal: (a, b) => a === b }
+    () =>
+      [
+        ...new Set(
+          this.inbox()
+            .map((item) => item.subjectEmployeeId)
+            .filter((id): id is string => !!id),
+        ),
+      ]
+        .sort()
+        .join(','),
+    { equal: (a, b) => a === b },
   );
 
   constructor() {
@@ -174,10 +218,16 @@ export class ActionCenterCardComponent implements OnInit {
       const ids = this.subjectIds();
       if (ids) void this.directory.ensureLoaded(ids.split(','));
     });
+    effect(() => {
+      const loading = this.loading();
+      if (this.initialLoadStarted && !loading) this.settleInitialOnce();
+    });
   }
 
   avatarUrl(item: InboxItem): string | null {
-    return item.subjectEmployeeId ? this.directory.get(item.subjectEmployeeId)?.avatarUrl ?? null : null;
+    return item.subjectEmployeeId
+      ? (this.directory.get(item.subjectEmployeeId)?.avatarUrl ?? null)
+      : null;
   }
 
   // --- Approve / Reject ---
@@ -196,7 +246,9 @@ export class ActionCenterCardComponent implements OnInit {
 
   formLabel(item: InboxItem): string {
     if (this.form()?.mode === 'approve') return 'Comment (optional)';
-    return rejectReasonRequired(item.sourceKey) ? 'Reason for rejecting (required)' : 'Reason for rejecting (optional)';
+    return rejectReasonRequired(item.sourceKey)
+      ? 'Reason for rejecting (required)'
+      : 'Reason for rejecting (optional)';
   }
 
   startDecision(item: InboxItem, mode: ApprovalDecision, event: Event): void {
@@ -233,7 +285,9 @@ export class ActionCenterCardComponent implements OnInit {
       await this.decisions.decide(item.sourceKey, item.entityId, form.mode, text || null);
       this.form.set(null);
       this.decidedKeys.update((keys) => new Set([...keys, item.key]));
-      this.notifications.success(`${item.tag} request ${form.mode === 'approve' ? 'approved' : 'rejected'}.`);
+      this.notifications.success(
+        `${item.tag} request ${form.mode === 'approve' ? 'approved' : 'rejected'}.`,
+      );
     } catch (err) {
       const message = decisionErrorMessage(err);
       this.setRowError(item.key, message);
@@ -260,7 +314,7 @@ export class ActionCenterCardComponent implements OnInit {
     if (item.overdueTask) {
       await this.router.navigate(
         ['/work', item.overdueTask.projectId, 'milestones', item.overdueTask.objectiveId, 'board'],
-        { queryParams: { highlightTaskId: item.overdueTask.taskId } }
+        { queryParams: { highlightTaskId: item.overdueTask.taskId } },
       );
       return;
     }
@@ -285,13 +339,25 @@ export class ActionCenterCardComponent implements OnInit {
   // --- Lifecycle / reloads (owns MyTeamActionItemsStore, conditional on the viewer having approvals) ---
 
   ngOnInit(): void {
+    this.initialLoadStarted = true;
     if (this.showRail()) {
       void this.store.load();
       document.addEventListener('visibilitychange', this.visibilityHandler);
     }
+    this.settleInitialIfTerminal();
     this.destroyRef.onDestroy(() => {
       document.removeEventListener('visibilitychange', this.visibilityHandler);
     });
+  }
+
+  private settleInitialIfTerminal(): void {
+    if (!this.loading()) this.settleInitialOnce();
+  }
+
+  private settleInitialOnce(): void {
+    if (!this.initialReady || this.didSettleInitial) return;
+    this.didSettleInitial = true;
+    this.initialReady.settle();
   }
 
   private onVisibilityChange(): void {
@@ -308,7 +374,8 @@ function decisionErrorMessage(err: unknown): string {
   if (err instanceof HttpErrorResponse) {
     const detail = safeServerDetail(err);
     if (detail) return detail;
-    if (err.status === 409) return 'Someone already decided this request. The list has been refreshed.';
+    if (err.status === 409)
+      return 'Someone already decided this request. The list has been refreshed.';
     if (err.status === 403) return "You can't decide this request.";
   }
   return "Couldn't save the decision. Try again.";

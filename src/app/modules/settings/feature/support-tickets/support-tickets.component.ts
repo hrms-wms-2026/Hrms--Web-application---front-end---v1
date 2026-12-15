@@ -1,8 +1,16 @@
-import { ChangeDetectionStrategy, Component, DestroyRef, OnInit, computed, inject, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  DestroyRef,
+  OnInit,
+  computed,
+  inject,
+  signal,
+} from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { DatePipe } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
-import { Router, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { BreadcrumbHeaderComponent } from '../../../../shared/ui/breadcrumb-header/breadcrumb-header.component';
 import { ButtonComponent } from '../../../../shared/ui/button/button.component';
 import { CardComponent } from '../../../../shared/ui/card/card.component';
@@ -21,7 +29,7 @@ import {
   SUPPORT_TEXT_MAX,
   SupportTicket,
   SupportTicketPriority,
-  SupportTicketStatus
+  SupportTicketStatus,
 } from '../../models/support-ticket.model';
 
 const PAGE_SIZE = 20;
@@ -42,15 +50,16 @@ const PAGE_SIZE = 20;
     ErrorStateComponent,
     InputComponent,
     RouterLink,
-    SelectComponent
+    SelectComponent,
   ],
   templateUrl: './support-tickets.component.html',
-  changeDetection: ChangeDetectionStrategy.OnPush
+  changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class SupportTicketsComponent implements OnInit {
   private readonly api = inject(SupportTicketsApiService);
   private readonly notifications = inject(NotificationService);
   private readonly router = inject(Router);
+  private readonly route = inject(ActivatedRoute);
   private readonly destroyRef = inject(DestroyRef);
 
   protected readonly statusLabels = SUPPORT_STATUS_LABELS;
@@ -60,12 +69,14 @@ export class SupportTicketsComponent implements OnInit {
 
   protected readonly statusOptions: readonly SelectOption[] = [
     { value: '', label: 'All statuses' },
-    ...SUPPORT_STATUSES.map((status) => ({ value: status, label: SUPPORT_STATUS_LABELS[status] }))
+    ...SUPPORT_STATUSES.map((status) => ({ value: status, label: SUPPORT_STATUS_LABELS[status] })),
   ];
-  protected readonly priorityOptions: readonly SelectOption[] = SUPPORT_PRIORITIES.map((priority) => ({
-    value: priority,
-    label: SUPPORT_PRIORITY_LABELS[priority]
-  }));
+  protected readonly priorityOptions: readonly SelectOption[] = SUPPORT_PRIORITIES.map(
+    (priority) => ({
+      value: priority,
+      label: SUPPORT_PRIORITY_LABELS[priority],
+    }),
+  );
 
   readonly loading = signal(false);
   readonly error = signal<string | null>(null);
@@ -87,17 +98,34 @@ export class SupportTicketsComponent implements OnInit {
     if (!this.submitted()) return '';
     const value = this.subject().trim();
     if (!value) return 'Subject is required.';
-    return value.length > SUPPORT_SUBJECT_MAX ? `Keep the subject under ${SUPPORT_SUBJECT_MAX} characters.` : '';
+    return value.length > SUPPORT_SUBJECT_MAX
+      ? `Keep the subject under ${SUPPORT_SUBJECT_MAX} characters.`
+      : '';
   });
   readonly descriptionError = computed(() => {
     if (!this.submitted()) return '';
     const value = this.description().trim();
     if (!value) return 'Describe the problem.';
-    return value.length > SUPPORT_TEXT_MAX ? `Keep the description under ${SUPPORT_TEXT_MAX} characters.` : '';
+    return value.length > SUPPORT_TEXT_MAX
+      ? `Keep the description under ${SUPPORT_TEXT_MAX} characters.`
+      : '';
   });
 
   ngOnInit(): void {
     this.load();
+    // `?new=1` (the top bar's "Create a support ticket") opens the form. Watched, not read once, because the menu can
+    // be used while this page is already open. The flag is then dropped from the URL, so a refresh or Back does not
+    // open the form again.
+    this.route.queryParamMap.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((params) => {
+      if (params.get('new') !== '1') return;
+      this.openForm();
+      void this.router.navigate([], {
+        relativeTo: this.route,
+        queryParams: { new: null },
+        queryParamsHandling: 'merge',
+        replaceUrl: true,
+      });
+    });
   }
 
   load(): void {
@@ -115,7 +143,7 @@ export class SupportTicketsComponent implements OnInit {
         error: () => {
           this.error.set('Support tickets could not be loaded.');
           this.loading.set(false);
-        }
+        },
       });
   }
 
@@ -151,7 +179,7 @@ export class SupportTicketsComponent implements OnInit {
         subject: this.subject().trim(),
         description: this.description().trim(),
         priority: this.priority(),
-        category: this.category().trim() || null
+        category: this.category().trim() || null,
       })
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
@@ -165,7 +193,7 @@ export class SupportTicketsComponent implements OnInit {
         error: (error: HttpErrorResponse) => {
           this.saving.set(false);
           this.notifications.error(error.error?.detail ?? 'The ticket could not be sent.');
-        }
+        },
       });
   }
 

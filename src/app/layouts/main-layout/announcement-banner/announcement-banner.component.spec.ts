@@ -1,9 +1,10 @@
 import { TestBed } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { AnnouncementBannerComponent } from './announcement-banner.component';
 import { environment } from '../../../../environments/environment';
+import { InitialRouteReadyService } from '../../../core/startup/initial-route-ready.service';
 
 describe('AnnouncementBannerComponent', () => {
   let http: HttpTestingController;
@@ -12,7 +13,14 @@ describe('AnnouncementBannerComponent', () => {
     TestBed.resetTestingModule();
     await TestBed.configureTestingModule({
       imports: [AnnouncementBannerComponent],
-      providers: [provideHttpClient(), provideHttpClientTesting()]
+      providers: [
+        provideHttpClient(),
+        provideHttpClientTesting(),
+        {
+          provide: InitialRouteReadyService,
+          useValue: { runNonCritical: (task: () => void) => task(), markReady: vi.fn() },
+        },
+      ],
     }).compileComponents();
     http = TestBed.inject(HttpTestingController);
   });
@@ -26,8 +34,20 @@ describe('AnnouncementBannerComponent', () => {
   }
 
   const feed = [
-    { id: 'a1', title: 'Scheduled maintenance', body: 'Sunday 02:00 UTC', severity: 'warning', published_at: null },
-    { id: 'a2', title: 'Email delays', body: 'Notifications may arrive late', severity: 'critical', published_at: null }
+    {
+      id: 'a1',
+      title: 'Scheduled maintenance',
+      body: 'Sunday 02:00 UTC',
+      severity: 'warning',
+      published_at: null,
+    },
+    {
+      id: 'a2',
+      title: 'Email delays',
+      body: 'Notifications may arrive late',
+      severity: 'critical',
+      published_at: null,
+    },
   ];
 
   it('shows the published announcements, critical ones as alerts', () => {
@@ -47,7 +67,11 @@ describe('AnnouncementBannerComponent', () => {
     fixture.detectChanges();
 
     const el: HTMLElement = fixture.nativeElement;
-    (el.querySelector('button[aria-label="Dismiss announcement: Email delays"]') as HTMLButtonElement).click();
+    (
+      el.querySelector(
+        'button[aria-label="Dismiss announcement: Email delays"]',
+      ) as HTMLButtonElement
+    ).click();
     fixture.detectChanges();
 
     expect(el.textContent).not.toContain('Email delays');
@@ -57,7 +81,7 @@ describe('AnnouncementBannerComponent', () => {
   const mixed = [
     { id: 'i1', title: 'New export', body: 'Payroll exports are faster.', severity: 'info' },
     { id: 'w1', title: 'Maintenance', body: 'Tonight 23:00 to 23:30.', severity: 'warning' },
-    { id: 'c1', title: 'Clock-in failing', body: 'We are on it.', severity: 'critical' }
+    { id: 'c1', title: 'Clock-in failing', body: 'We are on it.', severity: 'critical' },
   ];
 
   function strips(el: HTMLElement): HTMLElement[] {
@@ -78,10 +102,11 @@ describe('AnnouncementBannerComponent', () => {
 
   it('lets a long body be expanded and collapsed again', () => {
     const fixture = render();
-    const long = 'CROWNUS will be unavailable while we move the database to a larger server. Expect about 30 minutes of downtime.';
-    http.expectOne(`${environment.apiUrl}/announcements/active`).flush([
-      { id: 'w2', title: 'Database move', body: long, severity: 'warning' }
-    ]);
+    const long =
+      'CROWNUS will be unavailable while we move the database to a larger server. Expect about 30 minutes of downtime.';
+    http
+      .expectOne(`${environment.apiUrl}/announcements/active`)
+      .flush([{ id: 'w2', title: 'Database move', body: long, severity: 'warning' }]);
     fixture.detectChanges();
 
     const el: HTMLElement = fixture.nativeElement;
@@ -107,12 +132,16 @@ describe('AnnouncementBannerComponent', () => {
     http.expectOne(`${environment.apiUrl}/announcements/active`).flush([mixed[1]]);
     fixture.detectChanges();
 
-    expect((fixture.nativeElement as HTMLElement).querySelector('[data-testid="announcement-more"]')).toBeNull();
+    expect(
+      (fixture.nativeElement as HTMLElement).querySelector('[data-testid="announcement-more"]'),
+    ).toBeNull();
   });
 
   it('renders nothing when the feed fails', () => {
     const fixture = render();
-    http.expectOne(`${environment.apiUrl}/announcements/active`).flush('down', { status: 500, statusText: 'Server Error' });
+    http
+      .expectOne(`${environment.apiUrl}/announcements/active`)
+      .flush('down', { status: 500, statusText: 'Server Error' });
     fixture.detectChanges();
 
     expect((fixture.nativeElement as HTMLElement).textContent?.trim()).toBe('');

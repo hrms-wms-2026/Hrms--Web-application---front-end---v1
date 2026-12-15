@@ -87,7 +87,10 @@
   align-items: center;
   justify-content: center;
   cursor: pointer;
-  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+  transition:
+    background-color 0.15s ease,
+    border-color 0.15s ease,
+    color 0.15s ease;
 }
 
 .emp-icon-btn:hover {
@@ -109,24 +112,99 @@
   max-width: 100%;
 }
 
-.emp-body { display: flex; align-items: flex-start; gap: 0; min-width: 0; }
+.emp-body {
+  display: flex;
+  align-items: flex-start;
+  gap: 0;
+  min-width: 0;
+}
 /* Reloading after a filter/sort/page change: keep the rows, just fade them until the new page arrives. */
-.emp-body--reloading .emp-body__main ::ng-deep tbody { opacity: .55; transition: opacity 150ms ease; }
-.emp-body__main { display: flex; flex: 1; min-width: 0; flex-direction: column; gap: 1rem; }
+.emp-body--reloading .emp-body__main ::ng-deep tbody {
+  opacity: 0.55;
+  transition: opacity 150ms ease;
+}
+.emp-body__main {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  flex-direction: column;
+  gap: 1rem;
+}
 
 /* Icon-only ⊕ in the table's last header cell (ClickUp style); opens the Employee fields panel. */
-.emp-fields-trigger { display: inline-grid; place-items: center; width: 26px; height: 26px; padding: 0; border: 0; border-radius: 6px; background: transparent; color: var(--color-text-secondary); cursor: pointer; transition: background-color 120ms ease, color 120ms ease; }
-.emp-fields-trigger:hover, .emp-fields-trigger[aria-expanded="true"] { background: color-mix(in srgb, var(--color-text-primary) 6%, transparent); color: var(--color-text-primary); }
-.emp-fields-trigger:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 1px; }
-.emp-fields-trigger svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.75; stroke-linecap: round; }
+.emp-fields-trigger {
+  display: inline-grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--color-text-secondary);
+  cursor: pointer;
+  transition:
+    background-color 120ms ease,
+    color 120ms ease;
+}
+.emp-fields-trigger:hover,
+.emp-fields-trigger[aria-expanded='true'] {
+  background: color-mix(in srgb, var(--color-text-primary) 6%, transparent);
+  color: var(--color-text-primary);
+}
+.emp-fields-trigger:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 1px;
+}
+.emp-fields-trigger svg {
+  width: 16px;
+  height: 16px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.75;
+  stroke-linecap: round;
+}
 
-.emp-pager { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; }
-.emp-pager__range { font-size: 13px; color: var(--color-text-secondary); }
-.emp-pager__controls { display: flex; align-items: center; gap: 4px; }
-.emp-pager__btn { min-width: 32px; height: 32px; padding: 0 8px; border: 1px solid transparent; border-radius: 7px; background: transparent; color: var(--color-text-primary); font: inherit; font-size: 13px; cursor: pointer; }
-.emp-pager__btn:hover:not(:disabled) { background: var(--color-surface-secondary); }
-.emp-pager__btn:disabled { opacity: .4; cursor: not-allowed; }
-.emp-pager__btn--active { border-color: var(--color-accent); color: var(--color-accent); font-weight: 600; }
+.emp-pager {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.emp-pager__range {
+  font-size: 13px;
+  color: var(--color-text-secondary);
+}
+.emp-pager__controls {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.emp-pager__btn {
+  min-width: 32px;
+  height: 32px;
+  padding: 0 8px;
+  border: 1px solid transparent;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--color-text-primary);
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+.emp-pager__btn:hover:not(:disabled) {
+  background: var(--color-surface-secondary);
+}
+.emp-pager__btn:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+.emp-pager__btn--active {
+  border-color: var(--color-accent);
+  color: var(--color-accent);
+  font-weight: 600;
+}
 .no-underline {
   text-decoration: none;
 }
@@ -146,8 +224,8 @@
     display: grid;
     grid-template-columns: 1fr auto;
     grid-template-areas:
-      "breadcrumb actions"
-      "controls controls";
+      'breadcrumb actions'
+      'controls controls';
     row-gap: 0.75rem;
     column-gap: 0.5rem;
     align-items: center;

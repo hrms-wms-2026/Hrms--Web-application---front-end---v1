@@ -1,5 +1,5 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { of } from 'rxjs';
+import { Observable, of, Subject, throwError } from 'rxjs';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { TeamModuleForecastApiService } from '../../data-access/team-module-forecast-api.service';
 import {
@@ -11,13 +11,20 @@ import { DASHBOARD_MINI_DONUT_PX } from '../../../../shared/ui/charts/utils/dash
 import { FakeResizeObserver, stubResizeObserver } from '../../utils/host-size.testing';
 import { moduleForecastResponse } from '../../utils/team-module-forecast.testing';
 import { TeamModuleForecastCardComponent } from './team-module-forecast-card.component';
+import {
+  DASHBOARD_WIDGET_INITIAL_READY,
+  DashboardWidgetInitialReadyRef,
+} from '../../widgets/widget-initial-ready';
 
 describe('TeamModuleForecastCardComponent', () => {
   let fixture: ComponentFixture<TeamModuleForecastCardComponent>;
   let get: ReturnType<typeof vi.fn<(q: ModuleForecastQuery) => unknown>>;
 
-  function setup(data: ModuleForecastResponse = moduleForecastResponse()): void {
-    get = vi.fn((_q: ModuleForecastQuery) => of(data));
+  function setup(
+    data: ModuleForecastResponse | Observable<ModuleForecastResponse> = moduleForecastResponse(),
+    initialReady?: DashboardWidgetInitialReadyRef,
+  ): void {
+    get = vi.fn((_q: ModuleForecastQuery) => (data instanceof Observable ? data : of(data)));
     TestBed.configureTestingModule({
       imports: [TeamModuleForecastCardComponent],
       providers: [
@@ -26,6 +33,9 @@ describe('TeamModuleForecastCardComponent', () => {
           provide: TeamModuleForecastApiService,
           useValue: { get: (q: ModuleForecastQuery) => get(q) },
         },
+        ...(initialReady
+          ? [{ provide: DASHBOARD_WIDGET_INITIAL_READY, useValue: initialReady }]
+          : []),
       ],
     });
     fixture = TestBed.createComponent(TeamModuleForecastCardComponent);
@@ -46,6 +56,28 @@ describe('TeamModuleForecastCardComponent', () => {
   afterEach(() => {
     vi.unstubAllGlobals();
     TestBed.resetTestingModule();
+  });
+
+  it('settles_initial_readiness_once_after_success_or_error', () => {
+    const pending = new Subject<ModuleForecastResponse>();
+    const initialReady = { settle: vi.fn() };
+    setup(pending, initialReady);
+    expect(initialReady.settle).not.toHaveBeenCalled();
+    pending.next(moduleForecastResponse());
+    pending.complete();
+    fixture.detectChanges();
+    expect(initialReady.settle).toHaveBeenCalledOnce();
+    fixture.componentInstance.retry();
+    expect(initialReady.settle).toHaveBeenCalledOnce();
+
+    TestBed.resetTestingModule();
+    const errorReady = { settle: vi.fn() };
+    setup(
+      throwError(() => new Error('failed')),
+      errorReady,
+    );
+    fixture.detectChanges();
+    expect(errorReady.settle).toHaveBeenCalledOnce();
   });
 
   it('loads the top 10 modules by overtime on start', () => {

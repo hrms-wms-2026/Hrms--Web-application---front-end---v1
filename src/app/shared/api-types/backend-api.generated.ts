@@ -4301,6 +4301,43 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/api/v1/dashboards/by-key/{dashboardKey}/manifest': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: {
+      parameters: {
+        query?: {
+          breakpoint?: string;
+        };
+        header?: never;
+        path: {
+          dashboardKey: string;
+        };
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description OK */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content?: never;
+        };
+      };
+    };
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/api/v1/dashboards/me': {
     parameters: {
       query?: never;

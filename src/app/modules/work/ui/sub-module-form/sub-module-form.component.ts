@@ -1,11 +1,29 @@
-import { Component, DestroyRef, computed, effect, inject, input, output, signal, untracked } from '@angular/core';
+import {
+  Component,
+  DestroyRef,
+  computed,
+  effect,
+  inject,
+  input,
+  output,
+  signal,
+  untracked,
+} from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import { ModalComponent } from '../../../../shared/ui/modal/modal.component';
 import { InputComponent } from '../../../../shared/ui/input/input.component';
 import { ButtonComponent } from '../../../../shared/ui/button/button.component';
 import { DateRangePickerComponent } from '../../../../shared/ui/date-range-picker/date-range-picker.component';
-import { PersonPickerDialogComponent, PersonPickerOption } from '../../../../shared/ui/person-picker-dialog/person-picker-dialog.component';
-import { AssetUploadListComponent, AssetRowView } from '../asset-upload-list/asset-upload-list.component';
+import {
+  PersonPickerDialogComponent,
+  PersonPickerOption,
+  PersonSearch,
+} from '../../../../shared/ui/person-picker-dialog/person-picker-dialog.component';
+import { ProjectApiService } from '../../data-access/project-api.service';
+import {
+  AssetUploadListComponent,
+  AssetRowView,
+} from '../asset-upload-list/asset-upload-list.component';
 import { ProjectDetailStore } from '../../state/project-detail.store';
 import { EmployeeDirectoryStore } from '../../state/employee-directory.store';
 import { ObjectiveDetail } from '../../models/milestone.model';
@@ -14,6 +32,17 @@ import { MonitorWarningDto } from '../../models/dto/monitor.dto';
 import { ProjectMonitorApiService } from '../../data-access/project-monitor-api.service';
 import { MonitorWarningCalloutComponent } from '../monitor-warning-callout/monitor-warning-callout.component';
 import { TEXT_LIMITS } from '../../../../shared/constants/text-limits';
+import { FieldIconComponent } from '../../../../shared/ui/field-icon/field-icon.component';
+
+function formatLimitDate(value: string): string {
+  const [y, m, d] = value.split('-').map(Number);
+  if (!y || !m || !d) return value;
+  return new Intl.DateTimeFormat(undefined, {
+    month: 'short',
+    day: 'numeric',
+    year: 'numeric',
+  }).format(new Date(y, m - 1, d));
+}
 
 /** How long the form waits after the last change before asking the monitor for warnings. */
 export const MONITOR_CHECK_DEBOUNCE_MS = 400;
@@ -26,66 +55,193 @@ interface SelectedMember {
 @Component({
   selector: 'app-sub-module-form',
   standalone: true,
-  imports: [ModalComponent, InputComponent, ButtonComponent, DateRangePickerComponent, PersonPickerDialogComponent, AssetUploadListComponent, MonitorWarningCalloutComponent],
+  imports: [
+    ModalComponent,
+    InputComponent,
+    ButtonComponent,
+    DateRangePickerComponent,
+    PersonPickerDialogComponent,
+    AssetUploadListComponent,
+    MonitorWarningCalloutComponent,
+    FieldIconComponent,
+  ],
   template: `
-    <app-modal [open]="open()" [title]="mode() === 'edit' ? 'Milestone settings' : 'Create sub Milestone'" size="lg" (closed)="closed.emit()">
+    <app-modal
+      [open]="open()"
+      [title]="mode() === 'edit' ? 'Milestone settings' : 'Create sub Milestone'"
+      [subtitle]="
+        mode() === 'edit'
+          ? 'Update the details, dates and assets of this milestone.'
+          : 'Add a sub milestone under the selected milestone.'
+      "
+      icon="flag"
+      size="lg"
+      panelClass="sub-module-form-panel"
+      (closed)="closed.emit()"
+    >
       <div class="flex flex-col gap-3">
         <span data-testid="title-field">
-          <app-input label="Title" [value]="title()" [error]="errors()['title']" (valueChange)="title.set($event)" />
+          <app-input
+            label="Title"
+            [required]="true"
+            placeholder="Enter milestone title"
+            [value]="title()"
+            [error]="errors()['title']"
+            (valueChange)="title.set($event)"
+          />
         </span>
         <span data-testid="description-field">
-          <app-input label="Description" [maxlength]="limits.subModuleDescription" [value]="description()" (valueChange)="description.set($event)" />
+          <app-input
+            label="Description"
+            [multiline]="true"
+            [rows]="2"
+            placeholder="Enter a brief description (optional)"
+            [maxlength]="limits.subModuleDescription"
+            [value]="description()"
+            (valueChange)="description.set($event)"
+          />
         </span>
-        <span data-testid="date-range-field">
-          <app-date-range-picker [from]="startDate()" [to]="endDate()" (rangeChange)="onRangeChange($event)" />
-          @if (errors()['startDate'] || errors()['endDate']) {
-            <p class="text-xs text-[var(--color-danger-text)]">{{ errors()['startDate'] || errors()['endDate'] }}</p>
-          }
-        </span>
-        <span data-testid="allocated-hours-field">
-          <app-input label="Allocated hours" type="number" [value]="allocatedHoursDisplay()" [error]="errors()['allocatedHours']" (valueChange)="onAllocatedHoursChange($event)" />
-        </span>
+        <div class="sub-module-form__row grid grid-cols-1 gap-3">
+          <span data-testid="date-range-field" class="flex min-w-0 flex-col gap-1.5">
+            <label class="ui-field-label" for="sub-module-date-range"
+              >Date range<span class="ui-field-required" aria-hidden="true">*</span></label
+            >
+            <app-date-range-picker
+              appearance="field"
+              triggerId="sub-module-date-range"
+              [from]="startDate()"
+              [to]="endDate()"
+              [minDate]="minDate()"
+              [maxDate]="maxDate()"
+              (rangeChange)="onRangeChange($event)"
+            />
+            @if (errors()['startDate'] || errors()['endDate']) {
+              <p class="ui-field-error">{{ errors()['startDate'] || errors()['endDate'] }}</p>
+            } @else if (allowedRangeLabel()) {
+              <p class="ui-field-hint" data-testid="date-range-limit">
+                Within {{ allowedRangeLabel() }}
+              </p>
+            }
+          </span>
+          <span data-testid="allocated-hours-field">
+            <app-input
+              label="Allocated hours"
+              type="number"
+              icon="clock"
+              [value]="allocatedHoursDisplay()"
+              [error]="errors()['allocatedHours']"
+              (valueChange)="onAllocatedHoursChange($event)"
+            />
+          </span>
+        </div>
 
         @if (mode() === 'edit') {
           <span data-testid="achieved-field" class="flex items-center gap-2">
-            <input type="checkbox" id="sub-module-achieved-toggle" [checked]="achieved()" [disabled]="isDefault()" (change)="onAchievedChange($event)" />
-            <label for="sub-module-achieved-toggle" class="text-sm text-[var(--color-text-primary)]">Achieved</label>
+            <input
+              type="checkbox"
+              id="sub-module-achieved-toggle"
+              [checked]="achieved()"
+              [disabled]="isDefault()"
+              (change)="onAchievedChange($event)"
+            />
+            <label for="sub-module-achieved-toggle" class="text-sm text-[var(--color-text-primary)]"
+              >Achieved</label
+            >
             @if (isDefault()) {
-              <span class="text-xs text-[var(--color-text-secondary)]">(Achieve the project instead — the Default Milestone follows the project's own achieved state)</span>
+              <span class="text-xs text-[var(--color-text-secondary)]"
+                >(Achieve the project instead — the Default Milestone follows the project's own
+                achieved state)</span
+              >
             }
           </span>
         }
 
         @if (mode() === 'create') {
-          <div data-testid="members-section" class="flex flex-col gap-2">
-            <span class="text-xs font-semibold text-[var(--color-text-primary)]">Members</span>
+          <div data-testid="members-section" class="flex flex-col gap-1.5">
+            <label class="ui-field-label" for="sub-module-add-members">Members</label>
             <span data-testid="add-member-button">
-              <app-button variant="secondary" size="sm" (pressed)="memberPickerOpen.set(true)">+ Add member</app-button>
+              <button
+                id="sub-module-add-members"
+                type="button"
+                class="ui-field sub-module-form__picker"
+                (click)="memberPickerOpen.set(true)"
+              >
+                <span class="ui-field__addon" aria-hidden="true"
+                  ><app-field-icon name="users"
+                /></span>
+                <span class="sub-module-form__picker-label">{{
+                  members().length
+                    ? members().length +
+                      (members().length === 1 ? ' member added' : ' members added') +
+                      ' · Add more'
+                    : 'Add members'
+                }}</span>
+                <svg
+                  class="sub-module-form__picker-chevron"
+                  width="15"
+                  height="15"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  aria-hidden="true"
+                >
+                  <path d="m6 9 6 6 6-6" />
+                </svg>
+              </button>
             </span>
             @for (member of members(); track member.employeeId) {
-              <div data-testid="member-row" [attr.data-employee-id]="member.employeeId" class="flex items-center justify-between gap-2 rounded-lg border border-[var(--color-border)] px-2.5 py-2">
-                <span class="text-xs font-medium text-[var(--color-text-primary)]">{{ directory.get(member.employeeId)?.name ?? 'Unknown employee' }}</span>
+              <div
+                data-testid="member-row"
+                [attr.data-employee-id]="member.employeeId"
+                class="flex items-center justify-between gap-2 rounded-lg border border-[var(--color-border)] px-2.5 py-2"
+              >
+                <span class="text-xs font-medium text-[var(--color-text-primary)]">{{
+                  directory.get(member.employeeId)?.name ?? 'Unknown employee'
+                }}</span>
                 <div class="flex items-center gap-1">
                   @if (member.isOwner) {
-                    <span data-testid="owner-badge" class="rounded-full bg-[var(--color-accent)]/10 px-2 py-0.5 text-[10px] font-semibold text-[var(--color-accent)]">Owner invite pending</span>
+                    <span
+                      data-testid="owner-badge"
+                      class="rounded-full bg-[var(--color-accent)]/10 px-2 py-0.5 text-[10px] font-semibold text-[var(--color-accent)]"
+                      >Owner invite pending</span
+                    >
                   } @else {
-                    <span role="presentation" data-testid="make-owner-button" (click)="onSetOwner(member.employeeId)">
+                    <span
+                      role="presentation"
+                      data-testid="make-owner-button"
+                      (click)="onSetOwner(member.employeeId)"
+                    >
                       <app-button variant="secondary" size="sm">Invite as owner</app-button>
                     </span>
                   }
-                  <span role="presentation" data-testid="remove-member-button" (click)="onMemberRemove(member.employeeId)">
+                  <span
+                    role="presentation"
+                    data-testid="remove-member-button"
+                    (click)="onMemberRemove(member.employeeId)"
+                  >
                     <app-button variant="secondary" size="sm">Remove</app-button>
                   </span>
                 </div>
               </div>
             }
           </div>
-          <app-person-picker-dialog [open]="memberPickerOpen()" title="Add members" [disabledPeople]="pickedMembers()"
-            (confirmed)="onMembersPicked($event)" (closed)="memberPickerOpen.set(false)" />
+          <!-- class="contents": the closed picker and an empty warning list take no gap in the form column. -->
+          <app-person-picker-dialog
+            class="contents"
+            [open]="memberPickerOpen()"
+            title="Add members"
+            [search]="memberSearch"
+            [disabledPeople]="pickedMembers()"
+            (confirmed)="onMembersPicked($event)"
+            (closed)="memberPickerOpen.set(false)"
+          />
         }
 
-        <div data-testid="assets-section" class="flex flex-col gap-2">
-          <span class="text-xs font-semibold text-[var(--color-text-primary)]">Assets</span>
+        <div data-testid="assets-section" class="flex flex-col gap-1.5">
+          <span class="ui-field-label">Assets</span>
           <app-asset-upload-list
             [rows]="assetRows()"
             [disabled]="submitting()"
@@ -95,18 +251,34 @@ interface SelectedMember {
           />
         </div>
 
-        <app-monitor-warning-callout [warnings]="capacityWarnings()" />
+        <app-monitor-warning-callout class="contents" [warnings]="capacityWarnings()" />
 
         @if (errorMessage()) {
           <p class="text-sm text-[var(--color-danger-text)]" role="alert">{{ errorMessage() }}</p>
         }
 
-        <div class="sub-module-form__actions mt-2 flex justify-end gap-2">
+        <div class="sub-module-form__actions mt-1 flex justify-end gap-2">
           <span data-testid="cancel-button">
-            <app-button variant="secondary" [disabled]="submitting()" (pressed)="closed.emit()">Cancel</app-button>
+            <app-button variant="secondary" [disabled]="submitting()" (pressed)="closed.emit()"
+              >Cancel</app-button
+            >
           </span>
           <span data-testid="submit-button">
             <app-button variant="primary" [loading]="submitting()" (pressed)="submit()">
+              <svg
+                class="sub-module-form__check"
+                width="15"
+                height="15"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2.4"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true"
+              >
+                <path d="m5 12.5 4.5 4.5L19 7.5" />
+              </svg>
               {{ mode() === 'edit' ? 'Save changes' : 'Create' }}
             </app-button>
           </span>
@@ -114,26 +286,80 @@ interface SelectedMember {
       </div>
     </app-modal>
   `,
-  styles: [`
-    .sub-module-form__actions ::ng-deep app-button > button {
-      width: auto;
-      height: 30px;
-      padding: 0 12px;
-      border-radius: 8px;
-      font-size: 13px;
-      font-weight: 500;
-    }
-  `]
+  styles: [
+    `
+      /* Scoped rather than Tailwind arbitrary values, which would grow the global stylesheet. */
+      /* Taller than the modal's 85vh default so the whole form shows without scrolling. */
+      ::ng-deep .sub-module-form-panel.sub-module-form-panel.modal-dialog--constrained {
+        max-height: calc(100vh - 2rem);
+      }
+      @media (min-width: 640px) {
+        .sub-module-form__row {
+          grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
+        }
+      }
+      .sub-module-form__actions ::ng-deep app-button > button {
+        width: auto;
+        height: 36px;
+        min-width: 96px;
+        padding: 0 16px;
+        gap: 6px;
+        border-radius: 8px;
+        font-size: 14px;
+        font-weight: 600;
+      }
+      /* Two-line description box (the field default is 5.5rem) so the whole form fits without scrolling. */
+      [data-testid='description-field'] ::ng-deep .ui-field--multiline {
+        min-height: 4.25rem;
+      }
+      .sub-module-form__picker {
+        display: flex;
+        align-items: center;
+        gap: 0.625rem;
+        padding-right: 0.75rem;
+        text-align: left;
+        cursor: pointer;
+      }
+      .sub-module-form__picker-label {
+        flex: 1;
+        min-width: 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+        color: var(--color-text-secondary);
+      }
+      .sub-module-form__picker-chevron {
+        flex-shrink: 0;
+        color: var(--color-text-secondary);
+      }
+    `,
+  ],
 })
 export class SubModuleFormComponent {
   readonly limits = TEXT_LIMITS;
   private readonly store = inject(ProjectDetailStore);
   private readonly monitorApi = inject(ProjectMonitorApiService);
+  private readonly projectApi = inject(ProjectApiService);
+  /** Everyone in the company (as for projects), not the caller's relationship-scoped directory page. */
+  protected readonly memberSearch: PersonSearch = (text) =>
+    this.projectApi.searchMemberCandidates(text);
   protected readonly directory = inject(EmployeeDirectoryStore);
 
   mode = input<'create' | 'edit'>('create');
   open = input(false);
   parentObjectiveId = input('');
+  /** The parent milestone's dates (the project root's for a top-level milestone): the range must stay inside them. */
+  minDate = input('');
+  maxDate = input('');
+
+  /** "Feb 9, 2026 – Mar 23, 2027", or '' when there is no parent limit. */
+  protected readonly allowedRangeLabel = computed(() => {
+    const min = this.minDate();
+    const max = this.maxDate();
+    if (!min && !max) return '';
+    if (min && max) return `${formatLimitDate(min)} – ${formatLimitDate(max)}`;
+    return min ? `from ${formatLimitDate(min)}` : `until ${formatLimitDate(max)}`;
+  });
   /** Enables the live capacity check (advisory only - it never blocks saving). */
   projectId = input('');
   initialValue = input<ObjectiveDetail | null>(null);
@@ -141,7 +367,11 @@ export class SubModuleFormComponent {
   errorMessage = input('');
 
   created = output<{ payload: CreateObjectiveRequestDto; assetFiles: readonly File[] }>();
-  saved = output<{ fields: EditObjectiveRequestDto; achievedChanged: boolean; achieved: boolean }>();
+  saved = output<{
+    fields: EditObjectiveRequestDto;
+    achievedChanged: boolean;
+    achieved: boolean;
+  }>();
   closed = output<void>();
 
   title = signal('');
@@ -183,7 +413,14 @@ export class SubModuleFormComponent {
         this.allocatedHours.set(value.allocatedHours);
         this.achieved.set(value.isAchieved ?? false);
         this.isDefault.set(value.isDefault);
-        this.assetRows.set((value.assets ?? []).map((a) => ({ id: a.id, fileName: a.fileName, sizeBytes: a.sizeBytes, status: 'uploaded' as const })));
+        this.assetRows.set(
+          (value.assets ?? []).map((a) => ({
+            id: a.id,
+            fileName: a.fileName,
+            sizeBytes: a.sizeBytes,
+            status: 'uploaded' as const,
+          })),
+        );
       } else if (this.mode() === 'create') {
         this.title.set('');
         this.description.set('');
@@ -204,11 +441,11 @@ export class SubModuleFormComponent {
     effect(() => {
       const projectId = this.projectId();
       const request = {
-        moduleId: this.mode() === 'edit' ? this.initialValue()?.id ?? null : null,
+        moduleId: this.mode() === 'edit' ? (this.initialValue()?.id ?? null) : null,
         startDate: this.startDate(),
         endDate: this.endDate(),
         allocatedHours: this.allocatedHours(),
-        memberEmployeeIds: this.members().map((member) => member.employeeId)
+        memberEmployeeIds: this.members().map((member) => member.employeeId),
       };
       const open = this.open();
       untracked(() => this.scheduleCapacityCheck(open ? projectId : '', request));
@@ -216,12 +453,25 @@ export class SubModuleFormComponent {
     inject(DestroyRef).onDestroy(() => this.clearCapacityTimer());
   }
 
-  private scheduleCapacityCheck(projectId: string, request: {
-    moduleId: string | null; startDate: string; endDate: string; allocatedHours: number; memberEmployeeIds: string[];
-  }): void {
+  private scheduleCapacityCheck(
+    projectId: string,
+    request: {
+      moduleId: string | null;
+      startDate: string;
+      endDate: string;
+      allocatedHours: number;
+      memberEmployeeIds: string[];
+    },
+  ): void {
     this.clearCapacityTimer();
     const version = ++this.capacityCheckVersion;
-    if (!projectId || !request.startDate || !request.endDate || request.endDate < request.startDate || !(request.allocatedHours > 0)) {
+    if (
+      !projectId ||
+      !request.startDate ||
+      !request.endDate ||
+      request.endDate < request.startDate ||
+      !(request.allocatedHours > 0)
+    ) {
       this.capacityWarnings.set([]);
       return;
     }
@@ -260,13 +510,20 @@ export class SubModuleFormComponent {
 
   /** Members already picked: listed as added in the picker. */
   protected readonly pickedMembers = computed<PersonPickerOption[]>(() =>
-    this.members().map((m) => ({ id: m.employeeId, name: this.directory.get(m.employeeId)?.name ?? 'Employee' })));
+    this.members().map((m) => ({
+      id: m.employeeId,
+      name: this.directory.get(m.employeeId)?.name ?? 'Employee',
+    })),
+  );
 
   onMembersPicked(employeeIds: string[]): void {
     this.memberPickerOpen.set(false);
     const fresh = employeeIds.filter((id) => !this.members().some((m) => m.employeeId === id));
     if (fresh.length === 0) return;
-    this.members.update((list) => [...list, ...fresh.map((employeeId) => ({ employeeId, isOwner: false }))]);
+    this.members.update((list) => [
+      ...list,
+      ...fresh.map((employeeId) => ({ employeeId, isOwner: false })),
+    ]);
     void this.directory.ensureLoaded(fresh);
   }
 
@@ -278,7 +535,9 @@ export class SubModuleFormComponent {
     // Sets headEmployeeId on submit, which the backend treats as a pending leader
     // invitation, not immediate headship (CreateObjectiveCommandHandler) — the
     // creator stays head until that invite is accepted.
-    this.members.update((list) => list.map((m) => ({ ...m, isOwner: m.employeeId === employeeId })));
+    this.members.update((list) =>
+      list.map((m) => ({ ...m, isOwner: m.employeeId === employeeId })),
+    );
   }
 
   onAssetFilesPicked(files: File[]): void {
@@ -286,10 +545,16 @@ export class SubModuleFormComponent {
       const id = `local-${this.nextLocalId++}`;
       this.pendingFiles.set(id, file);
       if (this.mode() === 'edit') {
-        this.assetRows.update((rows) => [...rows, { id, fileName: file.name, sizeBytes: file.size, status: 'uploading' }]);
+        this.assetRows.update((rows) => [
+          ...rows,
+          { id, fileName: file.name, sizeBytes: file.size, status: 'uploading' },
+        ]);
         void this.uploadEditModeAsset(id, file);
       } else {
-        this.assetRows.update((rows) => [...rows, { id, fileName: file.name, sizeBytes: file.size, status: 'staged' }]);
+        this.assetRows.update((rows) => [
+          ...rows,
+          { id, fileName: file.name, sizeBytes: file.size, status: 'staged' },
+        ]);
       }
     }
   }
@@ -305,7 +570,11 @@ export class SubModuleFormComponent {
     }
     const file = this.pendingFiles.get(id);
     if (!file) return;
-    this.assetRows.update((rows) => rows.map((row) => (row.id === id ? { ...row, status: 'uploading' as const, errorMessage: undefined } : row)));
+    this.assetRows.update((rows) =>
+      rows.map((row) =>
+        row.id === id ? { ...row, status: 'uploading' as const, errorMessage: undefined } : row,
+      ),
+    );
     void this.uploadEditModeAsset(id, file);
   }
 
@@ -314,7 +583,12 @@ export class SubModuleFormComponent {
     const row = this.assetRows().find((r) => r.id === id);
     const isDeleteRetry = this.failedDeleteIds.has(id);
 
-    if (this.mode() === 'edit' && objectiveId && row && (row.status === 'uploaded' || isDeleteRetry)) {
+    if (
+      this.mode() === 'edit' &&
+      objectiveId &&
+      row &&
+      (row.status === 'uploaded' || isDeleteRetry)
+    ) {
       this.failedDeleteIds.delete(id);
       this.pendingFiles.delete(id);
       this.assetRows.update((rows) => rows.filter((r) => r.id !== id));
@@ -327,7 +601,11 @@ export class SubModuleFormComponent {
     this.assetRows.update((rows) => rows.filter((r) => r.id !== id));
   }
 
-  private async deleteEditModeAsset(objectiveId: string, id: string, row: AssetRowView): Promise<void> {
+  private async deleteEditModeAsset(
+    objectiveId: string,
+    id: string,
+    row: AssetRowView,
+  ): Promise<void> {
     const result = await this.store.deleteMilestoneAsset(objectiveId, id);
     if (!result.success) {
       // Deletion failed server-side — put the row back and mark it as a
@@ -336,9 +614,13 @@ export class SubModuleFormComponent {
       // instead of just filtering the row out of the local list while it
       // stays attached server-side. The store already ran extractError, so
       // its milestoneActionError carries the real server detail.
-      const message = this.store.milestoneActionError() ?? 'Failed to remove file. Click Remove to try again.';
+      const message =
+        this.store.milestoneActionError() ?? 'Failed to remove file. Click Remove to try again.';
       this.failedDeleteIds.add(id);
-      this.assetRows.update((rows) => [...rows, { ...row, status: 'error' as const, errorMessage: message }]);
+      this.assetRows.update((rows) => [
+        ...rows,
+        { ...row, status: 'error' as const, errorMessage: message },
+      ]);
     }
   }
 
@@ -349,12 +631,25 @@ export class SubModuleFormComponent {
     if (result.success && result.asset) {
       this.pendingFiles.delete(localId);
       const asset = result.asset;
-      this.assetRows.update((rows) => rows.map((row) =>
-        row.id === localId ? { id: asset.id, fileName: asset.fileName, sizeBytes: asset.sizeBytes, status: 'uploaded' as const } : row));
+      this.assetRows.update((rows) =>
+        rows.map((row) =>
+          row.id === localId
+            ? {
+                id: asset.id,
+                fileName: asset.fileName,
+                sizeBytes: asset.sizeBytes,
+                status: 'uploaded' as const,
+              }
+            : row,
+        ),
+      );
     } else {
       const message = this.store.milestoneActionError() ?? 'Upload failed.';
-      this.assetRows.update((rows) => rows.map((row) =>
-        row.id === localId ? { ...row, status: 'error' as const, errorMessage: message } : row));
+      this.assetRows.update((rows) =>
+        rows.map((row) =>
+          row.id === localId ? { ...row, status: 'error' as const, errorMessage: message } : row,
+        ),
+      );
     }
   }
 
@@ -363,7 +658,14 @@ export class SubModuleFormComponent {
     if (!this.title().trim()) errors['title'] = 'Title is required.';
     if (!this.startDate()) errors['startDate'] = 'Start date is required.';
     if (!this.endDate()) errors['endDate'] = 'End date is required.';
-    else if (this.startDate() && this.endDate() < this.startDate()) errors['endDate'] = 'End date cannot be before the start date.';
+    else if (this.startDate() && this.endDate() < this.startDate())
+      errors['endDate'] = 'End date cannot be before the start date.';
+    const outsideParent =
+      (this.minDate() && this.startDate() && this.startDate() < this.minDate()) ||
+      (this.maxDate() && this.endDate() && this.endDate() > this.maxDate());
+    if (outsideParent && !errors['startDate'] && !errors['endDate'])
+      errors['startDate'] =
+        `Dates must be within the parent milestone (${this.allowedRangeLabel()}).`;
     if (this.allocatedHours() < 0) errors['allocatedHours'] = 'Allocated hours cannot be negative.';
 
     this.errors.set(errors);
@@ -386,9 +688,12 @@ export class SubModuleFormComponent {
           endDate: this.endDate(),
           allocatedHours: this.allocatedHours(),
           headEmployeeId: owner ? owner.employeeId : null,
-          memberInvitations: others.map((m) => ({ employeeId: m.employeeId, type: 'member' as const }))
+          memberInvitations: others.map((m) => ({
+            employeeId: m.employeeId,
+            type: 'member' as const,
+          })),
         },
-        assetFiles
+        assetFiles,
       });
       return;
     }
@@ -400,10 +705,10 @@ export class SubModuleFormComponent {
         description: this.description(),
         startDate: this.startDate(),
         endDate: this.endDate(),
-        allocatedHours: this.allocatedHours()
+        allocatedHours: this.allocatedHours(),
       },
       achievedChanged: initial !== null && this.achieved() !== (initial?.isAchieved ?? false),
-      achieved: this.achieved()
+      achieved: this.achieved(),
     });
   }
 }
