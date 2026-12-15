@@ -152,6 +152,7 @@ export class AlertTabService {
     this.cancelSeek();
     this.waiting?.abort();
     this.release?.();
+    this.channel?.removeEventListener('message', this.onMessage);
     this.channel?.close();
     this.window?.removeEventListener('focus', this.onActive);
     this.window?.removeEventListener('pagehide', this.onLeave);

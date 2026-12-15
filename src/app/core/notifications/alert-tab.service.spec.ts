@@ -47,6 +47,9 @@ class FakeChannel {
   addEventListener(_type: string, listener: (event: MessageEvent) => void): void {
     this.listener = listener;
   }
+  removeEventListener(): void {
+    this.listener = null;
+  }
   postMessage(data: unknown): void {
     for (const other of FakeChannel.open) {
       if (other !== this) other.listener?.({ data } as MessageEvent);
