@@ -60,6 +60,11 @@ export class ToastHostComponent implements OnDestroy {
     return kind === 'error' ? 'assertive' : 'polite';
   }
 
+  open(toast: Notification): void {
+    this.dismiss(toast.id);
+    toast.open?.();
+  }
+
   dismiss(id: number): void {
     this.clearTimer(id);
     this.notificationService.dismiss(id);

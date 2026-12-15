@@ -27,6 +27,22 @@ describe('ToastHostComponent', () => {
     expect(toastItems.length).toBe(0);
   });
 
+  it('opens an alert toast on click and dismisses it, and replaces one with the same key', () => {
+    const open = vi.fn();
+    notificationService.alert({ key: 'c-1', title: 'Bala', message: 'Hello', open });
+    notificationService.alert({ key: 'c-1', title: 'Bala', message: 'Newer', open });
+    fixture.detectChanges();
+
+    const buttons = fixture.debugElement.queryAll(By.css('[data-testid="toast-open"]'));
+    expect(buttons.length).toBe(1);
+    const button = buttons[0].nativeElement as HTMLButtonElement;
+    expect(button.textContent).toContain('Newer');
+    button.click();
+    fixture.detectChanges();
+    expect(open).toHaveBeenCalledTimes(1);
+    expect(notificationService.notifications()).toEqual([]);
+  });
+
   it('renders success, error, info, and warning toast variants visibly with proper accessibility attributes', () => {
     notificationService.success('Success message');
     notificationService.error('Error message');

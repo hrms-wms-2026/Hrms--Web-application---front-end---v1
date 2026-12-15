@@ -1,0 +1,82 @@
+<section class="prefs" aria-label="Notification preferences">
+  <div class="prefs__row">
+    <div class="prefs__text">
+      <label class="prefs__label" for="pref-sound-enabled">Sound</label>
+      <span class="prefs__hint" id="pref-sound-hint"
+        >Play a sound when a notification or message arrives.</span
+      >
+    </div>
+    <span class="switch">
+      <input
+        id="pref-sound-enabled"
+        type="checkbox"
+        role="switch"
+        class="switch__input"
+        data-testid="pref-sound-enabled"
+        aria-describedby="pref-sound-hint"
+        [checked]="preference().soundEnabled"
+        (change)="toggleSound()"
+      />
+      <span class="switch__track" aria-hidden="true"></span>
+    </span>
+  </div>
+
+  <div class="prefs__sound">
+    <app-select
+      class="prefs__select"
+      label="Notification sound"
+      data-testid="pref-sound-key"
+      [options]="soundOptions"
+      [value]="preference().soundKey"
+      [searchable]="false"
+      [disabled]="!preference().soundEnabled"
+      (valueChange)="chooseSound($event)"
+    />
+    <button
+      type="button"
+      class="prefs__preview"
+      aria-label="Play the chosen sound"
+      data-testid="pref-sound-preview"
+      [disabled]="!preference().soundEnabled"
+      (click)="preview()"
+    >
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+        <path d="M7 4.5v15l12-7.5Z" />
+      </svg>
+    </button>
+  </div>
+
+  <div class="prefs__row">
+    <div class="prefs__text">
+      <label class="prefs__label" for="pref-desktop-enabled">Desktop popups</label>
+      <span class="prefs__hint" id="pref-desktop-hint" data-testid="pref-desktop-hint">
+        @switch (permission()) {
+          @case ('denied') {
+            Your browser is blocking popups from this site. Select the icon beside the address bar,
+            allow notifications, then reload this page.
+          }
+          @case ('unsupported') {
+            This browser does not support desktop popups.
+          }
+          @default {
+            Show a popup on your desktop while you are working in another window or tab.
+          }
+        }
+      </span>
+    </div>
+    <span class="switch">
+      <input
+        id="pref-desktop-enabled"
+        type="checkbox"
+        role="switch"
+        class="switch__input"
+        data-testid="pref-desktop-enabled"
+        aria-describedby="pref-desktop-hint"
+        [checked]="popupsOn()"
+        [disabled]="permission() === 'denied' || permission() === 'unsupported'"
+        (change)="togglePopups($event)"
+      />
+      <span class="switch__track" aria-hidden="true"></span>
+    </span>
+  </div>
+</section>

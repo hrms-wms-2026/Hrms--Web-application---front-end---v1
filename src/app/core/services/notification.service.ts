@@ -4,7 +4,15 @@ export interface Notification {
   id: number;
   kind: 'error' | 'success' | 'info' | 'warning';
   message: string;
+  title?: string;
+  /** A newer toast with the same key replaces this one. */
+  key?: string;
+  /** Makes the toast clickable. */
+  open?: () => void;
 }
+
+/** A bell notification or chat message shown as a toast. */
+export type AlertToast = Required<Pick<Notification, 'key' | 'title' | 'message' | 'open'>>;
 
 @Injectable({ providedIn: 'root' })
 export class NotificationService {
@@ -25,6 +33,13 @@ export class NotificationService {
 
   info(message: string): void {
     this.push('info', message);
+  }
+
+  alert(toast: AlertToast): void {
+    this.notifications.update((list) => [
+      ...list.filter((n) => n.key !== toast.key),
+      { id: this.nextId++, kind: 'info', ...toast },
+    ]);
   }
 
   dismiss(id: number): void {

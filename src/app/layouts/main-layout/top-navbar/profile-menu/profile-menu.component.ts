@@ -8,12 +8,21 @@ import { ModalSize, PopupIcon } from '../../../../shared/ui/modal/modal.componen
 import { PreferencesModalComponent, PreferenceTab } from '../../../../shared/ui/preferences-modal/preferences-modal.component';
 import { AppearancePanelComponent } from '../../../../shared/ui/appearance-panel/appearance-panel.component';
 import { ProfileTabComponent } from '@modules/profile/feature/profile-tab/profile-tab.component';
+import { MyNotificationPreferencesComponent } from '@modules/settings/feature/my-notification-preferences/my-notification-preferences.component';
 import { PROFILE_SUB_TABS, ProfileSubTabId, isProfileSubTabId } from '@modules/profile/models/profile-subtab.model';
+
+type PreferenceMode = 'appearance' | 'profile' | 'notifications';
+
+const PREFERENCE_TITLES: Record<PreferenceMode, string> = {
+  appearance: 'Appearance',
+  profile: 'Profile',
+  notifications: 'Notification preferences'
+};
 
 @Component({
   selector: 'app-profile-menu',
   standalone: true,
-  imports: [PopoverComponent, AvatarComponent, PreferencesModalComponent, AppearancePanelComponent, ProfileTabComponent],
+  imports: [PopoverComponent, AvatarComponent, PreferencesModalComponent, AppearancePanelComponent, ProfileTabComponent, MyNotificationPreferencesComponent],
   templateUrl: './profile-menu.component.html',
   styleUrl: './profile-menu.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush
@@ -45,7 +54,7 @@ export class ProfileMenuComponent {
       window.removeEventListener('offline', sync);
     });
   }
-  readonly activeMode = signal<'appearance' | 'profile'>('appearance');
+  readonly activeMode = signal<PreferenceMode>('appearance');
   readonly activeProfileSubTab = signal<ProfileSubTabId>('personal');
 
   readonly activeTabId = computed(() => this.activeMode());
@@ -75,11 +84,12 @@ export class ProfileMenuComponent {
   });
 
   readonly currentActiveSidebarTabId = computed<string>(() => {
-    return this.activeMode() === 'profile' ? this.activeProfileSubTab() : 'appearance';
+    const mode = this.activeMode();
+    return mode === 'profile' ? this.activeProfileSubTab() : mode;
   });
 
   readonly preferencesTitle = computed(() => {
-    return this.activeMode() === 'profile' ? 'Profile' : 'Appearance';
+    return PREFERENCE_TITLES[this.activeMode()];
   });
 
   readonly preferencesIcon = computed<PopupIcon | ''>(() => (this.activeMode() === 'profile' ? 'user' : ''));
@@ -113,7 +123,7 @@ export class ProfileMenuComponent {
     this.isOpen.set(false);
   }
 
-  openPreferences(tabId: 'appearance' | 'profile' = 'appearance'): void {
+  openPreferences(tabId: PreferenceMode = 'appearance'): void {
     this.close();
     this.activeMode.set(tabId);
     if (tabId === 'profile') {

@@ -121,19 +121,20 @@ describe('ProfileMenuComponent', () => {
     expect(userEmail.textContent?.trim()).toBe('asha@onevo.test');
   });
 
-  it('renders My Profile, Appearance, and Log out action buttons with a divider before logout', async () => {
+  it('renders My Profile, Appearance, Notification preferences, and Log out action buttons with a divider before logout', async () => {
     const { fixture } = await setup();
     fixture.debugElement.query(By.css('.profile-menu-trigger')).nativeElement.click();
     fixture.detectChanges();
 
     const actionBtns = fixture.nativeElement.querySelectorAll('.profile-action-btn');
-    expect(actionBtns.length).toBe(3);
+    expect(actionBtns.length).toBe(4);
 
     expect(actionBtns[0].textContent).toContain('My Profile');
     expect(actionBtns[1].textContent).toContain('Appearance');
-    expect(actionBtns[2].textContent).toContain('Log out');
+    expect(actionBtns[2].textContent).toContain('Notification preferences');
+    expect(actionBtns[3].textContent).toContain('Log out');
 
-    const logoutIcon = actionBtns[2].querySelector('.action-icon');
+    const logoutIcon = actionBtns[3].querySelector('.action-icon');
     expect(logoutIcon).toBeTruthy();
 
     const divider = fixture.nativeElement.querySelector('.profile-actions-section .profile-popover-divider');
