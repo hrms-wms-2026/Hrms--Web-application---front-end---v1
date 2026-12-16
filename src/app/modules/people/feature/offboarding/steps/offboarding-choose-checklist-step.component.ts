@@ -97,16 +97,16 @@ import { OffboardingWizardStore } from '../../../state/offboarding-wizard.store'
       transition: all 0.15s ease;
     }
     .obs-checklist-card:hover {
-      border-color: color-mix(in srgb, var(--color-primary) 35%, var(--color-border));
-      background: color-mix(in srgb, var(--color-primary) 2%, var(--color-surface));
+      border-color: color-mix(in srgb, var(--color-accent) 35%, var(--color-border));
+      background: color-mix(in srgb, var(--color-accent) 2%, var(--color-surface));
     }
     .obs-checklist-card--selected {
-      border-color: var(--color-primary);
-      background: color-mix(in srgb, var(--color-primary) 4%, var(--color-surface));
-      box-shadow: 0 0 0 1px var(--color-primary);
+      border-color: var(--color-accent);
+      background: color-mix(in srgb, var(--color-accent) 4%, var(--color-surface));
+      box-shadow: 0 0 0 1px var(--color-accent);
     }
     .obs-radio {
-      accent-color: var(--color-primary);
+      accent-color: var(--color-accent);
       width: 1.125rem;
       height: 1.125rem;
       cursor: pointer;
@@ -126,8 +126,8 @@ import { OffboardingWizardStore } from '../../../state/offboarding-wizard.store'
     .obs-match-badge {
       padding: 0.15rem 0.5rem;
       border-radius: 6px;
-      background: color-mix(in srgb, var(--color-primary) 12%, var(--color-surface));
-      color: var(--color-primary);
+      background: color-mix(in srgb, var(--color-accent) 12%, var(--color-surface));
+      color: var(--color-accent);
       font-size: 0.725rem;
       font-weight: 650;
       text-transform: capitalize;
@@ -149,7 +149,7 @@ import { OffboardingWizardStore } from '../../../state/offboarding-wizard.store'
       margin-top: 0.75rem;
       font-size: 0.85rem;
       font-weight: 600;
-      color: var(--color-primary);
+      color: var(--color-accent);
       text-decoration: none;
     }
     .obs-empty-state__link:hover {

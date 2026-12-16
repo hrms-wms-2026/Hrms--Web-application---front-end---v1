@@ -130,16 +130,16 @@ export const STEP_LABELS: Record<OffboardingWizardStep, string> = {
       font-weight: 650;
     }
     .ow-step-flow__item--active .ow-step-flow__number {
-      background: var(--color-primary);
+      background: var(--color-accent-solid);
       color: var(--color-text-on-solid);
-      box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-primary) 20%, transparent);
+      box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-accent) 20%, transparent);
     }
     .ow-step-flow__item--completed {
       color: var(--color-text-primary);
     }
     .ow-step-flow__item--completed .ow-step-flow__number {
-      background: color-mix(in srgb, var(--color-primary) 15%, var(--color-surface));
-      color: var(--color-primary);
+      background: color-mix(in srgb, var(--color-accent) 15%, var(--color-surface));
+      color: var(--color-accent);
     }
     .ow-step-flow__divider {
       flex: 1;

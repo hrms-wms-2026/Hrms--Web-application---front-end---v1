@@ -113,8 +113,8 @@ import { OffboardingWizardStore } from '../../../state/offboarding-wizard.store'
       font-weight: 600;
     }
     .obs-meta-chip--req {
-      background: color-mix(in srgb, var(--color-primary) 12%, var(--color-surface));
-      color: var(--color-primary);
+      background: color-mix(in srgb, var(--color-accent) 12%, var(--color-surface));
+      color: var(--color-accent);
     }
     .obs-toggle-label {
       display: flex;
@@ -123,7 +123,7 @@ import { OffboardingWizardStore } from '../../../state/offboarding-wizard.store'
       cursor: pointer;
     }
     .obs-checkbox {
-      accent-color: var(--color-primary);
+      accent-color: var(--color-accent);
       width: 1rem;
       height: 1rem;
       cursor: pointer;

@@ -49,7 +49,7 @@
 
 .pf-bank-card {
   padding: 1.15rem 1.25rem;
-  background: color-mix(in srgb, var(--color-primary) 3%, var(--color-surface));
+  background: color-mix(in srgb, var(--color-accent) 3%, var(--color-surface));
   border: 1px solid color-mix(in srgb, var(--color-border) 80%, transparent);
   border-radius: 10px;
 }
