@@ -50,19 +50,30 @@
     <div class="prefs__text">
       <label class="prefs__label" for="pref-desktop-enabled">Desktop popups</label>
       <span class="prefs__hint" id="pref-desktop-hint" data-testid="pref-desktop-hint">
-        @switch (permission()) {
-          @case ('denied') {
-            Your browser is blocking popups from this site. Select the icon beside the address bar,
-            allow notifications, then reload this page.
-          }
-          @case ('unsupported') {
-            This browser does not support desktop popups.
-          }
-          @default {
-            Show a popup on your desktop while you are working in another window or tab.
+        Show a popup from your browser or the tray app while you are in another window or tab, or
+        have closed the app.
+        @if (preference().desktopEnabled) {
+          @switch (permission()) {
+            @case ('denied') {
+              This browser is blocking popups from this site. Select the icon beside the address
+              bar, allow notifications, then reload this page.
+            }
+            @case ('unsupported') {
+              This browser does not support popups.
+            }
           }
         }
       </span>
+      @if (canAllowHere()) {
+        <button
+          type="button"
+          class="prefs__allow"
+          data-testid="pref-desktop-allow"
+          (click)="allowHere()"
+        >
+          Allow popups in this browser
+        </button>
+      }
     </div>
     <span class="switch">
       <input
@@ -72,8 +83,7 @@
         class="switch__input"
         data-testid="pref-desktop-enabled"
         aria-describedby="pref-desktop-hint"
-        [checked]="popupsOn()"
-        [disabled]="permission() === 'denied' || permission() === 'unsupported'"
+        [checked]="preference().desktopEnabled"
         (change)="togglePopups($event)"
       />
       <span class="switch__track" aria-hidden="true"></span>

@@ -22,16 +22,19 @@ export const NotificationPreferenceStore = signalStore(
     let queue: Promise<unknown> = Promise.resolve();
 
     return {
-      async load(): Promise<void> {
+      /** False when the saved choice is not known: loading failed, or a newer choice is being saved. */
+      async load(): Promise<boolean> {
         const savesBefore = saveCount;
         try {
           const preference = await firstValueFrom(api.getMine());
           // A choice made while this was loading is newer than the answer.
-          if (saveCount !== savesBefore || pendingSaves > 0) return;
+          if (saveCount !== savesBefore || pendingSaves > 0) return false;
           saved = preference;
           patchState(store, { preference });
+          return true;
         } catch {
           // Alerts still work with what is known; the next load tries again.
+          return false;
         }
       },
 

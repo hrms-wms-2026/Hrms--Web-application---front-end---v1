@@ -6,6 +6,7 @@ import {
 } from '../../../../core/notifications/notification-preference.model';
 import { NotificationPreferenceStore } from '../../../../core/notifications/notification-preference.store';
 import { NotificationSoundService } from '../../../../core/notifications/notification-sound.service';
+import { WebPushService } from '../../../../core/notifications/web-push.service';
 import { NotificationService } from '../../../../core/services/notification.service';
 import { SelectComponent } from '../../../../shared/ui/select/select.component';
 
@@ -28,6 +29,7 @@ export class MyNotificationPreferencesComponent {
   private readonly store = inject(NotificationPreferenceStore);
   private readonly sound = inject(NotificationSoundService);
   private readonly toasts = inject(NotificationService);
+  private readonly webPush = inject(WebPushService);
 
   protected readonly preference = this.store.preference;
   protected readonly soundOptions = NOTIFICATION_SOUNDS.map(({ key, label }) => ({
@@ -35,8 +37,9 @@ export class MyNotificationPreferencesComponent {
     label,
   }));
   protected readonly permission = signal(popupPermission());
-  protected readonly popupsOn = computed(
-    () => this.preference().desktopEnabled && this.permission() === 'granted',
+  /** Popups are on for the account, but this browser has not been asked yet. */
+  protected readonly canAllowHere = computed(
+    () => this.preference().desktopEnabled && this.permission() === 'default',
   );
 
   constructor() {
@@ -59,16 +62,24 @@ export class MyNotificationPreferencesComponent {
 
   protected async togglePopups(event: Event): Promise<void> {
     const box = event.target as HTMLInputElement;
-    if (this.popupsOn()) {
-      await this.save({ desktopEnabled: false });
-    } else {
-      if (this.permission() === 'default') {
-        this.permission.set(await Notification.requestPermission());
-      }
-      if (this.permission() === 'granted') await this.save({ desktopEnabled: true });
+    const desktopEnabled = !this.preference().desktopEnabled;
+    // The browser only asks from the click itself, so before saving. The tray app needs no permission.
+    if (desktopEnabled) await this.askPermission();
+    await this.save({ desktopEnabled });
+    void this.webPush.sync(this.preference().desktopEnabled);
+    // The browser flips the checkbox on its own, also when the save failed.
+    box.checked = this.preference().desktopEnabled;
+  }
+
+  protected async allowHere(): Promise<void> {
+    await this.askPermission();
+    void this.webPush.sync(this.preference().desktopEnabled);
+  }
+
+  private async askPermission(): Promise<void> {
+    if (this.permission() === 'default') {
+      this.permission.set(await Notification.requestPermission());
     }
-    // The browser flips the checkbox on its own, also when permission was refused or the save failed.
-    box.checked = this.popupsOn();
   }
 
   private async save(change: Partial<NotificationPreference>): Promise<void> {
