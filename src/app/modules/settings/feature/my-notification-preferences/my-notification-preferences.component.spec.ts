@@ -55,29 +55,50 @@ describe('MyNotificationPreferencesComponent', () => {
     expect(play).toHaveBeenCalledWith('default');
   });
 
-  it('asks the browser for permission from the click, then turns popups on', async () => {
+  it('asks the browser for permission from its own button, without changing the saved choice', async () => {
     const { fixture, get, save, requestPermission, syncWebPush } = await setup('default');
-    expect(get('pref-desktop-enabled').checked).toBe(false);
+    expect(get('pref-desktop-enabled').checked).toBe(true);
+    get('pref-desktop-allow').click();
+    await fixture.whenStable();
+    expect(requestPermission).toHaveBeenCalledTimes(1);
+    expect(save).not.toHaveBeenCalled();
+    expect(syncWebPush).toHaveBeenLastCalledWith(true);
+    expect(get('pref-desktop-allow')).toBeNull();
+  });
+
+  it('turns popups off and on again, asking for permission when they come back on', async () => {
+    const { fixture, get, save, requestPermission, syncWebPush } = await setup('default');
+    get('pref-desktop-enabled').click();
+    await fixture.whenStable();
+    expect(save).toHaveBeenLastCalledWith({ desktopEnabled: false });
+    expect(requestPermission).not.toHaveBeenCalled();
+    expect(syncWebPush).toHaveBeenLastCalledWith(false);
+    expect(get('pref-desktop-allow')).toBeNull();
+
     get('pref-desktop-enabled').click();
     await fixture.whenStable();
     expect(requestPermission).toHaveBeenCalledTimes(1);
-    expect(save).toHaveBeenCalledWith({ desktopEnabled: true });
+    expect(save).toHaveBeenLastCalledWith({ desktopEnabled: true });
     expect(get('pref-desktop-enabled').checked).toBe(true);
     expect(syncWebPush).toHaveBeenLastCalledWith(true);
-
-    get('pref-desktop-enabled').click();
-    await fixture.whenStable();
-    expect(syncWebPush).toHaveBeenLastCalledWith(false);
   });
 
-  it('stays off when the browser refuses', async () => {
-    const { fixture, get, save, requestPermission } = await setup('default');
-    requestPermission.mockResolvedValue('denied');
+  it('can still turn the tray popups off when the browser blocks its own', async () => {
+    const { fixture, get, save } = await setup('denied');
+    expect(get('pref-desktop-hint').textContent).toContain('blocking popups');
+    expect(get('pref-desktop-enabled').disabled).toBe(false);
     get('pref-desktop-enabled').click();
     await fixture.whenStable();
-    expect(save).not.toHaveBeenCalled();
+    expect(save).toHaveBeenCalledWith({ desktopEnabled: false });
     expect(get('pref-desktop-enabled').checked).toBe(false);
-    expect(get('pref-desktop-hint').textContent).toContain('blocking popups');
+    expect(get('pref-desktop-hint').textContent).not.toContain('blocking popups');
+  });
+
+  it('keeps the switch where it was when the save fails', async () => {
+    const { fixture, get } = await setup('granted', false);
+    get('pref-desktop-enabled').click();
+    await fixture.whenStable();
+    expect(get('pref-desktop-enabled').checked).toBe(true);
   });
 
   it('says so when a change could not be saved', async () => {

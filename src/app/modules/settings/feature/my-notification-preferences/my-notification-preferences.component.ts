@@ -37,8 +37,9 @@ export class MyNotificationPreferencesComponent {
     label,
   }));
   protected readonly permission = signal(popupPermission());
-  protected readonly popupsOn = computed(
-    () => this.preference().desktopEnabled && this.permission() === 'granted',
+  /** Popups are on for the account, but this browser has not been asked yet. */
+  protected readonly canAllowHere = computed(
+    () => this.preference().desktopEnabled && this.permission() === 'default',
   );
 
   constructor() {
@@ -61,17 +62,24 @@ export class MyNotificationPreferencesComponent {
 
   protected async togglePopups(event: Event): Promise<void> {
     const box = event.target as HTMLInputElement;
-    if (this.popupsOn()) {
-      await this.save({ desktopEnabled: false });
-    } else {
-      if (this.permission() === 'default') {
-        this.permission.set(await Notification.requestPermission());
-      }
-      if (this.permission() === 'granted') await this.save({ desktopEnabled: true });
+    const desktopEnabled = !this.preference().desktopEnabled;
+    // The browser only asks from the click itself, so before saving. The tray app needs no permission.
+    if (desktopEnabled) await this.askPermission();
+    await this.save({ desktopEnabled });
+    void this.webPush.sync(this.preference().desktopEnabled);
+    // The browser flips the checkbox on its own, also when the save failed.
+    box.checked = this.preference().desktopEnabled;
+  }
+
+  protected async allowHere(): Promise<void> {
+    await this.askPermission();
+    void this.webPush.sync(this.preference().desktopEnabled);
+  }
+
+  private async askPermission(): Promise<void> {
+    if (this.permission() === 'default') {
+      this.permission.set(await Notification.requestPermission());
     }
-    void this.webPush.sync(this.popupsOn());
-    // The browser flips the checkbox on its own, also when permission was refused or the save failed.
-    box.checked = this.popupsOn();
   }
 
   private async save(change: Partial<NotificationPreference>): Promise<void> {
