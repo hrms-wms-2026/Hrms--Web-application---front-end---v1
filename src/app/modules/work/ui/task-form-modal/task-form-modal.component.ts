@@ -5256,7 +5256,7 @@ export class TaskFormModalComponent {
   private readonly openSessionEntry = computed(
     () =>
       this.history().find(
-        (e) => e.type === 'clock_session' && e.clockSession?.clockOutAt === null,
+        (e) => e.type === 'clock_session' && e.clockSession?.clockOutAt == null,
       ) ?? null,
   );
   hasOpenSessionMine = computed(

@@ -5,7 +5,7 @@ import {
   DashboardBar,
   DashboardBarChartComponent,
   DashboardBarChip,
-  DashboardBarHeadline
+  DashboardBarHeadline,
 } from '../../../../shared/ui/charts/dashboard-bar-chart/dashboard-bar-chart.component';
 
 const WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
@@ -14,7 +14,11 @@ const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', '
 /** Weekday, day and month of a yyyy-MM-dd date, read in UTC so no time zone can shift it. */
 function parts(iso: string): { weekday: string; day: number; month: string } {
   const [year, month, day] = iso.split('-').map(Number);
-  return { weekday: WEEKDAYS[new Date(Date.UTC(year, month - 1, day)).getUTCDay()], day, month: MONTHS[month - 1] ?? '' };
+  return {
+    weekday: WEEKDAYS[new Date(Date.UTC(year, month - 1, day)).getUTCDay()],
+    day,
+    month: MONTHS[month - 1] ?? '',
+  };
 }
 
 /**
@@ -39,7 +43,7 @@ function parts(iso: string): { weekday: string; day: number; month: string } {
     />
   `,
   host: { class: 'flex min-h-0 flex-col' },
-  changeDetection: ChangeDetectionStrategy.OnPush
+  changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class AttendanceDayChartComponent {
   readonly points = input.required<readonly TeamAttendanceTrendPoint[]>();
@@ -57,38 +61,43 @@ export class AttendanceDayChartComponent {
     const isWeek = points.length <= 7;
     return points.map((p) => {
       const { weekday, day, month } = parts(p.date);
-      const label = isWeek ? weekday : !this.compact() || day === 1 || day % 5 === 0 ? String(day) : '';
+      const label = isWeek
+        ? weekday
+        : !this.compact() || day === 1 || day % 5 === 0
+          ? String(day)
+          : '';
       const expected = p.present + p.late + p.absent;
       return {
         key: p.date,
         label,
         title: `${weekday} ${day} ${month}`,
-        valueText: p.rate === null ? '—' : `${p.rate}%`,
+        valueText: p.rate == null ? '—' : `${p.rate}%`,
         chip: expected > 0 ? `${p.present + p.late} of ${expected} in` : undefined,
         segments: [
           { key: 'present', value: p.present, color: TEAM_ATTENDANCE_COLORS.present },
           { key: 'late', value: p.late, color: TEAM_ATTENDANCE_COLORS.late },
           { key: 'absent', value: p.absent, color: TEAM_ATTENDANCE_COLORS.absent },
-          { key: 'leave', value: p.onLeave, color: TEAM_ATTENDANCE_COLORS.leave }
+          { key: 'leave', value: p.onLeave, color: TEAM_ATTENDANCE_COLORS.leave },
         ],
         tooltip:
           `${weekday} ${day} ${month}: ${p.present} present, ${p.late} late, ${p.absent} absent, ${p.onLeave} on leave` +
-          (p.rate === null ? '' : ` (${p.rate}%)`)
+          (p.rate == null ? '' : ` (${p.rate}%)`),
       };
     });
   });
 
   protected readonly headline = computed<DashboardBarHeadline | null>(() =>
-    this.heading() ? { label: this.heading(), value: this.rate(), chip: this.chip() } : null
+    this.heading() ? { label: this.heading(), value: this.rate(), chip: this.chip() } : null,
   );
 
-  protected readonly summary = computed(() =>
-    'Attendance by day. ' +
-    this.points()
-      .map((p) => {
-        const { weekday, day, month } = parts(p.date);
-        return `${weekday} ${day} ${month}: ${p.rate === null ? 'no data' : `${p.rate}%`}`;
-      })
-      .join('; ')
+  protected readonly summary = computed(
+    () =>
+      'Attendance by day. ' +
+      this.points()
+        .map((p) => {
+          const { weekday, day, month } = parts(p.date);
+          return `${weekday} ${day} ${month}: ${p.rate == null ? 'no data' : `${p.rate}%`}`;
+        })
+        .join('; '),
   );
 }

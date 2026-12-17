@@ -45,7 +45,7 @@
             [class.nlw-chip--active]="draft().leaveTypeId === type.id"
             [attr.aria-pressed]="draft().leaveTypeId === type.id"
             [title]="
-              remainingHoursFor(type.id) === null
+              remainingHoursFor(type.id) == null
                 ? type.name
                 : type.name + ' - ' + remainingHoursFor(type.id) + ' hours remaining'
             "

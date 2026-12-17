@@ -1,6 +1,9 @@
 import { ChangeDetectionStrategy, Component, computed, input, output, signal } from '@angular/core';
 import { InboxChangeDto } from '../../models/inbox.dto';
-import { InboxChangeSetComponent, displayChangeValue } from '../inbox-change-set/inbox-change-set.component';
+import {
+  InboxChangeSetComponent,
+  displayChangeValue,
+} from '../inbox-change-set/inbox-change-set.component';
 
 const DAY: Intl.DateTimeFormatOptions = { weekday: 'short', month: 'short', day: 'numeric' };
 const TIME: Intl.DateTimeFormatOptions = { hour: 'numeric', minute: '2-digit' };
@@ -34,8 +37,13 @@ function whenOf(change: InboxChangeDto): string {
  *  "3" (extra seats) or "Low → High" (a priority edit) read wrongly without their label, so they stay detail lines. */
 function namesTheCase(c: InboxChangeDto): boolean {
   const value = (c.after ?? '').trim();
-  const isChange = c.before !== null && c.before !== '' && c.before !== c.after;
-  return !isChange && (c.kind === 'text' || c.kind === 'select') && value !== '' && !/^\d+(\.\d+)?$/.test(value);
+  const isChange = c.before != null && c.before !== '' && c.before !== c.after;
+  return (
+    !isChange &&
+    (c.kind === 'text' || c.kind === 'select') &&
+    value !== '' &&
+    !/^\d+(\.\d+)?$/.test(value)
+  );
 }
 
 /**
@@ -51,13 +59,16 @@ export function summarize(changes: readonly InboxChangeDto[]): CaseSummary | nul
   const headRow = first && namesTheCase(first) ? first : null;
   const line = (c: InboxChangeDto): CaseSummaryLine => ({
     label: c.label,
-    before: c.before !== null && c.before !== '' && c.before !== c.after ? displayChangeValue(c, c.before) : null,
-    after: displayChangeValue(c, c.after)
+    before:
+      c.before != null && c.before !== '' && c.before !== c.after
+        ? displayChangeValue(c, c.before)
+        : null,
+    after: displayChangeValue(c, c.after),
   });
   return {
     headline: headRow ? line(headRow).after : null,
     when: whenRow ? whenOf(whenRow) : null,
-    lines: rows.filter((c) => c !== headRow && c !== whenRow).map(line)
+    lines: rows.filter((c) => c !== headRow && c !== whenRow).map(line),
   };
 }
 
@@ -72,22 +83,36 @@ export function summarize(changes: readonly InboxChangeDto[]): CaseSummary | nul
     @if (summary(); as s) {
       <div class="cs" data-testid="case-summary">
         <div class="cs__head">
-          @if (s.headline) { <span class="cs__headline" data-testid="case-summary-headline">{{ s.headline }}</span> }
+          @if (s.headline) {
+            <span class="cs__headline" data-testid="case-summary-headline">{{ s.headline }}</span>
+          }
           @if (editable() && !editing()) {
-            <button type="button" class="cs__edit" data-testid="case-summary-edit" (click)="editing.set(true)">
+            <button
+              type="button"
+              class="cs__edit"
+              data-testid="case-summary-edit"
+              (click)="editing.set(true)"
+            >
               Edit
-              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z" /></svg>
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z" />
+              </svg>
             </button>
           }
         </div>
-        @if (s.when) { <div class="cs__when" data-testid="case-summary-when">{{ s.when }}</div> }
+        @if (s.when) {
+          <div class="cs__when" data-testid="case-summary-when">{{ s.when }}</div>
+        }
         @if (s.lines.length > 0) {
           <dl class="cs__lines">
             @for (l of s.lines; track l.label) {
               <div class="cs__line">
                 <dt>{{ l.label }}</dt>
                 <dd>
-                  @if (l.before) { <span class="cs__before">{{ l.before }}</span><span class="cs__arrow" aria-label="changes to">→</span> }
+                  @if (l.before) {
+                    <span class="cs__before">{{ l.before }}</span
+                    ><span class="cs__arrow" aria-label="changes to">→</span>
+                  }
                   <span class="cs__after">{{ l.after }}</span>
                 </dd>
               </div>
@@ -96,31 +121,114 @@ export function summarize(changes: readonly InboxChangeDto[]): CaseSummary | nul
         }
         @if (editing()) {
           <div class="cs__form">
-            <app-inbox-change-set [changes]="changes()" [editable]="true" [errors]="errors()" (editsChange)="editsChange.emit($event)" />
+            <app-inbox-change-set
+              [changes]="changes()"
+              [editable]="true"
+              [errors]="errors()"
+              (editsChange)="editsChange.emit($event)"
+            />
           </div>
         }
       </div>
     }
   `,
-  styles: [`
-    :host { display: block; min-width: 0; }
-    .cs { display: flex; min-width: 0; width: 100%; flex-direction: column; gap: 2px; }
-    .cs__head { display: flex; align-items: center; gap: 10px; }
-    .cs__headline { color: var(--color-text-primary); font-size: 14px; font-weight: 650; overflow-wrap: anywhere; }
-    .cs__when { color: var(--color-text-primary); font-size: 13px; }
-    .cs__lines { display: flex; flex-direction: column; gap: 2px; margin: 4px 0 0; }
-    .cs__line { display: flex; align-items: baseline; gap: 8px; font-size: 12px; }
-    .cs__line dt { flex: 0 0 auto; color: var(--color-text-secondary); }
-    .cs__line dd { display: flex; min-width: 0; flex-wrap: wrap; align-items: baseline; gap: 4px; margin: 0; color: var(--color-text-primary); white-space: pre-line; }
-    .cs__before { color: var(--color-text-secondary); text-decoration: line-through; }
-    .cs__arrow { color: var(--color-text-secondary); }
-    .cs__after { font-weight: 600; }
-    .cs__edit { display: inline-flex; align-items: center; gap: 4px; padding: 0; border: 0; background: none; color: var(--color-accent);
-      font: inherit; font-size: 12px; font-weight: 600; cursor: pointer; }
-    .cs__edit svg { width: 13px; height: 13px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
-    .cs__edit:focus-visible { outline: 2px solid var(--color-focus-ring); outline-offset: 2px; }
-    .cs__form { margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--color-border); }
-  `]
+  styles: [
+    `
+      :host {
+        display: block;
+        min-width: 0;
+      }
+      .cs {
+        display: flex;
+        min-width: 0;
+        width: 100%;
+        flex-direction: column;
+        gap: 2px;
+      }
+      .cs__head {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+      }
+      .cs__headline {
+        color: var(--color-text-primary);
+        font-size: 14px;
+        font-weight: 650;
+        overflow-wrap: anywhere;
+      }
+      .cs__when {
+        color: var(--color-text-primary);
+        font-size: 13px;
+      }
+      .cs__lines {
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+        margin: 4px 0 0;
+      }
+      .cs__line {
+        display: flex;
+        align-items: baseline;
+        gap: 8px;
+        font-size: 12px;
+      }
+      .cs__line dt {
+        flex: 0 0 auto;
+        color: var(--color-text-secondary);
+      }
+      .cs__line dd {
+        display: flex;
+        min-width: 0;
+        flex-wrap: wrap;
+        align-items: baseline;
+        gap: 4px;
+        margin: 0;
+        color: var(--color-text-primary);
+        white-space: pre-line;
+      }
+      .cs__before {
+        color: var(--color-text-secondary);
+        text-decoration: line-through;
+      }
+      .cs__arrow {
+        color: var(--color-text-secondary);
+      }
+      .cs__after {
+        font-weight: 600;
+      }
+      .cs__edit {
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+        padding: 0;
+        border: 0;
+        background: none;
+        color: var(--color-accent);
+        font: inherit;
+        font-size: 12px;
+        font-weight: 600;
+        cursor: pointer;
+      }
+      .cs__edit svg {
+        width: 13px;
+        height: 13px;
+        fill: none;
+        stroke: currentColor;
+        stroke-width: 2;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+      }
+      .cs__edit:focus-visible {
+        outline: 2px solid var(--color-focus-ring);
+        outline-offset: 2px;
+      }
+      .cs__form {
+        margin-top: 8px;
+        padding-top: 8px;
+        border-top: 1px solid var(--color-border);
+      }
+    `,
+  ],
 })
 export class CaseSummaryComponent {
   changes = input<readonly InboxChangeDto[]>([]);
