@@ -2,7 +2,15 @@ import { TestBed } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { ReportsApiService, fileNameFrom } from './reports-api.service';
+import {
+  ReportsApiService,
+  fileNameFrom,
+  joinersLeaversView,
+  leaveApprovalsView,
+  meetingAttendanceView,
+  milestoneProgressView,
+  taskDeliveryView,
+} from './reports-api.service';
 import { ReportFile, ReportView } from '../models/report.model';
 
 describe('ReportsApiService', () => {
@@ -977,5 +985,55 @@ describe('ReportsApiService', () => {
     expect(req.request.params.getAll('columns')).toEqual(['remainingHours']);
     req.flush(new Blob(['x']));
     expect(file?.fileName).toBe('leave-balance-2026.xlsx');
+  });
+});
+
+// Improvements task 10 (DEC-070): the API leaves null properties out, so a
+// summary must read a missing totals field the same as null.
+describe('report summaries with missing totals fields', () => {
+  const base = { from: '2026-12-01', to: '2026-12-10', rows: [], departments: [], projects: [] };
+
+  it('task delivery leaves out the on-time share', () => {
+    const view = taskDeliveryView({
+      ...base,
+      totals: { employees: 1, completed: 2, overdueNow: 1 },
+    } as never);
+    expect(view.summary).toBe('2 completed · 1 overdue now');
+  });
+
+  it('joiners & leavers leaves out headcount and turnover', () => {
+    const view = joinersLeaversView({
+      ...base,
+      formerStaffIncluded: true,
+      totals: { rows: 1, joined: 1, left: 0, leaving: 0, netChange: 1 },
+    } as never);
+    expect(view.summary).toBe('1 joined · 0 left · 0 leaving · net +1');
+  });
+
+  it('milestone progress leaves out the tasks-done share', () => {
+    const view = milestoneProgressView({
+      ...base,
+      totalCount: 1,
+      totals: { milestones: 1, active: 1, runningLate: 0 },
+    } as never);
+    expect(view.summary).toBe('1 milestone · 1 active · 0 running late');
+  });
+
+  it('leave approvals leaves out decide time and oldest waiting', () => {
+    const view = leaveApprovalsView({
+      ...base,
+      totalCount: 1,
+      totals: { requests: 1, employees: 1, pending: 0 },
+    } as never);
+    expect(view.summary).toBe('1 request · 0 pending');
+  });
+
+  it('meeting attendance leaves out the average attended', () => {
+    const view = meetingAttendanceView({
+      ...base,
+      totalCount: 1,
+      totals: { meetings: 1, noJoinRecorded: 0 },
+    } as never);
+    expect(view.summary).toBe('1 meeting · 0 missed');
   });
 });

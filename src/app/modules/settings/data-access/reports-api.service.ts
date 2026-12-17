@@ -451,7 +451,7 @@ export function employeeDirectoryView(report: EmployeeDirectoryReport): ReportVi
 
 export function taskDeliveryView(report: TaskDeliveryReport): ReportView {
   const { employees, ...totals } = report.totals;
-  const onTime = totals.onTimePercent === null ? '' : ` · ${totals.onTimePercent}% on time`;
+  const onTime = totals.onTimePercent == null ? '' : ` · ${totals.onTimePercent}% on time`;
   return {
     from: report.from,
     to: report.to,
@@ -471,10 +471,10 @@ export function joinersLeaversView(report: JoinersLeaversReport): ReportView {
   const net = t.netChange > 0 ? `+${t.netChange}` : `${t.netChange}`;
   const summary = report.formerStaffIncluded
     ? `${t.joined} joined · ${t.left} left · ${t.leaving} leaving · net ${net}` +
-      (t.startHeadcount !== null && t.endHeadcount !== null
+      (t.startHeadcount != null && t.endHeadcount != null
         ? ` · headcount ${t.startHeadcount} → ${t.endHeadcount}`
         : '') +
-      (t.turnoverPercent !== null ? ` · turnover ${t.turnoverPercent}%` : '')
+      (t.turnoverPercent != null ? ` · turnover ${t.turnoverPercent}%` : '')
     : `${t.joined} joined. People who left or are leaving are shown only to those who see the whole company or can offboard employees.`;
   return {
     from: report.from,
@@ -546,7 +546,7 @@ export function milestoneProgressView(report: MilestoneProgressReport): ReportVi
     `${t.active} active`,
     `${t.runningLate} running late`,
   ];
-  if (t.percentDone !== null) parts.push(`${Math.round(t.percentDone)}% of tasks done`);
+  if (t.percentDone != null) parts.push(`${Math.round(t.percentDone)}% of tasks done`);
   return {
     from: report.from,
     to: report.to,
@@ -567,9 +567,9 @@ export function leaveApprovalsView(report: LeaveApprovalsReport): ReportView {
     `${t.requests} ${t.requests === 1 ? 'request' : 'requests'}`,
     `${t.pending} pending`,
   ];
-  if (t.averageHoursToDecide !== null)
+  if (t.averageHoursToDecide != null)
     parts.push(`${t.averageHoursToDecide.toFixed(1)} h average to decide`);
-  if (t.oldestWaitingDays !== null)
+  if (t.oldestWaitingDays != null)
     parts.push(
       `oldest waiting ${t.oldestWaitingDays} ${t.oldestWaitingDays === 1 ? 'day' : 'days'}`,
     );
@@ -648,7 +648,7 @@ export function attendanceAlertsView(report: AttendanceAlertsReport): ReportView
 export function meetingAttendanceView(report: MeetingAttendanceReport): ReportView {
   const t = report.totals;
   const average =
-    t.averageAttendedPercent === null
+    t.averageAttendedPercent == null
       ? ''
       : ` · ${t.averageAttendedPercent.toFixed(1)}% average attended`;
   return {
