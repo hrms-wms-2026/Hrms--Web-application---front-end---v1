@@ -1,8 +1,17 @@
 @if (contacts().length === 0) {
   <p class="pf-empty">
     <span class="pf-empty__icon" aria-hidden="true">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-        <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/>
+      <svg
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+      >
+        <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
+        <circle cx="9" cy="7" r="4" />
+        <path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75" />
       </svg>
     </span>
     No emergency contacts added yet.
@@ -26,7 +35,12 @@
             }
           </span>
         </div>
-        <button type="button" class="pf-text-btn" [disabled]="saving()" (click)="onRemove(contact.id)">
+        <button
+          type="button"
+          class="pf-text-btn"
+          [disabled]="saving()"
+          (click)="onRemove(contact.id)"
+        >
           Remove
         </button>
       </li>
@@ -52,11 +66,10 @@
       (blurred)="addForm.controls.relationship.markAsTouched()"
       [error]="fieldError(addForm.controls.relationship, 'Relationship')"
     />
-    <app-input
+    <app-phone-input
       label="Primary phone"
-      type="tel"
-      placeholder="e.g. +94 77 123 4567"
       [value]="addForm.controls.phone.value"
+      [defaultCountry]="phoneCountry()"
       (valueChange)="addForm.controls.phone.setValue($event)"
       (blurred)="addForm.controls.phone.markAsTouched()"
       [error]="fieldError(addForm.controls.phone, 'Phone number')"
