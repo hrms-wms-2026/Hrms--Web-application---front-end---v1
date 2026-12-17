@@ -26,6 +26,10 @@ import {
   MenuItem,
 } from '../../../../shared/ui/dropdown-menu/dropdown-menu.component';
 import { DateRangePickerComponent } from '../../../../shared/ui/date-range-picker/date-range-picker.component';
+import {
+  FieldIcon,
+  FieldIconComponent,
+} from '../../../../shared/ui/field-icon/field-icon.component';
 import { EmptyStateComponent } from '../../../../shared/ui/empty-state/empty-state.component';
 import { ErrorStateComponent } from '../../../../shared/ui/error-state/error-state.component';
 import { InputComponent } from '../../../../shared/ui/input/input.component';
@@ -87,6 +91,7 @@ export function formatCell(
     EmptyStateComponent,
     EmployeeColumnPickerComponent,
     ErrorStateComponent,
+    FieldIconComponent,
     InputComponent,
     SelectComponent,
   ],
@@ -126,6 +131,70 @@ export function formatCell(
         stroke-width: 1.75;
         stroke-linecap: round;
       }
+      .report-title-row {
+        display: flex;
+        align-items: center;
+        gap: 14px;
+        margin: 4px 0 20px;
+      }
+      .report-title-icon {
+        display: inline-grid;
+        place-items: center;
+        flex: none;
+        width: 48px;
+        height: 48px;
+        border-radius: 12px;
+        background: var(--color-accent-subtle);
+        color: var(--color-accent);
+      }
+      :host ::ng-deep .report-title-icon svg {
+        width: 22px;
+        height: 22px;
+      }
+      .report-title-trigger {
+        display: inline-flex;
+        align-items: center;
+        gap: 10px;
+        cursor: pointer;
+        border-radius: 8px;
+        padding: 2px 6px;
+        margin-left: -6px;
+      }
+      .report-title-trigger:hover {
+        background: color-mix(in srgb, var(--color-text-primary) 5%, transparent);
+      }
+      .report-title {
+        margin: 0;
+        font-size: 1.75rem;
+        line-height: 1.2;
+        font-weight: 700;
+        color: var(--color-text-primary);
+      }
+      .report-title-trigger svg {
+        width: 20px;
+        height: 20px;
+        fill: none;
+        stroke: var(--color-text-primary);
+        stroke-width: 2.25;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+      }
+      .report-filters {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: flex-start;
+        gap: 12px;
+        padding-bottom: 16px;
+        margin-bottom: 8px;
+        border-bottom: 1px solid var(--color-border);
+      }
+      .report-filter {
+        width: 15rem;
+      }
+      .report-search {
+        width: min(100%, 30rem);
+        margin-left: auto;
+      }
       /* The totals row is the shared table's last row (it has no footer slot). */
       :host ::ng-deep .report-total-row td {
         font-weight: 600;
@@ -162,6 +231,11 @@ export class ReportsComponent implements OnInit {
   protected readonly reportOptions: readonly SelectOption[] = this.reports.map((r) => ({
     value: r.id,
     label: r.label,
+  }));
+  /** The title's menu: every report this user can open. */
+  protected readonly reportMenuItems: MenuItem[] = this.reportOptions.map((o) => ({
+    id: o.value,
+    label: o.label,
   }));
   protected readonly maxRangeDays = REPORT_MAX_RANGE_DAYS;
 
@@ -268,10 +342,8 @@ export class ReportsComponent implements OnInit {
     { value: '', label: 'All leave types' },
     ...(this.report()?.leaveTypes ?? []).map((t) => ({ value: t.id, label: t.name })),
   ]);
-  /** A project or leave type filter is shown, so the grid gets a fifth column on large screens. */
-  readonly hasExtraFilter = computed(
-    () => this.definition().projectFilter || this.definition().leaveTypeFilter,
-  );
+  /** The tile beside the title: what the report is about. */
+  readonly reportIcon = computed<FieldIcon>(() => REPORT_ICONS[this.reportId()] ?? 'calendar');
   readonly canExport = computed(
     () => !this.rangeError() && !this.loading() && (this.report()?.rows.length ?? 0) > 0,
   );
@@ -472,6 +544,24 @@ export class ReportsComponent implements OnInit {
     };
   }
 }
+
+/** Tile icon per report; unlisted reports are about attendance days, so they get the calendar. */
+const REPORT_ICONS: Partial<Record<ReportId, FieldIcon>> = {
+  timesheet: 'clock',
+  overtime: 'clock',
+  productivity: 'layers',
+  'leave-balance': 'tag',
+  'leave-taken': 'tag',
+  'leave-approvals': 'tag',
+  'employee-directory': 'users',
+  'joiners-leavers': 'users',
+  'checklist-progress': 'status',
+  'task-delivery': 'flag',
+  'project-hours': 'folder',
+  'milestone-progress': 'flag',
+  'meeting-attendance': 'video',
+  'attendance-alerts': 'filter',
+};
 
 /** One row of the shared table: cell text by column key. */
 interface ReportTableRow {
