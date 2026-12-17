@@ -91,6 +91,29 @@
   word-break: break-word;
 }
 
+.toast-item__open {
+  display: flex;
+  flex-direction: column;
+  gap: 0.125rem;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  text-align: left;
+  cursor: pointer;
+}
+
+.toast-item__open:focus-visible {
+  outline: 2px solid var(--color-focus-ring);
+  outline-offset: 2px;
+}
+
+.toast-item__title {
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--color-text-primary);
+}
+
 /* ==========================================================================
    Floating Circular Close Button (Visible on Toast Hover only)
    ========================================================================== */

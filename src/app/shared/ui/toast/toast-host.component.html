@@ -29,7 +29,14 @@
       </div>
 
       <div class="toast-item__content">
-        <span class="toast-item__message">{{ toast.message }}</span>
+        @if (toast.open) {
+          <button type="button" class="toast-item__open" data-testid="toast-open" (click)="open(toast)">
+            <span class="toast-item__title">{{ toast.title }}</span>
+            <span class="toast-item__message">{{ toast.message }}</span>
+          </button>
+        } @else {
+          <span class="toast-item__message">{{ toast.message }}</span>
+        }
       </div>
 
       <button
