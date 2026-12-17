@@ -155,7 +155,7 @@ describe('TodayAtAGlanceCardComponent', () => {
       expect(store.clockOut).toHaveBeenCalledTimes(1);
     });
 
-    it('shows Clock Out for an earlier day left open and offers to resolve it instead of clocking out', async () => {
+    it('keeps Clock In for an earlier day left open and resolves that day from its link', async () => {
       const { fixture, store } = await setup({
         ...notClockedIn,
         previousOpenSession: {
@@ -165,11 +165,12 @@ describe('TodayAtAGlanceCardComponent', () => {
         },
       });
       const el: HTMLElement = fixture.nativeElement;
-      expect(el.querySelector('[data-testid="glance-clock-in"]')).toBeNull();
+      expect(el.querySelector('[data-testid="glance-clock-in"]')).not.toBeNull();
+      expect(el.querySelector('[data-testid="glance-clock-out"]')).toBeNull();
       expect(el.querySelector('[data-testid="previous-session-open"]')?.textContent).toContain(
         'Aug 25, 2026',
       );
-      el.querySelector<HTMLButtonElement>('[data-testid="glance-clock-out"]')!.click();
+      el.querySelector<HTMLButtonElement>('[data-testid="previous-session-open"]')!.click();
       fixture.detectChanges();
       expect(el.querySelector('[data-testid="clock-out-confirm-previous"]')).not.toBeNull();
       expect(el.querySelector('[data-testid="previous-session-date"]')?.textContent).toContain(
@@ -178,7 +179,7 @@ describe('TodayAtAGlanceCardComponent', () => {
       expect(store.clockOut).not.toHaveBeenCalled();
     });
 
-    it('returns to Clock In once the earlier day has a correction pending', async () => {
+    it('hides the open-day link once the earlier day has a correction pending', async () => {
       const { fixture } = await setup({
         ...notClockedIn,
         previousOpenSession: {
