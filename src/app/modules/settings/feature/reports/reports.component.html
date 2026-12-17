@@ -52,7 +52,7 @@
       [value]="'' + year()"
       (valueChange)="onYearChange($event)"
     />
-  } @else {
+  } @else if (!definition().asOfToday) {
     <div class="flex flex-col gap-1">
       <span id="report-range-label" class="text-sm font-medium text-[var(--color-text-primary)]"
         >Date range</span
@@ -71,12 +71,14 @@
     </div>
   }
 
-  <app-select
-    label="Department"
-    [options]="departmentOptions()"
-    [value]="departmentId() ?? ''"
-    (valueChange)="onDepartmentChange($event)"
-  />
+  @if (definition().departmentFilter !== false) {
+    <app-select
+      label="Department"
+      [options]="departmentOptions()"
+      [value]="departmentId() ?? ''"
+      (valueChange)="onDepartmentChange($event)"
+    />
+  }
 
   @if (definition().projectFilter) {
     <app-select
@@ -105,8 +107,14 @@
 
   @if (definition().statusOptions.length > 0) {
     <div class="col-span-full flex flex-wrap items-center gap-2">
-      <span class="text-sm font-medium text-[var(--color-text-primary)]">Status</span>
-      <div class="flex flex-wrap gap-1.5" role="group" aria-label="Show only these statuses">
+      <span class="text-sm font-medium text-[var(--color-text-primary)]">{{
+        definition().statusHeading ?? 'Status'
+      }}</span>
+      <div
+        class="flex flex-wrap gap-1.5"
+        role="group"
+        [attr.aria-label]="definition().statusHeading ?? 'Show only these statuses'"
+      >
         @for (option of definition().statusOptions; track option.value) {
           <button
             type="button"
@@ -174,7 +182,7 @@
   @if (data.rows.length === 0) {
     <app-empty-state
       [title]="
-        definition().id === 'timesheet'
+        definition().id === 'timesheet' || definition().id === 'project-hours'
           ? 'No time clocked for these filters.'
           : definition().id === 'leave-taken'
             ? 'No leave for these filters.'
@@ -185,13 +193,17 @@
       [description]="
         definition().yearFilter
           ? 'Try a different year, department, leave type or search. Balances appear once entitlements are generated in Leave → Entitlements.'
-          : definition().projectFilter
-            ? 'Try a different date range, department, project or search.'
-            : definition().leaveTypeFilter
-              ? 'Try a different date range, department, leave type, status or search.'
-              : definition().statusOptions.length > 0
-                ? 'Try a different date range, department, status or search.'
-                : 'Try a different date range, department or search.'
+          : definition().asOfToday
+            ? 'Try a different department, ' +
+              (definition().statusHeading ?? 'status').toLowerCase() +
+              ' or search.'
+            : definition().projectFilter
+              ? 'Try a different date range, department, project or search.'
+              : definition().leaveTypeFilter
+                ? 'Try a different date range, department, leave type, status or search.'
+                : definition().statusOptions.length > 0
+                  ? 'Try a different date range, department, status or search.'
+                  : 'Try a different date range, department or search.'
       "
     />
   } @else {
@@ -205,11 +217,13 @@
         [caption]="
           definition().yearFilter
             ? definition().label + ' for ' + year()
-            : definition().label +
-              ' from ' +
-              (data.from | date: 'mediumDate') +
-              ' to ' +
-              (data.to | date: 'mediumDate')
+            : definition().asOfToday
+              ? definition().label + ' as of ' + (data.to | date: 'mediumDate')
+              : definition().label +
+                ' from ' +
+                (data.from | date: 'mediumDate') +
+                ' to ' +
+                (data.to | date: 'mediumDate')
         "
       >
         <ng-template appDataTableHeader="fields">
@@ -245,6 +259,11 @@
       <p class="mt-2 text-xs text-[var(--color-text-primary)]" data-testid="report-preview-limit">
         Showing the first {{ data.rows.length }} of {{ data.totalRows }} rows. The download has all
         of them; the totals above already count every row.
+      </p>
+    }
+    @if (data.summary) {
+      <p class="mt-2 text-sm text-[var(--color-text-primary)]" data-testid="report-summary">
+        {{ data.summary }}
       </p>
     }
     <p class="mt-2 text-xs text-[var(--color-text-secondary)]">{{ definition().footnote }}</p>

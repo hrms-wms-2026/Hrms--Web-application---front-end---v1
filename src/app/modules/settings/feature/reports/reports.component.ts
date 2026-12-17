@@ -250,7 +250,7 @@ export class ReportsComponent implements OnInit {
   /** Last year, this year and next year, as on Leave → Entitlements. */
   protected yearOptions: readonly SelectOption[] = yearOptions();
   readonly rangeError = computed(() => {
-    if (this.definition().yearFilter) return '';
+    if (this.definition().yearFilter || this.definition().asOfToday) return '';
     if (!this.from() || !this.to()) return 'Pick a date range.';
     return rangeDays(this.from(), this.to()) > REPORT_MAX_RANGE_DAYS
       ? `Pick a range of ${REPORT_MAX_RANGE_DAYS} days or fewer.`
@@ -441,9 +441,16 @@ export class ReportsComponent implements OnInit {
     return column.key in report.totals ? formatCell(column, report.totals[column.key]) : '';
   }
 
-  /** A negative value in a column that marks it (remaining leave below zero). */
+  /** A value on the bad side of a column that marks it: remaining leave below zero, short hours above zero, more
+   * than 100% of an estimate used, under half of a meeting attended. */
   isDanger(column: ReportColumn, value: string | number | null | undefined): boolean {
-    return column.negativeIsDanger === true && typeof value === 'number' && value < 0;
+    if (typeof value !== 'number') return false;
+    return (
+      (column.negativeIsDanger === true && value < 0) ||
+      (column.positiveIsDanger === true && value > 0) ||
+      (column.dangerAbove !== undefined && value > column.dangerAbove) ||
+      (column.dangerBelow !== undefined && value < column.dangerBelow)
+    );
   }
 
   isNumeric(column: ReportColumn): boolean {

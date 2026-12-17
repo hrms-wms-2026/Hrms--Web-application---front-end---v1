@@ -64,8 +64,8 @@ export class MemberManagementPopupComponent {
   private readonly people = inject(PeopleApiService);
   private readonly projectApi = inject(ProjectApiService);
   /**
-   * Inviting to a project, and choosing a module's new owner, offer everyone who can join a project - including
-   * people above the caller - not the caller's own (relationship-scoped, capped) directory page.
+   * Inviting (to a project or a milestone) and choosing a module's new owner offer everyone who can join a
+   * project - including people above the caller - not the caller's own (relationship-scoped, capped) directory page.
    */
   protected readonly projectMemberSearch: MemberSearchSource = (text) =>
     this.projectApi.searchMemberCandidates(text).pipe(
@@ -155,8 +155,12 @@ export class MemberManagementPopupComponent {
     return pending ? `${base} · ${pending} pending` : base;
   });
 
-  /** Everyone already in or invited: never suggested again. */
-  protected readonly memberIds = computed(() => this.rows().map((r) => r.id));
+  /** Everyone already in or invited: still listed in the invite search, with their status instead of Invite. */
+  protected readonly memberStatus = computed<Record<string, string>>(() =>
+    Object.fromEntries(
+      this.rows().map((r) => [r.id, r.pending ? 'Pending' : r.isHead ? 'Owner' : 'Member']),
+    ),
+  );
 
   protected readonly selected = computed<MemberRow | null>(() => {
     const rows = this.rows();
