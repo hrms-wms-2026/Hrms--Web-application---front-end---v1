@@ -19,6 +19,7 @@ import {
   DataTableColumn,
   DataTableColumnFilter,
   DataTableComponent,
+  DataTableHeaderDirective,
 } from '../../../../shared/ui/data-table/data-table.component';
 import { EmployeeColumnDef } from '../../models/employee-columns';
 import {
@@ -38,7 +39,13 @@ import {
 @Component({
   selector: 'app-employee-directory-table',
   standalone: true,
-  imports: [AvatarComponent, DropdownMenuComponent, DataTableComponent, DataTableCellDirective],
+  imports: [
+    AvatarComponent,
+    DropdownMenuComponent,
+    DataTableComponent,
+    DataTableCellDirective,
+    DataTableHeaderDirective,
+  ],
   templateUrl: './employee-directory-table.component.html',
   styleUrl: './employee-directory-table.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,

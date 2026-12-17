@@ -32,7 +32,8 @@ const FETCH_SIZE = 20;
 
 /**
  * Search box with a short suggestion list (the first `limit` matches, people in `excludeIds` left out).
- * Each row has one action button (`actionLabel`); ids in `doneIds` show `doneLabel` instead.
+ * Each row has one action button (`actionLabel`); ids in `doneIds` show `doneLabel` instead, and ids in
+ * `statusLabels` show their status (already in, invite pending) instead.
  * Used by the members popup both to invite people and to pick a new module owner.
  */
 @Component({
@@ -70,6 +71,10 @@ const FETCH_SIZE = 20;
             </span>
             @if (doneIds().includes(p.id)) {
               <span class="mms__done" data-testid="member-search-done">{{ doneLabel() }}</span>
+            } @else if (statusLabels()[p.id]; as status) {
+              <span class="mms__status" [attr.data-testid]="'member-search-status-' + p.id">{{
+                status
+              }}</span>
             } @else {
               <button
                 type="button"
@@ -216,6 +221,15 @@ const FETCH_SIZE = 20;
       font-size: 12px;
       font-weight: 600;
     }
+    .mms__status {
+      flex: 0 0 auto;
+      padding: 3px 10px;
+      border-radius: 999px;
+      background: var(--color-surface-secondary);
+      color: var(--color-text-secondary);
+      font-size: 11px;
+      font-weight: 600;
+    }
     .mms__empty {
       padding: 14px 0;
       color: var(--color-text-secondary);
@@ -234,6 +248,8 @@ export class MemberSearchComponent {
   excludeIds = input<readonly string[]>([]);
   /** People the action already ran for: shown with `doneLabel`. */
   doneIds = input<readonly string[]>([]);
+  /** People listed with a status (e.g. "Pending", "Member") in place of the action button. */
+  statusLabels = input<Readonly<Record<string, string>>>({});
   limit = input(6);
   /** Optional one-line note under the suggestions. */
   hint = input('');

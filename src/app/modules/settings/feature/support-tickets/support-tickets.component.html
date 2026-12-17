@@ -1,4 +1,4 @@
-<header class="mb-4 flex flex-wrap items-center justify-between gap-3">
+<header class="app-page-header flex flex-wrap items-center justify-between gap-3">
   <app-breadcrumb-header parentLabel="Settings" currentLabel="Support" icon="settings" />
   @if (!showForm()) {
     <app-button (pressed)="openForm()">Raise a ticket</app-button>
@@ -6,7 +6,8 @@
 </header>
 
 <p class="mb-4 max-w-3xl text-sm text-[var(--color-text-secondary)]">
-  Ask CROWNUS support for help. Everyone in your company who can manage support sees these tickets and the replies.
+  Ask CROWNUS support for help. Everyone in your company who can manage support sees these tickets
+  and the replies.
 </p>
 
 @if (showForm()) {
@@ -22,7 +23,10 @@
       />
 
       <div class="flex flex-col gap-1">
-        <label for="support-description" class="text-sm font-medium text-[var(--color-text-primary)]">
+        <label
+          for="support-description"
+          class="text-sm font-medium text-[var(--color-text-primary)]"
+        >
           Description <span aria-hidden="true">*</span>
         </label>
         <textarea
@@ -36,7 +40,9 @@
           (input)="description.set($any($event.target).value)"
         ></textarea>
         @if (descriptionError(); as message) {
-          <p id="support-description-error" class="text-xs text-[var(--color-danger-text)]">{{ message }}</p>
+          <p id="support-description-error" class="text-xs text-[var(--color-danger-text)]">
+            {{ message }}
+          </p>
         }
       </div>
 
@@ -76,7 +82,11 @@
 </div>
 
 @if (loading()) {
-  <div class="h-48 rounded-xl bg-[var(--color-surface-secondary)]" aria-busy="true" aria-label="Loading support tickets"></div>
+  <div
+    class="h-48 rounded-xl bg-[var(--color-surface-secondary)]"
+    aria-busy="true"
+    aria-label="Loading support tickets"
+  ></div>
 } @else if (error(); as message) {
   <app-error-state [message]="message" [retryable]="true" (retry)="load()" />
 } @else if (tickets().length === 0) {
@@ -94,15 +104,26 @@
             [routerLink]="['/settings/support', ticket.id]"
           >
             <span class="min-w-0">
-              <span class="block truncate text-sm font-medium text-[var(--color-text-primary)]">{{ ticket.subject }}</span>
+              <span class="block truncate text-sm font-medium text-[var(--color-text-primary)]">{{
+                ticket.subject
+              }}</span>
               <span class="block text-xs text-[var(--color-text-secondary)]">
-                {{ ticket.raisedBySupport ? 'Opened by CROWNUS support' : 'Raised by ' + ticket.createdByName }}
+                {{
+                  ticket.raisedBySupport
+                    ? 'Opened by CROWNUS support'
+                    : 'Raised by ' + ticket.createdByName
+                }}
                 · {{ ticket.createdAt | date: 'mediumDate' }}
               </span>
             </span>
             <span class="flex shrink-0 items-center gap-2 text-xs">
-              <span class="rounded-full border border-[var(--color-border)] px-2 py-0.5">{{ priorityLabels[ticket.priority] }}</span>
-              <span class="rounded-full bg-[var(--color-surface-secondary)] px-2 py-0.5 font-medium">{{ statusLabels[ticket.status] }}</span>
+              <span class="rounded-full border border-[var(--color-border)] px-2 py-0.5">{{
+                priorityLabels[ticket.priority]
+              }}</span>
+              <span
+                class="rounded-full bg-[var(--color-surface-secondary)] px-2 py-0.5 font-medium"
+                >{{ statusLabels[ticket.status] }}</span
+              >
             </span>
           </a>
         </li>
@@ -112,9 +133,21 @@
 
   @if (pageCount() > 1) {
     <nav class="mt-3 flex items-center justify-end gap-2 text-sm" aria-label="Support ticket pages">
-      <app-button variant="secondary" size="sm" [disabled]="page() <= 1" (pressed)="goToPage(page() - 1)">Previous</app-button>
+      <app-button
+        variant="secondary"
+        size="sm"
+        [disabled]="page() <= 1"
+        (pressed)="goToPage(page() - 1)"
+        >Previous</app-button
+      >
       <span>Page {{ page() }} of {{ pageCount() }}</span>
-      <app-button variant="secondary" size="sm" [disabled]="page() >= pageCount()" (pressed)="goToPage(page() + 1)">Next</app-button>
+      <app-button
+        variant="secondary"
+        size="sm"
+        [disabled]="page() >= pageCount()"
+        (pressed)="goToPage(page() + 1)"
+        >Next</app-button
+      >
     </nav>
   }
 }
