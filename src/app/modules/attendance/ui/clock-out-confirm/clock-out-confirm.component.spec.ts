@@ -157,7 +157,7 @@ describe('ClockOutConfirmComponent', () => {
     );
     expect(el.textContent).toContain('Requires correction');
 
-    el.querySelector<HTMLButtonElement>('[data-testid="resolve-previous-session"]')!.click();
+    el.querySelector<HTMLButtonElement>('[data-testid="resolve-previous-session"] button')!.click();
     fixture.detectChanges();
 
     const correction = el.querySelector('[data-testid="correction-stub"]')!;

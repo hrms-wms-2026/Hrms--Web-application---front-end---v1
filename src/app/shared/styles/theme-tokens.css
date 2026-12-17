@@ -166,6 +166,7 @@
   /* Extra neutrals and status tokens used by the hard-coded-color cleanup (Phase 3). */
   --color-text-muted: #a1a1aa;
   --color-text-on-solid: #ffffff; /* text/icons on a solid accent/danger/success fill; white in both modes */
+  --color-text-on-warning: #1c1917; /* text/icons on the solid amber warning fill; dark in both modes */
   --color-border-strong: #d4d4d4;
   --color-overlay: rgba(0, 0, 0, 0.5);
   --color-danger-hover: #b91c1c;
