@@ -75,12 +75,14 @@
                   Started at {{ time }}
                 </p>
               } @else if (unresolvedPreviousDate(); as previousDate) {
-                <p
-                  class="mt-0.5 truncate text-[11px] font-medium leading-snug text-[var(--color-warning-text)] @lg:text-sm @xl:text-lg"
+                <button
+                  type="button"
+                  class="mt-0.5 block max-w-full truncate text-left text-[11px] font-medium leading-snug text-[var(--color-warning-text)] underline-offset-2 hover:underline @lg:text-sm @xl:text-lg"
                   data-testid="previous-session-open"
+                  (click)="resolvePreviousSession()"
                 >
                   Not clocked out from {{ previousDate }}
-                </p>
+                </button>
               } @else {
                 <p
                   class="mt-0.5 truncate text-[11px] font-medium leading-snug text-[var(--color-text-secondary)] @lg:text-sm @xl:text-lg"
