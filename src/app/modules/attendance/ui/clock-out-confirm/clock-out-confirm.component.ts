@@ -47,6 +47,13 @@ export class ClockOutConfirmComponent {
     return previous ? formatDate(previous.workDate) : '';
   });
 
+  /** Opens "Previous workday still active" for an earlier day left open (no-op when there is none). */
+  openPrevious(): void {
+    if (!this.previousSession()) return;
+    this.errorMessage.set('');
+    this.mode.set('previous');
+  }
+
   /** Opens the right confirmation for the employee's current state. */
   start(): void {
     if (this.submitting() || this.store.actionLoading()) return;

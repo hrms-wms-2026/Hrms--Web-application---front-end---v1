@@ -230,9 +230,7 @@ export class TodayAtAGlanceCardComponent implements OnInit {
     const today = this.today();
     if (!today?.allowedClockInMethods.web) return null;
     if (today.canClockOut) return 'clockOut';
-    // An earlier work day is still open and not yet sent for correction: the employee is still
-    // "clocked in" there, so the button is Clock Out, which offers to resolve that day.
-    if (this.unresolvedPreviousDate()) return 'clockOut';
+    // An earlier work day left open does not block today's clock-in; it is resolved from its own link.
     if (today.canClockIn) return 'clockIn';
     return null;
   });
@@ -253,6 +251,10 @@ export class TodayAtAGlanceCardComponent implements OnInit {
       return;
     }
     this.clockOutConfirm().start();
+  }
+
+  protected resolvePreviousSession(): void {
+    this.clockOutConfirm().openPrevious();
   }
 
   protected readonly workedDurationLabel = computed(() =>
