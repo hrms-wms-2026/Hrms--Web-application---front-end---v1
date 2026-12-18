@@ -166,6 +166,9 @@ describe('DashboardStore', () => {
     expect(api.available).toHaveBeenCalledWith('dash-1', 'desktop');
     expect(store.widgets().map((w) => w.instanceId)).toEqual(['i-a', 'i-b']);
     expect(store.editing()).toBe(false);
+
+    store.startEditing();
+    expect(api.available).toHaveBeenCalledTimes(1);
   });
 
   it('manifest load starts directly by key and does not put discovery or catalog on the critical path', async () => {
@@ -223,15 +226,30 @@ describe('DashboardStore', () => {
     expect(store.bootstrap()?.grid.breakpoint).toBe('mobile');
   });
 
-  it('joins one deferred catalog request when Add is opened early', async () => {
+  it('does not request the widget catalog on page load', async () => {
+    const { store, api } = setup([], true);
+    api.manifestByKey.mockReturnValue(of(manifestOf([])));
+
+    await store.load('my-work', 'desktop');
+    await new Promise((resolve) => setTimeout(resolve, 0));
+
+    expect(store.phase()).toBe('ready');
+    expect(api.available).not.toHaveBeenCalled();
+    expect(store.availablePhase()).toBe('idle');
+  });
+
+  it('loads the catalog once when customizing starts and joins an early Add', async () => {
     const { store, api } = setup([], true);
     const catalog = new Subject<AvailableWidget[]>();
     api.manifestByKey.mockReturnValue(of(manifestOf([])));
     api.available.mockReturnValue(catalog);
 
     await store.load('my-work', 'desktop');
-    await Promise.resolve();
+    expect(api.available).not.toHaveBeenCalled();
+
+    store.startEditing();
     expect(api.available).toHaveBeenCalledTimes(1);
+    expect(api.available).toHaveBeenCalledWith('dash-1', 'desktop');
     expect(store.availablePhase()).toBe('loading');
 
     const joined = store.ensureAvailable();
@@ -250,6 +268,8 @@ describe('DashboardStore', () => {
     api.available.mockReturnValueOnce(throwError(() => new Error('catalog failed')));
 
     await store.load('my-work', 'desktop');
+    expect(api.available).not.toHaveBeenCalled();
+    store.startEditing();
     await vi.waitFor(() => expect(store.availablePhase()).toBe('error'));
 
     api.available.mockReturnValueOnce(of(availableList));
@@ -687,6 +707,7 @@ describe('DashboardStore', () => {
       of({ instanceId: 'i-c', status: 'success' as const, fetchedAt: 'new', payload: 'new-c' }),
     );
     store.startEditing();
+    await store.ensureAvailable();
     store.add('c');
     await store.save();
 
