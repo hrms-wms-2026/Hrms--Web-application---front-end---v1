@@ -11,6 +11,7 @@ import {
   AttendanceCorrectionPreviewResponse,
   AttendanceCorrectionRequest,
   AttendanceCorrectionResponse,
+  AttendanceCorrectionSuggestedTimes,
   ApproveAttendanceCorrectionRequest,
   RejectAttendanceCorrectionRequest,
 } from '../models/attendance-correction.model';
@@ -546,6 +547,17 @@ export const TimeTrackingStore = signalStore(
               approvalInboxLoading: false,
               approvalInboxError: errors.toSafeMessage(error, CORRECTIONS_APPROVAL_LOAD_ERROR),
             });
+          }
+        },
+
+        /** Null when unavailable: the form then simply starts with empty times. */
+        async getSuggestedCorrectionTimes(
+          workDate: string,
+        ): Promise<AttendanceCorrectionSuggestedTimes | null> {
+          try {
+            return await firstValueFrom(api.getSuggestedCorrectionTimes(workDate));
+          } catch {
+            return null;
           }
         },
 

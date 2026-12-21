@@ -5,7 +5,12 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { PermissionService } from '../../../../core/auth/state/permission.service';
 import { AttendanceCorrectionResponse } from '../../models/attendance-correction.model';
 import { WorkAreaChangeRequestResponse } from '../../models/work-area-change-request.model';
-import { AttendanceDayDetail, AttendanceHistoryRow, AttendanceTodayResponse, TimelineEvent } from '../../models/time-tracking.model';
+import {
+  AttendanceDayDetail,
+  AttendanceHistoryRow,
+  AttendanceTodayResponse,
+  TimelineEvent,
+} from '../../models/time-tracking.model';
 import { TimeTrackingStore } from '../../state/time-tracking.store';
 import { TimeTrackingComponent } from './time-tracking.component';
 
@@ -45,7 +50,7 @@ const today: AttendanceTodayResponse = {
     biometric: false,
     photoRequired: false,
     locationRequired: false,
-    allowedRadiusMeters: null
+    allowedRadiusMeters: null,
   },
   messages: [],
   attendanceStatusLabel: null,
@@ -53,7 +58,7 @@ const today: AttendanceTodayResponse = {
   attentionLabel: null,
   attentionSeverity: null,
   breakOverageMinutes: 0,
-  isOverBreakAllowance: false
+  isOverBreakAllowance: false,
 };
 
 const coveredRow: AttendanceHistoryRow = {
@@ -65,7 +70,7 @@ const coveredRow: AttendanceHistoryRow = {
     employeeNumber: 'EMP-002',
     position: 'Designer',
     department: 'Product',
-    avatarFileId: null
+    avatarFileId: null,
   },
   clockInAt: '2026-08-22T09:05:00+05:30',
   clockOutAt: null,
@@ -84,7 +89,7 @@ const coveredRow: AttendanceHistoryRow = {
   attentionLabel: null,
   attentionSeverity: null,
   breakOverageMinutes: 0,
-  isOverBreakAllowance: false
+  isOverBreakAllowance: false,
 };
 
 interface StoreMock {
@@ -186,7 +191,7 @@ describe('TimeTrackingComponent', () => {
     corrections: readonly AttendanceCorrectionResponse[] = [],
     workAreaRequests: readonly WorkAreaChangeRequestResponse[] = [],
     loadedFlags: { corrections?: boolean; workArea?: boolean } = {},
-    permissions: string[] = ['attendance:read-own', 'attendance:write-own']
+    permissions: string[] = ['attendance:read-own', 'attendance:write-own'],
   ): Promise<{ fixture: ComponentFixture<TimeTrackingComponent>; store: StoreMock }> {
     const store: StoreMock = {
       today: signal({ ...today, ...overrides }),
@@ -274,7 +279,7 @@ describe('TimeTrackingComponent', () => {
       workAreaCreateError: signal(null),
       clearWorkAreaPreview: vi.fn(),
       previewWorkAreaChange: vi.fn(() => Promise.resolve(null)),
-      submitWorkAreaChangeRequest: vi.fn(() => Promise.resolve(null))
+      submitWorkAreaChangeRequest: vi.fn(() => Promise.resolve(null)),
     };
 
     await TestBed.configureTestingModule({
@@ -285,11 +290,15 @@ describe('TimeTrackingComponent', () => {
         {
           provide: PermissionService,
           useValue: {
-            hasPermission: vi.fn((permission: string) => (permission === 'attendance:read' ? access : permissions.includes(permission))),
-            hasAnyPermission: vi.fn((required: string[]) => required.some((permission) => permissions.includes(permission)))
-          }
-        }
-      ]
+            hasPermission: vi.fn((permission: string) =>
+              permission === 'attendance:read' ? access : permissions.includes(permission),
+            ),
+            hasAnyPermission: vi.fn((required: string[]) =>
+              required.some((permission) => permissions.includes(permission)),
+            ),
+          },
+        },
+      ],
     }).compileComponents();
 
     const fixture = TestBed.createComponent(TimeTrackingComponent);
@@ -316,7 +325,9 @@ describe('TimeTrackingComponent', () => {
   });
 
   it('does not show Team attendance for a user who has attendance:read (a universal permission) but no one covered', async () => {
-    const { fixture } = await setup({ canViewCoveredEmployees: false }, true, [], [], [], {}, ['attendance:read']);
+    const { fixture } = await setup({ canViewCoveredEmployees: false }, true, [], [], [], {}, [
+      'attendance:read',
+    ]);
     expect(fixture.componentInstance.canShowTeamView()).toBe(false);
     expect(fixture.componentInstance.viewMode()).toBe('my');
     fixture.detectChanges();
@@ -324,7 +335,15 @@ describe('TimeTrackingComponent', () => {
   });
 
   it('shows Team attendance but not Approvals for a read-only user with coverage but no approve permission, and loads covered history on entering Team', async () => {
-    const { fixture, store } = await setup({ canViewCoveredEmployees: true }, true, [], [], [], {}, ['attendance:read']);
+    const { fixture, store } = await setup(
+      { canViewCoveredEmployees: true },
+      true,
+      [],
+      [],
+      [],
+      {},
+      ['attendance:read'],
+    );
     expect(fixture.componentInstance.canShowTeamView()).toBe(true);
     expect(fixture.componentInstance.hasApproveAccess()).toBe(false);
     fixture.componentInstance.selectViewMode('team');
@@ -335,16 +354,33 @@ describe('TimeTrackingComponent', () => {
   });
 
   it('narrows Team attendance to the employee and range from the profile deep link, and can clear the filter', async () => {
-    const { fixture, store } = await setup({ canViewCoveredEmployees: true }, true, [], [], [], {}, ['attendance:read']);
+    const { fixture, store } = await setup(
+      { canViewCoveredEmployees: true },
+      true,
+      [],
+      [],
+      [],
+      {},
+      ['attendance:read'],
+    );
     const router = TestBed.inject(Router);
 
     await router.navigateByUrl('/?view=team&employeeId=emp-9&from=2026-09-01&to=2026-09-30');
     fixture.detectChanges();
 
-    expect(store.loadCoveredHistory).toHaveBeenLastCalledWith({ from: '2026-09-01', to: '2026-09-30' }, 'emp-9');
-    expect(fixture.nativeElement.querySelector('[data-testid="employee-filter-note"]')).toBeTruthy();
+    expect(store.loadCoveredHistory).toHaveBeenLastCalledWith(
+      { from: '2026-09-01', to: '2026-09-30' },
+      'emp-9',
+    );
+    expect(
+      fixture.nativeElement.querySelector('[data-testid="employee-filter-note"]'),
+    ).toBeTruthy();
 
-    (fixture.nativeElement.querySelector('[data-testid="clear-employee-filter"]') as HTMLButtonElement).click();
+    (
+      fixture.nativeElement.querySelector(
+        '[data-testid="clear-employee-filter"]',
+      ) as HTMLButtonElement
+    ).click();
     await fixture.whenStable();
     fixture.detectChanges();
 
@@ -353,7 +389,9 @@ describe('TimeTrackingComponent', () => {
   });
 
   it('places the MY/TEAM switcher in the breadcrumb header beside the request action', async () => {
-    const { fixture } = await setup({ canViewCoveredEmployees: true }, true, [], [], [], {}, ['attendance:read']);
+    const { fixture } = await setup({ canViewCoveredEmployees: true }, true, [], [], [], {}, [
+      'attendance:read',
+    ]);
     const element = fixture.nativeElement as HTMLElement;
     const header = element.querySelector('.time-tracking-header');
     const headerActions = header?.querySelector('.time-tracking-header-actions');
@@ -366,7 +404,11 @@ describe('TimeTrackingComponent', () => {
       expect(headerActions.contains(toggle)).toBe(true);
       expect(headerActions.contains(requestAction)).toBe(true);
     }
-    expect(Array.from(element.children).some((child) => child.classList.contains('attendance-view-toggle'))).toBe(false);
+    expect(
+      Array.from(element.children).some((child) =>
+        child.classList.contains('attendance-view-toggle'),
+      ),
+    ).toBe(false);
   });
 
   it('toggles the Request dropdown and shows Attendance correction and Request to change the work mode', async () => {
@@ -375,15 +417,23 @@ describe('TimeTrackingComponent', () => {
     const component = fixture.componentInstance;
 
     expect(component.requestDropdownOpen()).toBe(false);
-    expect(fixture.nativeElement.querySelector('[data-testid="request-option-attendance-correction"]')).toBeNull();
+    expect(
+      fixture.nativeElement.querySelector('[data-testid="request-option-attendance-correction"]'),
+    ).toBeNull();
 
-    const trigger = fixture.nativeElement.querySelector('[data-testid="request-work-area-change"] button') as HTMLButtonElement;
+    const trigger = fixture.nativeElement.querySelector(
+      '[data-testid="request-work-area-change"] button',
+    ) as HTMLButtonElement;
     trigger.click();
     fixture.detectChanges();
 
     expect(component.requestDropdownOpen()).toBe(true);
-    const correctionOption = fixture.nativeElement.querySelector('[data-testid="request-option-attendance-correction"]') as HTMLButtonElement;
-    const workModeOption = fixture.nativeElement.querySelector('[data-testid="request-option-work-area-change"]') as HTMLButtonElement;
+    const correctionOption = fixture.nativeElement.querySelector(
+      '[data-testid="request-option-attendance-correction"]',
+    ) as HTMLButtonElement;
+    const workModeOption = fixture.nativeElement.querySelector(
+      '[data-testid="request-option-work-area-change"]',
+    ) as HTMLButtonElement;
 
     expect(correctionOption).toBeTruthy();
     expect(workModeOption).toBeTruthy();
@@ -403,11 +453,15 @@ describe('TimeTrackingComponent', () => {
     fixture.detectChanges();
     const component = fixture.componentInstance;
 
-    const trigger = fixture.nativeElement.querySelector('[data-testid="request-work-area-change"] button') as HTMLButtonElement;
+    const trigger = fixture.nativeElement.querySelector(
+      '[data-testid="request-work-area-change"] button',
+    ) as HTMLButtonElement;
     trigger.click();
     fixture.detectChanges();
 
-    const workModeOption = fixture.nativeElement.querySelector('[data-testid="request-option-work-area-change"]') as HTMLButtonElement;
+    const workModeOption = fixture.nativeElement.querySelector(
+      '[data-testid="request-option-work-area-change"]',
+    ) as HTMLButtonElement;
     const openWorkAreaSpy = vi.spyOn(component, 'openWorkAreaChange');
     workModeOption.click();
     fixture.detectChanges();
@@ -428,7 +482,9 @@ describe('TimeTrackingComponent', () => {
   });
 
   it('does not render a Team sub-nav toggle for a coverage-only user - Team attendance shows directly, no Approvals', async () => {
-    const { fixture } = await setup({ canViewCoveredEmployees: true }, true, [], [], [], {}, ['attendance:read']);
+    const { fixture } = await setup({ canViewCoveredEmployees: true }, true, [], [], [], {}, [
+      'attendance:read',
+    ]);
     fixture.detectChanges();
     expect(fixture.nativeElement.querySelector('[aria-label="Team workspace"]')).toBeNull();
     expect(fixture.nativeElement.textContent).toContain('Team attendance');
@@ -436,12 +492,17 @@ describe('TimeTrackingComponent', () => {
   });
 
   it('an approver in Team view finds attendance requests in the Inbox - no embedded approval queue', async () => {
-    const { fixture } = await setup({ canViewCoveredEmployees: true }, true, [], [], [], {}, ['attendance:read', 'attendance:approve']);
+    const { fixture } = await setup({ canViewCoveredEmployees: true }, true, [], [], [], {}, [
+      'attendance:read',
+      'attendance:approve',
+    ]);
     fixture.detectChanges();
     expect(fixture.nativeElement.querySelector('[aria-label="Team workspace"]')).toBeNull();
     expect(fixture.nativeElement.textContent).toContain('Team attendance');
     expect(fixture.nativeElement.querySelector('app-correction-approvals')).toBeNull();
-    const link = fixture.nativeElement.querySelector('[data-testid="attendance-inbox-link"]') as HTMLAnchorElement;
+    const link = fixture.nativeElement.querySelector(
+      '[data-testid="attendance-inbox-link"]',
+    ) as HTMLAnchorElement;
     expect(link.getAttribute('href')).toBe('/inbox?source=attendance&tab=requests');
   });
 
@@ -451,7 +512,7 @@ describe('TimeTrackingComponent', () => {
     const { fixture } = await setup({
       timezone: 'Asia/Colombo',
       clockInAt: clockIn,
-      clockOutAt: clockOut
+      clockOutAt: clockOut,
     });
     const component = fixture.componentInstance;
     const expectedClockIn = formatForTimezone(clockIn, 'Asia/Colombo');
@@ -470,7 +531,7 @@ describe('TimeTrackingComponent', () => {
     const row = {
       ...coveredRow,
       clockInAt: '2026-08-22T09:00:00Z',
-      clockOutAt: '2026-08-22T17:00:00Z'
+      clockOutAt: '2026-08-22T17:00:00Z',
     };
     const { fixture } = await setup({ timezone: 'Asia/Colombo' }, false, [row]);
     const rowText = fixture.nativeElement.querySelector('table tbody tr')?.textContent ?? '';
@@ -484,14 +545,24 @@ describe('TimeTrackingComponent', () => {
     const row = {
       ...coveredRow,
       clockInAt: '2026-08-22T09:00:00Z',
-      clockOutAt: '2026-08-22T17:00:00Z'
+      clockOutAt: '2026-08-22T17:00:00Z',
     };
-    const { fixture } = await setup({ timezone: 'Asia/Colombo', canViewCoveredEmployees: true }, true, [row]);
-    const teamToggle = fixture.nativeElement.querySelectorAll('.attendance-view-toggle__option')[1] as HTMLButtonElement;
+    const { fixture } = await setup(
+      { timezone: 'Asia/Colombo', canViewCoveredEmployees: true },
+      true,
+      [row],
+    );
+    const teamToggle = fixture.nativeElement.querySelectorAll(
+      '.attendance-view-toggle__option',
+    )[1] as HTMLButtonElement;
     teamToggle.click();
     await fixture.whenStable();
     fixture.detectChanges();
-    const teamRowText = fixture.nativeElement.querySelector('#covered-history-heading')?.closest('section')?.querySelector('tbody tr')?.textContent ?? '';
+    const teamRowText =
+      fixture.nativeElement
+        .querySelector('#covered-history-heading')
+        ?.closest('section')
+        ?.querySelector('tbody tr')?.textContent ?? '';
 
     expect(teamRowText).toContain(formatForTimezone(row.clockInAt, 'Asia/Colombo'));
     expect(teamRowText).toContain(formatForTimezone(row.clockOutAt, 'Asia/Colombo'));
@@ -502,12 +573,16 @@ describe('TimeTrackingComponent', () => {
     const request = correctionResponse({
       timezone: 'Asia/Colombo',
       status: 'approved',
-      reviewedAt: '2026-08-22T18:00:00Z'
+      reviewedAt: '2026-08-22T18:00:00Z',
     });
     const { fixture } = await setup({ timezone: 'America/New_York' }, false, [], [request]);
-    const reviewText = (fixture.nativeElement.querySelector('.corrections-table tbody tr') as HTMLElement).textContent ?? '';
+    const reviewText =
+      (fixture.nativeElement.querySelector('.corrections-table tbody tr') as HTMLElement)
+        .textContent ?? '';
 
-    expect(reviewText).toContain(`Reviewed ${formatForTimezone(request.reviewedAt!, 'Asia/Colombo')}`);
+    expect(reviewText).toContain(
+      `Reviewed ${formatForTimezone(request.reviewedAt!, 'Asia/Colombo')}`,
+    );
     expect(reviewText).not.toContain(formatForTimezone(request.reviewedAt!, 'America/New_York'));
   });
 
@@ -515,12 +590,16 @@ describe('TimeTrackingComponent', () => {
     const { fixture } = await setup({
       timezone: 'Invalid/LegalEntityTimezone',
       clockInAt: 'not-a-timestamp',
-      clockOutAt: '2026-08-22T17:00:00Z'
+      clockOutAt: '2026-08-22T17:00:00Z',
     });
     const component = fixture.componentInstance;
 
-    expect(() => component.formatDateTime('2026-08-22T09:00:00Z', 'Invalid/LegalEntityTimezone')).not.toThrow();
-    expect(component.formatDateTime('2026-08-22T09:00:00Z', 'Invalid/LegalEntityTimezone')).toBe('—');
+    expect(() =>
+      component.formatDateTime('2026-08-22T09:00:00Z', 'Invalid/LegalEntityTimezone'),
+    ).not.toThrow();
+    expect(component.formatDateTime('2026-08-22T09:00:00Z', 'Invalid/LegalEntityTimezone')).toBe(
+      '—',
+    );
     expect(component.formatDateTime('not-a-timestamp', 'Asia/Colombo')).toBe('—');
     expect(component.formatDateTime(null, 'Asia/Colombo')).toBe('—');
   });
@@ -528,7 +607,9 @@ describe('TimeTrackingComponent', () => {
   it('shows Work mode inside the Work schedule KPI instead of a separate card', async () => {
     const { fixture } = await setup({ expectedWorkMode: 'remote', attendanceSource: 'web' });
     const element = fixture.nativeElement as HTMLElement;
-    const labels = Array.from(element.querySelectorAll('.metric-card .metric-label')).map((label) => label.textContent?.trim());
+    const labels = Array.from(element.querySelectorAll('.metric-card .metric-label')).map((label) =>
+      label.textContent?.trim(),
+    );
     const schedule = element.querySelector('.metric-card--schedule');
 
     expect(labels).not.toContain('Work mode');
@@ -539,7 +620,9 @@ describe('TimeTrackingComponent', () => {
 
   it('always shows Attendance times with fallbacks when no clock timestamps are available', async () => {
     const { fixture } = await setup({ clockInAt: null, clockOutAt: null });
-    const attendanceTimes = fixture.nativeElement.querySelector('.metric-card--attendance-times') as HTMLElement | null;
+    const attendanceTimes = fixture.nativeElement.querySelector(
+      '.metric-card--attendance-times',
+    ) as HTMLElement | null;
 
     expect(attendanceTimes).toBeTruthy();
     expect(attendanceTimes?.textContent).toContain('Clock in');
@@ -552,7 +635,7 @@ describe('TimeTrackingComponent', () => {
       canClockIn: false,
       canStartBreak: true,
       canEndBreak: false,
-      canClockOut: true
+      canClockOut: true,
     });
     const element = fixture.nativeElement as HTMLElement;
 
@@ -592,16 +675,22 @@ describe('TimeTrackingComponent', () => {
     expect(store.loadMyHistory).toHaveBeenCalledWith(expect.any(Object), 2);
   });
 
-  it('shows a session-style hero (single number, no stat tiles) and a Today\'s total breakdown', async () => {
-    const { fixture } = await setup({ requiredWorkMinutes: 480, totalWorkedMinutes: 150, breakUsedMinutes: 20 });
+  it("shows a session-style hero (single number, no stat tiles) and a Today's total breakdown", async () => {
+    const { fixture } = await setup({
+      requiredWorkMinutes: 480,
+      totalWorkedMinutes: 150,
+      breakUsedMinutes: 20,
+    });
     const element = fixture.nativeElement as HTMLElement;
 
-    expect(element.querySelector('[data-testid="status-card-session-value"]')?.textContent?.trim()).toBe('2h 30m');
+    expect(
+      element.querySelector('[data-testid="status-card-session-value"]')?.textContent?.trim(),
+    ).toBe('2h 30m');
     expect(element.querySelector('.status-card-stats')).toBeNull();
 
     const totals = Array.from(element.querySelectorAll('.today-total__item')).map((item) => ({
       label: item.querySelector('dt')?.textContent?.trim(),
-      value: item.querySelector('dd')?.textContent?.trim()
+      value: item.querySelector('dd')?.textContent?.trim(),
     }));
     expect(totals).toContainEqual({ label: 'Scheduled', value: '8h' });
     expect(totals).toContainEqual({ label: 'Worked', value: '2h 30m' });
@@ -617,7 +706,7 @@ describe('TimeTrackingComponent', () => {
     expect(text).toContain('You have used your break time for today.');
   });
 
-  it('openTodayCorrection opens the correction form pre-set to today\'s work date', async () => {
+  it("openTodayCorrection opens the correction form pre-set to today's work date", async () => {
     const { fixture } = await setup({ workDate: '2026-09-08' });
 
     fixture.componentInstance.openTodayCorrection();
@@ -627,7 +716,10 @@ describe('TimeTrackingComponent', () => {
   });
 
   it('uses the backend Today status label and falls back to the humanized status', async () => {
-    const { fixture } = await setup({ attendanceStatus: 'on_time_off', attendanceStatusLabel: 'On approved time off' });
+    const { fixture } = await setup({
+      attendanceStatus: 'on_time_off',
+      attendanceStatusLabel: 'On approved time off',
+    });
 
     expect((fixture.nativeElement as HTMLElement).textContent).toContain('On approved time off');
   });
@@ -636,7 +728,7 @@ describe('TimeTrackingComponent', () => {
     const { fixture } = await setup({
       attentionType: 'worked_during_time_off',
       attentionLabel: 'Worked during approved time off',
-      attentionSeverity: 'warning'
+      attentionSeverity: 'warning',
     });
     const element = fixture.nativeElement as HTMLElement;
     const banner = element.querySelector('.attention-banner');
@@ -648,14 +740,16 @@ describe('TimeTrackingComponent', () => {
 
   it('shows the missed clock-in warning only when no backend attention label exists', async () => {
     const { fixture, store } = await setup({ shouldHaveClockedIn: true, attentionLabel: null });
-    expect((fixture.nativeElement as HTMLElement).textContent).toContain('You have not clocked in yet.');
+    expect((fixture.nativeElement as HTMLElement).textContent).toContain(
+      'You have not clocked in yet.',
+    );
 
     store.today.set({
       ...today,
       shouldHaveClockedIn: true,
       attentionType: 'not_clocked_in',
       attentionLabel: 'Still has not clocked in',
-      attentionSeverity: 'critical'
+      attentionSeverity: 'critical',
     });
     fixture.detectChanges();
     const text = (fixture.nativeElement as HTMLElement).textContent ?? '';
@@ -668,10 +762,14 @@ describe('TimeTrackingComponent', () => {
       attendanceStatus: 'non_working_day',
       attendanceStatusLabel: 'Non-working day',
       isWorkingDay: false,
-      canClockIn: true
+      canClockIn: true,
     });
-    expect(fixture.nativeElement.querySelector('[data-testid="status-card-clock-in"]')).toBeTruthy();
-    expect((fixture.nativeElement as HTMLElement).textContent).not.toContain('You have not clocked in yet.');
+    expect(
+      fixture.nativeElement.querySelector('[data-testid="status-card-clock-in"]'),
+    ).toBeTruthy();
+    expect((fixture.nativeElement as HTMLElement).textContent).not.toContain(
+      'You have not clocked in yet.',
+    );
   });
 
   it('shows break overage while preserving used duration and never renders negative remaining time', async () => {
@@ -681,7 +779,7 @@ describe('TimeTrackingComponent', () => {
       breakRemainingMinutes: 0,
       breakOverageMinutes: 15,
       isOverBreakAllowance: true,
-      canEndBreak: true
+      canEndBreak: true,
     });
     const element = fixture.nativeElement as HTMLElement;
     const text = element.textContent ?? '';
@@ -699,12 +797,14 @@ describe('TimeTrackingComponent', () => {
       attentionLabel: 'Break time has exceeded the allowance',
       attentionSeverity: 'warning',
       breakOverageMinutes: 75,
-      isOverBreakAllowance: true
+      isOverBreakAllowance: true,
     });
     fixture.detectChanges();
     const banner = fixture.nativeElement.querySelector('.attention-banner');
     expect(banner).toBeNull();
-    expect((fixture.nativeElement as HTMLElement).textContent).toContain('Break time exceeded by 75 min.');
+    expect((fixture.nativeElement as HTMLElement).textContent).toContain(
+      'Break time exceeded by 75 min.',
+    );
   });
 
   it('uses backend history labels and shows attention and break overage for personal and covered rows', async () => {
@@ -716,10 +816,12 @@ describe('TimeTrackingComponent', () => {
       attentionLabel: 'Worked during approved time off',
       attentionSeverity: 'warning',
       breakOverageMinutes: 12,
-      isOverBreakAllowance: true
+      isOverBreakAllowance: true,
     };
     const { fixture } = await setup({ canViewCoveredEmployees: true }, true, [row]);
-    const teamToggle = fixture.nativeElement.querySelectorAll('.attendance-view-toggle__option')[1] as HTMLButtonElement;
+    const teamToggle = fixture.nativeElement.querySelectorAll(
+      '.attendance-view-toggle__option',
+    )[1] as HTMLButtonElement;
     teamToggle.click();
     await fixture.whenStable();
     fixture.detectChanges();
@@ -729,12 +831,22 @@ describe('TimeTrackingComponent', () => {
     expect(text).toContain('Worked during approved time off');
     expect(text).toContain('Break exceeded by 12 min');
     expect(text).not.toContain('worked_during_time_off');
-    expect(fixture.nativeElement.querySelector('#covered-history-heading')?.closest('section')?.querySelectorAll('table')).toHaveLength(1);
+    expect(
+      fixture.nativeElement
+        .querySelector('#covered-history-heading')
+        ?.closest('section')
+        ?.querySelectorAll('table'),
+    ).toHaveLength(1);
   });
 
   it('humanizes common backend message values instead of rendering machine codes', async () => {
     const { fixture } = await setup({
-      messages: ['schedule_not_configured', 'policy_not_configured', 'break_allowance_used', 'already_clocked_out']
+      messages: [
+        'schedule_not_configured',
+        'policy_not_configured',
+        'break_allowance_used',
+        'already_clocked_out',
+      ],
     });
     const text = (fixture.nativeElement as HTMLElement).textContent ?? '';
 
@@ -753,7 +865,9 @@ describe('TimeTrackingComponent', () => {
 
   it('shows team attendance with attendance:read', async () => {
     const { fixture } = await setup({ canViewCoveredEmployees: true }, true, [coveredRow]);
-    const teamToggle = fixture.nativeElement.querySelectorAll('.attendance-view-toggle__option')[1] as HTMLButtonElement;
+    const teamToggle = fixture.nativeElement.querySelectorAll(
+      '.attendance-view-toggle__option',
+    )[1] as HTMLButtonElement;
     teamToggle.click();
     await fixture.whenStable();
     fixture.detectChanges();
@@ -768,7 +882,10 @@ describe('TimeTrackingComponent', () => {
 
     component.onMyRowSelected(row);
 
-    expect(component.selectedDetail()).toEqual({ employeeId: 'employee-9', workDate: '2026-08-21' });
+    expect(component.selectedDetail()).toEqual({
+      employeeId: 'employee-9',
+      workDate: '2026-08-21',
+    });
   });
 
   it('does not open the detail drawer for a My-history row when Today has not loaded', async () => {
@@ -788,7 +905,10 @@ describe('TimeTrackingComponent', () => {
 
     component.onTeamRowSelected(coveredRow);
 
-    expect(component.selectedDetail()).toEqual({ employeeId: 'employee-2', workDate: '2026-08-22' });
+    expect(component.selectedDetail()).toEqual({
+      employeeId: 'employee-2',
+      workDate: '2026-08-22',
+    });
   });
 
   it('closes and clears the detail drawer', async () => {
@@ -814,7 +934,12 @@ describe('TimeTrackingComponent', () => {
     const { fixture, store } = await setup({}, false, [coveredRow]);
     const component = fixture.componentInstance;
     component.selectedDetail.set({ employeeId: 'employee-2', workDate: coveredRow.workDate });
-    store.dayDetail.set({ summary: coveredRow, timelineEvents: [], dailyActivity: null, checkIns: [] });
+    store.dayDetail.set({
+      summary: coveredRow,
+      timelineEvents: [],
+      dailyActivity: null,
+      checkIns: [],
+    });
     fixture.detectChanges();
 
     expect((fixture.nativeElement as HTMLElement).textContent).toContain('Attendance detail');
@@ -856,7 +981,7 @@ describe('TimeTrackingComponent', () => {
       attentionType: 'missing_clock_out',
       attentionLabel: 'Still shown as clocked in from Aug 19 — confirm the actual clock-out time',
       attentionSeverity: 'critical',
-      attentionWorkDate: '2026-08-19'
+      attentionWorkDate: '2026-08-19',
     });
     fixture.detectChanges();
     const button = fixture.nativeElement.querySelector('[data-testid="fix-missing-clock-out"]');
@@ -870,7 +995,7 @@ describe('TimeTrackingComponent', () => {
       attentionType: 'not_clocked_in',
       attentionLabel: 'Still has not clocked in',
       attentionSeverity: 'critical',
-      attentionWorkDate: null
+      attentionWorkDate: null,
     });
     fixture.detectChanges();
     expect(fixture.nativeElement.querySelector('[data-testid="fix-missing-clock-out"]')).toBeNull();
@@ -888,10 +1013,11 @@ describe('TimeTrackingComponent', () => {
     expect(fixture.nativeElement.querySelector('input[name="requestedClockOutAt"]')).toBeTruthy();
     expect(fixture.nativeElement.querySelector('input[name="requestedClockInAt"]')).toBeNull();
   });
-
 });
 
-function correctionResponse(overrides: Partial<AttendanceCorrectionResponse> = {}): AttendanceCorrectionResponse {
+function correctionResponse(
+  overrides: Partial<AttendanceCorrectionResponse> = {},
+): AttendanceCorrectionResponse {
   return {
     id: 'correction-1',
     employeeId: 'employee-1',
@@ -903,7 +1029,6 @@ function correctionResponse(overrides: Partial<AttendanceCorrectionResponse> = {
     requestedClockOutAt: null,
     requestedBreaks: null,
     reason: 'Forgot to clock in.',
-    notes: null,
     status: 'pending',
     approvalRequired: true,
     requestedById: 'user-1',
@@ -912,7 +1037,7 @@ function correctionResponse(overrides: Partial<AttendanceCorrectionResponse> = {
     reviewComment: null,
     approver: null,
     requesterDisplayName: 'Alex Employee',
-    ...overrides
+    ...overrides,
   };
 }
 
@@ -920,6 +1045,6 @@ function formatForTimezone(value: string, timezone: string): string {
   return new Intl.DateTimeFormat(undefined, {
     hour: 'numeric',
     minute: '2-digit',
-    timeZone: timezone
+    timeZone: timezone,
   }).format(new Date(value));
 }

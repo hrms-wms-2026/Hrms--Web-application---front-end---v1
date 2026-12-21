@@ -3,7 +3,12 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { TestBed } from '@angular/core/testing';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { environment } from '../../../../environments/environment';
-import { AttendanceDayDetail, AttendanceHistoryRow, AttendanceTodayResponse, PagedResultDto } from '../models/time-tracking.model';
+import {
+  AttendanceDayDetail,
+  AttendanceHistoryRow,
+  AttendanceTodayResponse,
+  PagedResultDto,
+} from '../models/time-tracking.model';
 import { TimeTrackingApiService } from './time-tracking-api.service';
 
 const today: AttendanceTodayResponse = {
@@ -42,7 +47,7 @@ const today: AttendanceTodayResponse = {
     biometric: false,
     photoRequired: false,
     locationRequired: false,
-    allowedRadiusMeters: null
+    allowedRadiusMeters: null,
   },
   messages: [],
   attendanceStatusLabel: 'Not clocked in',
@@ -50,7 +55,7 @@ const today: AttendanceTodayResponse = {
   attentionLabel: 'Still has not clocked in',
   attentionSeverity: 'critical',
   breakOverageMinutes: 0,
-  isOverBreakAllowance: false
+  isOverBreakAllowance: false,
 };
 
 describe('TimeTrackingApiService', () => {
@@ -60,7 +65,7 @@ describe('TimeTrackingApiService', () => {
 
   beforeEach(() => {
     TestBed.configureTestingModule({
-      providers: [TimeTrackingApiService, provideHttpClient(), provideHttpClientTesting()]
+      providers: [TimeTrackingApiService, provideHttpClient(), provideHttpClientTesting()],
     });
     service = TestBed.inject(TimeTrackingApiService);
     httpMock = TestBed.inject(HttpTestingController);
@@ -116,14 +121,20 @@ describe('TimeTrackingApiService', () => {
       attentionLabel: 'Break time has exceeded the allowance',
       attentionSeverity: 'warning',
       breakOverageMinutes: 15,
-      isOverBreakAllowance: true
+      isOverBreakAllowance: true,
     };
-    const page: PagedResultDto<AttendanceHistoryRow> = { items: [row], pageNumber: 1, pageSize: 20, totalCount: 1 };
+    const page: PagedResultDto<AttendanceHistoryRow> = {
+      items: [row],
+      pageNumber: 1,
+      pageSize: 20,
+      totalCount: 1,
+    };
     service.getMyHistory('2026-08-17', '2026-08-23', 1, 20).subscribe((response) => {
       expect(response.items[0]).toEqual(row);
     });
     const request = httpMock.expectOne(
-      (candidate) => candidate.url === `${base}/history` && candidate.params.get('from') === '2026-08-17'
+      (candidate) =>
+        candidate.url === `${base}/history` && candidate.params.get('from') === '2026-08-17',
     );
     request.flush(page);
   });
@@ -131,7 +142,8 @@ describe('TimeTrackingApiService', () => {
   it('getMyHistory passes from, to, and paging query parameters', () => {
     service.getMyHistory('2026-08-17', '2026-08-23', 2, 20).subscribe();
     const request = httpMock.expectOne(
-      (candidate) => candidate.url === `${base}/history` && candidate.params.get('from') === '2026-08-17'
+      (candidate) =>
+        candidate.url === `${base}/history` && candidate.params.get('from') === '2026-08-17',
     );
     expect(request.request.method).toBe('GET');
     expect(request.request.params.get('from')).toBe('2026-08-17');
@@ -145,12 +157,19 @@ describe('TimeTrackingApiService', () => {
     service.getMyMonthlySummary('2026-08-01', '2026-08-31').subscribe();
 
     const request = httpMock.expectOne(
-      (candidate) => candidate.url === `${base}/monthly-summary`
-        && candidate.params.get('from') === '2026-08-01'
-        && candidate.params.get('to') === '2026-08-31'
+      (candidate) =>
+        candidate.url === `${base}/monthly-summary` &&
+        candidate.params.get('from') === '2026-08-01' &&
+        candidate.params.get('to') === '2026-08-31',
     );
     expect(request.request.method).toBe('GET');
-    request.flush({ workingDays: 20, daysPresent: 18, lateArrivals: 2, earlyDepartures: 1, missingClockOuts: 0 });
+    request.flush({
+      workingDays: 20,
+      daysPresent: 18,
+      lateArrivals: 2,
+      earlyDepartures: 1,
+      missingClockOuts: 0,
+    });
   });
 
   it('getDayDetail calls the history-detail endpoint with employeeId and date', () => {
@@ -170,25 +189,33 @@ describe('TimeTrackingApiService', () => {
         canViewDetails: true,
         canRequestCorrection: true,
         canRequestWorkAreaChange: false,
-        canCorrect: false
+        canCorrect: false,
       },
       timelineEvents: [{ eventType: 'ClockIn', timestamp: '2026-08-27T04:00:00Z', source: 'web' }],
       dailyActivity: null,
-      checkIns: []
+      checkIns: [],
     };
 
-    service.getDayDetail('employee-1', '2026-08-27').subscribe((response) => expect(response).toEqual(detail));
+    service
+      .getDayDetail('employee-1', '2026-08-27')
+      .subscribe((response) => expect(response).toEqual(detail));
 
-    const request = httpMock.expectOne(`${base}/history-detail?employeeId=employee-1&date=2026-08-27`);
+    const request = httpMock.expectOne(
+      `${base}/history-detail?employeeId=employee-1&date=2026-08-27`,
+    );
     expect(request.request.method).toBe('GET');
     request.flush(detail);
   });
 
   it('getEmployeeDailyReport calls the monitoring daily-report endpoint', () => {
     const report = { employeeId: 'employee-1', date: '2026-08-27', screenshots: [] };
-    service.getEmployeeDailyReport('employee-1', '2026-08-27').subscribe((response) => expect(response).toEqual(report));
+    service
+      .getEmployeeDailyReport('employee-1', '2026-08-27')
+      .subscribe((response) => expect(response).toEqual(report));
 
-    const request = httpMock.expectOne(`${environment.apiUrl}/monitoring/daily-report?employeeId=employee-1&date=2026-08-27`);
+    const request = httpMock.expectOne(
+      `${environment.apiUrl}/monitoring/daily-report?employeeId=employee-1&date=2026-08-27`,
+    );
     expect(request.request.method).toBe('GET');
     request.flush(report);
   });
@@ -196,7 +223,9 @@ describe('TimeTrackingApiService', () => {
   it('getCoveredHistory passes range, paging, and optional employeeId', () => {
     service.getCoveredHistory('2026-08-17', '2026-08-23', 1, 20, 'employee-7').subscribe();
     const request = httpMock.expectOne(
-      (candidate) => candidate.url === `${base}/covered-history` && candidate.params.get('employeeId') === 'employee-7'
+      (candidate) =>
+        candidate.url === `${base}/covered-history` &&
+        candidate.params.get('employeeId') === 'employee-7',
     );
     expect(request.request.method).toBe('GET');
     expect(request.request.params.get('from')).toBe('2026-08-17');
@@ -218,7 +247,7 @@ describe('TimeTrackingApiService', () => {
   it.each([
     ['startBreak', `${base}/break/start`],
     ['endBreak', `${base}/break/end`],
-    ['clockOut', `${base}/clock-out`]
+    ['clockOut', `${base}/clock-out`],
   ] as const)('%s calls its endpoint without a request body', (method, url) => {
     service[method]().subscribe();
     const request = httpMock.expectOne(url);
@@ -227,18 +256,44 @@ describe('TimeTrackingApiService', () => {
     request.flush(today);
   });
 
+  it('reads the suggested correction times for a day', () => {
+    service.getSuggestedCorrectionTimes('2026-12-07').subscribe();
+    const request = httpMock.expectOne(
+      `${environment.apiUrl}/attendance/corrections/suggested-times?workDate=2026-12-07`,
+    );
+    expect(request.request.method).toBe('GET');
+    request.flush({ workDate: '2026-12-07', clockInTime: '09:30', clockOutTime: '14:15' });
+  });
+
   it('posts a correction preview with the backend request shape', () => {
-    const payload = { workDate: '2026-08-21', correctionType: 'clock_in' as const, requestedClockInAt: '2026-08-21T03:30:00.000Z', requestedClockOutAt: null, requestedBreaks: null, reason: 'Forgot to clock in', notes: null };
+    const payload = {
+      workDate: '2026-08-21',
+      correctionType: 'clock_in' as const,
+      requestedClockInAt: '2026-08-21T03:30:00.000Z',
+      requestedClockOutAt: null,
+      requestedBreaks: null,
+      reason: 'Forgot to clock in',
+    };
     service.previewCorrection(payload).subscribe();
     const request = httpMock.expectOne(`${environment.apiUrl}/attendance/corrections/preview`);
     expect(request.request.method).toBe('POST');
     expect(request.request.body).toEqual(payload);
-    request.flush({ approvalRequired: true, approver: { employeeId: 'e2', userId: 'u2', displayName: 'Approver', positionName: 'Manager' } });
+    request.flush({
+      approvalRequired: true,
+      approver: {
+        employeeId: 'e2',
+        userId: 'u2',
+        displayName: 'Approver',
+        positionName: 'Manager',
+      },
+    });
   });
 
   it('loads requester corrections with paging and optional date filters, and pending approvals with status filters', () => {
     service.getMyCorrections(1, 20, '2026-08-01', '2026-08-31').subscribe();
-    const mine = httpMock.expectOne((candidate) => candidate.url.endsWith('/attendance/corrections/my'));
+    const mine = httpMock.expectOne((candidate) =>
+      candidate.url.endsWith('/attendance/corrections/my'),
+    );
     expect(mine.request.params.get('from')).toBe('2026-08-01');
     expect(mine.request.params.get('to')).toBe('2026-08-31');
     expect(mine.request.params.get('pageNumber')).toBe('1');
@@ -246,15 +301,22 @@ describe('TimeTrackingApiService', () => {
     mine.flush({ items: [], pageNumber: 1, pageSize: 20, totalCount: 0 });
 
     service.getApprovalInbox().subscribe();
-    const approvals = httpMock.expectOne((candidate) => candidate.url.endsWith('/attendance/corrections/approvals'));
+    const approvals = httpMock.expectOne((candidate) =>
+      candidate.url.endsWith('/attendance/corrections/approvals'),
+    );
     expect(approvals.request.params.get('status')).toBe('pending');
     approvals.flush([]);
   });
 
   it.each([
-    ['approveCorrection', 'approve'], ['rejectCorrection', 'reject'], ['cancelCorrection', 'cancel']
+    ['approveCorrection', 'approve'],
+    ['rejectCorrection', 'reject'],
+    ['cancelCorrection', 'cancel'],
   ] as const)('%s calls the correction mutation endpoint', (method, action) => {
-    const operation = method === 'cancelCorrection' ? service[method]('c1') : service[method]('c1', { reviewComment: 'Reviewed' });
+    const operation =
+      method === 'cancelCorrection'
+        ? service[method]('c1')
+        : service[method]('c1', { reviewComment: 'Reviewed' });
     operation.subscribe();
     const request = httpMock.expectOne(`${environment.apiUrl}/attendance/corrections/c1/${action}`);
     expect(request.request.method).toBe('POST');
@@ -262,9 +324,15 @@ describe('TimeTrackingApiService', () => {
   });
 
   it('posts the Work Area preview and create payloads to the dedicated endpoints', () => {
-    const payload = { date: '2026-08-25', requestedWorkArea: 'remote' as const, reason: 'Client meeting' };
+    const payload = {
+      date: '2026-08-25',
+      requestedWorkArea: 'remote' as const,
+      reason: 'Client meeting',
+    };
     service.previewWorkAreaChange(payload).subscribe();
-    const preview = httpMock.expectOne(`${environment.apiUrl}/attendance/work-area-change-requests/preview`);
+    const preview = httpMock.expectOne(
+      `${environment.apiUrl}/attendance/work-area-change-requests/preview`,
+    );
     expect(preview.request.method).toBe('POST');
     expect(preview.request.body).toEqual(payload);
     preview.flush({});
@@ -277,31 +345,47 @@ describe('TimeTrackingApiService', () => {
   });
 
   it('loads Work Area requester and approval lists with contract filters', () => {
-    service.getMyWorkAreaChangeRequests({ status: 'pending', pageNumber: 2, pageSize: 10 }).subscribe();
-    const mine = httpMock.expectOne((candidate) => candidate.url.endsWith('/attendance/work-area-change-requests/my'));
+    service
+      .getMyWorkAreaChangeRequests({ status: 'pending', pageNumber: 2, pageSize: 10 })
+      .subscribe();
+    const mine = httpMock.expectOne((candidate) =>
+      candidate.url.endsWith('/attendance/work-area-change-requests/my'),
+    );
     expect(mine.request.params.get('status')).toBe('pending');
     expect(mine.request.params.get('pageNumber')).toBe('2');
     expect(mine.request.params.get('pageSize')).toBe('10');
     mine.flush({ items: [], pageNumber: 2, pageSize: 10, totalCount: 0 });
 
-    service.getWorkAreaChangeApprovalInbox({ status: 'pending', pageNumber: 1, pageSize: 20 }).subscribe();
-    const approvals = httpMock.expectOne((candidate) => candidate.url.endsWith('/attendance/work-area-change-requests/approvals'));
+    service
+      .getWorkAreaChangeApprovalInbox({ status: 'pending', pageNumber: 1, pageSize: 20 })
+      .subscribe();
+    const approvals = httpMock.expectOne((candidate) =>
+      candidate.url.endsWith('/attendance/work-area-change-requests/approvals'),
+    );
     expect(approvals.request.params.get('status')).toBe('pending');
     approvals.flush({ items: [], pageNumber: 1, pageSize: 20, totalCount: 0 });
   });
 
   it.each([
-    ['approveWorkAreaChangeRequest', 'approve'], ['rejectWorkAreaChangeRequest', 'reject'], ['cancelWorkAreaChangeRequest', 'cancel']
+    ['approveWorkAreaChangeRequest', 'approve'],
+    ['rejectWorkAreaChangeRequest', 'reject'],
+    ['cancelWorkAreaChangeRequest', 'cancel'],
   ] as const)('%s calls the Work Area mutation endpoint', (method, action) => {
-    const operation = method === 'cancelWorkAreaChangeRequest'
-      ? service[method]('wa-1')
-      : method === 'rejectWorkAreaChangeRequest'
-        ? service[method]('wa-1', 'Reviewed')
-        : service[method]('wa-1', 'Approved');
+    const operation =
+      method === 'cancelWorkAreaChangeRequest'
+        ? service[method]('wa-1')
+        : method === 'rejectWorkAreaChangeRequest'
+          ? service[method]('wa-1', 'Reviewed')
+          : service[method]('wa-1', 'Approved');
     operation.subscribe();
-    const request = httpMock.expectOne(`${environment.apiUrl}/attendance/work-area-change-requests/wa-1/${action}`);
+    const request = httpMock.expectOne(
+      `${environment.apiUrl}/attendance/work-area-change-requests/wa-1/${action}`,
+    );
     expect(request.request.method).toBe('POST');
-    if (action !== 'cancel') expect(request.request.body).toEqual({ reviewComment: action === 'reject' ? 'Reviewed' : 'Approved' });
+    if (action !== 'cancel')
+      expect(request.request.body).toEqual({
+        reviewComment: action === 'reject' ? 'Reviewed' : 'Approved',
+      });
     request.flush({});
   });
 });

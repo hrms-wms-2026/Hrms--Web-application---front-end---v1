@@ -1,7 +1,9 @@
-import { HttpClient, HttpParams } from '@angular/common/http';
+import { HttpClient, HttpContext, HttpParams } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 import { environment } from '../../../../environments/environment';
+import { toHttpParams } from '../../../shared/data-access/api-params';
+import { SILENT_HTTP_ERRORS } from '../../../core/interceptors/error.interceptor';
 import {
   AttendanceCorrectionApprovalListItem,
   AttendanceCorrectionListItem,
@@ -9,8 +11,9 @@ import {
   AttendanceCorrectionPreviewResponse,
   AttendanceCorrectionRequest,
   AttendanceCorrectionResponse,
+  AttendanceCorrectionSuggestedTimes,
   ApproveAttendanceCorrectionRequest,
-  RejectAttendanceCorrectionRequest
+  RejectAttendanceCorrectionRequest,
 } from '../models/attendance-correction.model';
 import {
   AttendanceDayDetail,
@@ -19,14 +22,14 @@ import {
   AttendanceTodayResponse,
   ClockInRequest,
   EmployeeDailyReport,
-  PagedResultDto
+  PagedResultDto,
 } from '../models/time-tracking.model';
 import {
   ReviewWorkAreaChangeRequestPayload,
   WorkAreaChangeRequestPayload,
   WorkAreaChangeRequestPreviewResponse,
   WorkAreaChangeRequestQuery,
-  WorkAreaChangeRequestResponse
+  WorkAreaChangeRequestResponse,
 } from '../models/work-area-change-request.model';
 
 @Injectable({ providedIn: 'root' })
@@ -40,9 +43,14 @@ export class TimeTrackingApiService {
     return this.http.get<AttendanceTodayResponse>(`${this.basePath}/today`);
   }
 
-  getMyHistory(from: string, to: string, page: number, pageSize: number): Observable<PagedResultDto<AttendanceHistoryRow>> {
+  getMyHistory(
+    from: string,
+    to: string,
+    page: number,
+    pageSize: number,
+  ): Observable<PagedResultDto<AttendanceHistoryRow>> {
     return this.http.get<PagedResultDto<AttendanceHistoryRow>>(`${this.basePath}/history`, {
-      params: this.withPaging(this.rangeParams(from, to), page, pageSize)
+      params: this.withPaging(this.rangeParams(from, to), page, pageSize),
     });
   }
 
@@ -51,7 +59,7 @@ export class TimeTrackingApiService {
     to: string,
     page: number,
     pageSize: number,
-    employeeId?: string
+    employeeId?: string,
   ): Observable<PagedResultDto<AttendanceHistoryRow>> {
     let params = this.withPaging(this.rangeParams(from, to), page, pageSize);
     if (employeeId) {
@@ -59,13 +67,13 @@ export class TimeTrackingApiService {
     }
 
     return this.http.get<PagedResultDto<AttendanceHistoryRow>>(`${this.basePath}/covered-history`, {
-      params
+      params,
     });
   }
 
   getMyMonthlySummary(from: string, to: string): Observable<AttendanceMonthlySummaryResponse> {
     return this.http.get<AttendanceMonthlySummaryResponse>(`${this.basePath}/monthly-summary`, {
-      params: this.rangeParams(from, to)
+      params: this.rangeParams(from, to),
     });
   }
 
@@ -77,7 +85,9 @@ export class TimeTrackingApiService {
   /** MonitoringDailyReportController GET /api/v1/monitoring/daily-report. Requires monitoring:read. */
   getEmployeeDailyReport(employeeId: string, date: string): Observable<EmployeeDailyReport> {
     const params = new HttpParams().set('employeeId', employeeId).set('date', date);
-    return this.http.get<EmployeeDailyReport>(`${environment.apiUrl}/monitoring/daily-report`, { params });
+    return this.http.get<EmployeeDailyReport>(`${environment.apiUrl}/monitoring/daily-report`, {
+      params,
+    });
   }
 
   clockIn(): Observable<AttendanceTodayResponse> {
@@ -97,72 +107,148 @@ export class TimeTrackingApiService {
     return this.postWithoutBody(`${this.basePath}/clock-out`);
   }
 
-  previewCorrection(request: AttendanceCorrectionPreviewRequest): Observable<AttendanceCorrectionPreviewResponse> {
-    return this.http.post<AttendanceCorrectionPreviewResponse>(`${this.correctionsPath}/preview`, request);
+  /** Optional help for the form, so a failure shows no error toast. */
+  getSuggestedCorrectionTimes(workDate: string): Observable<AttendanceCorrectionSuggestedTimes> {
+    return this.http.get<AttendanceCorrectionSuggestedTimes>(
+      `${this.correctionsPath}/suggested-times`,
+      {
+        params: toHttpParams({ workDate }),
+        context: new HttpContext().set(SILENT_HTTP_ERRORS, true),
+      },
+    );
+  }
+
+  previewCorrection(
+    request: AttendanceCorrectionPreviewRequest,
+  ): Observable<AttendanceCorrectionPreviewResponse> {
+    return this.http.post<AttendanceCorrectionPreviewResponse>(
+      `${this.correctionsPath}/preview`,
+      request,
+    );
   }
 
   submitCorrection(request: AttendanceCorrectionRequest): Observable<AttendanceCorrectionResponse> {
     return this.http.post<AttendanceCorrectionResponse>(this.correctionsPath, request);
   }
 
-  getMyCorrections(page: number, pageSize: number, from?: string, to?: string): Observable<PagedResultDto<AttendanceCorrectionListItem>> {
-    return this.http.get<PagedResultDto<AttendanceCorrectionListItem>>(`${this.correctionsPath}/my`, {
-      params: this.withPaging(this.optionalCorrectionParams(from, to), page, pageSize)
-    });
+  getMyCorrections(
+    page: number,
+    pageSize: number,
+    from?: string,
+    to?: string,
+  ): Observable<PagedResultDto<AttendanceCorrectionListItem>> {
+    return this.http.get<PagedResultDto<AttendanceCorrectionListItem>>(
+      `${this.correctionsPath}/my`,
+      {
+        params: this.withPaging(this.optionalCorrectionParams(from, to), page, pageSize),
+      },
+    );
   }
 
-  getApprovalInbox(status = 'pending'): Observable<readonly AttendanceCorrectionApprovalListItem[]> {
-    return this.http.get<readonly AttendanceCorrectionApprovalListItem[]>(`${this.correctionsPath}/approvals`, {
-      params: new HttpParams().set('status', status)
-    });
+  getApprovalInbox(
+    status = 'pending',
+  ): Observable<readonly AttendanceCorrectionApprovalListItem[]> {
+    return this.http.get<readonly AttendanceCorrectionApprovalListItem[]>(
+      `${this.correctionsPath}/approvals`,
+      {
+        params: new HttpParams().set('status', status),
+      },
+    );
   }
 
-  previewWorkAreaChange(payload: WorkAreaChangeRequestPayload): Observable<WorkAreaChangeRequestPreviewResponse> {
-    return this.http.post<WorkAreaChangeRequestPreviewResponse>(`${this.workAreaChangeRequestsPath}/preview`, payload);
+  previewWorkAreaChange(
+    payload: WorkAreaChangeRequestPayload,
+  ): Observable<WorkAreaChangeRequestPreviewResponse> {
+    return this.http.post<WorkAreaChangeRequestPreviewResponse>(
+      `${this.workAreaChangeRequestsPath}/preview`,
+      payload,
+    );
   }
 
-  createWorkAreaChangeRequest(payload: WorkAreaChangeRequestPayload): Observable<WorkAreaChangeRequestResponse> {
+  createWorkAreaChangeRequest(
+    payload: WorkAreaChangeRequestPayload,
+  ): Observable<WorkAreaChangeRequestResponse> {
     return this.http.post<WorkAreaChangeRequestResponse>(this.workAreaChangeRequestsPath, payload);
   }
 
-  getMyWorkAreaChangeRequests(query: WorkAreaChangeRequestQuery): Observable<PagedResultDto<WorkAreaChangeRequestResponse>> {
-    return this.http.get<PagedResultDto<WorkAreaChangeRequestResponse>>(`${this.workAreaChangeRequestsPath}/my`, {
-      params: this.workAreaQueryParams(query)
-    });
+  getMyWorkAreaChangeRequests(
+    query: WorkAreaChangeRequestQuery,
+  ): Observable<PagedResultDto<WorkAreaChangeRequestResponse>> {
+    return this.http.get<PagedResultDto<WorkAreaChangeRequestResponse>>(
+      `${this.workAreaChangeRequestsPath}/my`,
+      {
+        params: this.workAreaQueryParams(query),
+      },
+    );
   }
 
-  getWorkAreaChangeApprovalInbox(query: WorkAreaChangeRequestQuery): Observable<PagedResultDto<WorkAreaChangeRequestResponse>> {
-    return this.http.get<PagedResultDto<WorkAreaChangeRequestResponse>>(`${this.workAreaChangeRequestsPath}/approvals`, {
-      params: this.workAreaQueryParams(query)
-    });
+  getWorkAreaChangeApprovalInbox(
+    query: WorkAreaChangeRequestQuery,
+  ): Observable<PagedResultDto<WorkAreaChangeRequestResponse>> {
+    return this.http.get<PagedResultDto<WorkAreaChangeRequestResponse>>(
+      `${this.workAreaChangeRequestsPath}/approvals`,
+      {
+        params: this.workAreaQueryParams(query),
+      },
+    );
   }
 
-  approveWorkAreaChangeRequest(id: string, reviewComment?: string | null): Observable<WorkAreaChangeRequestResponse> {
-    return this.http.post<WorkAreaChangeRequestResponse>(`${this.workAreaChangeRequestsPath}/${id}/approve`, {
-      reviewComment: reviewComment ?? null
-    } satisfies ReviewWorkAreaChangeRequestPayload);
+  approveWorkAreaChangeRequest(
+    id: string,
+    reviewComment?: string | null,
+  ): Observable<WorkAreaChangeRequestResponse> {
+    return this.http.post<WorkAreaChangeRequestResponse>(
+      `${this.workAreaChangeRequestsPath}/${id}/approve`,
+      {
+        reviewComment: reviewComment ?? null,
+      } satisfies ReviewWorkAreaChangeRequestPayload,
+    );
   }
 
-  rejectWorkAreaChangeRequest(id: string, reviewComment: string): Observable<WorkAreaChangeRequestResponse> {
-    return this.http.post<WorkAreaChangeRequestResponse>(`${this.workAreaChangeRequestsPath}/${id}/reject`, {
-      reviewComment
-    } satisfies ReviewWorkAreaChangeRequestPayload);
+  rejectWorkAreaChangeRequest(
+    id: string,
+    reviewComment: string,
+  ): Observable<WorkAreaChangeRequestResponse> {
+    return this.http.post<WorkAreaChangeRequestResponse>(
+      `${this.workAreaChangeRequestsPath}/${id}/reject`,
+      {
+        reviewComment,
+      } satisfies ReviewWorkAreaChangeRequestPayload,
+    );
   }
 
   cancelWorkAreaChangeRequest(id: string): Observable<WorkAreaChangeRequestResponse> {
-    return this.http.post<WorkAreaChangeRequestResponse>(`${this.workAreaChangeRequestsPath}/${id}/cancel`, null);
+    return this.http.post<WorkAreaChangeRequestResponse>(
+      `${this.workAreaChangeRequestsPath}/${id}/cancel`,
+      null,
+    );
   }
 
-  approveCorrection(id: string, request: ApproveAttendanceCorrectionRequest): Observable<AttendanceCorrectionResponse> {
-    return this.http.post<AttendanceCorrectionResponse>(`${this.correctionsPath}/${id}/approve`, request);
+  approveCorrection(
+    id: string,
+    request: ApproveAttendanceCorrectionRequest,
+  ): Observable<AttendanceCorrectionResponse> {
+    return this.http.post<AttendanceCorrectionResponse>(
+      `${this.correctionsPath}/${id}/approve`,
+      request,
+    );
   }
 
-  rejectCorrection(id: string, request: RejectAttendanceCorrectionRequest): Observable<AttendanceCorrectionResponse> {
-    return this.http.post<AttendanceCorrectionResponse>(`${this.correctionsPath}/${id}/reject`, request);
+  rejectCorrection(
+    id: string,
+    request: RejectAttendanceCorrectionRequest,
+  ): Observable<AttendanceCorrectionResponse> {
+    return this.http.post<AttendanceCorrectionResponse>(
+      `${this.correctionsPath}/${id}/reject`,
+      request,
+    );
   }
 
   cancelCorrection(id: string): Observable<AttendanceCorrectionResponse> {
-    return this.http.post<AttendanceCorrectionResponse>(`${this.correctionsPath}/${id}/cancel`, null);
+    return this.http.post<AttendanceCorrectionResponse>(
+      `${this.correctionsPath}/${id}/cancel`,
+      null,
+    );
   }
 
   private rangeParams(from: string, to: string): HttpParams {
