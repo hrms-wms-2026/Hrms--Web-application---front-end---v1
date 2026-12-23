@@ -1899,6 +1899,11 @@ export class ConversationPanelComponent implements AfterViewChecked {
           this.drafts.set(this.openKey, this.composer()?.editorHtml() ?? '');
           this.composer()?.clear();
         }
+        // The same chat opened again keeps its messages on screen, so their pictures stay too.
+        if (this.openKey !== key) {
+          this.viewingImage.set(null);
+          this.imageCache.clear();
+        }
         this.openKey = key;
         this.stickToBottom = true;
         this.lastMessageCount = 0;
@@ -1909,8 +1914,6 @@ export class ConversationPanelComponent implements AfterViewChecked {
         this.replyingTo.set(null);
         this.renameOpen.set(false);
         this.membersOpen.set(false);
-        this.viewingImage.set(null);
-        this.imageCache.clear();
         void this.store.open(ref);
       });
     });

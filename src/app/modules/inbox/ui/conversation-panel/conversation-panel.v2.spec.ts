@@ -420,6 +420,19 @@ describe('ConversationPanelComponent (FS3)', () => {
       expect(q('chat-image-p1')!.querySelector('img')).not.toBeNull();
     });
 
+    it('keeps the images when the same chat is opened again', async () => {
+      withImages(image('p1'));
+      const { q, fixture, settle } = await render();
+      await settle();
+
+      fixture.componentRef.setInput('itemRef', { ...REF });
+      await settle();
+      await settle();
+
+      expect(q('chat-image-p1')!.querySelector('img')).not.toBeNull();
+      expect(api['attachment']).toHaveBeenCalledTimes(1);
+    });
+
     it('frees the images when the chat closes', async () => {
       withImages(image('p1'));
       const { fixture, settle } = await render();

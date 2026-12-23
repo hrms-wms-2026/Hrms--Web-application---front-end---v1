@@ -71,7 +71,12 @@ import { ChatImageCache } from '../chat-image/chat-image-cache.service';
             </button>
           }
           @if (url(); as src) {
-            <img class="civ__img" [src]="src" [alt]="image.fileName" />
+            <img
+              class="civ__img"
+              [src]="src"
+              [alt]="image.fileName"
+              (error)="cache.markFailed(image.id)"
+            />
           } @else {
             <span class="civ__note" role="status">{{
               failed() ? 'This image could not be loaded.' : 'Loading…'
