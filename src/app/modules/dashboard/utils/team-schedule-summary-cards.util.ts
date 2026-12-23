@@ -1,18 +1,33 @@
 import { SummaryCardModel, SummaryRankRow } from '../models/summary-card.model';
-import { TeamScheduleMember, TeamScheduleResponse, TeamScheduleWeekResponse } from '../models/team-schedule.model';
+import {
+  TeamScheduleMember,
+  TeamScheduleResponse,
+  TeamScheduleWeekResponse,
+} from '../models/team-schedule.model';
 import { summaryDelta } from './summary-card-format.util';
 import { SUMMARY_CARD_ROWS } from './team-attendance-summary-cards.util';
-import { inMeetingNow, isNotPlanned, isOnLeave, isOverCapacity, loadMinutes } from './team-schedule-format.util';
+import {
+  inMeetingNow,
+  isNotPlanned,
+  isOnLeave,
+  isOverCapacity,
+  loadMinutes,
+} from './team-schedule-format.util';
 import { WIDGET } from '../../../shared/utils/widget-palette';
 
-const TONE = { coverage: WIDGET.shade2, planActual: WIDGET.shade2b, needsPlan: WIDGET.shade3, now: WIDGET.shade1 } as const;
+const TONE = {
+  coverage: WIDGET.shade2,
+  planActual: WIDGET.shade2b,
+  needsPlan: WIDGET.shade3,
+  now: WIDGET.shade1,
+} as const;
 /** "Right now" segments, darkest to lightest by importance (meetings plain gray, as in the schedule); the key names them. */
 const NOW_TONE = {
   working: WIDGET.shade1,
   meeting: WIDGET.gray,
   break: WIDGET.shade3b,
   leave: WIDGET.shade2,
-  notPlanned: WIDGET.shade4
+  notPlanned: WIDGET.shade4,
 } as const;
 /** Chip tones: over capacity is maroon, a milder warning the mild chip. */
 const RED = WIDGET.maroon;
@@ -25,9 +40,12 @@ const LOAD_RED_PERCENT = 120;
 const hours = (minutes: number): number => Math.round(minutes / 60);
 
 function needsPlanRows(members: readonly TeamScheduleMember[]): SummaryRankRow[] {
-  const notPlanned = members
-    .filter(isNotPlanned)
-    .map((m) => ({ id: m.employeeId, name: m.displayName, avatarFileId: m.avatarFileId, chips: [{ text: 'not planned', tone: NOW_TONE.notPlanned }] }));
+  const notPlanned = members.filter(isNotPlanned).map((m) => ({
+    id: m.employeeId,
+    name: m.displayName,
+    avatarFileId: m.avatarFileId,
+    chips: [{ text: 'not planned', tone: NOW_TONE.notPlanned }],
+  }));
   const over = members
     .filter(isOverCapacity)
     .map((m) => ({ m, load: Math.round((loadMinutes(m) * 100) / (m.expectedMinutes ?? 1)) }))
@@ -36,7 +54,7 @@ function needsPlanRows(members: readonly TeamScheduleMember[]): SummaryRankRow[]
       id: m.employeeId,
       name: m.displayName,
       avatarFileId: m.avatarFileId,
-      chips: [{ text: `${load}% load`, tone: load >= LOAD_RED_PERCENT ? RED : AMBER }]
+      chips: [{ text: `${load}% load`, tone: load >= LOAD_RED_PERCENT ? RED : AMBER }],
     }));
   return [...notPlanned, ...over].slice(0, SUMMARY_CARD_ROWS);
 }
@@ -46,7 +64,11 @@ function needsPlanRows(members: readonly TeamScheduleMember[]): SummaryRankRow[]
  * coverage and planned vs actual (the popup's week view), who needs a plan (the ranking) and where everyone is right
  * now (the day's status). Not planned, over capacity and on leave use the card's own rules, so the counts match.
  */
-export function teamScheduleSummaryCards(dayData: TeamScheduleResponse, week: TeamScheduleWeekResponse | null, weekFailed = false): SummaryCardModel[] {
+export function teamScheduleSummaryCards(
+  dayData: TeamScheduleResponse,
+  week: TeamScheduleWeekResponse | null,
+  weekFailed = false,
+): SummaryCardModel[] {
   const weekState = week ? 'ready' : weekFailed ? 'error' : 'loading';
   const members = dayData.members;
   const plannerOn = week?.plannerEnabled ?? dayData.plannerEnabled;
@@ -73,12 +95,17 @@ export function teamScheduleSummaryCards(dayData: TeamScheduleResponse, week: Te
       body: week
         ? {
             kind: 'meter',
-            figure: coverage === null ? '—' : `${Math.round(coverage)}%`,
-            delta: coverage === null || previousCoverage === null ? null : summaryDelta(coverage - previousCoverage, 'pp', true, 'vs last week'),
+            figure: coverage == null ? '—' : `${Math.round(coverage)}%`,
+            delta:
+              coverage == null || previousCoverage == null
+                ? null
+                : summaryDelta(coverage - previousCoverage, 'pp', true, 'vs last week'),
             percent: coverage,
-            caption: plannerOn ? `${hours(week.totals.scheduledMinutes)} / ${hours(week.totals.plannedMinutes)} h planned` : 'Planner is off'
+            caption: plannerOn
+              ? `${hours(week.totals.scheduledMinutes)} / ${hours(week.totals.plannedMinutes)} h planned`
+              : 'Planner is off',
           }
-        : null
+        : null,
     },
     {
       id: 'ts-plan-actual',
@@ -93,9 +120,9 @@ export function teamScheduleSummaryCards(dayData: TeamScheduleResponse, week: Te
             figure: plannedSum > 0 ? `${Math.round((clockedSum * 100) / plannedSum)}%` : '—',
             delta: null,
             pairs: planned.map((p, i) => [hours(p), hours(clocked[i])] as const),
-            legend: ['Planned', 'Actual']
+            legend: ['Planned', 'Actual'],
           }
-        : null
+        : null,
     },
     {
       id: 'ts-needs-plan',
@@ -104,7 +131,13 @@ export function teamScheduleSummaryCards(dayData: TeamScheduleResponse, week: Te
       tone: TONE.needsPlan,
       section: 'ranking',
       state: 'ready',
-      body: { kind: 'rank', count: null, countLabel: '', rows: needsPlanRows(members), empty: 'Everyone has a plan' }
+      body: {
+        kind: 'rank',
+        count: null,
+        countLabel: '',
+        rows: needsPlanRows(members),
+        empty: 'Everyone has a plan',
+      },
     },
     {
       id: 'ts-now',
@@ -123,9 +156,13 @@ export function teamScheduleSummaryCards(dayData: TeamScheduleResponse, week: Te
           { label: 'On break', value: onBreak, tone: NOW_TONE.break },
           { label: 'On leave', value: onLeave, tone: NOW_TONE.leave },
           // Presence only, so the chips add up to the head count; Not planned has its own card.
-          { label: 'Not in', value: Math.max(0, members.length - working - meeting - onBreak - onLeave), tone: NOW_TONE.notPlanned }
-        ]
-      }
-    }
+          {
+            label: 'Not in',
+            value: Math.max(0, members.length - working - meeting - onBreak - onLeave),
+            tone: NOW_TONE.notPlanned,
+          },
+        ],
+      },
+    },
   ];
 }

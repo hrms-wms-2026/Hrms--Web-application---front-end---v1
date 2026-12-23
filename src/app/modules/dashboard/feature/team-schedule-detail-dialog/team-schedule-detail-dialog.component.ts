@@ -340,7 +340,7 @@ export class TeamScheduleDetailDialogComponent {
       return {
         member: m,
         text:
-          percent === null
+          percent == null
             ? minutesText(loadMinutes(m))
             : `${percent}% · ${minutesText(loadMinutes(m))}`,
         share: loadPercent(m) ?? (loadMinutes(m) * 100) / max,
@@ -387,7 +387,7 @@ export class TeamScheduleDetailDialogComponent {
   /** Week ranking (2026-11-05): by coverage, highest first, over everyone whatever the filter; no coverage = unranked. */
   protected readonly weekRanks = computed(() => {
     const ranked = (this.weekStore.data()?.members ?? [])
-      .filter((w) => w.coveragePercent !== null)
+      .filter((w) => w.coveragePercent != null)
       .sort(
         (a, b) =>
           (b.coveragePercent ?? 0) - (a.coveragePercent ?? 0) ||
@@ -463,9 +463,9 @@ export class TeamScheduleDetailDialogComponent {
     const before = week.previous.coveragePercent;
     tiles[2] = {
       label: 'Coverage',
-      value: coverage === null ? '—' : `${coverage}%`,
+      value: coverage == null ? '—' : `${coverage}%`,
       hint:
-        coverage !== null && before !== null
+        coverage != null && before != null
           ? `${arrow(coverage - before)} ${Math.abs(Math.round((coverage - before) * 10) / 10)} pts vs last week`
           : 'of the planned time so far',
       icon: 'check-circle',
@@ -667,10 +667,10 @@ export class TeamScheduleDetailDialogComponent {
       data.plannerEnabled ? String(m.scheduledMinutes) : '',
       data.plannerEnabled ? String(m.outsideSlotMinutes) : '',
       data.plannerEnabled ? String(m.noPlanMinutes) : '',
-      m.itemCompletionPercent === null ? '' : String(m.itemCompletionPercent),
-      m.timeCoveragePercent === null ? '' : String(m.timeCoveragePercent),
-      m.score === null ? '' : String(m.score),
-      m.rank === null ? '' : String(m.rank),
+      m.itemCompletionPercent == null ? '' : String(m.itemCompletionPercent),
+      m.timeCoveragePercent == null ? '' : String(m.timeCoveragePercent),
+      m.score == null ? '' : String(m.score),
+      m.rank == null ? '' : String(m.rank),
       notRankedText(m.notRankedReason),
       m.items.map((i) => `${i.title} (${itemStatusLabel(i)})`).join('; '),
     ]);
@@ -694,7 +694,7 @@ export class TeamScheduleDetailDialogComponent {
       String(m.clockedMinutes),
       week.plannerEnabled ? String(m.scheduledMinutes) : '',
       week.plannerEnabled ? String(m.unscheduledMinutes) : '',
-      m.coveragePercent === null ? '' : String(m.coveragePercent),
+      m.coveragePercent == null ? '' : String(m.coveragePercent),
     ]);
     this.downloadFile(`team-week-${week.weekStart}.csv`, toCsv([header, ...lines]));
   }

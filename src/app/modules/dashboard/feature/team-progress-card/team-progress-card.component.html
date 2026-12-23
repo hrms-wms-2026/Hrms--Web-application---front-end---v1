@@ -218,7 +218,7 @@
                       class="shrink-0 text-xs text-[var(--color-text-secondary)] tabular-nums"
                       data-testid="team-progress-overdue-task-hours"
                       >{{
-                        task.estimatedHours === null
+                        task.estimatedHours == null
                           ? '—'
                           : formatHourValue(task.estimatedHours) + ' h'
                       }}</span

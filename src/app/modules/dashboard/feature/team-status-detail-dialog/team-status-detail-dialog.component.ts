@@ -25,7 +25,10 @@ import { TeamAttendanceApiService } from '../../data-access/team-attendance-api.
 import { TeamWorkingHoursApiService } from '../../data-access/team-working-hours-api.service';
 import { TeamTodayMember, TeamWorkingHoursResponse } from '../../models/my-team-today.model';
 import { MyTeamTodayStore } from '../../state/my-team-today.store';
-import { DonutBreakdownComponent, DonutSlice } from '../../../../shared/ui/charts/donut-breakdown/donut-breakdown.component';
+import {
+  DonutBreakdownComponent,
+  DonutSlice,
+} from '../../../../shared/ui/charts/donut-breakdown/donut-breakdown.component';
 import { WorkingHoursChartComponent } from '../../ui/working-hours-chart/working-hours-chart.component';
 import {
   PRESENCE_COLORS,
@@ -43,30 +46,45 @@ import { formatPercent } from '../../utils/team-progress-format.util';
 import { WIDGET } from '../../../../shared/utils/widget-palette';
 
 /** The Team Attendance widget's week rate (the same source, so the two widgets agree); 'error' drops the tile. */
-type AttendanceRate = { readonly periodRate: number | null; readonly deltaPp: number | null } | 'error' | null;
+type AttendanceRate =
+  { readonly periodRate: number | null; readonly deltaPp: number | null } | 'error' | null;
 
 /** The neutral statuses' slices: greys, darkest for the ones that worked today. */
 /** The other slices of the 7-slice status donut, in shades between the presence ones (working shade1, leave shade2,
  * break shade3) so neighbours stay apart; absent is "bad", so maroon. */
-const NEUTRAL_COLORS = { clockedOut: WIDGET.shade2b, notClockedIn: WIDGET.shade3b, absent: WIDGET.maroon, notScheduled: WIDGET.shade4 } as const;
+const NEUTRAL_COLORS = {
+  clockedOut: WIDGET.shade2b,
+  notClockedIn: WIDGET.shade3b,
+  absent: WIDGET.maroon,
+  notScheduled: WIDGET.shade4,
+} as const;
 /** Scheduled time nobody has worked yet today. */
 const NOT_WORKED_COLOR = 'var(--color-widget-shade-4)';
 
 /** Today's team minutes: worked, on break, on leave, and the rest of the work windows not worked yet. */
-export function todayHours(members: readonly TeamTodayMember[], now: Date): Record<'worked' | 'break' | 'leave' | 'notWorked', number> {
+export function todayHours(
+  members: readonly TeamTodayMember[],
+  now: Date,
+): Record<'worked' | 'break' | 'leave' | 'notWorked', number> {
   let worked = 0;
   let onBreak = 0;
   let leave = 0;
   let notWorked = 0;
   for (const m of members) {
     const breaks = m.breaks.reduce(
-      (n, b) => n + Math.max(0, ((b.end ? new Date(b.end) : now).getTime() - new Date(b.start).getTime()) / 60_000),
+      (n, b) =>
+        n +
+        Math.max(
+          0,
+          ((b.end ? new Date(b.end) : now).getTime() - new Date(b.start).getTime()) / 60_000,
+        ),
       0,
     );
     worked += m.attendanceMinutes;
     onBreak += breaks;
     leave += m.leaveMinutes;
-    if (m.expectedMinutes) notWorked += Math.max(0, m.expectedMinutes - m.attendanceMinutes - breaks);
+    if (m.expectedMinutes)
+      notWorked += Math.max(0, m.expectedMinutes - m.attendanceMinutes - breaks);
   }
   return { worked, break: onBreak, leave, notWorked };
 }
@@ -137,7 +155,12 @@ export class TeamStatusDetailDialogComponent {
   protected readonly columns: DataTableColumn[] = [
     { key: 'rank', label: '#', width: '4%' },
     { key: 'name', label: 'Employee', width: '18%' },
-    { key: 'state', label: 'Status', width: '11%', filterValue: (m: TeamTodayMember) => this.stateLabel(m) },
+    {
+      key: 'state',
+      label: 'Status',
+      width: '11%',
+      filterValue: (m: TeamTodayMember) => this.stateLabel(m),
+    },
     { key: 'start', label: 'Start', width: '9%' },
     { key: 'elapsed', label: 'Elapsed', width: '8%' },
     { key: 'remaining', label: 'Remaining', width: '12%' },
@@ -159,12 +182,33 @@ export class TeamStatusDetailDialogComponent {
     const ofTeam = (n: number) => `${formatPercent(n, total)} of team`;
     const average = this.average();
     const tiles: KpiTile[] = [
-      { label: 'Working', value: g.working, hint: ofTeam(g.working), icon: 'users', tone: 'accent', testId: 'wbld-tile-working' },
-      { label: 'On break', value: g.onBreak, hint: ofTeam(g.onBreak), icon: 'clock', tone: 'warning', testId: 'wbld-tile-break' },
-      { label: 'On leave', value: g.onLeave, hint: ofTeam(g.onLeave), icon: 'layers', tone: 'accent', testId: 'wbld-tile-leave' },
+      {
+        label: 'Working',
+        value: g.working,
+        hint: ofTeam(g.working),
+        icon: 'users',
+        tone: 'accent',
+        testId: 'wbld-tile-working',
+      },
+      {
+        label: 'On break',
+        value: g.onBreak,
+        hint: ofTeam(g.onBreak),
+        icon: 'clock',
+        tone: 'warning',
+        testId: 'wbld-tile-break',
+      },
+      {
+        label: 'On leave',
+        value: g.onLeave,
+        hint: ofTeam(g.onLeave),
+        icon: 'layers',
+        tone: 'accent',
+        testId: 'wbld-tile-leave',
+      },
       {
         label: 'Avg working time',
-        value: average === null ? '—' : minutesText(average),
+        value: average == null ? '—' : minutesText(average),
         hint: this.averageChange() ?? 'per person with a record this week',
         icon: 'clock',
         tone: 'neutral',
@@ -175,8 +219,13 @@ export class TeamStatusDetailDialogComponent {
     if (rate !== 'error') {
       tiles.push({
         label: 'Attendance rate',
-        value: rate === null || rate.periodRate === null ? '—' : formatPercent(rate.periodRate, 100),
-        hint: rate === null ? 'Loading…' : rate.deltaPp === null ? 'this week' : `${arrow(rate.deltaPp)} ${Math.abs(Math.round(rate.deltaPp * 10) / 10)} pts vs last week`,
+        value: rate == null || rate.periodRate == null ? '—' : formatPercent(rate.periodRate, 100),
+        hint:
+          rate == null
+            ? 'Loading…'
+            : rate.deltaPp == null
+              ? 'this week'
+              : `${arrow(rate.deltaPp)} ${Math.abs(Math.round(rate.deltaPp * 10) / 10)} pts vs last week`,
         icon: 'check-circle',
         tone: 'success',
         testId: 'wbld-tile-rate',
@@ -191,7 +240,7 @@ export class TeamStatusDetailDialogComponent {
   protected readonly averageChange = computed(() => {
     const now = this.average();
     const before = averageWorked(this.lastWeek());
-    if (now === null || before === null || before <= 0) return null;
+    if (now == null || before == null || before <= 0) return null;
     const change = Math.round(((now - before) * 1000) / before) / 10;
     return `${arrow(change)} ${Math.abs(change)}% vs last week`;
   });
@@ -209,9 +258,19 @@ export class TeamStatusDetailDialogComponent {
     const people = (n: number) => (n === 1 ? '1 employee is' : `${n} employees are`);
     const banners: Banner[] = [];
     if (g.onLeave > 0)
-      banners.push({ key: 'leave', text: `${people(g.onLeave)} currently on leave`, detail: names('on_leave'), color: PRESENCE_COLORS.leave });
+      banners.push({
+        key: 'leave',
+        text: `${people(g.onLeave)} currently on leave`,
+        detail: names('on_leave'),
+        color: PRESENCE_COLORS.leave,
+      });
     if (g.onBreak > 0)
-      banners.push({ key: 'break', text: `${people(g.onBreak)} on break`, detail: names('on_break'), color: PRESENCE_COLORS.break });
+      banners.push({
+        key: 'break',
+        text: `${people(g.onBreak)} on break`,
+        detail: names('on_break'),
+        color: PRESENCE_COLORS.break,
+      });
     if (g.working > 0)
       banners.push({
         key: 'working',
@@ -248,7 +307,9 @@ export class TeamStatusDetailDialogComponent {
   });
 
   /** Today's minutes across the team; recomputed when the card's data refreshes. */
-  private readonly hoursToday = computed(() => todayHours(this.store.data()?.members ?? [], new Date()));
+  private readonly hoursToday = computed(() =>
+    todayHours(this.store.data()?.members ?? [], new Date()),
+  );
   protected readonly hoursSlices = computed<DonutSlice[]>(() => {
     const h = this.hoursToday();
     const slice = (key: string, label: string, value: number, color: string): DonutSlice => ({
@@ -273,7 +334,9 @@ export class TeamStatusDetailDialogComponent {
   });
 
   protected readonly members = computed(() => orderPresence(this.store.data()?.members ?? []));
-  private readonly rankOf = computed(() => new Map(this.members().map((m, i) => [m.employeeId, i + 1])));
+  private readonly rankOf = computed(
+    () => new Map(this.members().map((m, i) => [m.employeeId, i + 1])),
+  );
 
   constructor() {
     // The week's working hours, fetched when the popup opens and again when the card's data refreshes.
@@ -329,7 +392,9 @@ export class TeamStatusDetailDialogComponent {
 
   /** Attendance of the work window for the bar (capped); null without a window. */
   protected progress(m: TeamTodayMember): number | null {
-    return m.expectedMinutes ? Math.min(100, (m.attendanceMinutes * 100) / m.expectedMinutes) : null;
+    return m.expectedMinutes
+      ? Math.min(100, (m.attendanceMinutes * 100) / m.expectedMinutes)
+      : null;
   }
 
   protected progressText(m: TeamTodayMember): string {
@@ -423,9 +488,12 @@ export class TeamStatusDetailDialogComponent {
   /** The Team Attendance summary for this week: the same population and rate as that widget. */
   private loadRate(): void {
     this.rateSub?.unsubscribe();
-    this.rateSub = this.attendanceApi.getSummary({ mode: 'week', anchor: null, departmentId: null }).subscribe({
-      next: (summary) => this.attendanceRate.set({ periodRate: summary.periodRate, deltaPp: summary.deltaPp }),
-      error: () => this.attendanceRate.set('error'),
-    });
+    this.rateSub = this.attendanceApi
+      .getSummary({ mode: 'week', anchor: null, departmentId: null })
+      .subscribe({
+        next: (summary) =>
+          this.attendanceRate.set({ periodRate: summary.periodRate, deltaPp: summary.deltaPp }),
+        error: () => this.attendanceRate.set('error'),
+      });
   }
 }
