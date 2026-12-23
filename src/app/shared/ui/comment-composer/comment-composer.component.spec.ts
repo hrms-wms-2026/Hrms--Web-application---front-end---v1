@@ -1,6 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 import { ComponentFixture } from '@angular/core/testing';
-import { of, throwError } from 'rxjs';
+import { Subject, of, throwError } from 'rxjs';
 import { vi } from 'vitest';
 import { CommentComposerComponent } from './comment-composer.component';
 import { By } from '@angular/platform-browser';
@@ -114,7 +114,7 @@ describe('CommentComposerComponent', () => {
     expect(el.querySelector('[data-testid="composer-emoji-picker"]')).toBeNull();
   });
 
-  it('chat variant: + hands the picked files to the host uploader and shows them as pills', async () => {
+  it('chat variant: + hands the picked files to the host uploader and shows them as tiles', async () => {
     const upload = vi.fn(() =>
       of({ fileId: 'up1', originalFileName: 'notes.pdf', fileSizeBytes: 20 }),
     );
@@ -136,7 +136,8 @@ describe('CommentComposerComponent', () => {
       { fileId: 'up1', name: 'notes.pdf', sizeBytes: 20 },
     ]);
     expect(
-      (fixture.nativeElement as HTMLElement).querySelector('.tal-pill')?.textContent,
+      (fixture.nativeElement as HTMLElement).querySelector('[data-testid="composer-tile"]')
+        ?.textContent,
     ).toContain('notes.pdf');
   });
 
@@ -342,6 +343,115 @@ describe('CommentComposerComponent', () => {
       );
       await component.onFilesSelected([file('x.exe', 1)]);
       expect(component.uploadError()).toBe('This file type is not allowed.');
+    });
+
+    describe('previews and upload state', () => {
+      const image = (name: string) => new File(['x'], name, { type: 'image/png' });
+      const el = () => fixture.nativeElement as HTMLElement;
+      const tiles = () =>
+        Array.from(el().querySelectorAll<HTMLElement>('[data-testid="composer-tile"]'));
+      const result = (name: string) => ({
+        fileId: `id-${name}`,
+        originalFileName: name,
+        fileSizeBytes: 1,
+      });
+      let submitted = vi.fn<(value: { attachmentFileIds: string[] }) => void>();
+
+      beforeEach(() => {
+        URL.createObjectURL = vi.fn((f: Blob) => `blob:${(f as File).name}`);
+        URL.revokeObjectURL = vi.fn();
+        fixture.componentRef.setInput('variant', 'chat');
+        submitted = vi.fn<(value: { attachmentFileIds: string[] }) => void>();
+        component.submitted.subscribe(submitted);
+        component.editorHtml.set('<p>look</p>');
+      });
+
+      it('shows a pasted image at once, and holds Enter and Send until it has uploaded', async () => {
+        const pending = new Subject<ReturnType<typeof result>>();
+        upload.mockReturnValueOnce(pending);
+        const adding = component.onFilesSelected([image('a.png')]);
+        fixture.detectChanges();
+
+        expect(tiles()[0].querySelector('img')?.getAttribute('src')).toBe('blob:a.png');
+        expect(tiles()[0].dataset['status']).toBe('uploading');
+        const send = el().querySelector('[data-testid="composer-send"]') as HTMLButtonElement;
+        expect(send.disabled).toBe(true);
+        component.submit();
+        expect(submitted).not.toHaveBeenCalled();
+        expect(component.editorHtml()).toBe('<p>look</p>');
+
+        pending.next(result('a.png'));
+        await adding;
+        fixture.detectChanges();
+        expect(tiles()[0].dataset['status']).toBe('done');
+        expect(send.disabled).toBe(false);
+        send.click();
+        expect(submitted).toHaveBeenCalledWith({
+          content: '<p>look</p>',
+          attachmentFileIds: ['id-a.png'],
+          mentions: [],
+        });
+        fixture.detectChanges();
+        expect(tiles()).toEqual([]);
+        expect(URL.revokeObjectURL).toHaveBeenCalledWith('blob:a.png');
+      });
+
+      it('keeps a failed image with Retry, and never sends the message without it', async () => {
+        upload.mockReturnValueOnce(throwError(() => new Error('offline')));
+        await component.onFilesSelected([image('a.png')]);
+        fixture.detectChanges();
+
+        expect(tiles()[0].dataset['status']).toBe('failed');
+        component.submit();
+        expect(submitted).not.toHaveBeenCalled();
+        expect(component.uploadError()).toContain('Retry or remove');
+
+        (el().querySelector('[data-testid="composer-tile-retry"]') as HTMLButtonElement).click();
+        await fixture.whenStable();
+        component.submit();
+        expect(submitted).toHaveBeenCalledTimes(1);
+        expect(submitted.mock.calls[0][0].attachmentFileIds).toEqual(['id-a.png']);
+      });
+
+      it('removes an image that is still uploading, and ignores its late result', async () => {
+        const pending = new Subject<ReturnType<typeof result>>();
+        upload.mockReturnValueOnce(pending);
+        const adding = component.onFilesSelected([image('a.png')]);
+        fixture.detectChanges();
+
+        (el().querySelector('[data-testid="composer-tile-remove"]') as HTMLButtonElement).click();
+        pending.next(result('a.png'));
+        await adding;
+
+        expect(component.uploads()).toEqual([]);
+        expect(component.attachedFiles()).toEqual([]);
+        expect(URL.revokeObjectURL).toHaveBeenCalledWith('blob:a.png');
+      });
+
+      it('does not carry an upload into the next chat, nor start the ones still waiting', async () => {
+        const pending = new Subject<ReturnType<typeof result>>();
+        upload.mockReturnValueOnce(pending);
+        const adding = component.onFilesSelected([image('a.png'), image('b.png')]);
+
+        component.clear();
+        pending.next(result('a.png'));
+        await adding;
+
+        expect(upload).toHaveBeenCalledTimes(1);
+        expect(component.attachedFiles()).toEqual([]);
+      });
+
+      it('counts files that are still uploading towards the limit, and sends in the order added', async () => {
+        const first = new Subject<ReturnType<typeof result>>();
+        upload.mockReturnValueOnce(first);
+        const adding = component.onFilesSelected([image('a.png')]);
+        await component.onFilesSelected([image('b.png'), image('c.png')]);
+        expect(component.uploadError()).toBe('You can attach up to 2 files.');
+
+        first.next(result('a.png'));
+        await adding;
+        expect(component.attachedFiles().map((f) => f.fileId)).toEqual(['id-a.png', 'id-b.png']);
+      });
     });
   });
 

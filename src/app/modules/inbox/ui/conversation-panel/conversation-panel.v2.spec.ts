@@ -1,5 +1,5 @@
 import { TestBed } from '@angular/core/testing';
-import { Subject, of } from 'rxjs';
+import { Subject, of, throwError } from 'rxjs';
 import { vi } from 'vitest';
 import { AuthStore } from '../../../../core/auth/state/auth.store';
 import { InboxRealtimeService } from '../../../../core/realtime/inbox-realtime.service';
@@ -335,6 +335,105 @@ describe('ConversationPanelComponent (FS3)', () => {
     expect(URL.createObjectURL).toHaveBeenCalled();
     expect(click).toHaveBeenCalled();
     click.mockRestore();
+  });
+
+  describe('images', () => {
+    const image = (id: string, extra = {}) => ({
+      id,
+      fileName: `${id}.png`,
+      contentType: 'image/png',
+      sizeBytes: 2048,
+      ...extra,
+    });
+    const withImages = (...attachments: ReturnType<typeof image>[]) => {
+      conv.messages = [message('pics', { attachments })];
+    };
+
+    it('shows an image in the bubble, and other files as a download button', async () => {
+      withImages(image('p1'), {
+        ...image('doc'),
+        fileName: 'doc.pdf',
+        contentType: 'application/pdf',
+      });
+      const { q, settle } = await render();
+      await settle();
+
+      expect(api['attachment']).toHaveBeenCalledTimes(1);
+      expect(api['attachment']).toHaveBeenCalledWith('c1', 'p1');
+      expect(q('chat-image-p1')!.querySelector('img')!.getAttribute('src')).toBe('blob:x');
+      expect(q('attachment-p1')).toBeNull();
+      expect(q('attachment-doc')).not.toBeNull();
+    });
+
+    it("opens an image full page, steps through the chat's images, downloads and closes", async () => {
+      withImages(image('p1'), image('p2'));
+      const { q, settle } = await render();
+      await settle();
+      const viewer = q('chat-image-viewer') as HTMLDialogElement;
+      expect(viewer.open).toBe(false);
+
+      q('chat-image-p1')!.click();
+      await settle();
+      expect(viewer.open).toBe(true);
+      expect(viewer.textContent).toContain('p1.png');
+      q('chat-image-next')!.click();
+      await settle();
+      expect(viewer.textContent).toContain('p2.png');
+      viewer.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight' }));
+      await settle();
+      expect(viewer.textContent).toContain('p1.png');
+      // The viewer shows what the bubbles already fetched.
+      expect(api['attachment']).toHaveBeenCalledTimes(2);
+
+      const click = vi
+        .spyOn(HTMLAnchorElement.prototype, 'click')
+        .mockImplementation(() => undefined);
+      q('chat-image-download')!.click();
+      expect(click).toHaveBeenCalledTimes(1);
+      click.mockRestore();
+
+      q('chat-image-close')!.click();
+      await settle();
+      expect(viewer.open).toBe(false);
+    });
+
+    it('waits for a click before fetching an image over 5 MB', async () => {
+      withImages(image('big', { sizeBytes: 6 * 1024 * 1024 }));
+      const { q, settle } = await render();
+      expect(api['attachment']).not.toHaveBeenCalled();
+      expect(q('chat-image-big')!.textContent).toContain('Show image (6.0 MB)');
+
+      q('chat-image-big')!.click();
+      await settle();
+      expect(q('chat-image-big')!.querySelector('img')).not.toBeNull();
+    });
+
+    it('offers another try when an image does not load', async () => {
+      api['attachment'].mockReturnValueOnce(throwError(() => new Error('offline')));
+      withImages(image('p1'));
+      const { q, settle } = await render();
+      await settle();
+      expect(q('chat-image-p1')!.textContent).toContain('Try again');
+
+      q('chat-image-p1')!.click();
+      await settle();
+      expect(q('chat-image-p1')!.querySelector('img')).not.toBeNull();
+    });
+
+    it('frees the images when the chat closes', async () => {
+      withImages(image('p1'));
+      const { fixture, settle } = await render();
+      await settle();
+      fixture.destroy();
+      expect(URL.revokeObjectURL).toHaveBeenCalledWith('blob:x');
+    });
+
+    it('shows no image on a deleted message', async () => {
+      conv.messages = [
+        message('pics', { isDeleted: true, bodyHtml: '', attachments: [image('p1')] }),
+      ];
+      expect((await render()).q('chat-image-p1')).toBeNull();
+    });
   });
 
   it('has no "Mark as justification" checkbox, even for the employee the case is about', async () => {
