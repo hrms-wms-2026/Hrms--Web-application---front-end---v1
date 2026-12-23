@@ -1883,11 +1883,8 @@ describe('ReportsComponent', () => {
       'milestone-progress',
       expect.objectContaining({ statuses: ['active'] }),
     );
-    const labels = Array.from(element.querySelectorAll('.app-select__label'), (l) =>
-      l.textContent?.trim(),
-    );
-    expect(labels).toContain('Project');
-    expect(labels).not.toContain('Department');
+    expect(element.querySelector('[data-testid="report-filter-project"]')).not.toBeNull();
+    expect(element.querySelector('[data-testid="report-filter-department"]')).toBeNull();
     expect(headers()).toEqual([
       'Project',
       'Milestone',
@@ -1920,11 +1917,11 @@ describe('ReportsComponent', () => {
 
   it('still shows the department filter on reports about people', async () => {
     await setup();
-    const labels = Array.from(
-      (fixture.nativeElement as HTMLElement).querySelectorAll('.app-select__label'),
-      (l) => l.textContent?.trim(),
-    );
-    expect(labels).toContain('Department');
+    expect(
+      (fixture.nativeElement as HTMLElement).querySelector(
+        '[data-testid="report-filter-department"]',
+      ),
+    ).not.toBeNull();
   });
 
   it('runs leave approvals with Pending ticked, red long waits and the summary line', async () => {

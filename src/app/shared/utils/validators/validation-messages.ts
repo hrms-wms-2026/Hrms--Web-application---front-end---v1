@@ -10,6 +10,17 @@ const MESSAGES: Record<string, MessageFn | undefined> = {
   code: (label) => `${label} may only contain letters, numbers, hyphens and underscores.`,
   email: () => 'Enter a valid email address.',
   phone: () => 'Enter a valid phone number.',
+  phoneLength: (_label, d) => {
+    const min = Number(d['min']);
+    const max = Number(d['max']);
+    const digits = min === max ? `${min}` : `${min} to ${max}`;
+    return `Enter ${digits} digits for ${String(d['country'])} after the country code.`;
+  },
+  personName: (label) =>
+    `${label} may only contain letters, spaces, apostrophes, hyphens and dots.`,
+  minAge: (_label, d) => `You must be at least ${String(d['years'])} years old.`,
+  accountNumber: () => 'Account number must be 4 to 34 letters or digits, without spaces.',
+  routingNumber: () => 'Routing number may only contain letters and digits, without spaces.',
   hexColor: () => 'Choose a colour from the list or the custom picker.',
   positive: (label) => `${label} must be more than 0.`,
   min: (label, d) => `${label} must be at least ${String(d['min'])}.`,
@@ -22,7 +33,8 @@ const MESSAGES: Record<string, MessageFn | undefined> = {
   richTextLength: (label) => `${label} is too long. Shorten it or remove some formatting.`,
   integer: (label) => `${label} must be a whole number.`,
   absoluteUrl: () => 'Enter a full URL, e.g. https://example.com.',
-  nameChars: (label) => `${label} may only contain letters, numbers, spaces, hyphens and underscores.`,
+  nameChars: (label) =>
+    `${label} may only contain letters, numbers, spaces, hyphens and underscores.`,
   oneOf: (label) => `Choose a ${label} from the list.`,
   mfaCode: () => 'Enter the 6-digit code.',
   mismatch: () => 'Passwords must match.',
@@ -31,7 +43,10 @@ const MESSAGES: Record<string, MessageFn | undefined> = {
 };
 
 /** The message for the first error, or '' when there is none. A `server` message wins, then `required`, so an empty field shows no length message. */
-export function validationMessage(errors: ValidationErrors | null | undefined, label: string): string {
+export function validationMessage(
+  errors: ValidationErrors | null | undefined,
+  label: string,
+): string {
   if (!errors) return '';
   const keys = Object.keys(errors);
   if (keys.length === 0) return '';
@@ -41,7 +56,10 @@ export function validationMessage(errors: ValidationErrors | null | undefined, l
   const detail = errors[key] as unknown;
   const message = MESSAGES[key];
   if (!message) return `Check ${label}.`;
-  return message(label, typeof detail === 'object' && detail !== null ? (detail as Record<string, unknown>) : {});
+  return message(
+    label,
+    typeof detail === 'object' && detail !== null ? (detail as Record<string, unknown>) : {},
+  );
 }
 
 /** For `app-input [error]`: the message once the user has touched the field, '' before that. */

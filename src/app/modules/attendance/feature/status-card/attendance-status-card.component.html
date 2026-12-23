@@ -73,7 +73,7 @@
                 size="sm"
                 [loading]="actionIsLoading('clockOut')"
                 [disabled]="store.actionLoading()"
-                (pressed)="store.clockOut()"
+                (pressed)="clockOutConfirm.start()"
                 >Clock out</app-button
               >
             }
@@ -216,7 +216,7 @@
               size="sm"
               [loading]="actionIsLoading('clockOut')"
               [disabled]="store.actionLoading()"
-              (pressed)="store.clockOut()"
+              (pressed)="clockOutConfirm.start()"
               >Clock out</app-button
             >
           }
@@ -225,3 +225,5 @@
     </div>
   </section>
 }
+
+<app-clock-out-confirm #clockOutConfirm />

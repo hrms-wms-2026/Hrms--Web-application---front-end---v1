@@ -96,7 +96,7 @@ describe('TodayAtAGlanceCardComponent', () => {
       actionLoading: signal(false),
       activeAction: signal<'clockIn' | 'clockOut' | null>(null),
       clockIn: vi.fn(() => Promise.resolve()),
-      clockOut: vi.fn(() => Promise.resolve()),
+      clockOut: vi.fn(() => Promise.resolve(true)),
     };
 
     await TestBed.configureTestingModule({
@@ -140,12 +140,57 @@ describe('TodayAtAGlanceCardComponent', () => {
       expect(store.clockIn).toHaveBeenCalledTimes(1);
     });
 
-    it('shows Clock Out while clocked in', async () => {
+    it('shows Clock Out while clocked in and clocks out only after the confirmation', async () => {
       const { fixture, store } = await setup({ allowedClockInMethods: webMethods });
       const el: HTMLElement = fixture.nativeElement;
       expect(el.querySelector('[data-testid="glance-clock-in"]')).toBeNull();
       el.querySelector<HTMLButtonElement>('[data-testid="glance-clock-out"]')!.click();
+      fixture.detectChanges();
+      expect(store.clockOut).not.toHaveBeenCalled();
+      expect(el.querySelector('[data-testid="clock-out-confirm-today"]')?.textContent).toContain(
+        "can't clock in again today",
+      );
+      el.querySelector<HTMLElement>('[data-testid="clock-out-confirm-submit"] button')!.click();
+      await fixture.whenStable();
       expect(store.clockOut).toHaveBeenCalledTimes(1);
+    });
+
+    it('keeps Clock In for an earlier day left open and resolves that day from its link', async () => {
+      const { fixture, store } = await setup({
+        ...notClockedIn,
+        previousOpenSession: {
+          workDate: '2026-08-25',
+          clockInAt: '2026-08-25T03:30:00Z',
+          correctionPending: false,
+        },
+      });
+      const el: HTMLElement = fixture.nativeElement;
+      expect(el.querySelector('[data-testid="glance-clock-in"]')).not.toBeNull();
+      expect(el.querySelector('[data-testid="glance-clock-out"]')).toBeNull();
+      expect(el.querySelector('[data-testid="previous-session-open"]')?.textContent).toContain(
+        'Aug 25, 2026',
+      );
+      el.querySelector<HTMLButtonElement>('[data-testid="previous-session-open"]')!.click();
+      fixture.detectChanges();
+      expect(el.querySelector('[data-testid="clock-out-confirm-previous"]')).not.toBeNull();
+      expect(el.querySelector('[data-testid="previous-session-date"]')?.textContent).toContain(
+        'Aug 25, 2026',
+      );
+      expect(store.clockOut).not.toHaveBeenCalled();
+    });
+
+    it('hides the open-day link once the earlier day has a correction pending', async () => {
+      const { fixture } = await setup({
+        ...notClockedIn,
+        previousOpenSession: {
+          workDate: '2026-08-25',
+          clockInAt: '2026-08-25T03:30:00Z',
+          correctionPending: true,
+        },
+      });
+      const el: HTMLElement = fixture.nativeElement;
+      expect(el.querySelector('[data-testid="glance-clock-in"]')).not.toBeNull();
+      expect(el.querySelector('[data-testid="previous-session-open"]')).toBeNull();
     });
 
     it('disables the button while a clock action runs', async () => {

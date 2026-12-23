@@ -18,8 +18,15 @@ const hub = {
   created: 0,
   options: null as Record<string, unknown> | null,
   url: '',
-  connection: null as { on: Fn; onreconnected: Fn; onclose: Fn; start: Fn; stop: Fn; invoke: Fn } | null,
-  failStart: false
+  connection: null as {
+    on: Fn;
+    onreconnected: Fn;
+    onclose: Fn;
+    start: Fn;
+    stop: Fn;
+    invoke: Fn;
+  } | null,
+  failStart: false,
 };
 
 function fakeFactory(url: string, options: Record<string, unknown>) {
@@ -28,11 +35,15 @@ function fakeFactory(url: string, options: Record<string, unknown>) {
   hub.created++;
   const connection = {
     on: vi.fn((name: string, handler: Handler) => hub.handlers.set(name, handler)),
-    onreconnected: vi.fn((cb: () => void) => { hub.reconnected = cb; }),
-    onclose: vi.fn((cb: (error?: Error) => void) => { hub.closed = cb; }),
+    onreconnected: vi.fn((cb: () => void) => {
+      hub.reconnected = cb;
+    }),
+    onclose: vi.fn((cb: (error?: Error) => void) => {
+      hub.closed = cb;
+    }),
     start: vi.fn(() => (hub.failStart ? Promise.reject(new Error('offline')) : Promise.resolve())),
     stop: vi.fn(() => Promise.resolve()),
-    invoke: vi.fn(() => Promise.resolve())
+    invoke: vi.fn(() => Promise.resolve()),
   };
   hub.connection = connection;
   return connection;
@@ -51,8 +62,8 @@ describe('InboxRealtimeService', () => {
         { provide: PermissionService, useValue: { hasModule: () => false } },
         { provide: TrayPresenceStore, useValue: { canRenderProtectedContent: () => true } },
         { provide: DOCUMENT, useValue: fakeDocument },
-        { provide: INBOX_HUB_CONNECTION_FACTORY, useValue: fakeFactory }
-      ]
+        { provide: INBOX_HUB_CONNECTION_FACTORY, useValue: fakeFactory },
+      ],
     });
     service = TestBed.inject(InboxRealtimeService);
   }
@@ -85,7 +96,10 @@ describe('InboxRealtimeService', () => {
 
     expect(hub.url).toMatch(/\/hubs\/inbox$/);
     expect(hub.url).not.toContain('/api/v1');
-    expect(hub.options).toMatchObject({ withCredentials: true, headers: { 'X-CSRF-Token': 'tok+1' } });
+    expect(hub.options).toMatchObject({
+      withCredentials: true,
+      headers: { 'X-CSRF-Token': 'tok+1' },
+    });
     expect(hub.connection!.start).toHaveBeenCalled();
     expect(service.connected()).toBe(true);
   });
@@ -125,14 +139,23 @@ describe('InboxRealtimeService', () => {
     });
   });
 
-  it('re-emits notificationsChanged so the bell can refresh its count', async () => {
+  it('re-emits notificationsChanged with the new notification so the bell can refresh its count', async () => {
     await connect();
     const changed = vi.fn();
     service.notificationsChanged$.subscribe(changed);
+    const created = {
+      id: 'n-1',
+      title: 'Approval needed',
+      body: 'Bala asked',
+      eventKey: 'work_approval_requested',
+      relatedEntityType: 'work_approval_request',
+      relatedEntityId: 'r-1',
+      createdAt: '2026-12-07T09:30:00Z',
+    };
 
-    hub.handlers.get('notificationsChanged')!({});
+    hub.handlers.get('notificationsChanged')!(created);
 
-    expect(changed).toHaveBeenCalledWith({});
+    expect(changed).toHaveBeenCalledWith(created);
   });
 
   it('re-emits hub events on the matching streams', async () => {
@@ -145,7 +168,10 @@ describe('InboxRealtimeService', () => {
     service.inboxChanged$.subscribe(changed);
 
     hub.handlers.get('messageCreated')!({ conversationId: 'c1', message: { id: 'm1' } });
-    hub.handlers.get('participantAdded')!({ conversationId: 'c1', participant: { employeeId: 'e1' } });
+    hub.handlers.get('participantAdded')!({
+      conversationId: 'c1',
+      participant: { employeeId: 'e1' },
+    });
     hub.handlers.get('inboxChanged')!({ item: { source: 'work', kind: 'approval', id: 'a1' } });
 
     expect(created).toHaveBeenCalledWith({ conversationId: 'c1', message: { id: 'm1' } });
@@ -170,13 +196,21 @@ describe('InboxRealtimeService', () => {
     hub.handlers.get('messageDeleted')!({ conversationId: 'c1', messageId: 'm1' });
     hub.handlers.get('participantRemoved')!({ conversationId: 'c1', employeeId: 'e1' });
     hub.handlers.get('messageHidden')!({ conversationId: 'c1', messageId: 'm2' });
-    hub.handlers.get('participantRead')!({ conversationId: 'c1', employeeId: 'e2', readAt: '2026-10-21T09:00:00Z' });
+    hub.handlers.get('participantRead')!({
+      conversationId: 'c1',
+      employeeId: 'e2',
+      readAt: '2026-10-21T09:00:00Z',
+    });
 
     expect(updated).toHaveBeenCalledWith({ conversationId: 'c1', message: { id: 'm1' } });
     expect(deleted).toHaveBeenCalledWith({ conversationId: 'c1', messageId: 'm1' });
     expect(removed).toHaveBeenCalledWith({ conversationId: 'c1', employeeId: 'e1' });
     expect(hidden).toHaveBeenCalledWith({ conversationId: 'c1', messageId: 'm2' });
-    expect(read).toHaveBeenCalledWith({ conversationId: 'c1', employeeId: 'e2', readAt: '2026-10-21T09:00:00Z' });
+    expect(read).toHaveBeenCalledWith({
+      conversationId: 'c1',
+      employeeId: 'e2',
+      readAt: '2026-10-21T09:00:00Z',
+    });
   });
 
   it('emits reconnected$ after an automatic reconnect so stores can refetch what they missed', async () => {

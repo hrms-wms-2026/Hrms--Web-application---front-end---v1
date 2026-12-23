@@ -53,6 +53,15 @@ export interface AttendanceTodayResponse {
   breakOverageMinutes?: number;
   isOverBreakAllowance?: boolean;
   attentionWorkDate?: string | null;
+  /** An earlier work day's session that was never clocked out; resolved by a clock-out correction. */
+  previousOpenSession?: AttendancePreviousOpenSession | null;
+}
+
+export interface AttendancePreviousOpenSession {
+  workDate: string;
+  clockInAt: string;
+  /** A clock-out correction for it has been submitted and waits for approval. */
+  correctionPending: boolean;
 }
 
 export interface AttendanceHistoryEmployee {

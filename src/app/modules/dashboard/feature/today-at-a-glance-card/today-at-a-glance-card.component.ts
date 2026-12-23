@@ -9,9 +9,12 @@ import {
   effect,
   inject,
   signal,
+  viewChild,
 } from '@angular/core';
 import { DashboardGreetingComponent } from '../dashboard-greeting/dashboard-greeting.component';
 import { TimeTrackingStore } from '../../../attendance/state/time-tracking.store';
+import { ClockOutConfirmComponent } from '../../../attendance/ui/clock-out-confirm/clock-out-confirm.component';
+import { formatDate } from '../../../attendance/utils/attendance-formatters';
 import { PopoutHeaderActionsComponent } from '../../../../shared/ui/popout-header-actions/popout-header-actions.component';
 import { LeaveRequestApiService } from '../../../leave/data-access/leave-request-api.service';
 import { formatMinutes } from '../../util/timeline-segments.util';
@@ -87,7 +90,7 @@ const STATUS_LABELS: Record<string, string> = {
 @Component({
   selector: 'app-today-at-a-glance-card',
   standalone: true,
-  imports: [DashboardGreetingComponent, PopoutHeaderActionsComponent],
+  imports: [DashboardGreetingComponent, PopoutHeaderActionsComponent, ClockOutConfirmComponent],
   // The card clips the scaled design canvas inside it (see DESIGN_WIDTH).
   host: { class: 'group relative block h-full overflow-hidden rounded-2xl' },
   templateUrl: './today-at-a-glance-card.component.html',
@@ -226,13 +229,32 @@ export class TodayAtAGlanceCardComponent implements OnInit {
   protected readonly webClockAction = computed<'clockIn' | 'clockOut' | null>(() => {
     const today = this.today();
     if (!today?.allowedClockInMethods.web) return null;
-    if (today.canClockIn) return 'clockIn';
     if (today.canClockOut) return 'clockOut';
+    // An earlier work day left open does not block today's clock-in; it is resolved from its own link.
+    if (today.canClockIn) return 'clockIn';
     return null;
   });
 
+  /** "Dec 16, 2026" while an earlier work day's session is open with no correction sent; else null. */
+  protected readonly unresolvedPreviousDate = computed(() => {
+    const today = this.today();
+    const previous = today?.previousOpenSession;
+    if (!previous || previous.correctionPending || today.clockInAt) return null;
+    return formatDate(previous.workDate);
+  });
+
+  private readonly clockOutConfirm = viewChild.required(ClockOutConfirmComponent);
+
   protected runWebClockAction(action: 'clockIn' | 'clockOut'): void {
-    void (action === 'clockIn' ? this.store.clockIn() : this.store.clockOut());
+    if (action === 'clockIn') {
+      void this.store.clockIn();
+      return;
+    }
+    this.clockOutConfirm().start();
+  }
+
+  protected resolvePreviousSession(): void {
+    this.clockOutConfirm().openPrevious();
   }
 
   protected readonly workedDurationLabel = computed(() =>
