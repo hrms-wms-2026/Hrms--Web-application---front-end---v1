@@ -16,11 +16,10 @@ const correction: AttendanceCorrectionResponse = {
   requestedClockOutAt: null,
   requestedBreaks: null,
   reason: 'Forgot to clock in',
-  notes: null,
   status: 'pending',
   timezone: 'Asia/Colombo',
   reviewedAt: null,
-  reviewComment: null
+  reviewComment: null,
 } as AttendanceCorrectionResponse;
 
 const workAreaRequest: WorkAreaChangeRequestResponse = {
@@ -39,7 +38,12 @@ const workAreaRequest: WorkAreaChangeRequestResponse = {
   reviewerDisplayName: null,
   reviewedAt: null,
   reviewComment: null,
-  receiver: { employeeId: 'approver-1', userId: 'user-1', displayName: 'Approver', positionName: 'Manager' }
+  receiver: {
+    employeeId: 'approver-1',
+    userId: 'user-1',
+    displayName: 'Approver',
+    positionName: 'Manager',
+  },
 };
 
 interface PanelStoreMock {
@@ -70,11 +74,13 @@ interface PanelStoreMock {
 describe('MyRequestsPanelComponent', () => {
   afterEach(() => TestBed.resetTestingModule());
 
-  async function setup(options: {
-    corrections?: readonly AttendanceCorrectionResponse[];
-    workAreaRequests?: readonly WorkAreaChangeRequestResponse[];
-    autoLoad?: boolean;
-  } = {}): Promise<{ fixture: ComponentFixture<MyRequestsPanelComponent>; store: PanelStoreMock }> {
+  async function setup(
+    options: {
+      corrections?: readonly AttendanceCorrectionResponse[];
+      workAreaRequests?: readonly WorkAreaChangeRequestResponse[];
+      autoLoad?: boolean;
+    } = {},
+  ): Promise<{ fixture: ComponentFixture<MyRequestsPanelComponent>; store: PanelStoreMock }> {
     const store: PanelStoreMock = {
       myCorrections: signal(options.corrections ?? []),
       myCorrectionsLoading: signal(false),
@@ -97,15 +103,17 @@ describe('MyRequestsPanelComponent', () => {
       workAreaActionLoading: signal(false),
       activeWorkAreaRequestId: signal(null),
       loadMyWorkAreaRequests: vi.fn(() => Promise.resolve()),
-      cancelWorkAreaChangeRequest: vi.fn(() => Promise.resolve({ ...workAreaRequest, status: 'cancelled' }))
+      cancelWorkAreaChangeRequest: vi.fn(() =>
+        Promise.resolve({ ...workAreaRequest, status: 'cancelled' }),
+      ),
     };
 
     await TestBed.configureTestingModule({
       imports: [MyRequestsPanelComponent],
       providers: [
         { provide: TimeTrackingStore, useValue: store },
-        { provide: NotificationService, useValue: { success: vi.fn(), error: vi.fn() } }
-      ]
+        { provide: NotificationService, useValue: { success: vi.fn(), error: vi.fn() } },
+      ],
     }).compileComponents();
 
     const fixture = TestBed.createComponent(MyRequestsPanelComponent);
@@ -129,7 +137,9 @@ describe('MyRequestsPanelComponent', () => {
 
   it('switches to the work-area tab and loads it on first visit', async () => {
     const { fixture, store } = await setup();
-    const workAreaTab = fixture.nativeElement.querySelector('#my-requests-tab-work-area') as HTMLButtonElement;
+    const workAreaTab = fixture.nativeElement.querySelector(
+      '#my-requests-tab-work-area',
+    ) as HTMLButtonElement;
     workAreaTab.click();
     fixture.detectChanges();
     expect(store.loadMyWorkAreaRequests).toHaveBeenCalledWith({ pageNumber: 1 });
@@ -140,7 +150,9 @@ describe('MyRequestsPanelComponent', () => {
     const text = (fixture.nativeElement as HTMLElement).textContent ?? '';
     expect(text).toContain('Forgot to clock in');
 
-    (fixture.nativeElement as HTMLElement).querySelector<HTMLButtonElement>('.table-action--danger')!.click();
+    (fixture.nativeElement as HTMLElement)
+      .querySelector<HTMLButtonElement>('.table-action--danger')!
+      .click();
     await fixture.whenStable();
 
     expect(store.cancelCorrection).toHaveBeenCalledWith('correction-1');
@@ -148,14 +160,22 @@ describe('MyRequestsPanelComponent', () => {
 
   it('opens the cancel-work-area confirmation modal and confirms it', async () => {
     const { fixture, store } = await setup({ workAreaRequests: [workAreaRequest] });
-    (fixture.nativeElement as HTMLElement).querySelector<HTMLButtonElement>('#my-requests-tab-work-area')!.click();
+    (fixture.nativeElement as HTMLElement)
+      .querySelector<HTMLButtonElement>('#my-requests-tab-work-area')!
+      .click();
     fixture.detectChanges();
 
-    (fixture.nativeElement as HTMLElement).querySelector<HTMLButtonElement>('.table-action--danger')!.click();
+    (fixture.nativeElement as HTMLElement)
+      .querySelector<HTMLButtonElement>('.table-action--danger')!
+      .click();
     fixture.detectChanges();
-    expect((fixture.nativeElement as HTMLElement).textContent).toContain('Cancel work-area request?');
+    expect((fixture.nativeElement as HTMLElement).textContent).toContain(
+      'Cancel work-area request?',
+    );
 
-    const confirmButtons = Array.from(fixture.nativeElement.querySelectorAll('.modal-actions button')) as HTMLButtonElement[];
+    const confirmButtons = Array.from(
+      fixture.nativeElement.querySelectorAll('.modal-actions button'),
+    ) as HTMLButtonElement[];
     confirmButtons.find((button) => button.textContent?.trim() === 'Cancel request')!.click();
     await fixture.whenStable();
 
@@ -166,16 +186,20 @@ describe('MyRequestsPanelComponent', () => {
     const request = correctionResponse({
       timezone: 'Asia/Colombo',
       requestedClockInAt: '2026-08-22T09:00:00Z',
-      requestedClockOutAt: '2026-08-22T17:00:00Z'
+      requestedClockOutAt: '2026-08-22T17:00:00Z',
     });
     const { fixture } = await setup({ corrections: [request] });
     const component = fixture.componentInstance;
-    const correctionsRow = fixture.nativeElement.querySelector('.corrections-table tbody tr') as HTMLElement;
+    const correctionsRow = fixture.nativeElement.querySelector(
+      '.corrections-table tbody tr',
+    ) as HTMLElement;
 
     expect(component.correctionSummary(request)).toBe(
-      `${formatForTimezone(request.requestedClockInAt!, 'Asia/Colombo')} to ${formatForTimezone(request.requestedClockOutAt!, 'Asia/Colombo')}`
+      `${formatForTimezone(request.requestedClockInAt!, 'Asia/Colombo')} to ${formatForTimezone(request.requestedClockOutAt!, 'Asia/Colombo')}`,
     );
-    expect(component.correctionSummary(request)).not.toContain(formatForTimezone(request.requestedClockInAt!, 'America/New_York'));
+    expect(component.correctionSummary(request)).not.toContain(
+      formatForTimezone(request.requestedClockInAt!, 'America/New_York'),
+    );
     expect(correctionsRow.textContent).toContain(component.correctionSummary(request));
   });
 
@@ -184,13 +208,13 @@ describe('MyRequestsPanelComponent', () => {
       timezone: 'Invalid/CorrectionTimezone',
       requestedClockInAt: '2026-08-22T09:00:00Z',
       requestedClockOutAt: null,
-      reviewedAt: null
+      reviewedAt: null,
     });
     const empty = correctionResponse({
       timezone: 'Asia/Colombo',
       requestedClockInAt: null,
       requestedClockOutAt: null,
-      reviewedAt: null
+      reviewedAt: null,
     });
     const { fixture } = await setup({ corrections: [invalid, empty] });
     const component = fixture.componentInstance;
@@ -198,12 +222,16 @@ describe('MyRequestsPanelComponent', () => {
     expect(() => component.correctionSummary(invalid)).not.toThrow();
     expect(component.correctionSummary(invalid)).toBe('—');
     expect(component.correctionSummary(empty)).toBe('Time update requested');
-    expect((fixture.nativeElement as HTMLElement).textContent).not.toContain('Invalid/CorrectionTimezone');
+    expect((fixture.nativeElement as HTMLElement).textContent).not.toContain(
+      'Invalid/CorrectionTimezone',
+    );
     expect((fixture.nativeElement as HTMLElement).textContent).not.toContain('RangeError');
   });
 });
 
-function correctionResponse(overrides: Partial<AttendanceCorrectionResponse> = {}): AttendanceCorrectionResponse {
+function correctionResponse(
+  overrides: Partial<AttendanceCorrectionResponse> = {},
+): AttendanceCorrectionResponse {
   return {
     id: 'correction-1',
     employeeId: 'employee-1',
@@ -215,7 +243,6 @@ function correctionResponse(overrides: Partial<AttendanceCorrectionResponse> = {
     requestedClockOutAt: null,
     requestedBreaks: null,
     reason: 'Forgot to clock in.',
-    notes: null,
     status: 'pending',
     approvalRequired: true,
     requestedById: 'user-1',
@@ -224,7 +251,7 @@ function correctionResponse(overrides: Partial<AttendanceCorrectionResponse> = {
     reviewComment: null,
     approver: null,
     requesterDisplayName: 'Alex Employee',
-    ...overrides
+    ...overrides,
   } as AttendanceCorrectionResponse;
 }
 
@@ -232,6 +259,6 @@ function formatForTimezone(value: string, timezone: string): string {
   return new Intl.DateTimeFormat(undefined, {
     hour: 'numeric',
     minute: '2-digit',
-    timeZone: timezone
+    timeZone: timezone,
   }).format(new Date(value));
 }

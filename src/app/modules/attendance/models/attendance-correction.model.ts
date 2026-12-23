@@ -16,7 +16,6 @@ export interface AttendanceCorrectionPreviewRequest {
   requestedClockOutAt: string | null;
   requestedBreaks: readonly AttendanceCorrectionBreakRequest[] | null;
   reason: string;
-  notes: string | null;
 }
 
 export interface AttendanceCorrectionApprover {
@@ -29,6 +28,13 @@ export interface AttendanceCorrectionApprover {
 export interface AttendanceCorrectionPreviewResponse {
   approvalRequired: boolean;
   approver: AttendanceCorrectionApprover | null;
+}
+
+/** Company-local "HH:mm" times a correction starts with; null when there is nothing to suggest. */
+export interface AttendanceCorrectionSuggestedTimes {
+  workDate: string;
+  clockInTime: string | null;
+  clockOutTime: string | null;
 }
 
 export type AttendanceCorrectionRequest = AttendanceCorrectionPreviewRequest;
@@ -44,7 +50,6 @@ export interface AttendanceCorrectionResponse {
   requestedClockOutAt: string | null;
   requestedBreaks: readonly AttendanceCorrectionBreakResponse[] | null;
   reason: string;
-  notes: string | null;
   status: AttendanceCorrectionStatus;
   approvalRequired: boolean;
   requestedById: string;
@@ -66,22 +71,28 @@ export interface RejectAttendanceCorrectionRequest {
   reviewComment: string;
 }
 
-export const CORRECTION_TYPE_OPTIONS: readonly { value: AttendanceCorrectionType; label: string }[] = [
+export const CORRECTION_TYPE_OPTIONS: readonly {
+  value: AttendanceCorrectionType;
+  label: string;
+}[] = [
   { value: 'clock_in', label: 'Clock-in time' },
   { value: 'clock_out', label: 'Clock-out time' },
   { value: 'break', label: 'Break time' },
-  { value: 'full_day', label: 'Full day' }
+  { value: 'full_day', label: 'Full day' },
 ];
 
 export const CORRECTION_STATUS_LABELS: Readonly<Record<string, string>> = {
   pending: 'Pending review',
   approved: 'Approved',
   rejected: 'Rejected',
-  cancelled: 'Cancelled'
+  cancelled: 'Cancelled',
 };
 
 export function correctionTypeLabel(value: string | null | undefined): string {
-  return CORRECTION_TYPE_OPTIONS.find((option) => option.value === value)?.label ?? 'Attendance correction';
+  return (
+    CORRECTION_TYPE_OPTIONS.find((option) => option.value === value)?.label ??
+    'Attendance correction'
+  );
 }
 
 export function correctionStatusLabel(value: string | null | undefined): string {
