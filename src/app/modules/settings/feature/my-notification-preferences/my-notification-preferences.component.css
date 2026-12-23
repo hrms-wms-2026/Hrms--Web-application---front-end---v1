@@ -1,0 +1,123 @@
+.prefs {
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+}
+
+.prefs__row {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.prefs__text {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  min-width: 0;
+}
+
+.prefs__label {
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--color-text-primary);
+}
+
+.prefs__hint {
+  font-size: 0.8125rem;
+  color: var(--color-text-secondary);
+}
+
+.prefs__sound {
+  display: flex;
+  align-items: flex-end;
+  gap: 0.5rem;
+}
+
+.prefs__select {
+  flex: 1;
+}
+
+.prefs__preview {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  flex-shrink: 0;
+  border: 1px solid var(--color-border);
+  border-radius: 8px;
+  background: var(--color-surface);
+  color: var(--color-text-primary);
+  cursor: pointer;
+}
+
+.prefs__preview:hover:not(:disabled) {
+  background: var(--color-surface-secondary);
+}
+
+.prefs__preview:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.prefs__preview:focus-visible,
+.switch__input:focus-visible + .switch__track {
+  outline: 2px solid var(--color-focus-ring);
+  outline-offset: 2px;
+}
+
+.switch {
+  position: relative;
+  width: 32px;
+  height: 18px;
+  flex-shrink: 0;
+}
+
+.switch__input {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.switch__input:disabled {
+  cursor: not-allowed;
+}
+
+.switch__track {
+  position: absolute;
+  inset: 0;
+  border-radius: 999px;
+  background: var(--color-border-strong);
+  transition: background-color 150ms ease;
+}
+
+.switch__track::after {
+  content: '';
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: var(--color-surface);
+  transition: transform 150ms ease;
+}
+
+.switch__input:checked + .switch__track {
+  background: var(--color-accent);
+}
+
+.switch__input:checked + .switch__track::after {
+  transform: translateX(14px);
+}
+
+.switch__input:disabled + .switch__track {
+  opacity: 0.5;
+}
