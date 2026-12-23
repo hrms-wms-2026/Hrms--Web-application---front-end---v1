@@ -180,6 +180,8 @@ export class TodayAtAGlanceCardComponent implements OnInit {
   /** Required time still to work today, in minutes; null when the day has no target. */
   private readonly minutesLeft = computed(() => {
     const today = this.today();
+    // Someone who never clocks in has no time to work off.
+    if (today?.clockInRequired === false && !today.clockInAt) return null;
     const required = today?.requiredWorkMinutes ?? 0;
     return required > 0 ? Math.max(0, required - (today?.totalWorkedMinutes ?? 0)) : null;
   });

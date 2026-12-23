@@ -55,6 +55,8 @@ export interface AttendanceTodayResponse {
   attentionWorkDate?: string | null;
   /** An earlier work day's session that was never clocked out; resolved by a clock-out correction. */
   previousOpenSession?: AttendancePreviousOpenSession | null;
+  /** False when the employee's work mode needs no clock-in. Missing means required. */
+  clockInRequired?: boolean;
 }
 
 export interface AttendancePreviousOpenSession {

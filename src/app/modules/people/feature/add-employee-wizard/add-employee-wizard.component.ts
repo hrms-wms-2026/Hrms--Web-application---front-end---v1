@@ -1,7 +1,29 @@
-import { ChangeDetectionStrategy, Component, DestroyRef, computed, effect, inject, input, OnDestroy, output, signal, untracked } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  DestroyRef,
+  computed,
+  effect,
+  inject,
+  input,
+  OnDestroy,
+  output,
+  signal,
+  untracked,
+} from '@angular/core';
 import { FormBuilder, Validators } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
-import { Subject, Subscription, catchError, debounceTime, distinctUntilChanged, firstValueFrom, map, of, switchMap } from 'rxjs';
+import {
+  Subject,
+  Subscription,
+  catchError,
+  debounceTime,
+  distinctUntilChanged,
+  firstValueFrom,
+  map,
+  of,
+  switchMap,
+} from 'rxjs';
 import { NotificationService } from '../../../../core/services/notification.service';
 import { toSafeErrorMessage } from '../../../../core/services/error-handler.service';
 import { FileApiService, buildFileUrl } from '../../../../shared/data-access/file-api.service';
@@ -15,44 +37,63 @@ import { SelectComponent, SelectOption } from '../../../../shared/ui/select/sele
 import { LegalEntityStore } from '../../../organization/state/legal-entity.store';
 import { PeopleApiService } from '../../data-access/people-api.service';
 import { AddEmployeeWizardStore } from '../../state/add-employee-wizard.store';
-import { EMPLOYMENT_TYPE_OPTIONS as ALL_EMPLOYMENT_TYPE_OPTIONS, SELECTABLE_EMPLOYMENT_TYPE_OPTIONS } from '../../models/employment-type-options';
+import {
+  EMPLOYMENT_TYPE_OPTIONS as ALL_EMPLOYMENT_TYPE_OPTIONS,
+  SELECTABLE_EMPLOYMENT_TYPE_OPTIONS,
+} from '../../models/employment-type-options';
 import {
   FinalizeOnboardingDraftResponse,
   SELF_EMPLOYEE_CREATED,
   SelfPrefill,
   WizardStep,
-  WorkModeOption
+  WorkModeOption,
 } from '../../models/onboarding-draft.model';
 import { OnboardingApprovalPreview } from '../../models/access-grant-request.model';
-import { ChecklistTemplateMatchLevel, ChecklistTemplateType, DraftChecklistTask } from '../../models/checklist-template.model';
-import { UnsavedChangesService, DirtyFormHandle } from '../../../../shared/services/unsaved-changes.service';
+import {
+  ChecklistTemplateMatchLevel,
+  ChecklistTemplateType,
+  DraftChecklistTask,
+} from '../../models/checklist-template.model';
+import {
+  UnsavedChangesService,
+  DirtyFormHandle,
+} from '../../../../shared/services/unsaved-changes.service';
 import { DraftsStore } from '../../../../shared/state/drafts.store';
 import { isTerminalDraft } from '../../utils/draft-status.utils';
-import { validateDraftTaskFields, validateDraftTasks } from '../../utils/draft-checklist-task.utils';
+import {
+  validateDraftTaskFields,
+  validateDraftTasks,
+} from '../../utils/draft-checklist-task.utils';
 import {
   EMPLOYEE_NUMBER_GENERATE_FAILED_MESSAGE,
   EMPLOYEE_NUMBER_INVALID_FORMAT_MESSAGE,
   EMPLOYEE_NUMBER_IN_USE_MESSAGE,
   EMPLOYEE_NUMBER_MAX_LENGTH,
   isValidEmployeeNumberFormat,
-  normalizeEmployeeNumber
+  normalizeEmployeeNumber,
 } from '../../utils/employee-number.utils';
 import { StopClickPropagationDirective } from '../../../../shared/directives/stop-click-propagation.directive';
 
 const MATCH_LEVEL_LABELS: Record<ChecklistTemplateMatchLevel, string> = {
   company: 'Company default',
   department: 'Department match',
-  position: 'Position match'
+  position: 'Position match',
 };
 
 const TEMPLATE_TYPE_LABELS: Record<ChecklistTemplateType, string> = {
   onboarding: 'Onboarding',
-  offboarding: 'Offboarding'
+  offboarding: 'Offboarding',
 };
 
 const EMPLOYMENT_TYPE_OPTIONS: readonly SelectOption[] = SELECTABLE_EMPLOYMENT_TYPE_OPTIONS;
 
-const STEP_ORDER: readonly WizardStep[] = ['employee_details', 'reporting', 'work_setup', 'checklist_template', 'review_and_submit'];
+const STEP_ORDER: readonly WizardStep[] = [
+  'employee_details',
+  'reporting',
+  'work_setup',
+  'checklist_template',
+  'review_and_submit',
+];
 const REVIEW_STEP_INDEX = STEP_ORDER.length - 1;
 const STEP_LABELS: Record<WizardStep, string> = {
   employee_details: 'Identity',
@@ -60,7 +101,7 @@ const STEP_LABELS: Record<WizardStep, string> = {
   work_setup: 'Work setup',
   checklist_template: 'Checklist',
   checklist_review: 'Checklist review',
-  review_and_submit: 'Review'
+  review_and_submit: 'Review',
 };
 
 /** Identity-step controls - workModeId belongs to the Work setup step and is validated there. */
@@ -72,14 +113,15 @@ const IDENTITY_CONTROLS = [
   'positionId',
   'employmentType',
   'startDate',
-  'employeeNumber'
+  'employeeNumber',
 ] as const;
 
 @Component({
   selector: 'app-add-employee-wizard',
   host: { '[animate.leave]': "isModal() ? 'ui-popup-leave' : ''" },
   standalone: true,
-  imports: [StopClickPropagationDirective, 
+  imports: [
+    StopClickPropagationDirective,
     HasPermissionDirective,
     RouterLink,
     ButtonComponent,
@@ -87,11 +129,11 @@ const IDENTITY_CONTROLS = [
     EmptyStateComponent,
     InputComponent,
     LoaderComponent,
-    SelectComponent
+    SelectComponent,
   ],
   templateUrl: './add-employee-wizard.component.html',
   styleUrl: './add-employee-wizard.component.css',
-  changeDetection: ChangeDetectionStrategy.OnPush
+  changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class AddEmployeeWizardComponent implements OnDestroy {
   private readonly fb = inject(FormBuilder);
@@ -127,7 +169,7 @@ export class AddEmployeeWizardComponent implements OnDestroy {
       this.store.selectedReportsToEmployeeId(),
       this.store.photoRequiredOverride(),
       this.store.locationCaptureOverride(),
-      this.store.avatarFileId()
+      this.store.avatarFileId(),
     ]);
   }
 
@@ -155,7 +197,7 @@ export class AddEmployeeWizardComponent implements OnDestroy {
       }
       this.sessionAvatarUploads.clear();
     },
-    saveDraftError: () => this.store.saveError()
+    saveDraftError: () => this.store.saveError(),
   };
 
   readonly employmentTypeOptions = EMPLOYMENT_TYPE_OPTIONS;
@@ -207,7 +249,9 @@ export class AddEmployeeWizardComponent implements OnDestroy {
   private availabilitySub: Subscription | null = null;
 
   /** Live availability hint for the Employee number field (not a reservation). */
-  readonly employeeNumberAvailability = signal<'idle' | 'checking' | 'available' | 'unavailable' | 'invalid' | 'error'>('idle');
+  readonly employeeNumberAvailability = signal<
+    'idle' | 'checking' | 'available' | 'unavailable' | 'invalid' | 'error'
+  >('idle');
   readonly employeeNumberGenerateError = signal<string | null>(null);
 
   readonly form = this.fb.nonNullable.group({
@@ -219,7 +263,7 @@ export class AddEmployeeWizardComponent implements OnDestroy {
     employmentType: ['', Validators.required],
     startDate: [todayDateOnly(), Validators.required],
     employeeNumber: ['', [Validators.required, Validators.maxLength(EMPLOYEE_NUMBER_MAX_LENGTH)]],
-    workModeId: ['', Validators.required]
+    workModeId: ['', Validators.required],
   });
 
   readonly hasCompany = computed(() => !!this.legalEntityStore.selectedLegalEntity());
@@ -230,31 +274,44 @@ export class AddEmployeeWizardComponent implements OnDestroy {
   readonly furthestStepIndex = signal(0);
 
   /** Once Review has been reached, every earlier step offers "Back to review" instead of Continue. */
-  readonly canReturnToReview = computed(() => this.furthestStepIndex() >= REVIEW_STEP_INDEX && this.stepIndex() < REVIEW_STEP_INDEX);
+  readonly canReturnToReview = computed(
+    () => this.furthestStepIndex() >= REVIEW_STEP_INDEX && this.stepIndex() < REVIEW_STEP_INDEX,
+  );
 
   /** Name of the checklist chosen on the Checklist step, or null when none is selected. */
   readonly reviewChecklistName = computed(() => {
     const templateId = this.store.selectedTemplateId();
     if (!templateId) return null;
-    return this.store.selectedTemplateDetail()?.name
-      ?? this.store.checklistTemplates().find((t) => t.value === templateId)?.label
-      ?? 'Selected checklist';
+    return (
+      this.store.selectedTemplateDetail()?.name ??
+      this.store.checklistTemplates().find((t) => t.value === templateId)?.label ??
+      'Selected checklist'
+    );
   });
 
   /** Tasks the checklist will create: the edited task list once it is seeded, else the template's own count. */
   readonly reviewChecklistTaskCount = computed<number | null>(() => {
     const templateId = this.store.selectedTemplateId();
     if (!templateId) return null;
-    if (this.store.draftTasksSourceTemplateId() === templateId) return this.store.draftTasks().length;
+    if (this.store.draftTasksSourceTemplateId() === templateId)
+      return this.store.draftTasks().length;
     return this.store.selectedTemplateDetail()?.tasks.length ?? null;
   });
 
   /** True once a resumed draft turns out to be terminal - the backend rejects any further save/finalize call against it. */
-  readonly resumedDraftIsFinalized = computed(() => isTerminalDraft(this.store.lastSaveStatus(), this.store.lastSaveReason()));
+  readonly resumedDraftIsFinalized = computed(() =>
+    isTerminalDraft(this.store.lastSaveStatus(), this.store.lastSaveReason()),
+  );
 
   readonly workModeOptions = computed<readonly { value: string; label: string }[]>(() =>
-    this.store.workModes().map((wm) => ({ value: wm.id, label: wm.label }))
+    this.store.workModes().map((wm) => ({ value: wm.id, label: wm.label })),
   );
+
+  /** False when the chosen work mode needs no clock-in: photo and location at clock-in mean nothing then. */
+  clockInRequired(): boolean {
+    const id = this.form.controls.workModeId.value;
+    return this.store.workModes().find((mode) => mode.id === id)?.clockInRequired !== false;
+  }
 
   readonly selectedWorkModeLabel = computed(() => {
     const val = this.form.controls.workModeId.value;
@@ -282,7 +339,9 @@ export class AddEmployeeWizardComponent implements OnDestroy {
     if (vacancyMessage) {
       return vacancyMessage;
     }
-    return this.submitAttempted() && this.form.controls.positionId.invalid ? 'Position is required.' : '';
+    return this.submitAttempted() && this.form.controls.positionId.invalid
+      ? 'Position is required.'
+      : '';
   });
 
   readonly selectedEmploymentTypeLabel = computed(() => {
@@ -293,24 +352,24 @@ export class AddEmployeeWizardComponent implements OnDestroy {
     return opt ? opt.label : val;
   });
 
-  readonly reviewFirstName = computed(() =>
-    this.form.controls.firstName.value || this.store.formValue().firstName || '—'
+  readonly reviewFirstName = computed(
+    () => this.form.controls.firstName.value || this.store.formValue().firstName || '—',
   );
 
-  readonly reviewLastName = computed(() =>
-    this.form.controls.lastName.value || this.store.formValue().lastName || '—'
+  readonly reviewLastName = computed(
+    () => this.form.controls.lastName.value || this.store.formValue().lastName || '—',
   );
 
-  readonly reviewWorkEmail = computed(() =>
-    this.form.controls.workEmail.value || this.store.formValue().workEmail || '—'
+  readonly reviewWorkEmail = computed(
+    () => this.form.controls.workEmail.value || this.store.formValue().workEmail || '—',
   );
 
-  readonly reviewStartDate = computed(() =>
-    this.form.controls.startDate.value || this.store.formValue().startDate || '—'
+  readonly reviewStartDate = computed(
+    () => this.form.controls.startDate.value || this.store.formValue().startDate || '—',
   );
 
-  readonly reviewEmployeeNumber = computed(() =>
-    this.form.controls.employeeNumber.value || this.store.formValue().employeeNumber || ''
+  readonly reviewEmployeeNumber = computed(
+    () => this.form.controls.employeeNumber.value || this.store.formValue().employeeNumber || '',
   );
 
   readonly employeeNumberFieldError = computed(() => {
@@ -372,7 +431,9 @@ export class AddEmployeeWizardComponent implements OnDestroy {
   /** Text under the field: only once Continue was pressed (the icon covers live feedback), or a
    *  failed auto-suggestion, which the icon can't express. */
   readonly employeeNumberInlineError = computed(() =>
-    this.submitAttempted() ? this.employeeNumberFieldError() : (this.employeeNumberGenerateError() ?? '')
+    this.submitAttempted()
+      ? this.employeeNumberFieldError()
+      : (this.employeeNumberGenerateError() ?? ''),
   );
 
   readonly employeeInitials = computed(() => {
@@ -380,26 +441,29 @@ export class AddEmployeeWizardComponent implements OnDestroy {
     const ln = this.reviewLastName();
     const f = fn && fn !== '—' ? fn.charAt(0).toUpperCase() : '';
     const l = ln && ln !== '—' ? ln.charAt(0).toUpperCase() : '';
-    return (f + l) || 'E';
+    return f + l || 'E';
   });
 
-  readonly selectedReportingManagerName = computed(() =>
-    this.selectedManagerSummary()?.name ?? this.store.savedReportingManagerName() ?? '—'
+  readonly selectedReportingManagerName = computed(
+    () => this.selectedManagerSummary()?.name ?? this.store.savedReportingManagerName() ?? '—',
   );
 
-  readonly selectedReportingManagerPositionName = computed(() =>
-    this.selectedManagerSummary()?.positionName ??
-    this.reportsToPositionName() ??
-    this.store.savedReportingManagerPositionName() ??
-    '—'
+  readonly selectedReportingManagerPositionName = computed(
+    () =>
+      this.selectedManagerSummary()?.positionName ??
+      this.reportsToPositionName() ??
+      this.store.savedReportingManagerPositionName() ??
+      '—',
   );
 
   /** The picked manager is not a holder of the position above - a one-off line for this employee. */
   readonly isOutsideHierarchy = computed(() => {
     const managerId = this.store.selectedReportsToEmployeeId();
-    return !!managerId
-      && !this.store.loadingActiveHolders()
-      && !this.store.activeHolders().some((h) => h.employeeId === managerId);
+    return (
+      !!managerId &&
+      !this.store.loadingActiveHolders() &&
+      !this.store.activeHolders().some((h) => h.employeeId === managerId)
+    );
   });
 
   /** Card for a one-off manager: from the search pick, or (resumed draft) the preview's manager node. */
@@ -410,25 +474,39 @@ export class AddEmployeeWizardComponent implements OnDestroy {
     const managerId = this.store.selectedReportsToEmployeeId();
     const node = this.store.reportingChain().at(-1);
     return node && node.employeeId === managerId
-      ? { employeeId: node.employeeId!, firstName: node.firstName ?? '', lastName: node.lastName ?? '', positionName: node.positionName ?? '', departmentName: node.departmentName }
+      ? {
+          employeeId: node.employeeId!,
+          firstName: node.firstName ?? '',
+          lastName: node.lastName ?? '',
+          positionName: node.positionName ?? '',
+          departmentName: node.departmentName,
+        }
       : null;
   });
 
   /** Name + "Position, Department" of whoever the employee will report to, from any source. */
-  readonly selectedManagerSummary = computed<{ name: string; positionName: string | null; meta: string } | null>(() => {
+  readonly selectedManagerSummary = computed<{
+    name: string;
+    positionName: string | null;
+    meta: string;
+  } | null>(() => {
     const managerId = this.store.effectiveManagerId();
     if (!managerId) return null;
     const holder = this.store.activeHolders().find((h) => h.employeeId === managerId);
     if (holder) {
       const positionName = this.reportsToPositionName();
-      return { name: `${holder.firstName} ${holder.lastName}`, positionName, meta: this.joinMeta(positionName, holder.departmentName, ', ') };
+      return {
+        name: `${holder.firstName} ${holder.lastName}`,
+        positionName,
+        meta: this.joinMeta(positionName, holder.departmentName, ', '),
+      };
     }
     const custom = this.customManagerCard();
     if (custom) {
       return {
         name: `${custom.firstName} ${custom.lastName}`,
         positionName: custom.positionName,
-        meta: this.joinMeta(custom.positionName, custom.departmentName, ', ')
+        meta: this.joinMeta(custom.positionName, custom.departmentName, ', '),
       };
     }
     return null;
@@ -448,15 +526,28 @@ export class AddEmployeeWizardComponent implements OnDestroy {
   });
 
   /** The position the new employee's position reports to (null = organisation root). */
-  readonly reportsToPositionId = computed(() => this.selectedPositionItem()?.reportsToPositionId ?? null);
+  readonly reportsToPositionId = computed(
+    () => this.selectedPositionItem()?.reportsToPositionId ?? null,
+  );
 
-  readonly reportsToPositionName = computed(() =>
-    this.selectedPositionItem()?.reportsToPositionName ?? this.store.savedReportingManagerPositionName() ?? null
+  readonly reportsToPositionName = computed(
+    () =>
+      this.selectedPositionItem()?.reportsToPositionName ??
+      this.store.savedReportingManagerPositionName() ??
+      null,
   );
 
   readonly newEmployeeDisplayName = computed(() => {
-    const firstName = (this.form.controls.firstName.value || this.store.formValue().firstName || '').trim();
-    const lastName = (this.form.controls.lastName.value || this.store.formValue().lastName || '').trim();
+    const firstName = (
+      this.form.controls.firstName.value ||
+      this.store.formValue().firstName ||
+      ''
+    ).trim();
+    const lastName = (
+      this.form.controls.lastName.value ||
+      this.store.formValue().lastName ||
+      ''
+    ).trim();
     const fullName = `${firstName} ${lastName}`.trim();
     return fullName || 'New employee';
   });
@@ -470,13 +561,24 @@ export class AddEmployeeWizardComponent implements OnDestroy {
     if (!preview) {
       return [];
     }
-    const names = (list: readonly { name: string }[]) => (list.length ? list.map((a) => a.name).join(', ') : 'nobody yet - ask an admin to grant the permission');
+    const names = (list: readonly { name: string }[]) =>
+      list.length
+        ? list.map((a) => a.name).join(', ')
+        : 'nobody yet - ask an admin to grant the permission';
     const lines: { key: string; label: string; approvers: string }[] = [];
     if (preview.positionApprovalRequired && !preview.positionApprovalBypassed) {
-      lines.push({ key: 'position', label: 'This position needs access approval from', approvers: names(preview.positionApprovers) });
+      lines.push({
+        key: 'position',
+        label: 'This position needs access approval from',
+        approvers: names(preview.positionApprovers),
+      });
     }
     if (preview.seatsAvailable === false) {
-      lines.push({ key: 'seat', label: 'No seat is free - a seat increase will be requested from', approvers: names(preview.seatApprovers) });
+      lines.push({
+        key: 'seat',
+        label: 'No seat is free - a seat increase will be requested from',
+        approvers: names(preview.seatApprovers),
+      });
     }
     return lines;
   });
@@ -551,9 +653,9 @@ export class AddEmployeeWizardComponent implements OnDestroy {
             catchError(() => {
               this.employeeNumberAvailability.set('error');
               return of(null);
-            })
+            }),
           );
-        })
+        }),
       )
       .subscribe((result) => {
         if (!result) {
@@ -603,7 +705,11 @@ export class AddEmployeeWizardComponent implements OnDestroy {
     effect(() => {
       // While a draft is resuming, the form is only patched once the whole resume chain finishes -
       // don't mistake that gap for "no choice". Tracked, so this re-runs when the resume settles.
-      if (this.resumeInFlight() || this.store.step() !== 'work_setup' || this.store.workModes().length === 0) {
+      if (
+        this.resumeInFlight() ||
+        this.store.step() !== 'work_setup' ||
+        this.store.workModes().length === 0
+      ) {
         return;
       }
       const firstModeId = this.store.workModes()[0].id;
@@ -650,7 +756,11 @@ export class AddEmployeeWizardComponent implements OnDestroy {
       const prefill = this.selfPrefill();
       if (!prefill) return;
       untracked(() => {
-        this.form.patchValue({ firstName: prefill.firstName, lastName: prefill.lastName, workEmail: prefill.workEmail });
+        this.form.patchValue({
+          firstName: prefill.firstName,
+          lastName: prefill.lastName,
+          workEmail: prefill.workEmail,
+        });
         this.form.controls.workEmail.disable();
       });
     });
@@ -762,7 +872,7 @@ export class AddEmployeeWizardComponent implements OnDestroy {
       employmentType: value.employmentType ?? '',
       startDate: value.startDate ?? '',
       employeeNumber: value.employeeNumber ?? '',
-      workModeId: value.workModeId || null
+      workModeId: value.workModeId || null,
     });
   }
 
@@ -786,7 +896,7 @@ export class AddEmployeeWizardComponent implements OnDestroy {
       employmentType: formValue.employmentType,
       startDate: formValue.startDate || todayDateOnly(),
       employeeNumber: formValue.employeeNumber,
-      workModeId: formValue.workModeId ?? ''
+      workModeId: formValue.workModeId ?? '',
     });
     this.lastSuggestedEmployeeNumber = null;
     if (formValue.employeeNumber) {
@@ -829,7 +939,9 @@ export class AddEmployeeWizardComponent implements OnDestroy {
     this.employeeNumberGenerateError.set(null);
 
     try {
-      const suggestion = await firstValueFrom(this.peopleApi.getEmployeeNumberSuggestion(legalEntityId));
+      const suggestion = await firstValueFrom(
+        this.peopleApi.getEmployeeNumberSuggestion(legalEntityId),
+      );
       const latest = normalizeEmployeeNumber(this.form.controls.employeeNumber.value);
       const stillSafe =
         !latest ||
@@ -858,7 +970,9 @@ export class AddEmployeeWizardComponent implements OnDestroy {
       return true;
     }
     const availability = this.employeeNumberAvailability();
-    return availability === 'unavailable' || availability === 'checking' || availability === 'invalid';
+    return (
+      availability === 'unavailable' || availability === 'checking' || availability === 'invalid'
+    );
   }
 
   onWorkModeChange(workModeIdStr: string): void {
@@ -878,6 +992,7 @@ export class AddEmployeeWizardComponent implements OnDestroy {
   }
 
   workModeDescription(mode: WorkModeOption): string {
+    if (mode.clockInRequired === false) return 'Never clocks in; never late or absent';
     switch (this.workModeKind(mode)) {
       case 'daily':
         return 'Chooses office, home or elsewhere each day';
@@ -926,7 +1041,8 @@ export class AddEmployeeWizardComponent implements OnDestroy {
 
   onPositionChange(positionId: string): void {
     this.form.controls.positionId.setValue(positionId);
-    const reportsToPositionId = this.store.positionItems().find((p) => p.id === positionId)?.reportsToPositionId ?? null;
+    const reportsToPositionId =
+      this.store.positionItems().find((p) => p.id === positionId)?.reportsToPositionId ?? null;
     void this.store.setPosition(positionId, reportsToPositionId);
     if (this.store.step() === 'checklist_template') {
       this.maybeLoadChecklistMatches();
@@ -986,7 +1102,10 @@ export class AddEmployeeWizardComponent implements OnDestroy {
   }
 
   onTaskPositionChange(clientId: string, positionId: string): void {
-    this.store.updateDraftTask(clientId, { assigneePositionId: positionId || null, selectedAssigneeUserId: null });
+    this.store.updateDraftTask(clientId, {
+      assigneePositionId: positionId || null,
+      selectedAssigneeUserId: null,
+    });
     if (positionId) {
       this.openPositionPickerId.set(null);
       this.openEmployeePickerId.set(clientId);
@@ -1054,7 +1173,7 @@ export class AddEmployeeWizardComponent implements OnDestroy {
     this.store.updateDraftTask(task.clientId, {
       assignee: 'another',
       assigneePositionId: null,
-      selectedAssigneeUserId: null
+      selectedAssigneeUserId: null,
     });
     this.openTaskAssignmentPicker(task.clientId);
   }
@@ -1072,7 +1191,9 @@ export class AddEmployeeWizardComponent implements OnDestroy {
     return positions.filter((pos) => pos.label.toLowerCase().includes(term));
   }
 
-  filteredTaskAssignees(task: DraftChecklistTask): readonly { userId: string; displayName: string }[] {
+  filteredTaskAssignees(
+    task: DraftChecklistTask,
+  ): readonly { userId: string; displayName: string }[] {
     if (!task.assigneePositionId) {
       return [];
     }
@@ -1088,14 +1209,21 @@ export class AddEmployeeWizardComponent implements OnDestroy {
     if (!task.assigneePositionId || !task.selectedAssigneeUserId) {
       return '';
     }
-    return this.assigneesFor(task.assigneePositionId).find((p) => p.userId === task.selectedAssigneeUserId)?.displayName ?? 'Selected employee';
+    return (
+      this.assigneesFor(task.assigneePositionId).find(
+        (p) => p.userId === task.selectedAssigneeUserId,
+      )?.displayName ?? 'Selected employee'
+    );
   }
 
   onTaskDueDaysChange(clientId: string, rawValue: string): void {
     const trimmed = rawValue.trim();
     const numeric = Number(trimmed);
     if (trimmed === '' || !Number.isInteger(numeric) || numeric < 0) {
-      this.dueDaysRowErrors.update((errors) => ({ ...errors, [clientId]: 'Enter a whole number of days, 0 or more.' }));
+      this.dueDaysRowErrors.update((errors) => ({
+        ...errors,
+        [clientId]: 'Enter a whole number of days, 0 or more.',
+      }));
       return;
     }
     this.dueDaysRowErrors.update((errors) => {
@@ -1161,15 +1289,19 @@ export class AddEmployeeWizardComponent implements OnDestroy {
   /** Gates Continue/Save Draft/Finalize: true when a checklist is selected and its draft-local
    *  tasks currently fail validation (mirrors the store's own saveDraft() check). */
   private hasBlockingTaskErrors(): boolean {
-    return !!this.store.selectedTemplateId() && validateDraftTasks(this.store.draftTasks()).length > 0;
+    return (
+      !!this.store.selectedTemplateId() && validateDraftTasks(this.store.draftTasks()).length > 0
+    );
   }
 
   private validateSelectedPosition(): boolean {
     this.store.syncSelectionFromForm(
       this.form.controls.departmentId.value || null,
-      this.form.controls.positionId.value || null
+      this.form.controls.positionId.value || null,
     );
-    const issue = this.store.getPositionSelectionIssue(this.form.controls.positionId.value || this.store.positionId());
+    const issue = this.store.getPositionSelectionIssue(
+      this.form.controls.positionId.value || this.store.positionId(),
+    );
     if (!issue) {
       this.store.setPositionValidationMessage(null);
       return true;
@@ -1207,7 +1339,11 @@ export class AddEmployeeWizardComponent implements OnDestroy {
     switch (step) {
       case 'employee_details':
         this.submitAttempted.set(true);
-        return this.validateSelectedPosition() && !this.hasIdentityErrors() && !this.hasBlockingEmployeeNumber();
+        return (
+          this.validateSelectedPosition() &&
+          !this.hasIdentityErrors() &&
+          !this.hasBlockingEmployeeNumber()
+        );
       case 'reporting':
         this.reportingAttempted.set(true);
         return !this.store.loadingActiveHolders() && !this.hasBlockingReportsToPick();
@@ -1282,7 +1418,9 @@ export class AddEmployeeWizardComponent implements OnDestroy {
       this.markClean();
       void this.draftsStore.load();
     } else {
-      this.notificationService.error(this.store.saveError() ?? 'Something went wrong while saving the employee.');
+      this.notificationService.error(
+        this.store.saveError() ?? 'Something went wrong while saving the employee.',
+      );
     }
   }
 
@@ -1293,7 +1431,11 @@ export class AddEmployeeWizardComponent implements OnDestroy {
     this.submitAttempted.set(true);
     this.reportingAttempted.set(true);
     this.workSetupAttempted.set(true);
-    if (!this.validateSelectedPosition() || this.hasIdentityErrors() || this.hasBlockingEmployeeNumber()) {
+    if (
+      !this.validateSelectedPosition() ||
+      this.hasIdentityErrors() ||
+      this.hasBlockingEmployeeNumber()
+    ) {
       this.store.goToStep('employee_details');
       return;
     }
@@ -1315,7 +1457,9 @@ export class AddEmployeeWizardComponent implements OnDestroy {
     // otherwise be missing on the backend and finalize fails with a stale-data error.
     const saved = await this.store.saveDraft(this.store.step());
     if (!saved) {
-      this.notificationService.error(this.store.saveError() ?? 'Failed to save draft before finalization.');
+      this.notificationService.error(
+        this.store.saveError() ?? 'Failed to save draft before finalization.',
+      );
       return;
     }
     const draftId = saved.id;
@@ -1329,7 +1473,10 @@ export class AddEmployeeWizardComponent implements OnDestroy {
   }
 
   /** What the wizard does with a successful finalize answer. Public so specs can drive it directly. */
-  async applyFinalizeResponse(response: FinalizeOnboardingDraftResponse, draftId: string): Promise<void> {
+  async applyFinalizeResponse(
+    response: FinalizeOnboardingDraftResponse,
+    draftId: string,
+  ): Promise<void> {
     if (response.messageKey === SELF_EMPLOYEE_CREATED) {
       // Your own profile: no invitation, and you stay where you started (the home screen reloads).
       this.notificationService.success("You're set up as an employee");
@@ -1345,18 +1492,25 @@ export class AddEmployeeWizardComponent implements OnDestroy {
       await this.router.navigate(['/people/employees']);
       this.store.reset();
     } else if (response.positionApprovalPending) {
-      this.notificationService.info('Position approval was requested before the invitation can be sent.');
+      this.notificationService.info(
+        'Position approval was requested before the invitation can be sent.',
+      );
       this.saved.emit({ finalized: true, draftId });
       this.closed.emit();
       void this.draftsStore.load();
       await this.router.navigate(['/people/employees']);
       this.store.reset();
-    } else if (response.status === 'waiting_for_seat' || response.draftReason === 'waiting_for_seat') {
+    } else if (
+      response.status === 'waiting_for_seat' ||
+      response.draftReason === 'waiting_for_seat'
+    ) {
       this.notificationService.info('No seat is available. The draft was saved for follow-up.');
       this.saved.emit({ finalized: false, draftId });
       void this.draftsStore.load();
     } else if (response.draftReason === 'seat_configuration_required') {
-      this.notificationService.warning('Seat policy is not configured. The draft was saved, but invitation cannot be sent yet.');
+      this.notificationService.warning(
+        'Seat policy is not configured. The draft was saved, but invitation cannot be sent yet.',
+      );
       this.saved.emit({ finalized: false, draftId });
       void this.draftsStore.load();
     } else if (response.draftReason === 'position_approval_rejected') {
@@ -1381,7 +1535,11 @@ export class AddEmployeeWizardComponent implements OnDestroy {
 
   /** Any step already reached. Going back is always allowed; going forward still runs the checks (see advanceTo). */
   canJumpToStep(targetIndex: number): boolean {
-    return targetIndex !== this.stepIndex() && targetIndex >= 0 && targetIndex <= this.furthestStepIndex();
+    return (
+      targetIndex !== this.stepIndex() &&
+      targetIndex >= 0 &&
+      targetIndex <= this.furthestStepIndex()
+    );
   }
 
   jumpToStep(targetIndex: number): void {

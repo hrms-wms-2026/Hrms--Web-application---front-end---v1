@@ -88,7 +88,8 @@ export interface DraftListParams {
   mine?: boolean;
 }
 
-export type DraftStatus = 'draft' | 'waiting_for_seat' | 'waiting_for_position_approval' | 'cancelled' | 'finalized';
+export type DraftStatus =
+  'draft' | 'waiting_for_seat' | 'waiting_for_position_approval' | 'cancelled' | 'finalized';
 
 export type DraftReason =
   | 'saved_manually'
@@ -111,7 +112,7 @@ export const DRAFT_STATUS_LABELS: Record<DraftStatus, string> = {
   waiting_for_seat: 'Draft',
   waiting_for_position_approval: 'Draft',
   cancelled: 'Cancelled',
-  finalized: 'Finalized'
+  finalized: 'Finalized',
 };
 
 export interface SaveOnboardingDraftPayload {
@@ -142,6 +143,7 @@ export interface WorkModeOption {
   readonly photoRequired?: boolean;
   readonly selfRegistersLocation?: boolean;
   readonly allowsDailyLocationChoice?: boolean;
+  readonly clockInRequired?: boolean;
 }
 
 /** One person in the chosen manager's reporting chain (backend ReportingChainNodeResponse). */

@@ -97,14 +97,15 @@ export const ATTENDANCE_SUMMARY_COLUMNS: readonly ReportColumn[] = [
   { key: 'absentDays', label: 'Absent', format: 'number' },
   { key: 'leaveDays', label: 'Leave', format: 'number' },
   { key: 'pendingDays', label: 'Not yet recorded', format: 'number' },
+  { key: 'notRequiredDays', label: 'Clock-in not required', format: 'number' },
   { key: 'attendanceRate', label: 'Attendance %', format: 'percent' },
 ];
 
-/** Position and "not yet recorded" are opt-in. */
+/** Position, "not yet recorded" and "clock-in not required" are opt-in. */
 export const DEFAULT_ATTENDANCE_SUMMARY_COLUMNS: readonly string[] =
-  ATTENDANCE_SUMMARY_COLUMNS.filter((c) => c.key !== 'position' && c.key !== 'pendingDays').map(
-    (c) => c.key,
-  );
+  ATTENDANCE_SUMMARY_COLUMNS.filter(
+    (c) => !['position', 'pendingDays', 'notRequiredDays'].includes(c.key),
+  ).map((c) => c.key);
 
 /** Every timesheet column. Matches TimesheetReportColumns.All. */
 export const TIMESHEET_COLUMNS: readonly ReportColumn[] = [
@@ -156,6 +157,7 @@ export const DAILY_REGISTER_STATUSES: readonly ReportStatusOption[] = [
   { value: 'absent', label: 'Absent' },
   { value: 'leave', label: 'Leave' },
   { value: 'pending', label: 'Not yet recorded' },
+  { value: 'not_required', label: 'Not required' },
 ];
 
 /** Every leave taken column. Matches LeaveTakenReportColumns.All. */
@@ -688,7 +690,7 @@ export const REPORTS: readonly ReportDefinition[] = [
     negativeFilter: false,
     rowNoun: ['employee', 'employees'],
     footnote:
-      'Present includes late days. Attendance is present ÷ (present + absent); leave is not counted against it.',
+      'Present includes late days. Attendance is present ÷ (present + absent); leave and days without required clock-in are not counted against it.',
   },
   {
     id: 'checklist-progress',
@@ -1103,6 +1105,7 @@ export interface AttendanceSummaryRow {
   absentDays: number;
   leaveDays: number;
   pendingDays: number;
+  notRequiredDays?: number;
   attendanceRate: number | null;
 }
 
