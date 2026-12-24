@@ -145,6 +145,11 @@ function setup(
     authenticated: signal(true),
     employeeId: signal<string | null>(opts.employeeId === undefined ? 'emp-1' : opts.employeeId),
     loading: signal(opts.permissionsLoading ?? false),
+    email: signal('a@example.test'),
+    workspaceSlug: signal('acme'),
+    managesPeople: signal(false),
+    permissions: signal<string[]>([]),
+    activeModules: signal<string[]>([]),
   };
   const api = {
     listMine: vi.fn(() =>

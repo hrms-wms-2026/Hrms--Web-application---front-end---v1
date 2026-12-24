@@ -184,6 +184,10 @@ export class ActionCenterCardComponent implements OnInit {
       (this.showRail() && this.store.loading() && !this.store.data()) ||
       (this.ledProgressStore.loading() && !this.ledProgressStore.data()),
   );
+  /** A request is running, whether or not an earlier visit's list is still in the shared store. */
+  private readonly requesting = computed(
+    () => (this.showRail() && this.store.loading()) || this.ledProgressStore.loading(),
+  );
   protected readonly errored = computed(
     () =>
       (this.showRail() && !!this.store.error() && !this.store.data()) ||
@@ -219,8 +223,8 @@ export class ActionCenterCardComponent implements OnInit {
       if (ids) void this.directory.ensureLoaded(ids.split(','));
     });
     effect(() => {
-      const loading = this.loading();
-      if (this.initialLoadStarted && !loading) this.settleInitialOnce();
+      const requesting = this.requesting();
+      if (this.initialLoadStarted && !requesting) this.settleInitialOnce();
     });
   }
 
@@ -350,8 +354,9 @@ export class ActionCenterCardComponent implements OnInit {
     });
   }
 
+  /** Never ready on an earlier visit's list: approvals may have been decided since, so wait for the new answer. */
   private settleInitialIfTerminal(): void {
-    if (!this.loading()) this.settleInitialOnce();
+    if (!this.requesting()) this.settleInitialOnce();
   }
 
   private settleInitialOnce(): void {

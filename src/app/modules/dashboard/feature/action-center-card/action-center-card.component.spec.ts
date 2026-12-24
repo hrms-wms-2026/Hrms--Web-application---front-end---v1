@@ -262,6 +262,28 @@ describe('ActionCenterCardComponent', () => {
     expect(initialReady.settle).toHaveBeenCalledOnce();
   });
 
+  it('is not ready on the list of an earlier visit until the new answer arrives', async () => {
+    const initialReady = { settle: vi.fn() };
+    const { fixture: firstVisit, getActionItems } = await setup({
+      caps: capabilities({ canReviewPeopleApprovals: true }),
+      initialReady,
+    });
+    firstVisit.destroy();
+    initialReady.settle.mockClear();
+    const pending = new Subject<TeamActionItemsResponse>();
+    getActionItems.mockReturnValue(pending);
+
+    const secondVisit = TestBed.createComponent(ActionCenterCardComponent);
+    secondVisit.detectChanges();
+    expect(initialReady.settle).not.toHaveBeenCalled();
+
+    pending.next({ legalEntityId: 'le-1', sources: [] });
+    pending.complete();
+    await secondVisit.whenStable();
+    secondVisit.detectChanges();
+    expect(initialReady.settle).toHaveBeenCalledOnce();
+  });
+
   it('settles_initial_readiness_for_error_and_when_the_approval_rail_never_starts', async () => {
     const errorReady = { settle: vi.fn() };
     await setup({
