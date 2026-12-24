@@ -62,6 +62,11 @@ export class WidgetDataStore implements WidgetDataContext {
     const stamp = this.returnCache.stamp();
     const sub = this.api.widgetData(id).subscribe({
       next: (res) => {
+        if (res.status === 'error' && this._state().cached) {
+          // Keep the remembered copy, still marked, so the frame can say it is not current.
+          this._state.update((s) => ({ ...s, status: 'error', error: 'REFRESH_FAILED' }));
+          return;
+        }
         this._state.set({
           status: res.status,
           fetchedAt: res.fetchedAt,

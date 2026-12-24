@@ -261,6 +261,22 @@ describe('DashboardStore', () => {
       );
     });
 
+    it('says so when the server answers with an error status, too', async () => {
+      const { store, data, manifestArrives } = await visitThenReturn();
+      await manifestArrives();
+      data['i-week'].next({
+        instanceId: 'i-week',
+        status: 'error',
+        fetchedAt: null,
+        payload: null,
+      });
+      await vi.waitFor(() => expect(widgetOf(store, 'i-week')?.dataState.status).toBe('error'));
+      expect(widgetOf(store, 'i-week')).toMatchObject({
+        data: 'old i-week',
+        dataState: { cached: true },
+      });
+    });
+
     it('removes the remembered dashboard and shows the error when the layout cannot be confirmed', async () => {
       const { store, manifest, done } = await visitThenReturn();
       manifest.error(new HttpErrorResponse({ status: 403 }));

@@ -65,6 +65,16 @@ function initialContent(source: ManifestWidget['dataSource']): WidgetContent {
   return { dataState: { ...state, fetchedAt: null }, data: null };
 }
 
+/** A widget whose request failed. A remembered copy stays, still marked, so its frame can say it is not current. */
+function failedContent(item: BootstrapWidget): BootstrapWidget {
+  return {
+    ...item,
+    dataState: item.dataState.cached
+      ? { ...item.dataState, status: 'error', error: 'REFRESH_FAILED' }
+      : { status: 'error', fetchedAt: null, error: 'REFRESH_FAILED' },
+  };
+}
+
 function toBootstrap(
   manifest: DashboardManifest,
   contentOf: (widget: ManifestWidget) => WidgetContent,
@@ -691,15 +701,17 @@ export class DashboardStore {
                   ...current,
                   widgets: current.widgets.map((item) =>
                     item.instanceId === response.instanceId
-                      ? {
-                          ...item,
-                          dataState: {
-                            status: response.status,
-                            fetchedAt: response.fetchedAt,
-                            error: null,
-                          },
-                          data: response.payload,
-                        }
+                      ? response.status === 'error' && item.dataState.cached
+                        ? failedContent(item)
+                        : {
+                            ...item,
+                            dataState: {
+                              status: response.status,
+                              fetchedAt: response.fetchedAt,
+                              error: null,
+                            },
+                            data: response.payload,
+                          }
                       : item,
                   ),
                 }
@@ -758,16 +770,7 @@ export class DashboardStore {
       current
         ? {
             ...current,
-            widgets: current.widgets.map((item) =>
-              matches(item)
-                ? {
-                    ...item,
-                    dataState: item.dataState.cached
-                      ? { ...item.dataState, status: 'error', error: 'REFRESH_FAILED' }
-                      : { status: 'error', fetchedAt: null, error: 'REFRESH_FAILED' },
-                  }
-                : item,
-            ),
+            widgets: current.widgets.map((item) => (matches(item) ? failedContent(item) : item)),
           }
         : current,
     );

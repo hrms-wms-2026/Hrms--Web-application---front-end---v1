@@ -104,6 +104,19 @@ describe('WidgetFrameComponent', () => {
       expect(notice(el)).toBeNull();
     });
 
+    it('still says so when Retry is answered with an error status', async () => {
+      registry['fake'] = { load: fake };
+      const fixture = await setup(cached('error'));
+      const el = fixture.nativeElement as HTMLElement;
+      const answer = new Subject<WidgetDataResponse>();
+      vi.mocked(TestBed.inject(DashboardLayoutApiService).widgetData).mockReturnValue(answer);
+
+      el.querySelector<HTMLButtonElement>('[data-testid="widget-cached-retry"]')!.click();
+      answer.next({ instanceId: 'w1', status: 'error', fetchedAt: null, payload: null });
+      fixture.detectChanges();
+      expect(notice(el)?.textContent).toContain("Couldn't update");
+    });
+
     it('says nothing about data that came from the server', async () => {
       registry['fake'] = { load: fake };
       const fixture = await setup(widget());
