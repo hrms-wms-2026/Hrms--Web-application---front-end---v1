@@ -13,9 +13,12 @@ import {
   DashboardManifest,
   DashboardKey,
   GridRect,
+  ManifestWidget,
+  WidgetDataState,
   readLayoutProblem,
 } from '../models/dashboard-layout.model';
 import { OFF_GRID_WIDGET_KEYS } from '../widgets/widget-registry';
+import { DashboardReturnCache } from './dashboard-return-cache';
 import {
   DashboardPerformanceMarks,
   markDashboard,
@@ -48,6 +51,46 @@ export const DASHBOARD_MANIFEST_LOADING = new InjectionToken<boolean>(
     factory: () => environment.dashboardManifestLoading,
   },
 );
+
+type WidgetContent = Pick<BootstrapWidget, 'dataState' | 'data'>;
+
+/** A widget's content before its data request has answered. */
+function initialContent(source: ManifestWidget['dataSource']): WidgetContent {
+  const state: Pick<WidgetDataState, 'status' | 'error'> =
+    source === 'server'
+      ? { status: 'loading', error: null }
+      : source === 'client'
+        ? { status: 'client', error: null }
+        : { status: 'error', error: 'UNSUPPORTED_WIDGET' };
+  return { dataState: { ...state, fetchedAt: null }, data: null };
+}
+
+function toBootstrap(
+  manifest: DashboardManifest,
+  contentOf: (widget: ManifestWidget) => WidgetContent,
+): DashboardBootstrap {
+  return {
+    id: manifest.id,
+    key: manifest.key,
+    title: manifest.title,
+    layoutVersion: manifest.layoutVersion,
+    grid: manifest.grid,
+    widgets: manifest.widgets.map((widget) => {
+      const { dataState, data } = contentOf(widget);
+      return {
+        instanceId: widget.instanceId,
+        widgetKey: widget.widgetKey,
+        title: widget.title,
+        layout: widget.layout,
+        size: widget.size,
+        dataState,
+        data,
+      };
+    }),
+    hasAllowedGatedWidgets: manifest.hasAllowedGatedWidgets,
+    capabilitiesUnavailable: manifest.capabilitiesUnavailable,
+  };
+}
 
 interface Item {
   id: string;
@@ -92,6 +135,7 @@ export class DashboardStore {
   private readonly api = inject(DashboardLayoutApiService);
   private readonly notifications = inject(NotificationService);
   private readonly manifestLoadingEnabled = inject(DASHBOARD_MANIFEST_LOADING);
+  private readonly returnCache = inject(DashboardReturnCache);
 
   private dashboardId: string | null = null;
   private dashboardKey: DashboardKey | null = null;
@@ -102,6 +146,8 @@ export class DashboardStore {
   private editBase: DashboardBootstrap | null = null;
   /** A refresh was skipped (or its result discarded) while editing; re-bootstrap once editing ends. */
   private staleWhileEditing = false;
+  /** The dashboard on screen is the remembered copy; the server has not confirmed its layout yet. */
+  private showingRemembered = false;
 
   readonly bootstrap = signal<DashboardBootstrap | null>(null);
   readonly editing = signal(false);
@@ -525,7 +571,9 @@ export class DashboardStore {
     manifestRequest: () => Observable<DashboardManifest>,
   ): Promise<void> {
     this.phase.set('manifestLoading');
+    this.showRemembered(bp);
     markDashboard(DashboardPerformanceMarks.manifestStart);
+    const stamp = this.returnCache.stamp();
     let manifest: DashboardManifest;
     try {
       manifest = await firstValueFrom(manifestRequest().pipe(takeUntil(this.refreshCancelled)));
@@ -535,6 +583,13 @@ export class DashboardStore {
         this.staleWhileEditing = true;
         return;
       }
+      if (this.showingRemembered) {
+        // The layout could not be confirmed (offline, or access was removed): don't pass the old one off as current.
+        this.showingRemembered = false;
+        this.returnCache.clear();
+        this.bootstrap.set(null);
+      }
+      this.failWaitingWidgets();
       throw err;
     }
     if (token !== this.refreshSeq) return;
@@ -542,6 +597,8 @@ export class DashboardStore {
       this.staleWhileEditing = true;
       return;
     }
+    this.showingRemembered = false;
+    this.returnCache.storeManifest(bp, manifest, stamp);
 
     markDashboard(DashboardPerformanceMarks.manifestEnd);
     measureDashboard(
@@ -563,41 +620,32 @@ export class DashboardStore {
       currentSet.size === nextSet.size && [...currentSet].every((key) => nextSet.has(key));
     const previous =
       retention === 'preserve' || (retention === 'auto' && sameWidgetSet) ? current : null;
-    const boot: DashboardBootstrap = {
-      id: manifest.id,
-      key: manifest.key,
-      title: manifest.title,
-      layoutVersion: manifest.layoutVersion,
-      grid: manifest.grid,
-      widgets: manifest.widgets.map((widget) => {
-        const existing = previous?.widgets.find(
-          (item) => item.instanceId === widget.instanceId && item.widgetKey === widget.widgetKey,
-        );
-        const retainServerData =
-          widget.dataSource === 'server' &&
-          existing !== undefined &&
+    const boot = toBootstrap(manifest, (widget) => {
+      const sameWidget = (item: BootstrapWidget): boolean =>
+        item.instanceId === widget.instanceId && item.widgetKey === widget.widgetKey;
+      if (widget.dataSource === 'server') {
+        // A remembered copy stays on screen, marked as such, but is always fetched again below.
+        const shown = current?.widgets.find(sameWidget);
+        if (shown?.dataState.cached) {
+          return shown.dataState.status === 'loading'
+            ? shown
+            : {
+                dataState: { ...shown.dataState, status: 'loading', error: null },
+                data: shown.data,
+              };
+        }
+        const existing = previous?.widgets.find(sameWidget);
+        if (
+          existing &&
           (existing.dataState.status === 'success' ||
             (existing.dataState.status === 'error' &&
-              existing.dataState.error !== 'UNSUPPORTED_WIDGET'));
-        return {
-          instanceId: widget.instanceId,
-          widgetKey: widget.widgetKey,
-          title: widget.title,
-          layout: widget.layout,
-          size: widget.size,
-          dataState: retainServerData
-            ? existing.dataState
-            : widget.dataSource === 'server'
-              ? { status: 'loading' as const, fetchedAt: null, error: null }
-              : widget.dataSource === 'client'
-                ? { status: 'client' as const, fetchedAt: null, error: null }
-                : { status: 'error' as const, fetchedAt: null, error: 'UNSUPPORTED_WIDGET' },
-          data: retainServerData ? existing.data : null,
-        };
-      }),
-      hasAllowedGatedWidgets: manifest.hasAllowedGatedWidgets,
-      capabilitiesUnavailable: manifest.capabilitiesUnavailable,
-    };
+              existing.dataState.error !== 'UNSUPPORTED_WIDGET'))
+        ) {
+          return existing;
+        }
+      }
+      return initialContent(widget.dataSource);
+    });
     this.bootstrap.set(boot);
     this.acceptedLoadRevision.update((revision) => revision + 1);
     this.invalidateAvailable();
@@ -622,6 +670,7 @@ export class DashboardStore {
     const worker = async (): Promise<void> => {
       while (nextIndex < serverWidgets.length) {
         const widget = serverWidgets[nextIndex++];
+        const dataStamp = this.returnCache.stamp();
         try {
           const response = await firstValueFrom(
             this.api
@@ -629,6 +678,13 @@ export class DashboardStore {
               .pipe(takeUntil(this.refreshCancelled)),
           );
           if (token !== this.refreshSeq) return;
+          if (response.status === 'success') {
+            this.returnCache.storeWidgetData(
+              response.instanceId,
+              { data: response.payload, fetchedAt: response.fetchedAt },
+              dataStamp,
+            );
+          }
           this.bootstrap.update((current) =>
             current
               ? {
@@ -652,21 +708,7 @@ export class DashboardStore {
         } catch (error) {
           if (this.isManifestStale(error)) throw error;
           if (token !== this.refreshSeq) return;
-          this.bootstrap.update((current) =>
-            current
-              ? {
-                  ...current,
-                  widgets: current.widgets.map((item) =>
-                    item.instanceId === widget.instanceId
-                      ? {
-                          ...item,
-                          dataState: { status: 'error', fetchedAt: null, error: 'REFRESH_FAILED' },
-                        }
-                      : item,
-                  ),
-                }
-              : current,
-          );
+          this.failWidgets((item) => item.instanceId === widget.instanceId);
         }
       }
     };
@@ -678,12 +720,57 @@ export class DashboardStore {
         await this.refresh(false, 'invalidate');
         return;
       }
+      this.failWaitingWidgets();
       throw err;
     }
     if (token === this.refreshSeq) {
       this.markDataSettled();
       this.markReadyAndPrefetchAvailable();
     }
+  }
+
+  /** Coming back to the dashboard: put the remembered copy on screen while the server is asked again. */
+  private showRemembered(bp: Breakpoint): void {
+    if (this.bootstrap() || !this.dashboardKey) return;
+    const manifest = this.returnCache.manifest(this.dashboardKey, bp);
+    if (!manifest) return;
+    this.showingRemembered = true;
+    this.bootstrap.set(
+      toBootstrap(manifest, (widget) => {
+        const copy =
+          widget.dataSource === 'server' ? this.returnCache.widgetData(widget.instanceId) : null;
+        if (!copy) return initialContent(widget.dataSource);
+        return {
+          dataState: { status: 'loading', fetchedAt: copy.fetchedAt, error: null, cached: true },
+          data: copy.data,
+        };
+      }),
+    );
+  }
+
+  /** No request is coming for these any more: let their cards fetch for themselves instead of waiting for ever. */
+  private failWaitingWidgets(): void {
+    this.failWidgets((item) => item.dataState.status === 'loading');
+  }
+
+  private failWidgets(matches: (item: BootstrapWidget) => boolean): void {
+    this.bootstrap.update((current) =>
+      current
+        ? {
+            ...current,
+            widgets: current.widgets.map((item) =>
+              matches(item)
+                ? {
+                    ...item,
+                    dataState: item.dataState.cached
+                      ? { ...item.dataState, status: 'error', error: 'REFRESH_FAILED' }
+                      : { status: 'error', fetchedAt: null, error: 'REFRESH_FAILED' },
+                  }
+                : item,
+            ),
+          }
+        : current,
+    );
   }
 
   async ensureAvailable(): Promise<void> {

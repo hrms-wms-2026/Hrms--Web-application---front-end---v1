@@ -2,6 +2,7 @@ import { DestroyRef, inject, Injectable, InjectionToken, Signal, signal } from '
 import { Subscription } from 'rxjs';
 import { DashboardLayoutApiService } from '../data-access/dashboard-layout-api.service';
 import { WidgetDataState } from '../models/dashboard-layout.model';
+import { DashboardReturnCache } from '../state/dashboard-return-cache';
 
 /** What a widget card sees when rendered inside a dashboard frame. */
 export interface WidgetDataContext<T = unknown> {
@@ -23,7 +24,12 @@ export const WIDGET_DATA = new InjectionToken<WidgetDataContext>('WIDGET_DATA');
 @Injectable()
 export class WidgetDataStore implements WidgetDataContext {
   private readonly api = inject(DashboardLayoutApiService);
-  private readonly _state = signal<WidgetDataState>({ status: 'not_loaded', fetchedAt: null, error: null });
+  private readonly returnCache = inject(DashboardReturnCache);
+  private readonly _state = signal<WidgetDataState>({
+    status: 'not_loaded',
+    fetchedAt: null,
+    error: null,
+  });
   private readonly _data = signal<unknown>(null);
   private inFlight: Subscription | null = null;
   private id = '';
@@ -52,10 +58,23 @@ export class WidgetDataStore implements WidgetDataContext {
       return;
     }
     this._state.update((s) => ({ ...s, status: 'loading' }));
-    const sub = this.api.widgetData(this.id).subscribe({
+    const id = this.id;
+    const stamp = this.returnCache.stamp();
+    const sub = this.api.widgetData(id).subscribe({
       next: (res) => {
-        this._state.set({ status: res.status, fetchedAt: res.fetchedAt, error: res.status === 'error' ? 'REFRESH_FAILED' : null });
+        this._state.set({
+          status: res.status,
+          fetchedAt: res.fetchedAt,
+          error: res.status === 'error' ? 'REFRESH_FAILED' : null,
+        });
         this._data.set(res.payload);
+        if (res.status === 'success') {
+          this.returnCache.storeWidgetData(
+            id,
+            { data: res.payload, fetchedAt: res.fetchedAt },
+            stamp,
+          );
+        }
       },
       error: () => {
         this.inFlight = null;
@@ -63,7 +82,7 @@ export class WidgetDataStore implements WidgetDataContext {
       },
       complete: () => {
         this.inFlight = null;
-      }
+      },
     });
     // A synchronous completion has already run complete(); only remember still-open subscriptions.
     this.inFlight = sub.closed ? null : sub;

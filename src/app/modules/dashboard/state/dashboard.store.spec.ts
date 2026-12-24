@@ -1,7 +1,10 @@
 import { HttpErrorResponse } from '@angular/common/http';
+import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { NEVER, Subject, of, throwError } from 'rxjs';
 import { afterEach, vi } from 'vitest';
+import { AuthStore } from '../../../core/auth/state/auth.store';
+import { ServerChangesService } from '../../../core/state/server-changes.service';
 import { NotificationService } from '../../../core/services/notification.service';
 import { DashboardLayoutApiService } from '../data-access/dashboard-layout-api.service';
 import {
@@ -119,6 +122,16 @@ function manifestStale(): HttpErrorResponse {
   });
 }
 
+const signedIn = {
+  authenticated: signal(true),
+  email: signal('a@example.test'),
+  workspaceSlug: signal('acme'),
+  employeeId: signal('emp-1'),
+  managesPeople: signal(false),
+  permissions: signal<string[]>([]),
+  activeModules: signal<string[]>([]),
+};
+
 describe('DashboardStore', () => {
   afterEach(() => vi.unstubAllGlobals());
 
@@ -148,6 +161,7 @@ describe('DashboardStore', () => {
         { provide: DASHBOARD_MANIFEST_LOADING, useValue: manifestLoading },
         { provide: DashboardLayoutApiService, useValue: api },
         { provide: NotificationService, useValue: notifications },
+        { provide: AuthStore, useValue: signedIn },
       ],
     });
     return { store: TestBed.inject(DashboardStore), api, notifications };
@@ -158,6 +172,136 @@ describe('DashboardStore', () => {
     await ctx.store.load('my-work');
     return ctx;
   }
+
+  describe('coming back to My Work', () => {
+    const answer = (instanceId: string, payload: unknown) =>
+      of({ instanceId, status: 'success' as const, fetchedAt: 'first', payload });
+    const layout = () =>
+      manifestOf([
+        manifestWidget('i-week', 'today-total-time', 'server', 0, 0),
+        manifestWidget('i-actions', 'action-center', 'server', 6, 0),
+        manifestWidget('i-clock', 'today-at-a-glance', 'client', 0, 2),
+      ]);
+    const widgetOf = (store: DashboardStore, id: string) =>
+      store.bootstrap()?.widgets.find((w) => w.instanceId === id);
+
+    /** Visits the dashboard once, leaves it, and returns with every next request still pending. */
+    async function visitThenReturn(between: () => void = () => undefined) {
+      const { store: first, api } = setup([], true);
+      api.manifestByKey.mockReturnValue(of(layout()));
+      api.widgetData.mockImplementation((id: string) => answer(id, `old ${id}`));
+      await first.load('my-work', 'desktop');
+      first.dispose();
+      between();
+
+      const manifest = new Subject<DashboardManifest>();
+      const data: Record<string, Subject<unknown>> = {
+        'i-week': new Subject(),
+        'i-actions': new Subject(),
+      };
+      api.manifestByKey.mockReset().mockReturnValue(manifest);
+      api.widgetData.mockReset().mockImplementation((id: string) => data[id]);
+      const store = TestBed.runInInjectionContext(() => new DashboardStore());
+      const done = store.load('my-work', 'desktop');
+      const manifestArrives = async () => {
+        manifest.next(layout());
+        manifest.complete();
+        await vi.waitFor(() => expect(api.widgetData).toHaveBeenCalled());
+      };
+      return { store, api, manifest, data, done, manifestArrives };
+    }
+
+    it('shows the remembered layout and card at once, marked as not confirmed', async () => {
+      const { store } = await visitThenReturn();
+      expect(widgetOf(store, 'i-week')).toMatchObject({
+        data: 'old i-week',
+        dataState: { status: 'loading', cached: true },
+      });
+    });
+
+    it('shows approvals as loading, never as an old list', async () => {
+      const { store } = await visitThenReturn();
+      expect(widgetOf(store, 'i-actions')).toMatchObject({
+        data: null,
+        dataState: { status: 'loading' },
+      });
+      expect(widgetOf(store, 'i-actions')?.dataState.cached).toBeUndefined();
+    });
+
+    it('always asks the server again, once per card, and replaces the old data', async () => {
+      const { store, api, data, manifestArrives } = await visitThenReturn();
+      await manifestArrives();
+      expect(widgetOf(store, 'i-week')).toMatchObject({ data: 'old i-week' });
+      expect(api.widgetData.mock.calls.map(([id]) => id).sort()).toEqual(['i-actions', 'i-week']);
+
+      data['i-week'].next({
+        instanceId: 'i-week',
+        status: 'success',
+        fetchedAt: 'second',
+        payload: 'new',
+      });
+      await vi.waitFor(() => expect(widgetOf(store, 'i-week')?.data).toBe('new'));
+      expect(widgetOf(store, 'i-week')?.dataState).toEqual({
+        status: 'success',
+        fetchedAt: 'second',
+        error: null,
+      });
+    });
+
+    it('says so when the refresh fails instead of passing the old data off as current', async () => {
+      const { store, data, manifestArrives } = await visitThenReturn();
+      await manifestArrives();
+      data['i-week'].error(new HttpErrorResponse({ status: 500 }));
+      await vi.waitFor(() =>
+        expect(widgetOf(store, 'i-week')?.dataState).toMatchObject({
+          status: 'error',
+          error: 'REFRESH_FAILED',
+          cached: true,
+        }),
+      );
+    });
+
+    it('removes the remembered dashboard and shows the error when the layout cannot be confirmed', async () => {
+      const { store, manifest, done } = await visitThenReturn();
+      manifest.error(new HttpErrorResponse({ status: 403 }));
+      await done;
+      expect(store.bootstrap()).toBeNull();
+      expect(store.error()).not.toBeNull();
+    });
+
+    it('does not allow customizing until the layout is confirmed', async () => {
+      const { store } = await visitThenReturn();
+      store.startEditing();
+      expect(store.editing()).toBe(false);
+    });
+
+    it('loads card data normally after the user changed a task', async () => {
+      const { store } = await visitThenReturn(() =>
+        TestBed.inject(ServerChangesService).markData(),
+      );
+      expect(widgetOf(store, 'i-week')).toMatchObject({ data: null });
+      expect(widgetOf(store, 'i-week')?.dataState.cached).toBeUndefined();
+    });
+
+    it('remembers nothing after the user or company changed', async () => {
+      const { store } = await visitThenReturn(() =>
+        TestBed.inject(ServerChangesService).markContext(),
+      );
+      expect(store.bootstrap()).toBeNull();
+    });
+  });
+
+  it('releases cards that wait for data when the dashboard gives up on them', async () => {
+    const { store, api } = setup([], true);
+    api.manifestByKey.mockReturnValue(
+      of(manifestOf([manifestWidget('i-server', 'server-card', 'server', 0, 0)])),
+    );
+    api.widgetData.mockReturnValue(throwError(() => manifestStale()));
+
+    await store.load('my-work', 'desktop');
+
+    expect(store.bootstrap()?.widgets[0].dataState.status).toBe('error');
+  });
 
   it('load finds the dashboard by key then bootstraps and fetches available', async () => {
     const { store, api } = await loaded();
