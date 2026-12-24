@@ -1,6 +1,8 @@
+import { BehaviorSubject, of } from 'rxjs';
+import { InboxApiService } from '../../../inbox/data-access/inbox-api.service';
 import { signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { provideRouter, Router } from '@angular/router';
+import { ActivatedRoute, Data, provideRouter, Router } from '@angular/router';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { PermissionService } from '../../../../core/auth/state/permission.service';
 import { AttendanceCorrectionResponse } from '../../models/attendance-correction.model';
@@ -285,8 +287,12 @@ describe('TimeTrackingComponent', () => {
     await TestBed.configureTestingModule({
       imports: [TimeTrackingComponent],
       providers: [
-        provideRouter([]),
+        provideRouter([{ path: 'attendance/team', children: [] }]),
         { provide: TimeTrackingStore, useValue: store },
+        {
+          provide: InboxApiService,
+          useValue: { list: () => of({ items: [], total: 0, page: 1, pageSize: 5 }) },
+        },
         {
           provide: PermissionService,
           useValue: {
@@ -304,6 +310,12 @@ describe('TimeTrackingComponent', () => {
     const fixture = TestBed.createComponent(TimeTrackingComponent);
     fixture.detectChanges();
     return { fixture, store };
+  }
+
+  /** As if opened from the sidebar's Team attendance. */
+  function openTeamPage(fixture: ComponentFixture<TimeTrackingComponent>): void {
+    (TestBed.inject(ActivatedRoute).data as BehaviorSubject<Data>).next({ view: 'team' });
+    fixture.detectChanges();
   }
 
   it('an approve-only user without coverage never reaches Team view - attendance:approve alone does not imply coverage', async () => {
@@ -346,7 +358,7 @@ describe('TimeTrackingComponent', () => {
     );
     expect(fixture.componentInstance.canShowTeamView()).toBe(true);
     expect(fixture.componentInstance.hasApproveAccess()).toBe(false);
-    fixture.componentInstance.selectViewMode('team');
+    openTeamPage(fixture);
     fixture.detectChanges();
     expect(store.loadCoveredHistory).toHaveBeenCalled();
     expect(store.loadApprovalInbox).not.toHaveBeenCalled();
@@ -364,8 +376,9 @@ describe('TimeTrackingComponent', () => {
       ['attendance:read'],
     );
     const router = TestBed.inject(Router);
+    openTeamPage(fixture);
 
-    await router.navigateByUrl('/?view=team&employeeId=emp-9&from=2026-09-01&to=2026-09-30');
+    await router.navigateByUrl('/?employeeId=emp-9&from=2026-09-01&to=2026-09-30');
     fixture.detectChanges();
 
     expect(store.loadCoveredHistory).toHaveBeenLastCalledWith(
@@ -388,27 +401,22 @@ describe('TimeTrackingComponent', () => {
     expect(fixture.nativeElement.querySelector('[data-testid="employee-filter-note"]')).toBeNull();
   });
 
-  it('places the MY/TEAM switcher in the breadcrumb header beside the request action', async () => {
-    const { fixture } = await setup({ canViewCoveredEmployees: true }, true, [], [], [], {}, [
-      'attendance:read',
-    ]);
-    const element = fixture.nativeElement as HTMLElement;
-    const header = element.querySelector('.time-tracking-header');
-    const headerActions = header?.querySelector('.time-tracking-header-actions');
-    const toggle = headerActions?.querySelector('.attendance-view-toggle');
-    const requestAction = headerActions?.querySelector('[data-testid="request-work-area-change"]');
+  it('has no MY/TEAM switch: Team attendance is a page of its own, and only for people who cover someone', async () => {
+    const { fixture, store } = await setup({ canViewCoveredEmployees: true }, true);
+    const navigate = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
+    const el = fixture.nativeElement as HTMLElement;
+    expect(el.querySelector('.time-tracking-header')?.textContent).not.toContain('TEAM');
+    expect(el.querySelector('section[aria-label="Team attendance"]')).toBeNull();
 
-    expect(toggle).toBeTruthy();
-    expect(requestAction).toBeTruthy();
-    if (headerActions && toggle && requestAction) {
-      expect(headerActions.contains(toggle)).toBe(true);
-      expect(headerActions.contains(requestAction)).toBe(true);
-    }
-    expect(
-      Array.from(element.children).some((child) =>
-        child.classList.contains('attendance-view-toggle'),
-      ),
-    ).toBe(false);
+    openTeamPage(fixture);
+    expect(el.querySelector('section[aria-label="Team attendance"]')).toBeTruthy();
+    expect(navigate).not.toHaveBeenCalled();
+    // Requests are about one's own attendance: their forms are on My attendance.
+    expect(el.querySelector('[data-testid="request-work-area-change"]')).toBeNull();
+
+    store.today.update((today) => today && { ...today, canViewCoveredEmployees: false });
+    fixture.detectChanges();
+    expect(navigate).toHaveBeenCalledWith(['/attendance'], { replaceUrl: true });
   });
 
   it('toggles the Request dropdown and shows Attendance correction and Request to change the work mode', async () => {
@@ -485,18 +493,18 @@ describe('TimeTrackingComponent', () => {
     const { fixture } = await setup({ canViewCoveredEmployees: true }, true, [], [], [], {}, [
       'attendance:read',
     ]);
-    fixture.detectChanges();
+    openTeamPage(fixture);
     expect(fixture.nativeElement.querySelector('[aria-label="Team workspace"]')).toBeNull();
     expect(fixture.nativeElement.textContent).toContain('Team attendance');
     expect(fixture.nativeElement.textContent).not.toContain('Approvals');
   });
 
-  it('an approver in Team view finds attendance requests in the Inbox - no embedded approval queue', async () => {
+  it('an approver in Team view sees the requests waiting for them, linked to the Inbox', async () => {
     const { fixture } = await setup({ canViewCoveredEmployees: true }, true, [], [], [], {}, [
       'attendance:read',
       'attendance:approve',
     ]);
-    fixture.detectChanges();
+    openTeamPage(fixture);
     expect(fixture.nativeElement.querySelector('[aria-label="Team workspace"]')).toBeNull();
     expect(fixture.nativeElement.textContent).toContain('Team attendance');
     expect(fixture.nativeElement.querySelector('app-correction-approvals')).toBeNull();
@@ -552,16 +560,12 @@ describe('TimeTrackingComponent', () => {
       true,
       [row],
     );
-    const teamToggle = fixture.nativeElement.querySelectorAll(
-      '.attendance-view-toggle__option',
-    )[1] as HTMLButtonElement;
-    teamToggle.click();
+    openTeamPage(fixture);
     await fixture.whenStable();
     fixture.detectChanges();
     const teamRowText =
       fixture.nativeElement
-        .querySelector('#covered-history-heading')
-        ?.closest('section')
+        .querySelector('section[aria-label="Team attendance"]')
         ?.querySelector('tbody tr')?.textContent ?? '';
 
     expect(teamRowText).toContain(formatForTimezone(row.clockInAt, 'Asia/Colombo'));
@@ -819,10 +823,7 @@ describe('TimeTrackingComponent', () => {
       isOverBreakAllowance: true,
     };
     const { fixture } = await setup({ canViewCoveredEmployees: true }, true, [row]);
-    const teamToggle = fixture.nativeElement.querySelectorAll(
-      '.attendance-view-toggle__option',
-    )[1] as HTMLButtonElement;
-    teamToggle.click();
+    openTeamPage(fixture);
     await fixture.whenStable();
     fixture.detectChanges();
     const text = (fixture.nativeElement as HTMLElement).textContent ?? '';
@@ -833,8 +834,7 @@ describe('TimeTrackingComponent', () => {
     expect(text).not.toContain('worked_during_time_off');
     expect(
       fixture.nativeElement
-        .querySelector('#covered-history-heading')
-        ?.closest('section')
+        .querySelector('section[aria-label="Team attendance"]')
         ?.querySelectorAll('table'),
     ).toHaveLength(1);
   });
@@ -865,10 +865,7 @@ describe('TimeTrackingComponent', () => {
 
   it('shows team attendance with attendance:read', async () => {
     const { fixture } = await setup({ canViewCoveredEmployees: true }, true, [coveredRow]);
-    const teamToggle = fixture.nativeElement.querySelectorAll(
-      '.attendance-view-toggle__option',
-    )[1] as HTMLButtonElement;
-    teamToggle.click();
+    openTeamPage(fixture);
     await fixture.whenStable();
     fixture.detectChanges();
     const text = (fixture.nativeElement as HTMLElement).textContent ?? '';
@@ -942,7 +939,7 @@ describe('TimeTrackingComponent', () => {
     });
     fixture.detectChanges();
 
-    expect((fixture.nativeElement as HTMLElement).textContent).toContain('Attendance detail');
+    expect((fixture.nativeElement as HTMLElement).textContent).toContain('Location check-ins');
   });
 
   it('opens the correction form with the selected work date and clock-in fields', async () => {

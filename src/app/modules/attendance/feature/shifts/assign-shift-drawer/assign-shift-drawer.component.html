@@ -1,0 +1,408 @@
+<app-shift-drawer
+  title="Assign shift"
+  width="77rem"
+  [closeOnBackdrop]="false"
+  (closed)="closed.emit()"
+>
+  @if (conflict()) {
+    <div class="note note--danger" role="alert" data-testid="conflict">
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M12 4 2.5 20h19zM12 10v4M12 17v.01" />
+      </svg>
+      <div>
+        <strong>Assignments changed since you opened this panel. Nothing was saved.</strong>
+        <span
+          >Current schedules have been refreshed. Review the updated rows and choose their actions
+          again.</span
+        >
+      </div>
+    </div>
+  }
+
+  <div class="form">
+    <app-shift-people-field
+      [people]="people()"
+      [selected]="selected()"
+      [open]="pickerOpen()"
+      (toggled)="pickerOpen.set(!pickerOpen())"
+      (removed)="removePerson($event)"
+    />
+    <app-select
+      data-testid="shift-select"
+      label="Shift"
+      [searchable]="false"
+      [options]="shiftOptions()"
+      [value]="shiftChoice()"
+      (valueChange)="chooseShift($event)"
+    >
+      <span selectValue class="shift-value">
+        @if (shift(); as s) {
+          <app-shift-chip [name]="s.name" [colour]="s.colour" /><span>{{ chosenHours() }}</span>
+        } @else if (isCompanyHours()) {
+          <app-shift-chip name="Company hours" />
+        } @else {
+          <span>Choose a shift</span>
+        }
+      </span>
+    </app-select>
+
+    <div>
+      <span class="label" id="working-days-label">Working days</span>
+      <div class="days" role="group" aria-labelledby="working-days-label">
+        @for (day of weekdays; track day.value) {
+          <button
+            type="button"
+            [attr.aria-pressed]="workingDays().includes(day.value) && !isCompanyHours()"
+            [attr.aria-label]="day.label"
+            [disabled]="isCompanyHours()"
+            (click)="toggleDay(day.value)"
+          >
+            {{ day.shortLabel }}
+          </button>
+        }
+      </div>
+      @if (isCompanyHours()) {
+        <p class="hint">Company hours use the company's own working days.</p>
+      } @else if (!workingDays().length) {
+        <p class="hint hint--danger">Choose at least one working day.</p>
+      }
+    </div>
+    <app-date-picker
+      label="Start date"
+      panelLabel="Choose the start date"
+      [showClear]="false"
+      [minDate]="today()"
+      [value]="startsOn()"
+      [error]="startError()"
+      (valueChange)="startsOn.set($event)"
+    />
+
+    <div class="ends" role="radiogroup" aria-labelledby="ends-label">
+      <span class="label" id="ends-label">Ends</span>
+      <label
+        ><input
+          type="radio"
+          name="shift-ends"
+          data-testid="no-end"
+          [checked]="!hasEnd()"
+          (change)="hasEnd.set(false)"
+        />No end date</label
+      >
+      <label
+        ><input
+          type="radio"
+          name="shift-ends"
+          data-testid="has-end"
+          [checked]="hasEnd()"
+          [disabled]="isCompanyHours()"
+          (change)="hasEnd.set(true)"
+        />On a date</label
+      >
+      @if (hasEnd()) {
+        <app-date-picker
+          ariaLabel="End date"
+          panelLabel="Choose the last day"
+          placeholder="Last day"
+          [showClear]="false"
+          [minDate]="startsOn()"
+          [value]="endsOn()"
+          [error]="endError()"
+          (valueChange)="endsOn.set($event)"
+        />
+      }
+    </div>
+  </div>
+
+  @if (pickerOpen()) {
+    @if (people(); as options) {
+      <app-shift-people-picker
+        [people]="options"
+        [selected]="selected()"
+        (selectedChange)="selected.set($event)"
+        (done)="pickerOpen.set(false)"
+      />
+    } @else if (!loadError()) {
+      <p class="hint">Loading people…</p>
+    }
+  }
+  @if (loadError()) {
+    <p class="hint hint--danger" role="alert">
+      {{ loadError() }}
+      <button type="button" class="text-button" (click)="loadPeople()">Try again</button>
+    </p>
+  }
+  @if (tooMany()) {
+    <p class="hint hint--danger" role="alert">Assign at most {{ maxPeople }} people at a time.</p>
+  }
+  @if (previewError()) {
+    <p class="hint hint--danger" role="alert" data-testid="preview-error">{{ previewError() }}</p>
+  }
+
+  @if (banner(); as b) {
+    <div class="note" data-testid="banner" aria-live="polite">
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <circle cx="12" cy="12" r="9" />
+        <path d="M12 11v5M12 8v.01" />
+      </svg>
+      <div>
+        <strong>{{ b.text }}</strong>
+        @if (b.details) {
+          <span>{{ b.details }}</span>
+        }
+      </div>
+    </div>
+  }
+
+  @if (rows().length || previewing()) {
+    <div class="review-head">
+      <h3>Employee assignments ({{ rows().length || selected().size }})</h3>
+      <span>Set action for all</span>
+      <app-dropdown-menu
+        ariaLabel="Set action for all"
+        [items]="allActions"
+        (selected)="setAllActions($event)"
+      >
+        <span menu-trigger class="all-trigger" data-testid="set-all"
+          >Choose action <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6" /></svg
+        ></span>
+      </app-dropdown-menu>
+    </div>
+    <app-data-table
+      class="review"
+      caption="Employee assignments"
+      loadingLabel="Loading current schedules"
+      [class.review--reloading]="previewing()"
+      [attr.aria-busy]="previewing()"
+      [loading]="!rows().length"
+      [columns]="columns"
+      [rows]="rows()"
+      [trackBy]="trackRow"
+    >
+      <ng-template appDataTableCell="employee" let-row>
+        <div class="person">
+          <button
+            type="button"
+            class="expand"
+            data-testid="expand"
+            [attr.aria-expanded]="expanded().has(row.employeeId)"
+            [attr.aria-label]="'Schedule preview of ' + row.name"
+            (click)="toggleExpanded(row)"
+          >
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6" /></svg>
+          </button>
+          <app-avatar size="sm" [avatarUrl]="avatar(row)" [userName]="row.name" />
+          <span class="lines"
+            ><strong [title]="row.name">{{ row.name }}</strong
+            ><span>{{ row.department }}</span></span
+          >
+        </div>
+      </ng-template>
+      <ng-template appDataTableCell="now" let-row>
+        <div class="lines">
+          <app-shift-chip [name]="row.now.name" [colour]="row.now.colour" />
+          <span>{{ nowLine(row.now) }}</span>
+          @if (nowNotes(row); as notes) {
+            <span>{{ notes }}</span>
+          }
+          @if (leaveNote(row); as leave) {
+            <span class="warn">⚠ Approved leave · {{ leave }}</span>
+          }
+          @if (stale().has(row.employeeId)) {
+            <span class="danger" data-testid="stale">Updated by another HR admin</span>
+          }
+        </div>
+      </ng-template>
+      <ng-template appDataTableCell="will" let-row>
+        <div class="lines" data-testid="will-have">
+          @if (isAlready(row)) {
+            <strong>No change</strong>
+          } @else if (actionOf(row) === 'keep') {
+            <app-shift-chip [name]="row.now.name" [colour]="row.now.colour" />
+            <span>Keep existing schedule</span>
+          } @else {
+            <app-shift-chip
+              [name]="shift()?.name ?? 'Company hours'"
+              [colour]="shift()?.colour ?? null"
+            />
+            <span>{{ willLine() }}</span>
+            @if (row.leave.length) {
+              <span class="warn">Leave remains approved</span>
+            }
+          }
+        </div>
+      </ng-template>
+      <ng-template appDataTableCell="action" let-row>
+        @if (isAlready(row)) {
+          <span class="already"
+            >✓ Already on {{ isCompanyHours() ? 'company hours' : 'this shift' }}</span
+          >
+        } @else {
+          <app-select
+            class="action"
+            size="sm"
+            placeholder="Choose"
+            [searchable]="false"
+            [class.action--change]="actionOf(row) === 'change'"
+            [ariaLabel]="'Action for ' + row.name"
+            [options]="actionOptions"
+            [value]="actionOf(row)"
+            (valueChange)="setAction(row, $event)"
+          />
+        }
+      </ng-template>
+      <ng-template appDataTableRowAfter let-row let-colspan="colspan">
+        @if (expanded().has(row.employeeId)) {
+          <tr class="preview-row">
+            <td [attr.colspan]="colspan">
+              <div class="preview" data-testid="preview">
+                <div class="preview__head">
+                  <strong>{{ row.name.split(' ')[0] }}'s schedule preview</strong>
+                  <span
+                    >Approved leave stays in place{{
+                      actionOf(row) === 'change' && !isAlready(row)
+                        ? ' · Select a proposed day to adjust it'
+                        : ''
+                    }}</span
+                  >
+                </div>
+                <div class="preview__scroll">
+                  @for (week of weeksOf(row); track week.label) {
+                    <div class="grid">
+                      <strong>{{ week.label }}</strong>
+                      @for (cell of week.now; track cell.date) {
+                        <span class="grid__date"
+                          >{{ weekday(cell.date) }} {{ shortDay(cell.date) }}</span
+                        >
+                      }
+                      <span>Has now</span>
+                      @for (cell of week.now; track cell.date) {
+                        <span
+                          class="cell"
+                          [class.cell--changed]="cell.isOneDayChange"
+                          [style]="tones[cellTone(cell)]"
+                          >{{ cell.isOneDayChange ? '• ' : '' }}{{ cellTitle(cell) }}</span
+                        >
+                      }
+                      <span>Will have</span>
+                      @for (cell of week.will; track cell.date) {
+                        @if (canEditDay(row, cell)) {
+                          <button
+                            type="button"
+                            class="cell cell--editable"
+                            data-testid="proposed-day"
+                            aria-haspopup="dialog"
+                            [class.cell--changed]="cell.isOneDayChange"
+                            [class.cell--open]="
+                              openDay()?.row === row && openDay()?.cell?.date === cell.date
+                            "
+                            [style]="tones[cellTone(cell)]"
+                            [attr.aria-label]="
+                              weekday(cell.date) +
+                              ' ' +
+                              shortDay(cell.date) +
+                              ': ' +
+                              cellTitle(cell) +
+                              '. Adjust this day'
+                            "
+                            (click)="openDayOptions(row, cell, $event)"
+                          >
+                            {{ cell.isOneDayChange ? '• ' : '' }}{{ cellTitle(cell) }}
+                          </button>
+                        } @else {
+                          <span
+                            class="cell"
+                            [class.cell--changed]="cell.isOneDayChange"
+                            [style]="tones[cellTone(cell)]"
+                            >{{ cellTitle(cell) }}</span
+                          >
+                        }
+                      }
+                    </div>
+                  }
+                </div>
+                @if (
+                  actionOf(row) !== 'keep' &&
+                  !isAlready(row) &&
+                  (row.replaced.length || afterwards(row))
+                ) {
+                  <div class="replaced" data-testid="replaced">
+                    <strong>{{
+                      row.replaced.length ? 'Existing plans that will be replaced:' : 'Afterwards:'
+                    }}</strong>
+                    <ul>
+                      @for (line of row.replaced; track line) {
+                        @let parts = replacedParts(line);
+                        <li>
+                          <span>{{ parts[0] }}</span
+                          ><span>{{ parts[1] }}</span>
+                        </li>
+                      }
+                      @if (afterwards(row); as after) {
+                        <li>
+                          <span>{{ after }}</span>
+                        </li>
+                      }
+                    </ul>
+                  </div>
+                }
+              </div>
+            </td>
+          </tr>
+        }
+      </ng-template>
+    </app-data-table>
+  }
+
+  <div drawerFooter class="summary" aria-live="polite">
+    @if (saveError()) {
+      <strong class="danger" role="alert">{{ saveError() }}</strong>
+    } @else if (rows().length) {
+      <strong data-testid="summary">{{ footer() }}</strong>
+      <span>{{
+        counts().choose
+          ? 'Assign is disabled until every required choice is made.'
+          : 'All assignments will be saved together.'
+      }}</span>
+    } @else {
+      <span>{{
+        selected().size ? 'Choose a shift and a start date.' : 'Choose people and a shift.'
+      }}</span>
+    }
+  </div>
+  <app-button drawerFooter variant="secondary" (pressed)="closed.emit()">Cancel</app-button>
+  <app-button
+    drawerFooter
+    data-testid="save-assignment"
+    [disabled]="!canSave()"
+    [loading]="saving()"
+    (pressed)="save()"
+    >Assign shift</app-button
+  >
+</app-shift-drawer>
+
+@if (openDay(); as day) {
+  <ng-template
+    cdkConnectedOverlay
+    [cdkConnectedOverlayOrigin]="day.origin"
+    [cdkConnectedOverlayOpen]="true"
+    [cdkConnectedOverlayPush]="true"
+    [cdkConnectedOverlayViewportMargin]="8"
+    [cdkConnectedOverlayHasBackdrop]="true"
+    cdkConnectedOverlayBackdropClass="cdk-overlay-transparent-backdrop"
+    (backdropClick)="closeDay()"
+    (detach)="closeDay()"
+  >
+    <app-shift-day-options
+      [heading]="weekday(day.cell.date) + ', ' + shortDay(day.cell.date) + ' · proposed day'"
+      note="Applies only when assignment is saved."
+      resetLabel="Back to the assignment"
+      [date]="day.cell.date"
+      [shifts]="shifts()"
+      [current]="currentShift(day.cell)"
+      [resettable]="isEdited(day.row, day.cell.date)"
+      (chosen)="editDay($event)"
+      (resetChosen)="editDay(undefined)"
+      (closed)="closeDay()"
+    />
+  </ng-template>
+}

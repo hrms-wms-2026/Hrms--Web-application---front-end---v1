@@ -1,19 +1,50 @@
-@if (loading()) {
-  <app-data-table [columns]="columns()" [rows]="[]" [trackBy]="trackByRecord" [loading]="true" loadingLabel="Loading attendance history" />
-} @else if (error(); as message) {
-  <app-attendance-error-banner [message]="message" [canRetry]="error() !== retryDisabledMessage()" (retryRequested)="retryRequested.emit()" />
-} @else if (rows().length === 0) {
+@if (error(); as message) {
+  <app-attendance-error-banner
+    [message]="message"
+    [canRetry]="error() !== retryDisabledMessage()"
+    (retryRequested)="retryRequested.emit()"
+  />
+} @else if (!team() && !loading() && rows().length === 0) {
   <app-attendance-empty-state [iconPaths]="emptyIconPaths" [message]="emptyMessage()" />
 } @else {
-  <app-data-table [columns]="columns()" [rows]="rows()" [trackBy]="trackByRecord" caption="Attendance history" minWidth="420px" [rowClass]="rowClass" (rowClicked)="selectRow($event)">
+  <app-data-table
+    [class.team-table]="team()"
+    [class.team-table--reloading]="team() && loading()"
+    [columns]="columns()"
+    [rows]="loading() && !team() ? [] : rows()"
+    [trackBy]="trackByRecord"
+    [activeRowId]="activeRecordId()"
+    [loading]="loading() && (!team() || rows().length === 0)"
+    loadingLabel="Loading attendance history"
+    [caption]="team() ? 'Team attendance' : 'Attendance history'"
+    [minWidth]="team() ? '860px' : '420px'"
+    [stickyStartColumn]="team()"
+    [stickyEndColumn]="team()"
+    emptyMessage=""
+    [rowClass]="rowClass"
+    (rowClicked)="selectRow($event)"
+  >
     <ng-template appDataTableCell="employee" let-row>
-      <span class="table-primary">{{ employeeLabel(row) }}</span>
-      @if (row.employee?.employeeNumber) { <span class="table-secondary">{{ row.employee?.employeeNumber }}</span> }
+      <div class="person">
+        <app-avatar size="md" [avatarUrl]="avatar(row)" [userName]="employeeLabel(row)" />
+        <span class="person__text">
+          <strong [title]="employeeLabel(row)">{{ employeeLabel(row) }}</strong>
+          <span>{{ row.employee?.department ?? row.employee?.employeeNumber }}</span>
+        </span>
+      </div>
     </ng-template>
-    <ng-template appDataTableCell="date" let-row><span class="table-primary">{{ formatDate(row.workDate) }}</span></ng-template>
-    <ng-template appDataTableCell="clockIn" let-row>{{ formatDateTime(row.clockInAt, displayTimezone()) }}</ng-template>
-    <ng-template appDataTableCell="clockOut" let-row>{{ formatDateTime(row.clockOutAt, displayTimezone()) }}</ng-template>
-    <ng-template appDataTableCell="break" let-row>{{ formatMinutes(row.breakMinutes) }}</ng-template>
+    <ng-template appDataTableCell="date" let-row
+      ><span class="table-primary">{{ formatDate(row.workDate) }}</span></ng-template
+    >
+    <ng-template appDataTableCell="clockIn" let-row>{{
+      formatDateTime(row.clockInAt, displayTimezone())
+    }}</ng-template>
+    <ng-template appDataTableCell="clockOut" let-row>{{
+      formatDateTime(row.clockOutAt, displayTimezone())
+    }}</ng-template>
+    <ng-template appDataTableCell="break" let-row>{{
+      formatMinutes(row.breakMinutes)
+    }}</ng-template>
     <ng-template appDataTableCell="status" let-row>
       <span
         class="table-status-pill"
@@ -25,10 +56,36 @@
         {{ statusLabel(row.status, row.statusLabel) }}
       </span>
       @if (showStatusNotes()) {
-        @if (row.attentionLabel) { <span class="table-note">{{ row.attentionLabel }}</span> }
-        @if (hasBreakOverage(row.breakOverageMinutes, row.isOverBreakAllowance)) { <span class="table-note table-note--warning">{{ breakOverageHistoryLabel(row.breakOverageMinutes) }}</span> }
+        @if (row.attentionLabel) {
+          <span class="table-note">{{ row.attentionLabel }}</span>
+        }
+        @if (hasBreakOverage(row.breakOverageMinutes, row.isOverBreakAllowance)) {
+          <span class="table-note table-note--warning">{{
+            breakOverageHistoryLabel(row.breakOverageMinutes)
+          }}</span>
+        }
       }
     </ng-template>
+    <ng-template appDataTableHeader="dates">
+      <app-date-range-picker
+        appearance="icon"
+        placeholder="Choose dates"
+        [from]="rangeFrom()"
+        [to]="rangeTo()"
+        [maxDate]="rangeMax()"
+        [disabled]="loading()"
+        (rangeChange)="rangeChange.emit($event)"
+      />
+    </ng-template>
   </app-data-table>
-  <app-attendance-list-pager [page]="page()" [pageSize]="pageSize()" [totalCount]="totalCount()" (pageChanged)="pageChange.emit($event)" />
+  @if (team() && !loading() && rows().length === 0) {
+    <!-- Under the header, so the ⊕ stays there to pick other dates. -->
+    <app-attendance-empty-state [iconPaths]="emptyIconPaths" [message]="emptyMessage()" />
+  }
+  <app-attendance-list-pager
+    [page]="page()"
+    [pageSize]="pageSize()"
+    [totalCount]="totalCount()"
+    (pageChanged)="pageChange.emit($event)"
+  />
 }

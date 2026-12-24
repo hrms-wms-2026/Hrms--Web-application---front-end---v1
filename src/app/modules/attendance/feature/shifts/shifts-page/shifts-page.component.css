@@ -1,0 +1,185 @@
+.shifts-header__title {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 0.75rem;
+}
+.shifts-header__count {
+  padding-left: 0.75rem;
+  border-left: 1px solid var(--color-border-strong);
+  color: var(--color-text-secondary);
+  font-size: 0.8125rem;
+  line-height: 1;
+  white-space: nowrap;
+}
+/* Same button as the search on the Employees page. */
+.search-button {
+  display: grid;
+  width: 32px;
+  height: 32px;
+  flex-shrink: 0;
+  place-items: center;
+  border: 1px solid var(--color-border);
+  border-radius: 6px;
+  background: var(--color-surface);
+  color: var(--color-text-secondary);
+  cursor: pointer;
+}
+.search-button:hover {
+  background: var(--color-surface-secondary);
+  color: var(--color-text-primary);
+}
+.shifts-read-only {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  color: var(--color-text-secondary);
+  font-size: 0.8125rem;
+}
+.shifts-read-only svg {
+  width: 15px;
+  height: 15px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+}
+.shifts-start {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-bottom: 0.9rem;
+  padding: 0.9rem 1rem;
+  border: 1px solid color-mix(in srgb, var(--color-accent) 25%, transparent);
+  border-radius: 0.6rem;
+  background: var(--color-accent-subtle);
+  color: var(--color-text-primary);
+  font-size: 0.875rem;
+}
+.shifts-start p {
+  margin: 0.15rem 0 0;
+  color: var(--color-text-secondary);
+  font-size: 0.8125rem;
+}
+
+/* The table's look comes from the shared app-data-table; only cell content is styled here. */
+/* Room for a row menu under a short list; the sideways scroll would clip it otherwise. */
+.shifts-table ::ng-deep .data-table__scroll--x {
+  min-height: 11rem;
+}
+.shifts-table--reloading ::ng-deep tbody {
+  opacity: 0.55;
+}
+
+.person {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+}
+.person__text {
+  display: flex;
+  min-width: 0;
+  flex: 1;
+  flex-direction: column;
+}
+.person__text strong {
+  overflow: hidden;
+  font-weight: 600;
+  text-overflow: ellipsis;
+}
+.person__text span {
+  overflow: hidden;
+  color: var(--color-text-secondary);
+  font-size: 0.75rem;
+  text-overflow: ellipsis;
+}
+.row-menu {
+  display: inline-flex;
+  padding: 4px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--color-text-secondary);
+  cursor: pointer;
+}
+.row-menu:hover {
+  background: var(--color-surface-secondary);
+  color: var(--color-text-primary);
+}
+.row-menu svg {
+  width: 16px;
+  height: 16px;
+  fill: currentColor;
+}
+
+.day-head--today {
+  color: var(--color-accent);
+  font-weight: 600;
+}
+/* Pulled out by its own padding, so the text lines up with the column header. */
+.day {
+  position: relative;
+  display: flex;
+  width: calc(100% + 14px);
+  min-height: 2.75rem;
+  margin: 0 -4px 0 -10px;
+  overflow: hidden;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  padding: 0.25rem 3px 0.25rem 9px;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  background: var(--tone-bg);
+  color: var(--tone-text);
+  font: inherit;
+  font-size: 0.8125rem;
+  text-align: left;
+}
+.day strong,
+.day span {
+  max-width: 100%;
+  white-space: normal;
+}
+.day strong {
+  font-size: 0.72rem;
+  font-weight: 600;
+}
+.day span {
+  font-size: 0.72rem;
+}
+.day--changed {
+  border-color: var(--tone-text);
+}
+.day--changed::after {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--tone-text);
+  content: '';
+  position: absolute;
+  top: 5px;
+  right: 5px;
+}
+.day--editable {
+  cursor: pointer;
+}
+.day--editable:hover {
+  border-color: var(--tone-solid);
+}
+.day--editable:focus-visible,
+.day--open {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 0;
+}
+
+@media (max-width: 768px) {
+  .shifts-header__count {
+    padding-left: 0;
+    border-left: 0;
+  }
+  .shifts-header__actions {
+    flex-wrap: wrap;
+  }
+}

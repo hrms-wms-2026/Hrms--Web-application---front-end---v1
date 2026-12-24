@@ -15,8 +15,16 @@ class BlankComponent {}
 describe('NavigationStateService', () => {
   let service: NavigationStateService;
   let router: Router;
+  let permissions: string[];
 
   beforeEach(() => {
+    permissions = [
+      'attendance:read-own',
+      'attendance:write-own',
+      'attendance:read',
+      'attendance:approve',
+      'monitoring:read',
+    ];
     localStorage.clear();
     TestBed.configureTestingModule({
       providers: [
@@ -24,14 +32,9 @@ describe('NavigationStateService', () => {
         {
           provide: AuthStore,
           useValue: {
-            permissions: () => [
-              'attendance:read-own',
-              'attendance:write-own',
-              'attendance:read',
-              'attendance:approve',
-              'monitoring:read',
-            ],
+            permissions: () => permissions,
             activeModules: () => ['time_attendance'],
+            managesPeople: () => true,
           },
         },
       ],
@@ -40,11 +43,28 @@ describe('NavigationStateService', () => {
     router = TestBed.inject(Router);
   });
 
-  it('keeps Attendance active with no sub-sidebar (it is one page), including with query parameters', async () => {
+  it('lists My attendance, Team attendance and Shifts under Attendance, and highlights the one that is open', async () => {
     await router.navigateByUrl('/attendance?openCorrection=today');
+    expect(service.activeItem()?.id).toBe('time-attendance');
+    expect(service.activeChildren().map((c) => c.id)).toEqual([
+      'attendance-mine',
+      'attendance-team',
+      'attendance-shifts',
+    ]);
+    expect(service.activeChild()?.id).toBe('attendance-mine');
+
+    await router.navigateByUrl('/attendance/team?employeeId=e1');
+    expect(service.activeChild()?.id).toBe('attendance-team');
+
+    await router.navigateByUrl('/attendance/shifts/manage');
+    expect(service.activeChild()?.id).toBe('attendance-shifts');
+  });
+
+  it('shows an employee one Attendance page with no sub-sidebar', async () => {
+    permissions = ['attendance:read-own', 'attendance:write-own'];
+    await router.navigateByUrl('/attendance');
 
     expect(service.activeItem()?.id).toBe('time-attendance');
-    expect(service.activeChildren()).toEqual([]);
     expect(service.hasSubSidebar()).toBe(false);
   });
 

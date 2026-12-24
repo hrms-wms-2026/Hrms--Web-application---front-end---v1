@@ -15,7 +15,7 @@ import { DropdownMenuComponent, MenuItem } from './dropdown-menu.component';
       <button menu-trigger type="button" class="trigger-b">B</button>
     </app-dropdown-menu>
     <button type="button" class="outside">Outside</button>
-  `
+  `,
 })
 class HostComponent {
   rowClicks = 0;
@@ -24,7 +24,7 @@ class HostComponent {
     { id: 'promote', label: 'Promote' },
     { id: 'archived', label: 'Archived', disabled: true },
     { id: 'transfer', label: 'Transfer' },
-    { id: 'offboard', label: 'Offboard', danger: true, dividerBefore: true }
+    { id: 'offboard', label: 'Offboard', danger: true, dividerBefore: true },
   ];
 }
 
@@ -51,10 +51,25 @@ describe('DropdownMenuComponent', () => {
 
   it('opens upwards when the panel would be cut off at the bottom of the window', async () => {
     const { fixture, el, click } = await setup();
-    const rect = (top: number, bottom: number) => ({ top, bottom, left: 0, right: 0, width: 0, height: bottom - top, x: 0, y: top, toJSON: () => ({}) });
+    const rect = (top: number, bottom: number) => ({
+      top,
+      bottom,
+      left: 0,
+      right: 0,
+      width: 0,
+      height: bottom - top,
+      x: 0,
+      y: top,
+      toJSON: () => ({}),
+    });
     vi.spyOn(window, 'innerHeight', 'get').mockReturnValue(600);
-    vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (this: HTMLElement) {
-      return this.classList.contains('app-popover__panel') || this.classList.contains('dropdown-menu__panel') ? rect(580, 700) : rect(550, 570);
+    vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (
+      this: HTMLElement,
+    ) {
+      return this.classList.contains('app-popover__panel') ||
+        this.classList.contains('dropdown-menu__panel')
+        ? rect(580, 700)
+        : rect(550, 570);
     });
     click('.trigger-a');
     await fixture.whenStable();
@@ -108,7 +123,9 @@ describe('DropdownMenuComponent', () => {
     click('.trigger-a');
     click('.trigger-b');
     expect(menus().length).toBe(1);
-    expect(el.querySelector('.trigger-b')!.closest('app-dropdown-menu')!.querySelector('[role="menu"]')).toBeTruthy();
+    expect(
+      el.querySelector('.trigger-b')!.closest('app-dropdown-menu')!.querySelector('[role="menu"]'),
+    ).toBeTruthy();
   });
 
   it('clicking the trigger again closes the menu', async () => {
@@ -123,7 +140,8 @@ describe('DropdownMenuComponent', () => {
     click('.trigger-a');
     await fixture.whenStable();
     const panel = el.querySelector('.dropdown-menu__panel') as HTMLElement;
-    const key = (k: string) => panel.dispatchEvent(new KeyboardEvent('keydown', { key: k, bubbles: true }));
+    const key = (k: string) =>
+      panel.dispatchEvent(new KeyboardEvent('keydown', { key: k, bubbles: true }));
 
     expect((document.activeElement as HTMLElement).dataset['testid']).toBe('menu-item-promote');
     key('ArrowDown');
@@ -148,5 +166,26 @@ describe('DropdownMenuComponent', () => {
     expect(menus().length).toBe(0);
     expect(document.activeElement).toBe(el.querySelector('.trigger-a'));
     expect(outerListener).not.toHaveBeenCalled();
+  });
+
+  it('a floating menu is placed under its trigger and closes when the page scrolls', () => {
+    const fixture = TestBed.createComponent(DropdownMenuComponent);
+    fixture.componentRef.setInput('items', [{ id: 'a', label: 'A' }]);
+    fixture.componentRef.setInput('floating', true);
+    fixture.detectChanges();
+    const el = fixture.nativeElement as HTMLElement;
+    const trigger = el.querySelector<HTMLElement>('.dropdown-menu__trigger')!;
+    vi.spyOn(trigger, 'getBoundingClientRect').mockReturnValue(new DOMRect(200, 60, 40, 26));
+    trigger.click();
+    fixture.detectChanges();
+    expect(el.style.getPropertyValue('--dropdown-menu-top')).toBe('92px');
+    expect(el.style.getPropertyValue('--dropdown-menu-left')).toBe('200px');
+
+    el.querySelector('.dropdown-menu__panel')!.dispatchEvent(new Event('scroll'));
+    fixture.detectChanges();
+    expect(el.querySelector('[role="menu"]')).not.toBeNull();
+    document.dispatchEvent(new Event('scroll'));
+    fixture.detectChanges();
+    expect(el.querySelector('[role="menu"]')).toBeNull();
   });
 });

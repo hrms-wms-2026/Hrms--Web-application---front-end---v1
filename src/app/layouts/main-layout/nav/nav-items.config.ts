@@ -55,7 +55,8 @@ export const NAV_ITEMS: readonly NavItem[] = [
       'calendar:read',
     ],
   },
-  // Attendance is one page (2026-11-04 redesign), so it has no sub-sidebar. Monitoring lives under Settings → Monitoring.
+  // Attendance is one page (2026-11-04 redesign) plus Shifts. Someone who can't open Shifts has one child, so no
+  // sub-sidebar shows. Monitoring lives under Settings → Monitoring.
   {
     id: 'time-attendance',
     label: 'Attendance',
@@ -68,6 +69,40 @@ export const NAV_ITEMS: readonly NavItem[] = [
       'attendance:write-own',
       'attendance:read',
       'attendance:approve',
+      'employees:write',
+    ],
+    children: [
+      {
+        id: 'attendance-mine',
+        label: 'My attendance',
+        description: 'Clock in, history and requests.',
+        path: '/attendance',
+        exact: true,
+        requiredModules: ['time_attendance'],
+        requiredPermissions: [
+          'attendance:read-own',
+          'attendance:write-own',
+          'attendance:read',
+          'attendance:approve',
+        ],
+      },
+      {
+        id: 'attendance-team',
+        label: 'Team attendance',
+        description: 'Who is in, who is late, day by day.',
+        path: '/attendance/team',
+        requiredModules: ['time_attendance'],
+        requiredPermissions: ['attendance:read'],
+        alsoRequires: MANAGES_PEOPLE,
+      },
+      {
+        id: 'attendance-shifts',
+        label: 'Shifts',
+        description: 'Who works which shift, week by week.',
+        path: '/attendance/shifts',
+        requiredModules: ['time_attendance'],
+        requiredPermissions: ['attendance:read', 'employees:write'],
+      },
     ],
   },
   // Org holds the organization structure and the people in it, as two sections of one sub-sidebar. The parent needs

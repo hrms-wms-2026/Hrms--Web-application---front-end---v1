@@ -1,4 +1,8 @@
-<nav class="sub-sidebar" [class.sub-sidebar--content]="content()" [attr.aria-label]="sectionLabel() + ' navigation'">
+<nav
+  class="sub-sidebar"
+  [class.sub-sidebar--content]="content()"
+  [attr.aria-label]="sectionLabel() + ' navigation'"
+>
   <div class="sub-sidebar__header">
     <h2 class="sub-sidebar__heading">{{ sectionLabel() }}</h2>
     <div class="sub-sidebar__tools">
@@ -10,11 +14,21 @@
         title="Close sidebar (Ctrl+\)"
         aria-label="Close sidebar"
       >
-        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+        <svg
+          width="13"
+          height="13"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2.5"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+        >
           <polyline points="11 17 6 12 11 7"></polyline>
           <polyline points="18 17 13 12 18 7"></polyline>
         </svg>
       </button>
+      <app-create-menu [items]="items()" />
     </div>
   </div>
   @for (group of groups(); track $index) {
@@ -25,7 +39,13 @@
       <ul class="sub-sidebar__list" [attr.aria-label]="group.title">
         @for (item of group.items; track item.id) {
           <li>
-            <a [routerLink]="item.path" routerLinkActive="sub-sidebar__link--active" [routerLinkActiveOptions]="{ exact: item.exact === true }" class="sub-sidebar__link">{{ item.label }}</a>
+            <a
+              [routerLink]="item.path"
+              routerLinkActive="sub-sidebar__link--active"
+              [routerLinkActiveOptions]="{ exact: item.exact === true }"
+              class="sub-sidebar__link"
+              >{{ item.label }}</a
+            >
           </li>
         }
       </ul>

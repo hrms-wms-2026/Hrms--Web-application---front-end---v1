@@ -1,7 +1,24 @@
-import { ChangeDetectionStrategy, Component, computed, effect, inject, input, output, signal, untracked } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  effect,
+  inject,
+  input,
+  output,
+  signal,
+  untracked,
+} from '@angular/core';
 import { ClockService } from '../../../../../core/clock/clock.service';
+import { buildFileUrl } from '../../../../../shared/data-access/file-api.service';
+import { AvatarComponent } from '../../../../../shared/ui/avatar/avatar.component';
+import { MissedClockOutFormComponent } from '../../../ui/missed-clock-out-form/missed-clock-out-form.component';
 import { ButtonComponent } from '../../../../../shared/ui/button/button.component';
-import { AttendanceHistoryRow, DayScreenshot } from '../../../models/time-tracking.model';
+import {
+  AttendanceHistoryEmployee,
+  AttendanceHistoryRow,
+  DayScreenshot,
+} from '../../../models/time-tracking.model';
 import { TimeTrackingStore } from '../../../state/time-tracking.store';
 import {
   checkInLocationLabel,
@@ -11,7 +28,7 @@ import {
   sourceLabel,
   statusLabel,
   timelineEventLabel,
-  workModeLabel
+  workModeLabel,
 } from '../../../utils/attendance-formatters';
 
 interface TimelineRow {
@@ -29,11 +46,12 @@ export interface AttendanceDetailSelection {
 
 @Component({
   selector: 'app-attendance-detail-drawer',
+  host: { '(document:keydown.escape)': 'onEscape($event)' },
   standalone: true,
-  imports: [ButtonComponent],
+  imports: [AvatarComponent, ButtonComponent, MissedClockOutFormComponent],
   templateUrl: './attendance-detail-drawer.component.html',
   styleUrl: './attendance-detail-drawer.component.css',
-  changeDetection: ChangeDetectionStrategy.OnPush
+  changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class AttendanceDetailDrawerComponent {
   readonly store = inject(TimeTrackingStore);
@@ -44,6 +62,9 @@ export class AttendanceDetailDrawerComponent {
   readonly displayTimezone = input<string>('UTC');
   readonly closed = output<void>();
   readonly requestCorrection = output<AttendanceHistoryRow>();
+  /** The employee's missed clock-out was entered: the lists behind the panel are out of date. */
+  readonly clockOutEntered = output<void>();
+  protected readonly enteringClockOut = signal(false);
 
   readonly formatDate = formatDate;
   readonly formatClockTime = formatClockTime;
@@ -57,13 +78,24 @@ export class AttendanceDetailDrawerComponent {
   readonly galleryExpanded = signal(false);
 
   readonly summary = computed(() => this.store.dayDetail()?.summary ?? this.fallbackSummary());
+  /** Whose day it is; null on the caller's own days. */
+  protected readonly employee = computed(
+    () => this.summary()?.employee ?? this.fallbackSummary()?.employee ?? null,
+  );
   readonly shots = computed(() => this.store.dayDetail()?.screenshots ?? []);
   readonly activityChecks = computed(() =>
     (this.store.dayDetail()?.activityChecks ?? []).filter((check) => {
       const outcome = check.outcome.trim().toLowerCase();
-      return outcome === 'captured' || outcome === 'declined' || outcome === 'timed_out' || outcome === 'activity_resumed'
-        || outcome === 'confirmed_working' || outcome === 'not_working';
-    }));
+      return (
+        outcome === 'captured' ||
+        outcome === 'declined' ||
+        outcome === 'timed_out' ||
+        outcome === 'activity_resumed' ||
+        outcome === 'confirmed_working' ||
+        outcome === 'not_working'
+      );
+    }),
+  );
   readonly selectedShot = computed(() => {
     const shots = this.shots();
     if (shots.length === 0) return null;
@@ -72,7 +104,10 @@ export class AttendanceDetailDrawerComponent {
   readonly activityState = computed(() => {
     const activity = this.store.dayDetail()?.dailyActivity;
     if (!activity) return null;
-    if (activity.totalIdleMinutes > activity.totalActiveMinutes && activity.totalActiveMinutes === 0) {
+    if (
+      activity.totalIdleMinutes > activity.totalActiveMinutes &&
+      activity.totalActiveMinutes === 0
+    ) {
       return { label: 'Idle time', idle: true };
     }
     return { label: 'Active time', idle: false };
@@ -85,7 +120,12 @@ export class AttendanceDetailDrawerComponent {
       if (!summary || !this.store.dayDetail()) return [];
       return [
         this.clockRow('in', summary.clockInAt, summary.attendanceSource, zone),
-        this.clockRow('out', summary.clockOutAt, summary.clockOutAt ? summary.attendanceSource : null, zone)
+        this.clockRow(
+          'out',
+          summary.clockOutAt,
+          summary.clockOutAt ? summary.attendanceSource : null,
+          zone,
+        ),
       ];
     }
 
@@ -94,7 +134,7 @@ export class AttendanceDetailDrawerComponent {
       label: timelineEventLabel(event.eventType),
       time: formatClockTime(event.timestamp, zone),
       source: sourceLabel(event.source),
-      pending: false
+      pending: false,
     }));
     if (!events.some((event) => event.eventType === 'ClockOut')) {
       rows.push({
@@ -102,7 +142,7 @@ export class AttendanceDetailDrawerComponent {
         label: 'Clocked out',
         time: '—',
         source: '',
-        pending: true
+        pending: true,
       });
     }
     return rows;
@@ -116,7 +156,7 @@ export class AttendanceDetailDrawerComponent {
       .map((app) => ({
         appName: app.appName,
         category: (app.category || 'unknown').toLowerCase(),
-        minutes: Math.round(app.totalSeconds / 60)
+        minutes: Math.round(app.totalSeconds / 60),
       }));
   });
 
@@ -127,15 +167,36 @@ export class AttendanceDetailDrawerComponent {
       untracked(() => {
         this.selectedShotId.set(null);
         this.galleryExpanded.set(false);
+        this.enteringClockOut.set(false);
         void this.store.loadDayDetail(selected.employeeId, selected.workDate);
       });
       // Every 15 s while the tab is visible, and once when it is visible again.
-      onCleanup(this.clock.poll(() => void this.store.refreshDayDetail(selected.employeeId, selected.workDate), 15_000));
+      onCleanup(
+        this.clock.poll(
+          () => void this.store.refreshDayDetail(selected.employeeId, selected.workDate),
+          15_000,
+        ),
+      );
     });
+  }
+
+  /** Esc closes the panel, unless a popup or menu on top of it used the key. */
+  protected onEscape(event: Event): void {
+    if (this.selection() && !event.defaultPrevented) this.close();
   }
 
   close(): void {
     this.closed.emit();
+  }
+
+  protected avatar(person: AttendanceHistoryEmployee): string | null {
+    return person.avatarFileId ? buildFileUrl(person.avatarFileId) : null;
+  }
+
+  protected onClockOutSaved(): void {
+    this.enteringClockOut.set(false);
+    this.retry();
+    this.clockOutEntered.emit();
   }
 
   retry(): void {
@@ -195,7 +256,7 @@ export class AttendanceDetailDrawerComponent {
       searchhost: 'Windows Search',
       snippingtool: 'Snipping Tool',
       'onevo.agent.trayapp': 'WorkPulse',
-      'crownus.agent.trayapp': 'WorkPulse'
+      'crownus.agent.trayapp': 'WorkPulse',
     };
     return known[key] ?? trimmed;
   }
@@ -204,18 +265,27 @@ export class AttendanceDetailDrawerComponent {
     const key = triggerType.trim().toLowerCase();
     if (key.includes('inactiv')) return 'Activity check';
     if (key.includes('period') || key.includes('auto')) return 'Periodic capture';
-    if (key.includes('manual') || key.includes('demand') || key.includes('request')) return 'Requested capture';
+    if (key.includes('manual') || key.includes('demand') || key.includes('request'))
+      return 'Requested capture';
     if (!key) return 'Screenshot';
-    return key.split('_').map((part) => part.charAt(0).toUpperCase() + part.slice(1)).join(' ');
+    return key
+      .split('_')
+      .map((part) => part.charAt(0).toUpperCase() + part.slice(1))
+      .join(' ');
   }
 
-  private clockRow(which: 'in' | 'out', at: string | null, source: string | null, zone: string): TimelineRow {
+  private clockRow(
+    which: 'in' | 'out',
+    at: string | null,
+    source: string | null,
+    zone: string,
+  ): TimelineRow {
     return {
       key: `clock-${which}`,
       label: which === 'in' ? 'Clocked in' : 'Clocked out',
       time: formatClockTime(at, zone),
       source: at ? sourceLabel(source) : '',
-      pending: !at
+      pending: !at,
     };
   }
 }

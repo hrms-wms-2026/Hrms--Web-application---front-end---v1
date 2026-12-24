@@ -1,0 +1,139 @@
+.shift-name {
+  display: inline-flex;
+  max-width: 100%;
+  align-items: center;
+  gap: 0.7rem;
+}
+.shift-name strong {
+  overflow: hidden;
+  font-size: 0.875rem;
+  font-weight: 600;
+  text-overflow: ellipsis;
+}
+.swatch {
+  width: 16px;
+  height: 16px;
+  flex-shrink: 0;
+  border-radius: 4px;
+  background: var(--tone-solid);
+}
+.upcoming {
+  display: block;
+  overflow: hidden;
+  color: var(--color-text-secondary);
+  font-size: 0.72rem;
+  text-overflow: ellipsis;
+}
+.switch {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.2rem;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  color: var(--color-text-primary);
+  font: inherit;
+  cursor: pointer;
+}
+.switch:disabled {
+  cursor: default;
+}
+.switch__track {
+  position: relative;
+  width: 34px;
+  height: 19px;
+  border-radius: 999px;
+  background: var(--color-text-muted);
+  transition: background-color 120ms ease;
+}
+.switch__track::after {
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 15px;
+  height: 15px;
+  border-radius: 50%;
+  background: var(--color-text-on-solid);
+  content: '';
+  transition: transform 120ms ease;
+}
+.switch[aria-checked='true'] .switch__track {
+  background: var(--color-accent);
+}
+.switch[aria-checked='true'] .switch__track::after {
+  transform: translateX(15px);
+}
+.switch[aria-checked='false'] {
+  color: var(--color-text-secondary);
+}
+.switch:focus-visible,
+.edit:focus-visible {
+  outline: 2px solid var(--color-focus-ring);
+}
+.row-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 1rem;
+}
+.edit {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.25rem 0.5rem;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  color: var(--color-text-secondary);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+.edit:hover,
+.dots:hover {
+  background: var(--color-surface-secondary);
+  color: var(--color-text-primary);
+}
+.edit svg {
+  width: 15px;
+  height: 15px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.7;
+  stroke-linejoin: round;
+}
+.dots {
+  width: 24px;
+  height: 24px;
+  padding: 3px;
+  border-radius: 5px;
+  fill: var(--color-text-secondary);
+}
+.manage-note {
+  margin: 0.9rem 0 0;
+  color: var(--color-text-secondary);
+  font-size: 0.8125rem;
+}
+.confirm-text {
+  margin: 0 0 0.9rem;
+  font-size: 0.875rem;
+}
+.confirm-info {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+  padding: 0.7rem 0.85rem;
+  border: 1px solid color-mix(in srgb, var(--color-accent) 22%, transparent);
+  border-radius: 0.5rem;
+  background: var(--color-accent-subtle);
+  font-size: 0.8125rem;
+}
+.confirm-info span {
+  color: var(--color-text-secondary);
+}
+.confirm-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.6rem;
+  margin-top: 1.25rem;
+}
