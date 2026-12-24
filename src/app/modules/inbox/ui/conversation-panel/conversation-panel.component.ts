@@ -1750,6 +1750,7 @@ export class ConversationPanelComponent implements AfterViewChecked {
   private readonly drafts = new Map<string, string>();
   private openKey: string | null = null;
   private stickToBottom = true;
+  private lastScrollTop = 0;
   private lastMessageCount = 0;
   private filling = false;
   private growthObserver: MutationObserver | null = null;
@@ -1906,6 +1907,7 @@ export class ConversationPanelComponent implements AfterViewChecked {
         }
         this.openKey = key;
         this.stickToBottom = true;
+        this.lastScrollTop = 0;
         this.lastMessageCount = 0;
         this.failed.set(null);
         this.addOpen.set(false);
@@ -1975,7 +1977,11 @@ export class ConversationPanelComponent implements AfterViewChecked {
   protected onScroll(): void {
     const el = this.scroller()?.nativeElement;
     if (!el) return;
-    this.stickToBottom = el.scrollHeight - el.scrollTop - el.clientHeight < 40;
+    // Only scrolling up leaves the bottom: a scroll can also be our own, reported after the composer grew again.
+    const movedUp = el.scrollTop < this.lastScrollTop;
+    this.lastScrollTop = el.scrollTop;
+    this.stickToBottom =
+      el.scrollHeight - el.scrollTop - el.clientHeight < 40 || (this.stickToBottom && !movedUp);
     if (el.scrollTop < 40 && this.store.hasMore()) void this.loadOlder();
   }
 

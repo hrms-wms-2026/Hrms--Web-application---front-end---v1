@@ -449,6 +449,46 @@ describe('ConversationPanelComponent (FS3)', () => {
     });
   });
 
+  describe('following the latest message', () => {
+    /** The message list with a size of its own: jsdom has no layout. */
+    async function atBottom() {
+      const view = await render();
+      const list = view.fixture.nativeElement.querySelector('.conv__messages') as HTMLElement;
+      const box = { top: 600, height: 400 };
+      Object.defineProperty(list, 'scrollHeight', { value: 1000 });
+      Object.defineProperty(list, 'clientHeight', { get: () => box.height });
+      Object.defineProperty(list, 'scrollTop', {
+        get: () => box.top,
+        set: (top: number) => (box.top = Math.min(top, 1000 - box.height)),
+      });
+      list.dispatchEvent(new Event('scroll'));
+      /** Something in the list grows, as a loaded card or a reaction does. */
+      const grow = async () => {
+        list.appendChild(document.createElement('i'));
+        await view.settle();
+      };
+      return { list, box, grow };
+    }
+
+    it('stays at the bottom while the composer takes height in steps', async () => {
+      const { list, box, grow } = await atBottom();
+      // The list followed the first step; the composer grew again before that scroll was reported.
+      box.top = 627;
+      box.height = 314;
+      list.dispatchEvent(new Event('scroll'));
+      await grow();
+      expect(box.top).toBe(686);
+    });
+
+    it('leaves a reader who scrolled up where they are', async () => {
+      const { list, box, grow } = await atBottom();
+      box.top = 300;
+      list.dispatchEvent(new Event('scroll'));
+      await grow();
+      expect(box.top).toBe(300);
+    });
+  });
+
   it('has no "Mark as justification" checkbox, even for the employee the case is about', async () => {
     me = 'pat';
     expect((await render()).q('conversation-justification')).toBeNull();

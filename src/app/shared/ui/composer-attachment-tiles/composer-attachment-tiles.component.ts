@@ -155,6 +155,14 @@ export interface ComposerUpload {
         font-weight: 700;
         cursor: pointer;
       }
+      /* Beside the name, not over it: the name says which file to retry. */
+      .cat__tile--file .cat__retry {
+        position: static;
+        flex: 0 0 auto;
+        align-self: stretch;
+        padding: 0;
+        background: none;
+      }
       .cat__remove {
         position: absolute;
         top: 4px;
