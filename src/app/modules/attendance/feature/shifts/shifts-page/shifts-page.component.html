@@ -1,0 +1,285 @@
+<header class="shifts-header">
+  <div class="shifts-header__title">
+    <app-breadcrumb-header
+      parentLabel="Attendance"
+      parentUrl="/attendance"
+      currentLabel="Shifts"
+      icon="time-attendance"
+    />
+    @if (week(); as w) {
+      <span class="shifts-header__count">{{ count(w.total, 'employee') }}</span>
+    }
+    @if (isPast()) {
+      <span class="shifts-read-only" data-testid="past-week">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <rect x="5" y="11" width="14" height="9" rx="2" />
+          <path d="M8 11V8a4 4 0 0 1 8 0v3" />
+        </svg>
+        Past dates are read-only
+      </span>
+    }
+  </div>
+  <div class="shifts-header__actions">
+    @if (searchOpen()) {
+      <div class="shifts-search ui-field ui-field--sm">
+        <span class="ui-field__addon" aria-hidden="true"
+          ><ng-container [ngTemplateOutlet]="searchIcon"
+        /></span>
+        <input
+          #searchBox
+          type="text"
+          class="ui-field__control"
+          placeholder="Search employees"
+          aria-label="Search employees"
+          [value]="searchText()"
+          (input)="onSearch($any($event.target).value)"
+          (keydown.escape)="toggleSearch()"
+        />
+        <span class="ui-field__trailing"
+          ><button
+            type="button"
+            class="ui-field__icon-btn"
+            title="Close search"
+            aria-label="Close search"
+            (click)="toggleSearch()"
+          >
+            &times;
+          </button></span
+        >
+      </div>
+    } @else {
+      <button
+        type="button"
+        class="search-button"
+        title="Search employees"
+        aria-label="Search employees"
+        (click)="toggleSearch()"
+      >
+        <ng-container [ngTemplateOutlet]="searchIcon" />
+      </button>
+    }
+    <app-filter-bar
+      [fields]="filterFields()"
+      [values]="filterValues()"
+      (fieldChanged)="onFilter($event)"
+    />
+    @if (canManage()) {
+      <a
+        class="shifts-link-button"
+        routerLink="/attendance/shifts/manage"
+        data-testid="manage-shifts"
+        >Manage shifts</a
+      >
+      <app-button
+        data-testid="assign-shift"
+        [disabled]="!shifts()?.length"
+        (pressed)="assigning.set([])"
+        >+ Assign shift</app-button
+      >
+    }
+  </div>
+</header>
+
+<ng-template #searchIcon>
+  <svg
+    width="15"
+    height="15"
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    stroke-width="2"
+    aria-hidden="true"
+  >
+    <circle cx="11" cy="11" r="8" />
+    <line x1="21" y1="21" x2="16.65" y2="16.65" />
+  </svg>
+</ng-template>
+
+@if (hasNoShifts()) {
+  <div class="shifts-start" data-testid="no-shifts">
+    <div>
+      <strong>Start by creating your shifts</strong>
+      <p>
+        For example Morning 06:00–14:00. Then assign people to them. Until then everyone follows the
+        company hours.
+      </p>
+    </div>
+    <a class="shifts-link-button" routerLink="/attendance/shifts/manage">Create a shift</a>
+  </div>
+}
+
+@if (loadError()) {
+  <app-error-state [message]="loadError()" [retryable]="true" (retry)="reload()" />
+} @else {
+  <app-data-table
+    class="shifts-table"
+    [minWidth]="tableWidth()"
+    [stickyStartColumn]="true"
+    [stickyEndColumn]="true"
+    caption="Shifts by employee and day"
+    emptyMessage="No employees found"
+    emptyDescription="Change the search or the filter."
+    loadingLabel="Loading shifts"
+    [class.shifts-table--reloading]="loading()"
+    [attr.aria-busy]="loading()"
+    [loading]="!week()"
+    [columns]="columns()"
+    [rows]="week()?.rows ?? []"
+    [trackBy]="trackRow"
+  >
+    <ng-template appDataTableCell="employee" let-row>
+      <div class="person">
+        <app-avatar size="md" [avatarUrl]="avatar(row)" [userName]="row.name" />
+        <span class="person__text">
+          <strong [title]="row.name">{{ row.name }}</strong>
+          <span>{{ row.department ?? row.employeeNumber }}</span>
+        </span>
+      </div>
+    </ng-template>
+
+    <ng-template appDataTableCell="regular" let-row>
+      <div class="day regular" [style]="tone(row.regular.colour)">
+        <strong>{{ row.regular.name }}</strong>
+        <span>{{ regularLine(row.regular) }}</span>
+        @if (row.temporary; as temporary) {
+          <span>{{ temporaryLine(temporary) }}</span>
+        }
+      </div>
+    </ng-template>
+
+    @for (date of dates(); track date; let day = $index) {
+      <ng-template [appDataTableHeader]="date">
+        <span class="day-head" [class.day-head--today]="date === week()?.today">
+          {{ weekday(date) }} {{ shortDay(date) }}
+        </span>
+      </ng-template>
+      <ng-template [appDataTableCell]="date" let-row>
+        @let cell = row.days[day];
+        @if (canEdit(cell)) {
+          <button
+            type="button"
+            class="day day--editable"
+            data-testid="day-cell"
+            aria-haspopup="dialog"
+            [class.day--changed]="cell.isOneDayChange"
+            [class.day--open]="openDay()?.cell === cell"
+            [style]="tones[cellTone(cell)]"
+            [attr.aria-label]="cellLabel(row, cell)"
+            (click)="openDayOptions(row, cell, $event)"
+          >
+            <ng-container *ngTemplateOutlet="dayText; context: { $implicit: cell }" />
+          </button>
+        } @else {
+          <div
+            class="day"
+            data-testid="day-cell"
+            [class.day--changed]="cell.isOneDayChange"
+            [style]="tones[cellTone(cell)]"
+          >
+            <ng-container *ngTemplateOutlet="dayText; context: { $implicit: cell }" />
+          </div>
+        }
+      </ng-template>
+    }
+
+    <ng-template appDataTableHeader="menu">
+      <app-date-range-picker
+        appearance="icon"
+        placeholder="Choose dates"
+        [from]="shown()?.from ?? ''"
+        [to]="shown()?.to ?? ''"
+        (rangeChange)="onRange($event)"
+      />
+    </ng-template>
+    <ng-template appDataTableCell="menu" let-row let-i="index">
+      <app-dropdown-menu
+        [ariaLabel]="'Actions for ' + row.name"
+        [direction]="i >= (week()?.rows?.length ?? 0) - 2 && i > 1 ? 'up' : 'down'"
+        [items]="rowMenu()"
+        (selected)="onRowAction($event, row)"
+      >
+        <button
+          menu-trigger
+          type="button"
+          class="row-menu"
+          [attr.aria-label]="'Actions for ' + row.name"
+        >
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <circle cx="5" cy="12" r="1.5" />
+            <circle cx="12" cy="12" r="1.5" />
+            <circle cx="19" cy="12" r="1.5" />
+          </svg>
+        </button>
+      </app-dropdown-menu>
+    </ng-template>
+  </app-data-table>
+
+  @if (week(); as w) {
+    <app-attendance-list-pager
+      [page]="w.page"
+      [pageSize]="w.pageSize"
+      [totalCount]="w.total"
+      [busy]="loading()"
+      (pageChanged)="page.set($event)"
+    />
+  }
+}
+
+<ng-template #dayText let-cell>
+  <strong>{{ cellTitle(cell) }}</strong>
+  @if (cellDetail(cell); as detail) {
+    <span [title]="detail">{{ detail }}</span>
+  }
+  @if (cell.isPartLeave) {
+    <span>Part-day leave</span>
+  }
+</ng-template>
+
+@if (openDay(); as day) {
+  <ng-template
+    cdkConnectedOverlay
+    [cdkConnectedOverlayOrigin]="day.origin"
+    [cdkConnectedOverlayOpen]="true"
+    [cdkConnectedOverlayPush]="true"
+    [cdkConnectedOverlayViewportMargin]="8"
+    [cdkConnectedOverlayHasBackdrop]="true"
+    cdkConnectedOverlayBackdropClass="cdk-overlay-transparent-backdrop"
+    (backdropClick)="closeDay()"
+    (detach)="closeDay()"
+  >
+    <app-shift-day-options
+      label="Change this day only"
+      [heading]="day.row.name"
+      [subheading]="longDay(day.cell.date)"
+      [date]="day.cell.date"
+      [shifts]="shifts() ?? []"
+      [current]="currentShift(day.cell)"
+      [isChange]="day.cell.isOneDayChange"
+      [resettable]="day.cell.isOneDayChange"
+      [busy]="savingDay()"
+      (chosen)="setDay($event)"
+      (resetChosen)="clearDay()"
+      (closed)="closeDay()"
+    />
+  </ng-template>
+}
+
+@if (companyId(); as company) {
+  @if (assigning(); as employeeIds) {
+    <app-assign-shift-drawer
+      [companyId]="company"
+      [shifts]="shifts() ?? []"
+      [employeeIds]="employeeIds"
+      [weekStart]="shown()?.from ?? ''"
+      (assigned)="onAssigned()"
+      (closed)="assigning.set(null)"
+    />
+  }
+  @if (historyOf(); as employeeId) {
+    <app-shift-history-drawer
+      [companyId]="company"
+      [employeeId]="employeeId"
+      (closed)="historyOf.set(null)"
+    />
+  }
+}

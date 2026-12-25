@@ -5,8 +5,8 @@
 /* The personal history sits in a half-width card: the shared table's 14-16px cell padding made its
    nowrap columns wider than the card, so the Status pills spilled past the right edge. Tighter
    padding lets the columns fit; minWidth (template) scrolls the table inside its container below that. */
-:host ::ng-deep .data-table th,
-:host ::ng-deep .data-table td {
+:host(:not(.is-team)) ::ng-deep .data-table th,
+:host(:not(.is-team)) ::ng-deep .data-table td {
   padding-left: 10px;
   padding-right: 10px;
 }
@@ -23,11 +23,31 @@
   font-size: 0.8125rem;
 }
 
-.table-secondary {
-  display: block;
-  margin-top: 0.2rem;
+/* Same person cell as the Shifts table. */
+.person {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+}
+.person__text {
+  display: flex;
+  min-width: 0;
+  flex: 1;
+  flex-direction: column;
+}
+.person__text strong {
+  overflow: hidden;
+  font-weight: 600;
+  text-overflow: ellipsis;
+}
+.person__text span {
+  overflow: hidden;
   color: var(--color-text-secondary);
   font-size: 0.75rem;
+  text-overflow: ellipsis;
+}
+.team-table--reloading ::ng-deep tbody {
+  opacity: 0.55;
 }
 
 .table-status-pill {

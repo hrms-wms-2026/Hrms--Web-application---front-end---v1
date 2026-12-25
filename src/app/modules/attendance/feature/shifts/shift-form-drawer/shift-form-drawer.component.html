@@ -1,0 +1,138 @@
+<app-shift-drawer
+  [title]="shift() ? 'Edit shift' : 'Create shift'"
+  [closeOnBackdrop]="false"
+  (closed)="closed.emit()"
+>
+  <form id="shift-form" class="shift-form" (submit)="$event.preventDefault(); save()">
+    <app-input
+      label="Shift name"
+      placeholder="Morning"
+      [required]="true"
+      [maxlength]="nameMax"
+      [value]="name()"
+      (valueChange)="name.set($event)"
+    />
+    <div class="shift-form__times">
+      <app-time-picker
+        label="Start time"
+        format="24h"
+        placeholder="--:--"
+        [required]="true"
+        [value]="start()"
+        (valueChange)="start.set($event)"
+      />
+      <app-time-picker
+        label="End time"
+        format="24h"
+        placeholder="--:--"
+        [required]="true"
+        [value]="end()"
+        [error]="endError()"
+        (valueChange)="end.set($event)"
+      />
+    </div>
+    <div>
+      <app-select
+        label="Break duration"
+        [searchable]="false"
+        [options]="breakOptions()"
+        [value]="'' + breakMinutes()"
+        [error]="breakError()"
+        (valueChange)="breakMinutes.set(+$event)"
+      />
+      <p class="shift-form__duration">
+        <span>Working duration</span
+        ><strong data-testid="working-duration">{{ duration() }}</strong>
+      </p>
+    </div>
+    <div>
+      <span class="shift-form__label" id="shift-colour-label">Colour</span>
+      <div class="shift-form__colours" role="radiogroup" aria-labelledby="shift-colour-label">
+        @for (option of colours; track option.value) {
+          <label class="colour" [style]="tones[option.value]" [title]="option.label">
+            <input
+              type="radio"
+              name="shift-colour"
+              class="sr-only"
+              [attr.aria-label]="option.label"
+              [value]="option.value"
+              [checked]="colour() === option.value"
+              (change)="colour.set(option.value)"
+            />
+            <span class="colour__swatch" aria-hidden="true"></span>
+          </label>
+        }
+      </div>
+    </div>
+    <div class="shift-form__active">
+      <div>
+        <span class="shift-form__label">Active</span>
+        <p>Available for new assignments</p>
+      </div>
+      <button
+        type="button"
+        role="switch"
+        class="switch"
+        aria-label="Active"
+        [attr.aria-checked]="isActive()"
+        (click)="isActive.set(!isActive())"
+      ></button>
+    </div>
+    <div class="shift-form__info">
+      <strong>Day shifts only in version 1.</strong>
+      <span>End time must be after the start time on the same date.</span>
+    </div>
+    @if (shift()?.upcomingTimes; as upcoming) {
+      @if (upcoming.length) {
+        <div class="shift-form__box" data-testid="upcoming-times">
+          <strong>Already planned</strong>
+          @for (change of upcoming; track change.from) {
+            <span>From {{ longDate(change.from) }}: {{ hours(change.start, change.end) }}</span>
+          }
+        </div>
+      }
+    }
+    @if (hoursChanged()) {
+      <app-date-picker
+        label="Apply the new times from"
+        panelLabel="Choose the first day"
+        [required]="true"
+        [showClear]="false"
+        [minDate]="today()"
+        [value]="applyFrom()"
+        [error]="dateError()"
+        (valueChange)="applyFrom.set($event)"
+      />
+      @if (before(); as old) {
+        <div class="shift-form__box" data-testid="times-change">
+          <strong>{{ shift()?.name }} · times will change</strong>
+          <div class="shift-form__change">
+            <div>
+              <span>Before {{ shortDate(applyFrom()) }}</span
+              ><strong>{{ hours(old.start, old.end) }}</strong>
+            </div>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" /></svg>
+            <div>
+              <span>From {{ shortDate(applyFrom()) }}</span
+              ><strong>{{ hours(start(), end()) || '–' }}</strong>
+            </div>
+          </div>
+          <span>Earlier attendance and schedule times remain unchanged.</span>
+        </div>
+      }
+    }
+    @if (error()) {
+      <p class="shift-form__error" role="alert">{{ error() }}</p>
+    }
+  </form>
+  <ng-container drawerFooter>
+    <app-button variant="secondary" (pressed)="closed.emit()">Cancel</app-button>
+    <app-button
+      data-testid="save-shift"
+      [disabled]="!canSave()"
+      [loading]="saving()"
+      (pressed)="save()"
+      >{{ shift() ? 'Save changes' : 'Create shift' }}</app-button
+    >
+  </ng-container>
+</app-shift-drawer>

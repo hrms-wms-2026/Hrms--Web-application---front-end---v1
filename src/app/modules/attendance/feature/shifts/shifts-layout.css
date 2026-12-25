@@ -1,0 +1,94 @@
+/* Shared by the week page and Manage shifts: the page header row, toolbar and plain buttons. */
+:host {
+  display: block;
+  min-height: 100%;
+}
+.shifts-header {
+  position: sticky;
+  top: -1.75rem;
+  z-index: 100;
+  display: flex;
+  min-height: 52px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin: -1.75rem -2rem 1rem;
+  padding: 0.5rem 2rem;
+  border-bottom: 1px solid var(--color-border);
+  background: var(--color-content-bg);
+}
+.shifts-header ::ng-deep .bh-header-bar {
+  margin-bottom: 0 !important;
+  padding-bottom: 0 !important;
+  border-bottom: 0 !important;
+}
+.shifts-header__actions {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+}
+.shifts-title {
+  margin: 0 0 0.9rem;
+  color: var(--color-text-primary);
+  font-size: 1.5rem;
+  font-weight: 700;
+}
+.shifts-link-button {
+  display: inline-flex;
+  height: 2.25rem;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0 0.9rem;
+  border: 1px solid var(--color-border);
+  border-radius: 0.5rem;
+  background: var(--color-surface);
+  color: var(--color-text-primary);
+  font: inherit;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  text-decoration: none;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.shifts-link-button:hover {
+  background: var(--color-surface-secondary);
+}
+.shifts-link-button:focus-visible {
+  outline: 2px solid var(--color-focus-ring);
+  outline-offset: 1px;
+}
+.shifts-link-button--quiet {
+  border-color: transparent;
+  background: none;
+  color: var(--color-text-secondary);
+}
+.shifts-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.6rem;
+  margin-bottom: 0.75rem;
+}
+.shifts-search {
+  width: 15rem;
+}
+.shifts-filter {
+  width: 13rem;
+}
+.shifts-count {
+  margin-left: auto;
+  color: var(--color-text-secondary);
+  font-size: 0.8125rem;
+}
+@media (max-width: 768px) {
+  .shifts-header {
+    top: -1rem;
+    flex-wrap: wrap;
+    margin: -1rem -1rem 1rem;
+    padding: 0.5rem 1rem;
+  }
+  .shifts-search,
+  .shifts-filter {
+    width: 100%;
+  }
+}

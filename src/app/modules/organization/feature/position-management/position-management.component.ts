@@ -1,12 +1,26 @@
-import { ChangeDetectionStrategy, Component, computed, effect, HostListener, inject, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  effect,
+  HostListener,
+  inject,
+  signal,
+} from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { PermissionService } from '../../../../core/auth/state/permission.service';
 import { NotificationService } from '../../../../core/services/notification.service';
 import { ButtonComponent } from '../../../../shared/ui/button/button.component';
 import { EmptyStateComponent } from '../../../../shared/ui/empty-state/empty-state.component';
 import { ErrorStateComponent } from '../../../../shared/ui/error-state/error-state.component';
-import { FilterBarComponent, FilterFieldConfig } from '../../../../shared/ui/filter-bar/filter-bar.component';
-import { ViewModeOption, ViewModeToggleComponent } from '../../../../shared/ui/view-mode-toggle/view-mode-toggle.component';
+import {
+  FilterBarComponent,
+  FilterFieldConfig,
+} from '../../../../shared/ui/filter-bar/filter-bar.component';
+import {
+  ViewModeOption,
+  ViewModeToggleComponent,
+} from '../../../../shared/ui/view-mode-toggle/view-mode-toggle.component';
 import { LegalEntityStore } from '../../state/legal-entity.store';
 import { PositionStore } from '../../state/position.store';
 import { DepartmentStore } from '../../state/department.store';
@@ -24,7 +38,7 @@ import {
   PositionTreeNodeResponse,
   ReportingLineMoveImpact,
   ReportingLineMoveRequest,
-  SetPositionAccessRequest
+  SetPositionAccessRequest,
 } from '../../models/position.model';
 import {
   POSITION_CARD_HEIGHT,
@@ -33,14 +47,14 @@ import {
   ReparentPositionEvent,
   TemplateDropOnPositionEvent,
   positionChildren,
-  positionKey
+  positionKey,
 } from '../../ui/position-tree-node/position-tree-node.component';
 import {
   PEOPLE_CARD_HEIGHT,
   PEOPLE_CARD_WIDTH,
   PeopleCardDragEvent,
   PeopleCardSelectionEvent,
-  PeopleChartNodeComponent
+  PeopleChartNodeComponent,
 } from '../../ui/people-chart-node/people-chart-node.component';
 import { TidyTreeComponent } from '../../../../shared/ui/tidy-tree/tidy-tree.component';
 import { ReportingLineReviewModalComponent } from '../../ui/reporting-line-review-modal/reporting-line-review-modal.component';
@@ -49,13 +63,25 @@ import { PeopleChartTreeNode, PositionPeopleChartNode } from '../../models/posit
 import { firstValueFrom } from 'rxjs';
 import { toSafeErrorMessage } from '../../../../core/services/error-handler.service';
 import { PositionListTableComponent } from '../../ui/position-list-table/position-list-table.component';
-import { PositionFormModalComponent, PositionFormSubmitValue } from '../../ui/position-form-modal/position-form-modal.component';
+import {
+  PositionFormModalComponent,
+  PositionFormSubmitValue,
+} from '../../ui/position-form-modal/position-form-modal.component';
 import { PositionArchiveModalComponent } from '../../ui/position-archive-modal/position-archive-modal.component';
-import { PositionCoverageModalComponent, PositionDetailsSaveEvent, TargetOccupancyRequest, UpdateCoverageEvent } from '../../ui/position-coverage-modal/position-coverage-modal.component';
-import { PositionTemplateDrawerComponent, TemplatePositionSelectedEvent } from '../../ui/position-template-drawer/position-template-drawer.component';
+import {
+  PositionCoverageModalComponent,
+  PositionDetailsSaveEvent,
+  TargetOccupancyRequest,
+  UpdateCoverageEvent,
+} from '../../ui/position-coverage-modal/position-coverage-modal.component';
+import {
+  PositionTemplateDrawerComponent,
+  TemplatePositionSelectedEvent,
+} from '../../ui/position-template-drawer/position-template-drawer.component';
 
 import { BreadcrumbHeaderComponent } from '../../../../shared/ui/breadcrumb-header/breadcrumb-header.component';
 import { PanZoomCanvasComponent } from '../../../../shared/ui/pan-zoom-canvas/pan-zoom-canvas.component';
+import { openFromLink } from '../../../../shared/utils/open-from-link';
 
 @Component({
   selector: 'app-position-management',
@@ -77,11 +103,11 @@ import { PanZoomCanvasComponent } from '../../../../shared/ui/pan-zoom-canvas/pa
     PositionTemplateDrawerComponent,
     ReportingLineReviewModalComponent,
     PanZoomCanvasComponent,
-    TidyTreeComponent
+    TidyTreeComponent,
   ],
   templateUrl: './position-management.component.html',
   styleUrl: './position-management.component.css',
-  changeDetection: ChangeDetectionStrategy.OnPush
+  changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class PositionManagementComponent {
   private readonly permissionService = inject(PermissionService);
@@ -108,7 +134,9 @@ export class PositionManagementComponent {
   private coverageRequestSequence = 0;
 
   /** Coverage focus is independent from whether the management drawer is open. */
-  readonly coverageSelectedPosition = signal<PositionListItemResponse | PositionTreeNodeResponse | null>(null);
+  readonly coverageSelectedPosition = signal<
+    PositionListItemResponse | PositionTreeNodeResponse | null
+  >(null);
   readonly selectedCoverageEmployeeId = signal<string | null>(null);
   readonly coverageVisualization = signal<CoverageVisualizationResponse | null>(null);
   readonly coverageVisualizationLoading = signal(false);
@@ -121,7 +149,7 @@ export class PositionManagementComponent {
     return this.buildCoverageVisuals(
       this.positionStore.allPositionsList().map((position) => position.id),
       selected.id,
-      (rule, id) => rule.coveredPositionIds.includes(id)
+      (rule, id) => rule.coveredPositionIds.includes(id),
     );
   });
 
@@ -140,7 +168,7 @@ export class PositionManagementComponent {
           ? rule.coveredEmployeeIds.includes(node.employeeId)
           : rule.coveredPositionIds.includes(node.positionId);
       },
-      rules
+      rules,
     );
   });
 
@@ -157,7 +185,9 @@ export class PositionManagementComponent {
     const order = (a: PositionPeopleChartNode, b: PositionPeopleChartNode): number =>
       (a.kind === b.kind ? 0 : a.kind === 'vacant' ? 1 : -1) ||
       a.positionName.localeCompare(b.positionName) ||
-      `${a.firstName ?? ''} ${a.lastName ?? ''}`.localeCompare(`${b.firstName ?? ''} ${b.lastName ?? ''}`);
+      `${a.firstName ?? ''} ${a.lastName ?? ''}`.localeCompare(
+        `${b.firstName ?? ''} ${b.lastName ?? ''}`,
+      );
     const build = (parentId: string | null): PeopleChartTreeNode[] =>
       (childrenOf.get(parentId) ?? [])
         .slice()
@@ -242,16 +272,19 @@ export class PositionManagementComponent {
 
   /** Everyone whose manager changes or who moves with their team: the checked people plus those staying behind. */
   readonly affectedPeopleIds = computed<ReadonlySet<string>>(
-    () => new Set([...this.selectedPeopleIds(), ...this.stayingPeopleIds()])
+    () => new Set([...this.selectedPeopleIds(), ...this.stayingPeopleIds()]),
   );
 
   readonly peopleSelectionActive = computed(() => this.selectedPeopleIds().size > 0);
-  readonly peopleAvatarFileIds = computed<ReadonlyMap<string, string | null>>(() =>
-    new Map(
-      (this.peopleNodes() ?? [])
-        .filter((node): node is PositionPeopleChartNode & { employeeId: string } => !!node.employeeId)
-        .map((node) => [node.employeeId, node.avatarFileId] as const)
-    )
+  readonly peopleAvatarFileIds = computed<ReadonlyMap<string, string | null>>(
+    () =>
+      new Map(
+        (this.peopleNodes() ?? [])
+          .filter(
+            (node): node is PositionPeopleChartNode & { employeeId: string } => !!node.employeeId,
+          )
+          .map((node) => [node.employeeId, node.avatarFileId] as const),
+      ),
   );
   readonly departmentStore = inject(DepartmentStore);
   readonly roleStore = inject(RoleStore);
@@ -271,12 +304,15 @@ export class PositionManagementComponent {
 
   // Modals
   readonly formModalOpen = signal(false);
-  readonly editingPosition = signal<PositionListItemResponse | PositionTreeNodeResponse | null>(null);
+  readonly editingPosition = signal<PositionListItemResponse | PositionTreeNodeResponse | null>(
+    null,
+  );
   readonly reportsToPreset = signal<PositionTreeNodeResponse | null>(null);
 
-
   readonly archiveModalOpen = signal(false);
-  readonly archivingPosition = signal<PositionListItemResponse | PositionTreeNodeResponse | null>(null);
+  readonly archivingPosition = signal<PositionListItemResponse | PositionTreeNodeResponse | null>(
+    null,
+  );
   readonly coverageModalOpen = signal(false);
   readonly accessModalOpen = signal(false);
 
@@ -288,7 +324,7 @@ export class PositionManagementComponent {
 
   readonly viewModes: readonly ViewModeOption[] = [
     { value: 'tree', label: 'Tree', icon: 'tree' },
-    { value: 'list', label: 'List', icon: 'list' }
+    { value: 'list', label: 'List', icon: 'list' },
   ];
 
   readonly filterFields = computed<FilterFieldConfig[]>(() => [
@@ -297,12 +333,14 @@ export class PositionManagementComponent {
       label: 'Department',
       icon: 'department',
       kind: 'single',
-      options: this.departmentStore.allFlatList().map((d) => ({ value: d.id, label: d.name }))
-    }
+      options: this.departmentStore.allFlatList().map((d) => ({ value: d.id, label: d.name })),
+    },
   ]);
 
   /** The Department column's header menu offers the same Department filter as the filter bar. */
-  readonly headerFilters = computed(() => ({ department: { kind: 'single' as const, options: this.filterFields()[0].options } }));
+  readonly headerFilters = computed(() => ({
+    department: { kind: 'single' as const, options: this.filterFields()[0].options },
+  }));
 
   readonly filterValues = computed<Record<string, string[]>>(() => {
     const deptId = this.positionStore.departmentFilterId();
@@ -332,10 +370,12 @@ export class PositionManagementComponent {
   readonly positionKey = positionKey;
   readonly peopleCardWidth = PEOPLE_CARD_WIDTH;
   readonly peopleCardHeight = PEOPLE_CARD_HEIGHT;
-  readonly peopleChildren = (node: PeopleChartTreeNode): readonly PeopleChartTreeNode[] => node.children;
+  readonly peopleChildren = (node: PeopleChartTreeNode): readonly PeopleChartTreeNode[] =>
+    node.children;
   readonly peopleKey = (node: PeopleChartTreeNode): string => node.id;
   /** A one-off manager draws the line into the card dashed amber. */
-  readonly isCustomReportingLine = (node: PeopleChartTreeNode): boolean => node.reportingLine === 'custom';
+  readonly isCustomReportingLine = (node: PeopleChartTreeNode): boolean =>
+    node.reportingLine === 'custom';
 
   /** The hover card's "Reports to" line: the person above, or null under a vacant seat / at the top. */
   peopleManagerName(parent: PeopleChartTreeNode | null): string | null {
@@ -345,10 +385,18 @@ export class PositionManagementComponent {
 
   /** The People chart has data to draw (not loading, failed or empty). */
   readonly peopleChartReady = computed(
-    () => !(this.peopleLoading() && !this.peopleNodes()) && !this.peopleError() && this.peopleTree().length > 0
+    () =>
+      !(this.peopleLoading() && !this.peopleNodes()) &&
+      !this.peopleError() &&
+      this.peopleTree().length > 0,
   );
 
   constructor() {
+    openFromLink({
+      param: 'create',
+      ready: computed(() => !!this.selectedLegalEntity()),
+      open: () => this.openCreateModal(),
+    });
     effect(() => {
       const le = this.selectedLegalEntity();
       if (le && this.hasReadAccess()) {
@@ -362,7 +410,12 @@ export class PositionManagementComponent {
     effect(() => {
       const le = this.selectedLegalEntity();
       this.positionStore.treeData();
-      if (le && this.hasReadAccess() && this.positionStore.viewMode() === 'tree' && this.chartMode() === 'people') {
+      if (
+        le &&
+        this.hasReadAccess() &&
+        this.positionStore.viewMode() === 'tree' &&
+        this.chartMode() === 'people'
+      ) {
         void this.loadPeopleChart(le.id);
       }
     });
@@ -403,7 +456,9 @@ export class PositionManagementComponent {
     // A normal card click is the read-only coverage interaction. The explicit checkbox and
     // modifier/shift clicks retain the existing reporting-line multi-select behavior.
     if (!event.fromCheckbox && !additive && !event.shiftKey && !this.choosingReportingManager()) {
-      const position = this.positionStore.allPositionsList().find((candidate) => candidate.id === event.node.positionId);
+      const position = this.positionStore
+        .allPositionsList()
+        .find((candidate) => candidate.id === event.node.positionId);
       if (position) void this.selectCoverage(position, employeeId);
       return;
     }
@@ -417,7 +472,9 @@ export class PositionManagementComponent {
       const anchorIndex = order.indexOf(this.selectionAnchorEmployeeId);
       const currentIndex = order.indexOf(employeeId);
       if (anchorIndex >= 0 && currentIndex >= 0) {
-        const range = this.withReports(order.slice(Math.min(anchorIndex, currentIndex), Math.max(anchorIndex, currentIndex) + 1));
+        const range = this.withReports(
+          order.slice(Math.min(anchorIndex, currentIndex), Math.max(anchorIndex, currentIndex) + 1),
+        );
         this.selectedPeopleIds.set(new Set(additive ? [...current, ...range] : range));
         return;
       }
@@ -450,7 +507,7 @@ export class PositionManagementComponent {
     if (!employeeId) return visualization.rules;
     // Unresolved rules remain visible in amber because nobody can honestly claim them yet.
     return visualization.rules.filter(
-      (rule) => rule.resolutionStatus === 'Unresolved' || rule.resolvedEmployeeId === employeeId
+      (rule) => rule.resolutionStatus === 'Unresolved' || rule.resolvedEmployeeId === employeeId,
     );
   }
 
@@ -458,15 +515,16 @@ export class PositionManagementComponent {
     nodeIds: readonly string[],
     selectedNodeId: string,
     isCovered: (rule: CoverageVisualizationRule, nodeId: string) => boolean,
-    rules: readonly CoverageVisualizationRule[] = this.rulesForCurrentCoverageFocus()
+    rules: readonly CoverageVisualizationRule[] = this.rulesForCurrentCoverageFocus(),
   ): ReadonlyMap<string, CoverageCardVisual> {
     const map = new Map<string, CoverageCardVisual>();
-    const hasAuthoritativeResult = this.coverageVisualization() !== null && !this.coverageVisualizationLoading();
+    const hasAuthoritativeResult =
+      this.coverageVisualization() !== null && !this.coverageVisualizationLoading();
     for (const id of nodeIds) {
       map.set(id, {
         state: id === selectedNodeId ? 'selected' : hasAuthoritativeResult ? 'outside' : 'default',
         levels: [],
-        accessibleLabel: null
+        accessibleLabel: null,
       });
     }
 
@@ -476,11 +534,13 @@ export class PositionManagementComponent {
       const applicable = rules.filter((rule) => isCovered(rule, id));
       if (applicable.length === 0) continue;
       const unresolved = applicable.some((rule) => rule.resolutionStatus === 'Unresolved');
-      const levels = [...new Set(applicable.map((rule) => this.coverageLevelLabel(rule.ownerOrder)))];
+      const levels = [
+        ...new Set(applicable.map((rule) => this.coverageLevelLabel(rule.ownerOrder))),
+      ];
       map.set(id, {
         state: unresolved ? 'unresolved' : 'resolved',
         levels,
-        accessibleLabel: `${unresolved ? 'Coverage needs attention' : 'Covered'}, ${levels.join(', ')}`
+        accessibleLabel: `${unresolved ? 'Coverage needs attention' : 'Covered'}, ${levels.join(', ')}`,
       });
     }
     return map;
@@ -491,19 +551,29 @@ export class PositionManagementComponent {
   }
 
   positionCoverageVisual(positionId: string): CoverageCardVisual {
-    return this.positionCoverageVisuals().get(positionId)
-      ?? { state: 'default', levels: [], accessibleLabel: null };
+    return (
+      this.positionCoverageVisuals().get(positionId) ?? {
+        state: 'default',
+        levels: [],
+        accessibleLabel: null,
+      }
+    );
   }
 
   peopleCoverageVisual(nodeId: string): CoverageCardVisual {
-    return this.peopleCoverageVisuals().get(nodeId)
-      ?? { state: 'default', levels: [], accessibleLabel: null };
+    return (
+      this.peopleCoverageVisuals().get(nodeId) ?? {
+        state: 'default',
+        levels: [],
+        accessibleLabel: null,
+      }
+    );
   }
 
   async selectCoverage(
     position: PositionListItemResponse | PositionTreeNodeResponse,
     employeeId: string | null = null,
-    openDrawer = this.coverageModalOpen()
+    openDrawer = this.coverageModalOpen(),
   ): Promise<void> {
     const legalEntity = this.selectedLegalEntity();
     if (!legalEntity) return;
@@ -520,23 +590,27 @@ export class PositionManagementComponent {
       void Promise.all([
         this.positionStore.loadCoverage(legalEntity.id, position),
         this.positionStore.loadCoverageOwnerHolders(legalEntity.id, position.id),
-        this.hasRoleReadAccess() ? this.positionStore.loadAccess(legalEntity.id, position) : Promise.resolve(null)
+        this.hasRoleReadAccess()
+          ? this.positionStore.loadAccess(legalEntity.id, position)
+          : Promise.resolve(null),
       ]);
     }
 
     try {
       const response = await firstValueFrom(
-        this.positionApi.getCoverageVisualization(legalEntity.id, position.id)
+        this.positionApi.getCoverageVisualization(legalEntity.id, position.id),
       );
-      if (requestSequence === this.coverageRequestSequence) this.coverageVisualization.set(response);
+      if (requestSequence === this.coverageRequestSequence)
+        this.coverageVisualization.set(response);
     } catch (error: unknown) {
       if (requestSequence === this.coverageRequestSequence) {
         this.coverageVisualizationError.set(
-          toSafeErrorMessage(error, 'Could not load management coverage for this chart.')
+          toSafeErrorMessage(error, 'Could not load management coverage for this chart.'),
         );
       }
     } finally {
-      if (requestSequence === this.coverageRequestSequence) this.coverageVisualizationLoading.set(false);
+      if (requestSequence === this.coverageRequestSequence)
+        this.coverageVisualizationLoading.set(false);
     }
   }
 
@@ -575,7 +649,7 @@ export class PositionManagementComponent {
       event.dataTransfer.effectAllowed = 'move';
       event.dataTransfer.setData(
         'application/x-crownus-reporting-branches',
-        JSON.stringify([...this.selectedPeopleIds()])
+        JSON.stringify([...this.selectedPeopleIds()]),
       );
     }
   }
@@ -604,16 +678,20 @@ export class PositionManagementComponent {
 
     const request: ReportingLineMoveRequest = {
       selectedEmployeeIds: [...this.selectedPeopleIds()],
-      newManagerEmployeeId
+      newManagerEmployeeId,
     };
     this.choosingReportingManager.set(false);
     this.reportingMovePreviewLoading.set(true);
     try {
-      const impact = await firstValueFrom(this.positionApi.previewReportingLineMove(legalEntity.id, request));
+      const impact = await firstValueFrom(
+        this.positionApi.previewReportingLineMove(legalEntity.id, request),
+      );
       this.reportingMoveRequest.set(request);
       this.reportingMovePreview.set(impact);
     } catch (err: unknown) {
-      this.notificationService.error(toSafeErrorMessage(err, 'Could not validate this reporting change.'));
+      this.notificationService.error(
+        toSafeErrorMessage(err, 'Could not validate this reporting change.'),
+      );
     } finally {
       this.reportingMovePreviewLoading.set(false);
     }
@@ -632,19 +710,20 @@ export class PositionManagementComponent {
 
     this.reportingMoveSaving.set(true);
     try {
-      const impact = await firstValueFrom(this.positionApi.moveReportingLines(
-        legalEntity.id,
-        { ...request, reason }
-      ));
+      const impact = await firstValueFrom(
+        this.positionApi.moveReportingLines(legalEntity.id, { ...request, reason }),
+      );
       this.notificationService.success(
-        `${impact.directRelationshipsChanged} reporting ${impact.directRelationshipsChanged === 1 ? 'line' : 'lines'} updated. Internal team relationships were preserved.`
+        `${impact.directRelationshipsChanged} reporting ${impact.directRelationshipsChanged === 1 ? 'line' : 'lines'} updated. Internal team relationships were preserved.`,
       );
       this.reportingMovePreview.set(null);
       this.reportingMoveRequest.set(null);
       this.clearPeopleSelection();
       await this.loadPeopleChart(legalEntity.id);
     } catch (err: unknown) {
-      this.notificationService.error(toSafeErrorMessage(err, 'Could not update the reporting lines.'));
+      this.notificationService.error(
+        toSafeErrorMessage(err, 'Could not update the reporting lines.'),
+      );
     } finally {
       this.reportingMoveSaving.set(false);
     }
@@ -690,7 +769,10 @@ export class PositionManagementComponent {
   openTemplateDrawer(): void {
     if (!this.hasReadAccess()) return;
     this.templateDrawerOpen.set(true);
-    if (this.positionStore.templatePacks().length === 0 && !this.positionStore.templatePacksLoading()) {
+    if (
+      this.positionStore.templatePacks().length === 0 &&
+      !this.positionStore.templatePacksLoading()
+    ) {
       void this.positionStore.loadTemplatePacks();
     }
   }
@@ -700,9 +782,9 @@ export class PositionManagementComponent {
   }
 
   private findMatchingDepartment(departmentName: string): { id: string } | undefined {
-    return this.departmentStore.allFlatList().find(
-      (d) => d.name.trim().toLowerCase() === departmentName.trim().toLowerCase()
-    );
+    return this.departmentStore
+      .allFlatList()
+      .find((d) => d.name.trim().toLowerCase() === departmentName.trim().toLowerCase());
   }
 
   private openTemplatePreset(
@@ -712,7 +794,7 @@ export class PositionManagementComponent {
     reportsToPositionName: string | null,
     departmentId: string | null,
     suggestedDepartmentName: string | null,
-    departmentMessage: string | null
+    departmentMessage: string | null,
   ): void {
     if (this.hasRoleReadAccess()) {
       void this.roleStore.loadRolesOnly();
@@ -728,14 +810,16 @@ export class PositionManagementComponent {
       reportsToPositionId,
       reportsToPositionName,
       suggestedDepartmentName,
-      departmentMessage
+      departmentMessage,
     });
     this.formModalOpen.set(true);
   }
 
   onSelectTemplatePosition(event: TemplatePositionSelectedEvent): void {
     if (!this.hasManageAccess()) {
-      this.notificationService.error('You need organization management access to create positions from templates.');
+      this.notificationService.error(
+        'You need organization management access to create positions from templates.',
+      );
       return;
     }
 
@@ -744,9 +828,13 @@ export class PositionManagementComponent {
     let posMatch: PositionListItemResponse | PositionTreeNodeResponse | undefined;
     if (event.position.reportsToPositionKey) {
       const targetKey = event.position.reportsToPositionKey.trim().toLowerCase();
-      posMatch = this.positionStore.allPositionsList().find(
-        (p) => (p.code && p.code.trim().toLowerCase() === targetKey) || p.name.trim().toLowerCase() === targetKey
-      );
+      posMatch = this.positionStore
+        .allPositionsList()
+        .find(
+          (p) =>
+            (p.code && p.code.trim().toLowerCase() === targetKey) ||
+            p.name.trim().toLowerCase() === targetKey,
+        );
     }
 
     this.openTemplatePreset(
@@ -756,7 +844,7 @@ export class PositionManagementComponent {
       posMatch ? posMatch.name : null,
       deptMatch ? deptMatch.id : null,
       deptMatch ? null : event.position.departmentName,
-      null
+      null,
     );
   }
 
@@ -780,7 +868,9 @@ export class PositionManagementComponent {
     event.preventDefault();
 
     if (!this.hasManageAccess()) {
-      this.notificationService.error('You need organization management access to create positions from templates.');
+      this.notificationService.error(
+        'You need organization management access to create positions from templates.',
+      );
       return;
     }
 
@@ -797,7 +887,7 @@ export class PositionManagementComponent {
         null,
         deptMatch ? deptMatch.id : null,
         deptMatch ? null : position.departmentName,
-        null
+        null,
       );
     } catch {
       // ignore invalid payload
@@ -806,7 +896,9 @@ export class PositionManagementComponent {
 
   onTemplateDroppedOnPosition(event: TemplateDropOnPositionEvent): void {
     if (!this.hasManageAccess()) {
-      this.notificationService.error('You need organization management access to create positions from templates.');
+      this.notificationService.error(
+        'You need organization management access to create positions from templates.',
+      );
       return;
     }
 
@@ -823,10 +915,9 @@ export class PositionManagementComponent {
       target.name,
       departmentId,
       null,
-      departmentId ? `Inherited department "${departmentName}" from '${target.name}'.` : null
+      departmentId ? `Inherited department "${departmentName}" from '${target.name}'.` : null,
     );
   }
-
 
   openCreateModal(reportsToPreset?: PositionTreeNodeResponse): void {
     if (!this.hasManageAccess()) {
@@ -873,13 +964,15 @@ export class PositionManagementComponent {
         name: val.name,
         code: val.code,
         maxOccupancy: val.maxOccupancy,
-        reportsToPositionId: val.reportsToPositionId
+        reportsToPositionId: val.reportsToPositionId,
       });
       if (success) {
         this.notificationService.success(`Position '${val.name}' updated successfully.`);
         this.closeFormModal();
       } else {
-        this.notificationService.error(this.positionStore.actionError() ?? 'Failed to update position.');
+        this.notificationService.error(
+          this.positionStore.actionError() ?? 'Failed to update position.',
+        );
       }
       return;
     }
@@ -890,13 +983,15 @@ export class PositionManagementComponent {
       name: val.name,
       code: val.code,
       maxOccupancy: val.maxOccupancy,
-      reportsToPositionId: val.reportsToPositionId
+      reportsToPositionId: val.reportsToPositionId,
     };
 
     const createdPos = await this.positionStore.createPosition(le.id, createPayload);
 
     if (!createdPos) {
-      this.notificationService.error(this.positionStore.actionError() ?? 'Failed to create position.');
+      this.notificationService.error(
+        this.positionStore.actionError() ?? 'Failed to create position.',
+      );
       return;
     }
 
@@ -904,29 +999,34 @@ export class PositionManagementComponent {
     if (val.selectedAccessRoleId) {
       const accessSuccess = await this.positionStore.setPositionAccess(le.id, createdPos.id, {
         roleId: val.selectedAccessRoleId,
-        requiresApproval: !!val.accessRequiresApproval
+        requiresApproval: !!val.accessRequiresApproval,
       });
 
       if (accessSuccess) {
         this.notificationService.success(
-          isFromTemplate ? 'Position created from template.' : 'Position created with system access.'
+          isFromTemplate
+            ? 'Position created from template.'
+            : 'Position created with system access.',
         );
       } else {
         this.notificationService.warning(
-          'Position was created, but system access was not saved. You can update access from Position Access.'
+          'Position was created, but system access was not saved. You can update access from Position Access.',
         );
       }
     } else {
-      this.notificationService.success(isFromTemplate ? 'Position created from template.' : 'Position created.');
+      this.notificationService.success(
+        isFromTemplate ? 'Position created from template.' : 'Position created.',
+      );
     }
 
     this.closeFormModal();
   }
 
-
   async openAccessModal(pos: PositionListItemResponse | PositionTreeNodeResponse): Promise<void> {
     if (!this.canConfigureAccess()) {
-      this.notificationService.error("You don't have permission to configure position system access.");
+      this.notificationService.error(
+        "You don't have permission to configure position system access.",
+      );
       return;
     }
     const le = this.selectedLegalEntity();
@@ -945,7 +1045,9 @@ export class PositionManagementComponent {
 
   async onSaveAccess(req: SetPositionAccessRequest): Promise<void> {
     if (!this.canConfigureAccess()) {
-      this.notificationService.error("You don't have permission to configure position system access.");
+      this.notificationService.error(
+        "You don't have permission to configure position system access.",
+      );
       return;
     }
     const le = this.selectedLegalEntity();
@@ -954,10 +1056,14 @@ export class PositionManagementComponent {
 
     const success = await this.positionStore.setPositionAccess(le.id, pos.id, req);
     if (success) {
-      this.notificationService.success(`System access template for '${pos.name}' updated successfully.`);
+      this.notificationService.success(
+        `System access template for '${pos.name}' updated successfully.`,
+      );
       this.closeAccessModal();
     } else {
-      this.notificationService.error(this.positionStore.accessError() ?? 'Failed to update system access template.');
+      this.notificationService.error(
+        this.positionStore.accessError() ?? 'Failed to update system access template.',
+      );
     }
   }
 
@@ -978,14 +1084,19 @@ export class PositionManagementComponent {
       name: fullPos.name,
       code: fullPos.code || '',
       maxOccupancy: fullPos.maxOccupancy,
-      reportsToPositionId: event.newReportsToPositionId
+      reportsToPositionId: event.newReportsToPositionId,
     });
 
     if (success) {
-      const parentName = this.positionNameMap()[event.newReportsToPositionId || ''] || 'Root Position';
-      this.notificationService.success(`Reporting line for '${fullPos.name}' updated to '${parentName}'.`);
+      const parentName =
+        this.positionNameMap()[event.newReportsToPositionId || ''] || 'Root Position';
+      this.notificationService.success(
+        `Reporting line for '${fullPos.name}' updated to '${parentName}'.`,
+      );
     } else {
-      this.notificationService.error(this.positionStore.actionError() ?? 'Failed to move position.');
+      this.notificationService.error(
+        this.positionStore.actionError() ?? 'Failed to move position.',
+      );
     }
   }
 
@@ -1019,7 +1130,9 @@ export class PositionManagementComponent {
       this.closeCoverageModal();
       this.clearCoverageSelection();
     } else {
-      this.notificationService.error(this.positionStore.actionError() ?? 'Failed to archive position.');
+      this.notificationService.error(
+        this.positionStore.actionError() ?? 'Failed to archive position.',
+      );
     }
   }
 
@@ -1034,9 +1147,15 @@ export class PositionManagementComponent {
     const success = await this.positionStore.restorePosition(le.id, pos.id);
     if (success) {
       this.notificationService.success(`Position '${pos.name}' restored successfully.`);
-      await this.selectCoverage({ ...pos, isActive: true }, this.selectedCoverageEmployeeId(), true);
+      await this.selectCoverage(
+        { ...pos, isActive: true },
+        this.selectedCoverageEmployeeId(),
+        true,
+      );
     } else {
-      this.notificationService.error(this.positionStore.actionError() ?? 'Failed to restore position.');
+      this.notificationService.error(
+        this.positionStore.actionError() ?? 'Failed to restore position.',
+      );
     }
   }
 
@@ -1060,18 +1179,27 @@ export class PositionManagementComponent {
     const position = this.positionStore.selectedCoveragePosition();
     if (!legalEntity || !position) return;
 
-    const positionSaved = await this.positionStore.updatePosition(legalEntity.id, position.id, event.details);
+    const positionSaved = await this.positionStore.updatePosition(
+      legalEntity.id,
+      position.id,
+      event.details,
+    );
     if (!positionSaved) {
-      this.notificationService.error(this.positionStore.actionError() ?? 'Failed to update position.');
+      this.notificationService.error(
+        this.positionStore.actionError() ?? 'Failed to update position.',
+      );
       return;
     }
 
     const refreshedPosition = { ...position, ...event.details };
-    const accessSaved = !event.access
-      || await this.positionStore.setPositionAccess(legalEntity.id, position.id, event.access);
+    const accessSaved =
+      !event.access ||
+      (await this.positionStore.setPositionAccess(legalEntity.id, position.id, event.access));
     await this.selectCoverage(refreshedPosition, this.selectedCoverageEmployeeId(), true);
     if (!accessSaved) {
-      this.notificationService.warning('Position details were saved, but its system access settings could not be updated.');
+      this.notificationService.warning(
+        'Position details were saved, but its system access settings could not be updated.',
+      );
       return;
     }
 
@@ -1088,7 +1216,9 @@ export class PositionManagementComponent {
       this.notificationService.success('Management coverage rule added successfully.');
       await this.refreshCoverageVisualization();
     } else {
-      this.notificationService.error(this.positionStore.coverageError() ?? 'Failed to add management coverage rule.');
+      this.notificationService.error(
+        this.positionStore.coverageError() ?? 'Failed to add management coverage rule.',
+      );
     }
   }
 
@@ -1097,12 +1227,19 @@ export class PositionManagementComponent {
     const pos = this.positionStore.selectedCoveragePosition();
     if (!le || !pos) return;
 
-    const success = await this.positionStore.updateCoverage(le.id, pos.id, event.coverageId, event.payload);
+    const success = await this.positionStore.updateCoverage(
+      le.id,
+      pos.id,
+      event.coverageId,
+      event.payload,
+    );
     if (success) {
       this.notificationService.success('Management coverage level updated successfully.');
       await this.refreshCoverageVisualization();
     } else {
-      this.notificationService.error(this.positionStore.coverageError() ?? 'Failed to update management coverage level.');
+      this.notificationService.error(
+        this.positionStore.coverageError() ?? 'Failed to update management coverage level.',
+      );
     }
   }
 
@@ -1116,7 +1253,9 @@ export class PositionManagementComponent {
       this.notificationService.success('Management coverage rule removed successfully.');
       await this.refreshCoverageVisualization();
     } else {
-      this.notificationService.error(this.positionStore.coverageError() ?? 'Failed to remove management coverage rule.');
+      this.notificationService.error(
+        this.positionStore.coverageError() ?? 'Failed to remove management coverage rule.',
+      );
     }
   }
 
@@ -1129,13 +1268,17 @@ export class PositionManagementComponent {
       req.coveredTargetType,
       req.coveredPositionId,
       req.coveredDepartmentId,
-      req.excludingRecordId
+      req.excludingRecordId,
     );
   }
 
   private async refreshCoverageVisualization(): Promise<void> {
     const position = this.coverageSelectedPosition();
     if (!position) return;
-    await this.selectCoverage(position, this.selectedCoverageEmployeeId(), this.coverageModalOpen());
+    await this.selectCoverage(
+      position,
+      this.selectedCoverageEmployeeId(),
+      this.coverageModalOpen(),
+    );
   }
 }

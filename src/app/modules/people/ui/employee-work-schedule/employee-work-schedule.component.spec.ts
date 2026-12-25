@@ -89,6 +89,39 @@ describe('EmployeeWorkScheduleComponent', () => {
   const byTestId = (fixture: ComponentFixture<EmployeeWorkScheduleComponent>, id: string) =>
     (fixture.nativeElement as HTMLElement).querySelectorAll(`[data-testid="${id}"]`);
 
+  it('names the shift the hours come from, with its dates', async () => {
+    const shift = {
+      ...companyDay,
+      source: 'employee' as const,
+      effectiveFrom: '2026-12-14',
+      shiftName: 'Morning',
+      shiftColour: 'blue' as const,
+    };
+    const ongoing = await render(response({ current: { ...shift, endsOn: null } }));
+    expect(byTestId(ongoing, 'current-shift')[0].textContent).toContain('Morning');
+    expect(text(ongoing)).toContain('From 14 Dec 2026 · Ongoing');
+
+    TestBed.resetTestingModule();
+    const temporary = await render(response({ current: { ...shift, endsOn: '2027-01-30' } }));
+    expect(text(temporary)).toContain('From 14 Dec 2026 · Until 30 Jan 2027');
+  });
+
+  it('dates a regular change from the day the temporary shift covering it ends', async () => {
+    const fixture = await render(
+      response({
+        current: { ...companyDay, shiftName: 'Evening', endsOn: '2027-02-05' },
+        versions: [upcoming, { ...upcoming, id: 'v-3', effectiveFrom: '2027-03-01' }],
+      }),
+    );
+    expect(text(fixture)).toContain('6 Feb 2027');
+    expect(text(fixture)).not.toContain('1 Feb 2027');
+    expect(text(fixture)).toContain('1 Mar 2027');
+
+    fixture.componentInstance.askDelete(upcoming);
+    fixture.detectChanges();
+    expect(document.body.textContent).toContain('The change starting 6 Feb 2027 will not happen.');
+  });
+
   it('says Company default when the legal entity hours apply', async () => {
     const fixture = await render(response());
     expect(text(fixture)).toContain('Company default');

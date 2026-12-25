@@ -4,6 +4,7 @@ import {
   ElementRef,
   HostListener,
   computed,
+  effect,
   inject,
   input,
   output,
@@ -76,8 +77,9 @@ export class DateRangePickerComponent {
   minDate = input<string>('');
   align = input<'auto' | 'left' | 'right'>('auto');
   placeholder = input<string>('Select date range');
-  /** `button` (default) is the compact toolbar chip; `field` is a full-width form field in the standard `.ui-field` style. */
-  appearance = input<'button' | 'field'>('button');
+  /** `button` (default) is the compact toolbar chip; `field` is a full-width form field in the standard `.ui-field` style;
+   * `icon` is a bare ⊕ for a table header - its calendar isn't clipped by the scrolling table. */
+  appearance = input<'button' | 'field' | 'icon'>('button');
   /** Id for the trigger button, so a form `<label for>` can point at it. */
   triggerId = input<string | null>(null);
 
@@ -86,6 +88,8 @@ export class DateRangePickerComponent {
   readonly isOpen = signal(false);
   readonly openUpward = signal(false);
   readonly openRightAligned = signal(false);
+  /** Viewport position of the calendar, `icon` only. */
+  readonly fixedAt = signal<{ top: number; right: number } | null>(null);
   readonly pendingStart = signal<string | null>(null);
   readonly hoverDate = signal<string | null>(null);
 
@@ -206,6 +210,20 @@ export class DateRangePickerComponent {
 
   private readonly elementRef = inject(ElementRef<HTMLElement>);
 
+  constructor() {
+    // The `icon` calendar is placed on the screen, so it closes once the page moves under it.
+    effect((onCleanup) => {
+      if (!this.isOpen() || this.appearance() !== 'icon') return;
+      const close = () => this.closePopover();
+      document.addEventListener('scroll', close, { capture: true, passive: true });
+      window.addEventListener('resize', close);
+      onCleanup(() => {
+        document.removeEventListener('scroll', close, { capture: true });
+        window.removeEventListener('resize', close);
+      });
+    });
+  }
+
   togglePopover(): void {
     if (this.disabled()) return;
     const nextState = !this.isOpen();
@@ -220,6 +238,13 @@ export class DateRangePickerComponent {
 
   private checkDirection(): void {
     const rect = this.elementRef.nativeElement.getBoundingClientRect();
+    if (this.appearance() === 'icon') {
+      this.fixedAt.set({
+        top: Math.max(8, Math.min(rect.bottom + 4, window.innerHeight - 340)),
+        right: Math.max(8, Math.min(window.innerWidth - rect.right, window.innerWidth - 268)),
+      });
+      return;
+    }
     const spaceBelow = window.innerHeight - rect.bottom;
     this.openUpward.set(spaceBelow < 260);
 

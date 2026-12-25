@@ -6,7 +6,7 @@ import {
   input,
   output,
   signal,
-  viewChild
+  viewChild,
 } from '@angular/core';
 import { ConnectionPositionPair, OverlayModule } from '@angular/cdk/overlay';
 import { nextUniqueId } from '../../utils/unique-id';
@@ -21,7 +21,7 @@ export interface SelectOption {
 /** Below the trigger first, flipping above when there isn't room. */
 const MENU_POSITIONS: ConnectionPositionPair[] = [
   { originX: 'start', originY: 'bottom', overlayX: 'start', overlayY: 'top', offsetY: 4 },
-  { originX: 'start', originY: 'top', overlayX: 'start', overlayY: 'bottom', offsetY: -4 }
+  { originX: 'start', originY: 'top', overlayX: 'start', overlayY: 'bottom', offsetY: -4 },
 ];
 
 interface DisplayOption extends SelectOption {
@@ -48,7 +48,12 @@ interface DisplayOption extends SelectOption {
   template: `
     <div class="app-select flex w-full min-w-0 flex-col gap-1.5">
       @if (label()) {
-        <label [for]="selectId" class="app-select__label ui-field-label">{{ label() }}@if (required()) {<span class="ui-field-required" aria-hidden="true">*</span>}</label>
+        <label [for]="selectId" class="app-select__label ui-field-label"
+          >{{ label() }}
+          @if (required()) {
+            <span class="ui-field-required" aria-hidden="true">*</span>
+          }
+        </label>
       }
       <div
         class="app-select__control ui-field"
@@ -60,7 +65,9 @@ interface DisplayOption extends SelectOption {
         #origin="cdkOverlayOrigin"
       >
         @if (icon(); as iconName) {
-          <span data-testid="select-leading-icon" class="ui-field__addon" aria-hidden="true"><app-field-icon [name]="iconName" /></span>
+          <span data-testid="select-leading-icon" class="ui-field__addon" aria-hidden="true"
+            ><app-field-icon [name]="iconName"
+          /></span>
         }
         <button
           #trigger
@@ -77,11 +84,27 @@ interface DisplayOption extends SelectOption {
           (click)="toggle()"
           (keydown)="onTriggerKeydown($event)"
         >
-          <span class="app-select__value truncate" [class.text-[var(--color-text-secondary)]]="!selectedOption()">{{ selectedOption()?.text || placeholder() }}</span>
-          <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"
-               stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"
-               class="shrink-0 text-[var(--color-text-secondary)] transition-transform"
-               [style.transform]="open() ? 'rotate(180deg)' : null">
+          <!-- A host may show the chosen value its own way, such as a coloured chip. -->
+          <ng-content select="[selectValue]"
+            ><span
+              class="app-select__value truncate"
+              [class.text-[var(--color-text-secondary)]]="!selectedOption()"
+              >{{ selectedOption()?.text || placeholder() }}</span
+            ></ng-content
+          >
+          <svg
+            viewBox="0 0 24 24"
+            width="15"
+            height="15"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+            class="shrink-0 text-[var(--color-text-secondary)] transition-transform"
+            [style.transform]="open() ? 'rotate(180deg)' : null"
+          >
             <path d="M6 9l6 6 6-6" />
           </svg>
         </button>
@@ -111,8 +134,15 @@ interface DisplayOption extends SelectOption {
         class="flex w-full min-w-[14rem] flex-col rounded-md border border-[var(--color-border)] bg-[var(--color-surface)] shadow-lg"
       >
         @if (showSearch()) {
-          <div class="flex items-center gap-1.5 border-b border-[var(--color-border)] px-2.5 py-1.5">
-            <svg viewBox="0 0 24 24" aria-hidden="true" class="h-3.5 w-3.5 shrink-0 fill-none stroke-[var(--color-text-secondary)]" stroke-width="2">
+          <div
+            class="flex items-center gap-1.5 border-b border-[var(--color-border)] px-2.5 py-1.5"
+          >
+            <svg
+              viewBox="0 0 24 24"
+              aria-hidden="true"
+              class="h-3.5 w-3.5 shrink-0 fill-none stroke-[var(--color-text-secondary)]"
+              stroke-width="2"
+            >
               <circle cx="11" cy="11" r="8" />
               <path d="m21 21-4.3-4.3" />
             </svg>
@@ -129,7 +159,11 @@ interface DisplayOption extends SelectOption {
             />
           </div>
         }
-        <ul role="listbox" class="flex max-h-64 flex-col gap-0.5 overflow-y-auto p-1 scroll-fade" [attr.aria-labelledby]="label() ? selectId : null">
+        <ul
+          role="listbox"
+          class="flex max-h-64 flex-col gap-0.5 overflow-y-auto p-1 scroll-fade"
+          [attr.aria-labelledby]="label() ? selectId : null"
+        >
           @for (option of filteredOptions(); track option.value) {
             <li role="none">
               <button
@@ -152,12 +186,15 @@ interface DisplayOption extends SelectOption {
                     [class.text-[var(--color-text-secondary)]]="option.badgeType === 'empty'"
                     [class.bg-[var(--color-accent-subtle)]]="option.badgeType === 'available'"
                     [class.text-[var(--color-accent)]]="option.badgeType === 'available'"
-                  >{{ option.badge }}</span>
+                    >{{ option.badge }}</span
+                  >
                 }
               </button>
             </li>
           } @empty {
-            <li class="px-2.5 py-2 text-xs text-[var(--color-text-secondary)]">{{ options().length ? 'No matches' : 'No options' }}</li>
+            <li class="px-2.5 py-2 text-xs text-[var(--color-text-secondary)]">
+              {{ options().length ? 'No matches' : 'No options' }}
+            </li>
           }
         </ul>
         <!-- A host's own control under the list, such as a toggle; using it leaves the list open. -->
@@ -176,7 +213,7 @@ interface DisplayOption extends SelectOption {
         }
       </div>
     </ng-template>
-  `
+  `,
 })
 export class SelectComponent {
   label = input<string>('');
@@ -221,10 +258,16 @@ export class SelectComponent {
   readonly currentValue = computed(() => this.value() ?? '');
 
   readonly displayOptions = computed<readonly DisplayOption[]>(() =>
-    this.options().map((option) => (this.vacancyBadges() ? withVacancyBadge(option) : { ...option, text: option.label, badge: null, badgeType: null }))
+    this.options().map((option) =>
+      this.vacancyBadges()
+        ? withVacancyBadge(option)
+        : { ...option, text: option.label, badge: null, badgeType: null },
+    ),
   );
 
-  readonly selectedOption = computed(() => this.displayOptions().find((o) => o.value === this.currentValue()) ?? null);
+  readonly selectedOption = computed(
+    () => this.displayOptions().find((o) => o.value === this.currentValue()) ?? null,
+  );
 
   readonly showSearch = computed(() => this.searchable() && this.options().length > 0);
 
@@ -232,7 +275,7 @@ export class SelectComponent {
     const q = this.query().trim().toLowerCase();
     if (!q) return this.displayOptions();
     return this.displayOptions().filter(
-      (o) => o.text.toLowerCase().includes(q) || (o.badge?.toLowerCase().includes(q) ?? false)
+      (o) => o.text.toLowerCase().includes(q) || (o.badge?.toLowerCase().includes(q) ?? false),
     );
   });
 
@@ -283,7 +326,12 @@ export class SelectComponent {
   }
 
   onTriggerKeydown(event: KeyboardEvent): void {
-    if (event.key === 'ArrowDown' || event.key === 'ArrowUp' || event.key === 'Enter' || event.key === ' ') {
+    if (
+      event.key === 'ArrowDown' ||
+      event.key === 'ArrowUp' ||
+      event.key === 'Enter' ||
+      event.key === ' '
+    ) {
       event.preventDefault();
       if (!this.open()) this.openPanel();
     }
@@ -335,7 +383,11 @@ export class SelectComponent {
   }
 
   private optionButtons(): HTMLButtonElement[] {
-    return Array.from(this.panel()?.nativeElement.querySelectorAll<HTMLButtonElement>('[data-testid="select-option"]') ?? []);
+    return Array.from(
+      this.panel()?.nativeElement.querySelectorAll<HTMLButtonElement>(
+        '[data-testid="select-option"]',
+      ) ?? [],
+    );
   }
 
   private focusOption(index: number): void {
@@ -345,11 +397,21 @@ export class SelectComponent {
 
 function withVacancyBadge(option: SelectOption): DisplayOption {
   if (option.label.includes('[No vacancy]')) {
-    return { ...option, text: option.label.replace('[No vacancy]', '').trim(), badge: 'No vacancy', badgeType: 'empty' };
+    return {
+      ...option,
+      text: option.label.replace('[No vacancy]', '').trim(),
+      badge: 'No vacancy',
+      badgeType: 'empty',
+    };
   }
   const match = /\[(\d+)\]/.exec(option.label);
   if (match) {
-    return { ...option, text: option.label.replace(match[0], '').trim(), badge: `${match[1]} open`, badgeType: 'available' };
+    return {
+      ...option,
+      text: option.label.replace(match[0], '').trim(),
+      badge: `${match[1]} open`,
+      badgeType: 'available',
+    };
   }
   return { ...option, text: option.label, badge: null, badgeType: null };
 }

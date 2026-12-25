@@ -14,10 +14,18 @@ export interface NavAccessChecker {
  * permission on the parent, per the Part 2A design.
  */
 export function canAccessNavItem(item: NavItem, checker: NavAccessChecker): boolean {
-  const moduleOk = !item.requiredModules || item.requiredModules.length === 0 || checker.hasAnyModule(item.requiredModules);
+  const moduleOk =
+    !item.requiredModules ||
+    item.requiredModules.length === 0 ||
+    checker.hasAnyModule(item.requiredModules);
   const permissionOk =
-    !item.requiredPermissions || item.requiredPermissions.length === 0 || checker.hasAnyPermission(item.requiredPermissions);
-  const selfOk = moduleOk && permissionOk;
+    !item.requiredPermissions ||
+    item.requiredPermissions.length === 0 ||
+    checker.hasAnyPermission(item.requiredPermissions);
+  const selfOk =
+    moduleOk &&
+    permissionOk &&
+    (!item.alsoRequires || checker.hasAnyPermission([item.alsoRequires]));
 
   if (!item.children || item.children.length === 0) {
     return selfOk;

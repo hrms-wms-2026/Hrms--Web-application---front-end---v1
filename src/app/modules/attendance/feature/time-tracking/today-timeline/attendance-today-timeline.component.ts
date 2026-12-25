@@ -6,7 +6,7 @@ import {
   formatMinutes,
   fullDateLabel,
   statusLabel,
-  timelineEventLabel
+  timelineEventLabel,
 } from '../../../utils/attendance-formatters';
 import { StopClickPropagationDirective } from '../../../../../shared/directives/stop-click-propagation.directive';
 
@@ -51,7 +51,7 @@ export interface EnrichedTimelineItem {
   imports: [StopClickPropagationDirective],
   templateUrl: './attendance-today-timeline.component.html',
   styleUrl: './attendance-today-timeline.component.css',
-  changeDetection: ChangeDetectionStrategy.OnPush
+  changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class AttendanceTodayTimelineComponent {
   readonly store = inject(TimeTrackingStore);
@@ -70,7 +70,7 @@ export class AttendanceTodayTimelineComponent {
     if (!today || !LIVE_STATUSES.has(today.attendanceStatus)) return null;
     return {
       statusText: statusLabel(today.attendanceStatus, today.attendanceStatusLabel),
-      workedLabel: formatMinutes(today.totalWorkedMinutes)
+      workedLabel: formatMinutes(today.totalWorkedMinutes),
     };
   });
 
@@ -95,7 +95,8 @@ export class AttendanceTodayTimelineComponent {
       } else if (event.eventType === 'BreakEnd') {
         iconType = 'break_end';
         if (lastBreakStartTimestamp) {
-          const diffMs = new Date(event.timestamp).getTime() - new Date(lastBreakStartTimestamp).getTime();
+          const diffMs =
+            new Date(event.timestamp).getTime() - new Date(lastBreakStartTimestamp).getTime();
           if (!isNaN(diffMs) && diffMs > 0) {
             const mins = Math.round(diffMs / 60000);
             durationLabel = mins > 0 ? `${mins}m break` : '< 1m break';
@@ -115,7 +116,7 @@ export class AttendanceTodayTimelineComponent {
         iconType,
         durationLabel,
         source: event.source ?? null,
-        sourceLabel: formatTimelineSource(event.source)
+        sourceLabel: formatTimelineSource(event.source),
       });
     }
 
@@ -127,7 +128,7 @@ export class AttendanceTodayTimelineComponent {
         label: `${now.statusText} · ${now.workedLabel}`,
         time: 'Now',
         isNow: true,
-        iconType: 'now'
+        iconType: 'now',
       });
     }
 
@@ -141,13 +142,13 @@ export class AttendanceTodayTimelineComponent {
 
   readonly chartMetrics = computed(() => {
     const today = this.store.today();
-    const scheduledMinutes = today?.requiredWorkMinutes && today.requiredWorkMinutes > 0
-      ? today.requiredWorkMinutes
-      : 360; // 6h default fallback
+    const scheduledMinutes =
+      today?.requiredWorkMinutes && today.requiredWorkMinutes > 0 ? today.requiredWorkMinutes : 360; // 6h default fallback
     const workedMinutes = today?.totalWorkedMinutes ?? 0;
     const breakUsedMinutes = today?.breakUsedMinutes ?? 0;
     const breakAllowanceMinutes = today?.breakAllowanceMinutes ?? 0;
-    const breakRemainingMinutes = today?.breakRemainingMinutes ?? Math.max(0, breakAllowanceMinutes - breakUsedMinutes);
+    const breakRemainingMinutes =
+      today?.breakRemainingMinutes ?? Math.max(0, breakAllowanceMinutes - breakUsedMinutes);
     const remainingMinutes = Math.max(0, scheduledMinutes - workedMinutes);
     const overtimeMinutes = Math.max(0, workedMinutes - scheduledMinutes);
 
@@ -174,8 +175,14 @@ export class AttendanceTodayTimelineComponent {
     const remainingDasharray = `${remainingDash} ${C}`;
     const remainingOffset = -(workedDash + breakDash);
 
-    const completionPercent = Math.min(100, Math.round((workedMinutes / (scheduledMinutes || 1)) * 100));
-    const breakPercent = Math.min(100, Math.round((breakUsedMinutes / (scheduledMinutes || 1)) * 100));
+    const completionPercent = Math.min(
+      100,
+      Math.round((workedMinutes / (scheduledMinutes || 1)) * 100),
+    );
+    const breakPercent = Math.min(
+      100,
+      Math.round((breakUsedMinutes / (scheduledMinutes || 1)) * 100),
+    );
 
     return {
       scheduledMinutes,
@@ -199,8 +206,10 @@ export class AttendanceTodayTimelineComponent {
       scheduledLabel: formatMinutes(scheduledMinutes),
       workDateLabel: today?.workDate ? formatDate(today.workDate) : 'Today',
       fullDateLabel: today?.workDate ? fullDateLabel(today.workDate) : 'Today',
-      statusText: today ? statusLabel(today.attendanceStatus, today.attendanceStatusLabel) : 'Not recorded',
-      workMode: today?.expectedWorkMode || 'Office'
+      statusText: today
+        ? statusLabel(today.attendanceStatus, today.attendanceStatusLabel)
+        : 'Not recorded',
+      workMode: today?.expectedWorkMode || 'Office',
     };
   });
 

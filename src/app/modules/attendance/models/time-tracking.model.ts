@@ -1,3 +1,5 @@
+import { ShiftColour } from './shift.model';
+
 export interface AllowedClockInMethods {
   web: boolean;
   desktopTray: boolean;
@@ -24,6 +26,9 @@ export interface AttendanceTodayResponse {
   holidayName: string | null;
   scheduledStartTime: string | null;
   scheduledEndTime: string | null;
+  /** The shift worked today; null on company or own hours. */
+  shiftName?: string | null;
+  shiftColour?: ShiftColour | null;
   requiredWorkMinutes: number | null;
   /** ISO weekdays (1 = Monday) of the employee's schedule today: their own hours, else the company's. */
   workingDays?: number[] | null;

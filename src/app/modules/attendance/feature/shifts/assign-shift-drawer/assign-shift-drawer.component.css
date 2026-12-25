@@ -1,0 +1,308 @@
+:host {
+  font-size: 0.8125rem;
+}
+svg {
+  width: 16px;
+  height: 16px;
+  flex-shrink: 0;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.form {
+  display: grid;
+  grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+  align-items: start;
+  gap: 1rem;
+  margin-bottom: 0.9rem;
+}
+.label {
+  display: block;
+  margin-bottom: 0.35rem;
+  font-size: 0.8125rem;
+  font-weight: 600;
+}
+.shift-value {
+  display: inline-flex;
+  min-width: 0;
+  align-items: center;
+  gap: 0.6rem;
+  color: var(--color-text-secondary);
+}
+.days {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+}
+.days button {
+  min-width: 3.3rem;
+  height: 2.2rem;
+  border: 1px solid var(--color-border);
+  border-radius: 0.4rem;
+  background: var(--color-content-bg);
+  color: var(--color-text-secondary);
+  font: inherit;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+.days button[aria-pressed='true'] {
+  border-color: var(--color-accent);
+  background: var(--color-accent-subtle);
+  color: var(--color-accent);
+}
+.days button:disabled {
+  cursor: default;
+  opacity: 0.55;
+}
+.ends {
+  display: flex;
+  min-height: 2.5rem;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem 2rem;
+  font-size: 0.875rem;
+}
+.ends .label {
+  width: 100%;
+  margin: 0;
+}
+.ends label {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  cursor: pointer;
+}
+.ends input {
+  width: 16px;
+  height: 16px;
+  accent-color: var(--color-accent);
+}
+.hint {
+  margin: 0.45rem 0;
+  color: var(--color-text-secondary);
+  font-size: 0.75rem;
+}
+.hint--danger,
+.danger {
+  color: var(--color-danger-text) !important;
+}
+.warn {
+  color: var(--color-warning-text) !important;
+}
+.text-button {
+  border: 0;
+  background: none;
+  color: var(--color-accent);
+  font: inherit;
+  cursor: pointer;
+}
+.note {
+  display: flex;
+  gap: 0.6rem;
+  margin: 0.9rem 0;
+  padding: 0.65rem 0.85rem;
+  border: 1px solid color-mix(in srgb, var(--color-accent) 22%, transparent);
+  border-radius: 0.5rem;
+  background: var(--color-accent-subtle);
+  color: var(--color-accent);
+  font-size: 0.8125rem;
+}
+.note div {
+  display: flex;
+  flex-direction: column;
+  gap: 0.1rem;
+}
+.note span {
+  font-size: 0.75rem;
+}
+.note--danger {
+  margin-top: 0;
+  border-color: color-mix(in srgb, var(--color-danger) 30%, transparent);
+  background: var(--color-danger-subtle);
+  color: var(--color-danger-text);
+}
+.review-head {
+  display: flex;
+  align-items: center;
+  gap: 0.9rem;
+  margin: 1rem 0 0.5rem;
+  color: var(--color-text-secondary);
+  font-size: 0.8125rem;
+}
+.review-head h3 {
+  flex: 1;
+  margin: 0;
+  color: var(--color-text-primary);
+  font-size: 0.95rem;
+  font-weight: 700;
+}
+.all-trigger {
+  display: inline-flex;
+  min-width: 10rem;
+  height: 2.1rem;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 0 0.7rem;
+  border: 1px solid var(--color-border);
+  border-radius: 0.45rem;
+  background: var(--color-content-bg);
+  color: var(--color-text-primary);
+}
+.review ::ng-deep .data-table__row td {
+  padding-top: 9px;
+  padding-bottom: 9px;
+  padding-left: 10px;
+}
+.review ::ng-deep .data-table th {
+  padding-left: 10px;
+}
+.review--reloading ::ng-deep tbody {
+  opacity: 0.55;
+}
+.person {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+.expand {
+  display: grid;
+  padding: 2px;
+  border: 0;
+  border-radius: 4px;
+  background: none;
+  color: var(--color-text-secondary);
+  cursor: pointer;
+}
+.expand svg {
+  transition: transform 120ms ease;
+}
+.expand[aria-expanded='true'] svg {
+  transform: rotate(90deg);
+}
+.lines {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.1rem;
+}
+.lines strong {
+  max-width: 100%;
+  overflow: hidden;
+  font-weight: 600;
+  text-overflow: ellipsis;
+}
+.lines > span {
+  color: var(--color-text-secondary);
+  font-size: 0.75rem;
+}
+.already {
+  color: var(--color-success-text);
+  font-size: 0.8125rem;
+}
+.action--change ::ng-deep .app-select__control {
+  background: var(--color-accent-subtle);
+  color: var(--color-accent);
+}
+.preview-row td {
+  padding: 0.7rem 1rem;
+  background: var(--color-surface);
+}
+.preview__head,
+.replaced li {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+}
+.preview__head span,
+.replaced {
+  color: var(--color-text-secondary);
+  font-size: 0.75rem;
+}
+.preview__scroll {
+  overflow-x: auto;
+}
+.grid {
+  display: grid;
+  min-width: 46rem;
+  grid-template-columns: 5.5rem repeat(7, minmax(0, 1fr));
+  align-items: center;
+  gap: 3px;
+  margin-top: 0.45rem;
+  padding: 2px;
+  color: var(--color-text-secondary);
+  font-size: 0.75rem;
+}
+.grid > strong,
+.preview__head strong,
+.replaced strong {
+  color: var(--color-text-primary);
+}
+.grid__date {
+  text-align: center;
+}
+.cell {
+  overflow: hidden;
+  padding: 0.2rem 0.35rem;
+  border: 1px solid transparent;
+  border-radius: 4px;
+  background: var(--tone-bg);
+  color: var(--tone-text);
+  font: inherit;
+  font-weight: 600;
+  text-align: center;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.cell--changed {
+  border-color: var(--tone-text);
+}
+.cell--editable {
+  cursor: pointer;
+}
+.cell--editable:hover {
+  border-color: var(--tone-solid);
+}
+.cell--open {
+  outline: 2px solid var(--color-accent);
+}
+button:focus-visible {
+  outline: 2px solid var(--color-focus-ring);
+  outline-offset: 1px;
+}
+.replaced {
+  display: flex;
+  gap: 1.5rem;
+  margin-top: 0.55rem;
+  padding-top: 0.55rem;
+  border-top: 1px solid var(--color-border);
+}
+.replaced ul {
+  flex: 1;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.summary {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 0.15rem;
+  font-size: 0.875rem;
+}
+.summary span {
+  color: var(--color-text-secondary);
+  font-size: 0.75rem;
+}
+@media (max-width: 768px) {
+  .form {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .summary {
+    flex-basis: 100%;
+  }
+}

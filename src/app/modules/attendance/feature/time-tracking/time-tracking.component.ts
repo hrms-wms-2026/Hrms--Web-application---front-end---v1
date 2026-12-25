@@ -1,9 +1,21 @@
-import { ChangeDetectionStrategy, Component, computed, effect, inject, OnInit, signal, untracked } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  effect,
+  inject,
+  OnInit,
+  signal,
+  untracked,
+} from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
-import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router } from '@angular/router';
 import { ModalComponent } from '../../../../shared/ui/modal/modal.component';
-import { AttendanceDetailDrawerComponent, AttendanceDetailSelection } from './attendance-detail-drawer/attendance-detail-drawer.component';
+import {
+  AttendanceDetailDrawerComponent,
+  AttendanceDetailSelection,
+} from './attendance-detail-drawer/attendance-detail-drawer.component';
 import { AttendanceStatusCardComponent } from '../status-card/attendance-status-card.component';
 import { AttendanceTodayTimelineComponent } from './today-timeline/attendance-today-timeline.component';
 import { AttendanceMonthlyHealthCardComponent } from '../monthly-health-card/attendance-monthly-health-card.component';
@@ -15,15 +27,22 @@ import { ButtonComponent } from '../../../../shared/ui/button/button.component';
 import { DateRangePickerComponent } from '../../../../shared/ui/date-range-picker/date-range-picker.component';
 import { PermissionService } from '../../../../core/auth/state/permission.service';
 import { isMachineValue } from '../../../../core/services/error-handler.service';
-import { AttendanceHistoryRow, AttendanceTodayResponse, TimeTrackingRange } from '../../models/time-tracking.model';
+import {
+  AttendanceHistoryRow,
+  AttendanceTodayResponse,
+  TimeTrackingRange,
+} from '../../models/time-tracking.model';
 import {
   WorkArea,
   WorkAreaChangeRequestPayload,
   WORK_AREA_OPTIONS,
   workAreaChangeStatusLabel,
-  workAreaLabel
+  workAreaLabel,
 } from '../../models/work-area-change-request.model';
-import { TIME_TRACKING_COVERED_FORBIDDEN_ERROR, TimeTrackingStore } from '../../state/time-tracking.store';
+import {
+  TIME_TRACKING_COVERED_FORBIDDEN_ERROR,
+  TimeTrackingStore,
+} from '../../state/time-tracking.store';
 import {
   DISPLAY_TIMEZONE_FALLBACK as SHARED_DISPLAY_TIMEZONE_FALLBACK,
   formatDate as formatDateShared,
@@ -32,13 +51,16 @@ import {
   formatWorkAreaDate as formatWorkAreaDateShared,
   sourceLabel as sourceLabelShared,
   validDisplayTimezone as validDisplayTimezoneShared,
-  workModeLabel as workModeLabelShared
+  workModeLabel as workModeLabelShared,
 } from '../../utils/attendance-formatters';
 
 import { AttendanceSharedStylesComponent } from './attendance-shared-styles.component';
 import { AttendanceCorrectionModalComponent } from '../../ui/attendance-correction-modal/attendance-correction-modal.component';
 import { PopoverComponent } from '../../../../shared/ui/popover/popover.component';
+import { ShiftChipComponent } from '../../ui/shift-chip/shift-chip.component';
 import { DatePickerComponent } from '../../../../shared/ui/date-picker/date-picker.component';
+import { AttendanceReviewQueueComponent } from './review-queue/review-queue.component';
+import { openFromLink } from '../../../../shared/utils/open-from-link';
 
 const DAY_IN_MILLISECONDS = 24 * 60 * 60 * 1000;
 type AttendanceViewMode = 'my' | 'team';
@@ -46,10 +68,28 @@ type AttendanceViewMode = 'my' | 'team';
 @Component({
   selector: 'app-time-tracking',
   standalone: true,
-  imports: [AttendanceSharedStylesComponent, AttendanceCorrectionModalComponent, AttendanceDetailDrawerComponent, AttendanceMonthlyHealthCardComponent, AttendanceHistoryListComponent, AttendanceStatusCardComponent, AttendanceTodayTimelineComponent, BreadcrumbHeaderComponent, ButtonComponent, DatePickerComponent, DateRangePickerComponent, FormsModule, ModalComponent, MyRequestsPanelComponent, PopoverComponent, RouterLink],
+  imports: [
+    ShiftChipComponent,
+    AttendanceSharedStylesComponent,
+    AttendanceCorrectionModalComponent,
+    AttendanceDetailDrawerComponent,
+    AttendanceMonthlyHealthCardComponent,
+    AttendanceHistoryListComponent,
+    AttendanceStatusCardComponent,
+    AttendanceTodayTimelineComponent,
+    BreadcrumbHeaderComponent,
+    ButtonComponent,
+    DatePickerComponent,
+    DateRangePickerComponent,
+    FormsModule,
+    ModalComponent,
+    MyRequestsPanelComponent,
+    PopoverComponent,
+    AttendanceReviewQueueComponent,
+  ],
   templateUrl: './time-tracking.component.html',
   styleUrl: './time-tracking.component.css',
-  changeDetection: ChangeDetectionStrategy.OnPush
+  changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class TimeTrackingComponent implements OnInit {
   readonly store = inject(TimeTrackingStore);
@@ -57,13 +97,21 @@ export class TimeTrackingComponent implements OnInit {
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
 
-    readonly Math = Math;
+  readonly Math = Math;
   readonly TIME_TRACKING_COVERED_FORBIDDEN_ERROR = TIME_TRACKING_COVERED_FORBIDDEN_ERROR;
-  private readonly queryParams = toSignal(this.route.queryParamMap, { initialValue: this.route.snapshot.queryParamMap });
+  private readonly queryParams = toSignal(this.route.queryParamMap, {
+    initialValue: this.route.snapshot.queryParamMap,
+  });
 
-  readonly hasSelfServiceAccess = computed(() => this.permissionService.hasAnyPermission(['attendance:read-own', 'attendance:write-own']));
-  readonly hasCoveredAccess = computed(() => this.permissionService.hasPermission('attendance:read'));
-  readonly hasApproveAccess = computed(() => this.permissionService.hasPermission('attendance:approve'));
+  readonly hasSelfServiceAccess = computed(() =>
+    this.permissionService.hasAnyPermission(['attendance:read-own', 'attendance:write-own']),
+  );
+  readonly hasCoveredAccess = computed(() =>
+    this.permissionService.hasPermission('attendance:read'),
+  );
+  readonly hasApproveAccess = computed(() =>
+    this.permissionService.hasPermission('attendance:approve'),
+  );
   /**
    * attendance:read (hasCoveredAccess) is a universal permission granted to every
    * employee, same as the self-service permissions - it is not a signal that this
@@ -73,35 +121,47 @@ export class TimeTrackingComponent implements OnInit {
    */
   readonly canShowTeamView = computed(() => this.canViewCoveredEmployees());
 
-  readonly viewMode = computed<AttendanceViewMode>(() => {
-    const requested = this.queryParams().get('view');
-    if (requested === 'team' && this.canShowTeamView()) return 'team';
-    if (requested === 'my' && this.hasSelfServiceAccess()) return 'my';
-    if (this.hasSelfServiceAccess()) return 'my';
-    if (this.canShowTeamView()) return 'team';
-    return 'my';
+  private readonly routeData = toSignal(this.route.data, {
+    initialValue: this.route.snapshot.data,
   });
+  /** Opened from the sidebar's Team attendance (/attendance/team). */
+  protected readonly teamPage = computed(() => this.routeData()['view'] === 'team');
+  readonly viewMode = computed<AttendanceViewMode>(() => (this.teamPage() ? 'team' : 'my'));
 
   /** Set by the employee profile's "View attendance" link to narrow Team attendance to one person. */
-  readonly deepLinkEmployeeId = computed(() => this.queryParams().get('employeeId')?.trim() || null);
+  readonly deepLinkEmployeeId = computed(
+    () => this.queryParams().get('employeeId')?.trim() || null,
+  );
   private readonly deepLinkRange = computed<TimeTrackingRange | null>(() => {
     const from = this.queryParams().get('from');
     const to = this.queryParams().get('to');
-    const isDate = (value: string | null): value is string => !!value && /^\d{4}-\d{2}-\d{2}$/.test(value);
+    const isDate = (value: string | null): value is string =>
+      !!value && /^\d{4}-\d{2}-\d{2}$/.test(value);
     return isDate(from) && isDate(to) && from <= to ? { from, to } : null;
   });
 
   readonly historyFrom = signal('');
   readonly historyTo = signal('');
+  /** The dates of the Team table, beside the page title. */
+  protected readonly rangeLabel = computed(() => {
+    const [from, to] = [formatDateShared(this.historyFrom()), formatDateShared(this.historyTo())];
+    return from === to ? from : `${from} – ${to}`;
+  });
   readonly todayDateString = computed(() => this.store.today()?.workDate || toDateOnly(new Date()));
   readonly currentWeekRange = currentWeekRange();
   readonly selectedDetail = signal<AttendanceDetailSelection | null>(null);
   readonly selectedDetailSummary = signal<AttendanceHistoryRow | null>(null);
   /** History rows have no timezone field, so use Today.timezone for the selected company.
    * UTC is an explicit display-only fallback until Today is available; it is never the browser timezone. */
-  readonly displayTimezone = computed(() => this.store.today()?.timezone?.trim() || SHARED_DISPLAY_TIMEZONE_FALLBACK);
-  readonly canViewCoveredEmployees = computed(() => this.store.today()?.canViewCoveredEmployees ?? false);
-  readonly friendlyTodayMessages = computed(() => this.getFriendlyTodayMessages(this.store.today()));
+  readonly displayTimezone = computed(
+    () => this.store.today()?.timezone?.trim() || SHARED_DISPLAY_TIMEZONE_FALLBACK,
+  );
+  readonly canViewCoveredEmployees = computed(
+    () => this.store.today()?.canViewCoveredEmployees ?? false,
+  );
+  readonly friendlyTodayMessages = computed(() =>
+    this.getFriendlyTodayMessages(this.store.today()),
+  );
 
   readonly correctionFormOpen = signal<AttendanceHistoryRow | null>(null);
   readonly correctionType = signal<AttendanceCorrectionType>('clock_in');
@@ -129,6 +189,30 @@ export class TimeTrackingComponent implements OnInit {
   private teamAttendanceRangeKey: string | null = null;
 
   constructor() {
+    const ready = computed(() => this.hasSelfServiceAccess() && !!this.store.today());
+    openFromLink({
+      param: 'openCorrection',
+      value: 'today',
+      ready,
+      open: () => this.openTodayCorrection(),
+    });
+    openFromLink({
+      param: 'openWorkModeChange',
+      ready,
+      open: () => this.openWorkAreaChange(),
+    });
+    // The other page is the right one: nobody to look after here, or no attendance of one's own to show.
+    effect(() => {
+      if (!this.store.today()) return;
+      if (
+        this.teamPage()
+          ? !this.canShowTeamView()
+          : this.canShowTeamView() && !this.hasSelfServiceAccess()
+      )
+        void this.router.navigate([this.teamPage() ? '/attendance' : '/attendance/team'], {
+          replaceUrl: true,
+        });
+    });
     effect(() => {
       if (this.viewMode() !== 'team') {
         this.teamAttendanceRangeKey = null;
@@ -137,7 +221,9 @@ export class TimeTrackingComponent implements OnInit {
 
       if (this.canViewCoveredEmployees()) {
         const employeeId = this.deepLinkEmployeeId();
-        const range = this.deepLinkRange() ?? untracked(() => this.store.selectedHistoryRange()) ?? this.currentWeekRange;
+        const range =
+          this.deepLinkRange() ??
+          untracked(() => ({ from: this.historyFrom(), to: this.historyTo() }));
         const key = `${range.from}:${range.to}:${employeeId ?? ''}`;
         if (this.teamAttendanceRangeKey !== key) {
           this.teamAttendanceRangeKey = key;
@@ -165,12 +251,9 @@ export class TimeTrackingComponent implements OnInit {
           }
           void this.store.loadTodayTimeline(today.employeeId, today.workDate);
         }
-        if (today && this.hasSelfServiceAccess() && this.queryParams().get('openCorrection') === 'today') {
-          this.openTodayCorrection();
-        }
       });
     }
-    if (this.hasSelfServiceAccess()) {
+    if (this.hasSelfServiceAccess() && !this.teamPage()) {
       void this.store.loadMyHistory(range);
     }
   }
@@ -195,12 +278,10 @@ export class TimeTrackingComponent implements OnInit {
       canViewDetails: false,
       canRequestCorrection: true,
       canRequestWorkAreaChange: false,
-      canCorrect: false
+      canCorrect: false,
     };
     this.openCorrection(syntheticRow);
   }
-
-
 
   onRangeSelected(range: TimeTrackingRange): void {
     const max = this.todayDateString();
@@ -225,25 +306,17 @@ export class TimeTrackingComponent implements OnInit {
     void this.store.loadMyHistory(range);
   }
 
-  selectViewMode(mode: AttendanceViewMode): void {
-    if (mode === 'my') {
-      this.navigateState({ view: null, type: null, requestId: null });
-      return;
-    }
-    this.navigateState({ view: 'team', type: null, requestId: null });
-  }
-
   /** Drops the profile deep-link's employee filter, keeping whatever range is currently picked. */
   clearEmployeeFilter(): void {
     void this.router.navigate([], {
       relativeTo: this.route,
-      queryParams: { employeeId: null, from: this.historyFrom() || null, to: this.historyTo() || null },
-      queryParamsHandling: 'merge'
+      queryParams: {
+        employeeId: null,
+        from: this.historyFrom() || null,
+        to: this.historyTo() || null,
+      },
+      queryParamsHandling: 'merge',
     });
-  }
-
-  private navigateState(params: { view: string | null; type: string | null; requestId: string | null }): void {
-    void this.router.navigate([], { relativeTo: this.route, queryParams: params, queryParamsHandling: 'merge' });
   }
 
   retryToday(): void {
@@ -259,9 +332,13 @@ export class TimeTrackingComponent implements OnInit {
     void this.store.loadMyHistory(range, page);
   }
 
-    goToCoveredHistoryPage(page: number): void {
+  goToCoveredHistoryPage(page: number): void {
     const range = this.store.selectedHistoryRange() ?? this.currentWeekRange;
-    void this.store.loadCoveredHistory(range, this.store.selectedCoveredEmployeeId() ?? undefined, page);
+    void this.store.loadCoveredHistory(
+      range,
+      this.store.selectedCoveredEmployeeId() ?? undefined,
+      page,
+    );
   }
 
   onMyRowSelected(row: AttendanceHistoryRow): void {
@@ -282,8 +359,6 @@ export class TimeTrackingComponent implements OnInit {
     this.selectedDetailSummary.set(null);
     this.store.clearDayDetail();
   }
-
-
 
   readonly requestDropdownOpen = signal(false);
 
@@ -336,7 +411,9 @@ export class TimeTrackingComponent implements OnInit {
     if (!this.workAreaReviewReady()) {
       const preview = await this.store.previewWorkAreaChange(payload);
       if (!preview) {
-        this.workAreaFormMessage.set(this.store.workAreaPreviewError() || 'We could not review this request. Try again.');
+        this.workAreaFormMessage.set(
+          this.store.workAreaPreviewError() || 'We could not review this request. Try again.',
+        );
         return;
       }
       this.workAreaReviewReady.set(true);
@@ -346,15 +423,16 @@ export class TimeTrackingComponent implements OnInit {
 
     const result = await this.store.submitWorkAreaChangeRequest(payload);
     if (!result) {
-      this.workAreaFormMessage.set(this.store.workAreaCreateError() || 'Could not send the work-area change request. Try again.');
+      this.workAreaFormMessage.set(
+        this.store.workAreaCreateError() ||
+          'Could not send the work-area change request. Try again.',
+      );
       return;
     }
     this.closeWorkAreaChange();
     void this.store.loadMyWorkAreaRequests({ pageNumber: 1 });
     void this.store.loadToday();
   }
-
-
 
   formatWorkAreaDate(value: string, timezone: string | null | undefined): string {
     return formatWorkAreaDateShared(value, timezone);
@@ -370,7 +448,9 @@ export class TimeTrackingComponent implements OnInit {
     if (!this.workAreaRequestedArea()) errors['requestedWorkArea'] = 'Choose On-site or Remote.';
     if (!reason) errors['reason'] = 'Enter a reason for the request.';
     this.workAreaFieldErrors.set(errors);
-    this.workAreaFormMessage.set(Object.keys(errors).length ? 'Please correct the highlighted fields.' : '');
+    this.workAreaFormMessage.set(
+      Object.keys(errors).length ? 'Please correct the highlighted fields.' : '',
+    );
     if (Object.keys(errors).length) return null;
     return { date, requestedWorkArea: this.workAreaRequestedArea(), reason };
   }
@@ -419,7 +499,7 @@ export class TimeTrackingComponent implements OnInit {
       canViewDetails: false,
       canRequestCorrection: true,
       canRequestWorkAreaChange: false,
-      canCorrect: false
+      canCorrect: false,
     };
     this.openCorrection(syntheticRow);
     this.correctionType.set('clock_out');
@@ -427,8 +507,14 @@ export class TimeTrackingComponent implements OnInit {
 
   private localTimeForInput(value: string): string {
     try {
-      const timezone = validDisplayTimezoneShared(this.displayTimezone()) ?? SHARED_DISPLAY_TIMEZONE_FALLBACK;
-      const parts = new Intl.DateTimeFormat('en-CA', { timeZone: timezone, hour: '2-digit', minute: '2-digit', hour12: false }).formatToParts(new Date(value));
+      const timezone =
+        validDisplayTimezoneShared(this.displayTimezone()) ?? SHARED_DISPLAY_TIMEZONE_FALLBACK;
+      const parts = new Intl.DateTimeFormat('en-CA', {
+        timeZone: timezone,
+        hour: '2-digit',
+        minute: '2-digit',
+        hour12: false,
+      }).formatToParts(new Date(value));
       return `${parts.find((part) => part.type === 'hour')?.value ?? '00'}:${parts.find((part) => part.type === 'minute')?.value ?? '00'}`;
     } catch {
       return '';
@@ -436,9 +522,16 @@ export class TimeTrackingComponent implements OnInit {
   }
 
   retryCoveredHistory(): void {
+    if (!this.store.today()) {
+      this.retryToday();
+      return;
+    }
     const range = this.store.selectedHistoryRange() ?? this.currentWeekRange;
     if (this.canViewCoveredEmployees()) {
-      void this.store.loadCoveredHistory(range, this.store.selectedCoveredEmployeeId() ?? undefined);
+      void this.store.loadCoveredHistory(
+        range,
+        this.store.selectedCoveredEmployeeId() ?? undefined,
+      );
     }
   }
 
@@ -515,7 +608,11 @@ export class TimeTrackingComponent implements OnInit {
       .filter((message): message is string => !!message)
       .filter((message) => !attentionLabel || message.trim().toLowerCase() !== attentionLabel);
 
-    if (!today.isWorkingDay && !today.isHoliday && !messages.some((message) => message.toLowerCase().includes('off day'))) {
+    if (
+      !today.isWorkingDay &&
+      !today.isHoliday &&
+      !messages.some((message) => message.toLowerCase().includes('off day'))
+    ) {
       messages.push('Today is an off day.');
     }
     return messages;
@@ -550,16 +647,31 @@ function humanizeAttendanceMessage(value: string): string | null {
     return null;
   }
 
-  if (normalized.includes('schedule') && normalized.includes('not') && normalized.includes('config')) {
+  if (
+    normalized.includes('schedule') &&
+    normalized.includes('not') &&
+    normalized.includes('config')
+  ) {
     return 'Your work schedule is not configured for today.';
   }
-  if (normalized.includes('policy') && normalized.includes('not') && normalized.includes('config')) {
+  if (
+    normalized.includes('policy') &&
+    normalized.includes('not') &&
+    normalized.includes('config')
+  ) {
     return 'Your attendance policy is not configured.';
   }
-  if (normalized.includes('break') && (normalized.includes('used') || normalized.includes('allowance'))) {
+  if (
+    normalized.includes('break') &&
+    (normalized.includes('used') || normalized.includes('allowance'))
+  ) {
     return 'You have used your break time for today.';
   }
-  if (normalized.includes('already') && normalized.includes('clocked') && normalized.includes('out')) {
+  if (
+    normalized.includes('already') &&
+    normalized.includes('clocked') &&
+    normalized.includes('out')
+  ) {
     return 'You have already clocked out today.';
   }
   if (normalized.includes('off') && normalized.includes('day')) {
@@ -567,4 +679,3 @@ function humanizeAttendanceMessage(value: string): string | null {
   }
   return isMachineValue(value) ? null : value;
 }
-

@@ -1,0 +1,41 @@
+.missed-form {
+  display: flex;
+  flex-direction: column;
+  gap: 0.8rem;
+  padding: 0.9rem 1rem;
+  border: 1px solid var(--color-border);
+  border-radius: 0.7rem;
+  background: var(--color-surface);
+}
+.missed-form p {
+  margin: 0;
+  font-size: 0.8125rem;
+}
+.missed-form__intro {
+  color: var(--color-text-secondary);
+}
+.missed-form__field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  color: var(--color-text-primary);
+  font-size: 0.8125rem;
+  font-weight: 600;
+}
+.missed-form__field input {
+  max-width: 11rem;
+}
+.missed-form__field small,
+.missed-form__error {
+  color: var(--color-danger-text);
+  font-size: 0.75rem;
+  font-weight: 400;
+}
+.missed-form__actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.5rem;
+}
+.missed-form__actions app-button {
+  width: auto;
+}
