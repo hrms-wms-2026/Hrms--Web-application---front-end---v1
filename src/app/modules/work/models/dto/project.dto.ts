@@ -16,6 +16,8 @@ export interface ProjectMemberCandidateDto {
   employeeId: string;
   name: string;
   avatarFileId: string | null;
+  positionName?: string | null;
+  departmentName?: string | null;
 }
 
 export interface ProjectListItemDto {

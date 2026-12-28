@@ -1,0 +1,96 @@
+<h1 class="rp-title">
+  <button
+    type="button"
+    #trigger
+    class="rp-trigger"
+    data-testid="report-picker"
+    aria-haspopup="dialog"
+    [attr.aria-expanded]="open()"
+    (click)="toggle()"
+  >
+    <span>{{ active()?.label }}</span>
+    <svg
+      class="rp-chevron"
+      [class.rp-chevron--open]="open()"
+      viewBox="0 0 24 24"
+      aria-hidden="true"
+    >
+      <path d="m6 9 6 6 6-6" />
+    </svg>
+  </button>
+</h1>
+
+@if (open()) {
+  <div
+    class="rp-backdrop"
+    role="presentation"
+    data-testid="report-picker-backdrop"
+    (click)="close()"
+    (wheel)="blockScroll($event)"
+    (touchmove)="blockScroll($event)"
+  ></div>
+  <div
+    class="rp-panel"
+    role="dialog"
+    aria-label="Choose a report"
+    tabindex="-1"
+    data-testid="report-picker-panel"
+    [style.top.px]="panelBox()?.top"
+    [style.left.px]="panelBox()?.left"
+    [style.max-height.px]="panelBox()?.maxHeight"
+    (keydown.escape)="close()"
+    (wheel)="onPanelWheel($event)"
+    (touchmove)="onPanelWheel($event)"
+  >
+    <div class="rp-search">
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <circle cx="11" cy="11" r="7" />
+        <path d="m20 20-3.5-3.5" />
+      </svg>
+      <input
+        #searchBox
+        type="search"
+        placeholder="Search reports…"
+        aria-label="Search reports"
+        data-testid="report-picker-search"
+        [value]="query()"
+        (input)="query.set($any($event.target).value)"
+        (keydown.enter)="chooseFirst()"
+      />
+    </div>
+    <div class="rp-list" role="listbox" aria-label="Reports">
+      @for (group of groups(); track group.label) {
+        <div class="rp-group" role="group" [attr.aria-label]="group.label">
+          <span class="rp-group-label" aria-hidden="true">{{ group.label }}</span>
+          @for (report of group.reports; track report.id) {
+            <button
+              type="button"
+              role="option"
+              class="rp-item"
+              [class.rp-item--active]="report.id === activeId()"
+              [attr.aria-selected]="report.id === activeId()"
+              [attr.data-testid]="'report-option-' + report.id"
+              [title]="report.description"
+              (click)="choose(report.id)"
+            >
+              <span class="rp-item-icon" aria-hidden="true">
+                <app-field-icon [name]="iconFor(report.id)" />
+              </span>
+              <span class="rp-item-text">
+                <span class="rp-item-label">{{ report.label }}</span>
+                <span class="rp-item-desc">{{ report.description }}</span>
+              </span>
+              @if (report.id === activeId()) {
+                <svg class="rp-check" viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="m5 12 5 5 9-10" />
+                </svg>
+              }
+            </button>
+          }
+        </div>
+      } @empty {
+        <p class="rp-empty">No report matches “{{ query() }}”.</p>
+      }
+    </div>
+  </div>
+}

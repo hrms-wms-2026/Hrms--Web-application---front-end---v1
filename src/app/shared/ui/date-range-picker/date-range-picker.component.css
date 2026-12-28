@@ -83,6 +83,40 @@
   opacity: 0.6;
 }
 
+/* appearance="icon": the ⊕ of the Employees table header. */
+.drp-trigger.drp-trigger--icon {
+  display: inline-grid;
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  place-items: center;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--color-text-secondary);
+}
+
+.drp-trigger.drp-trigger--icon:hover:not(:disabled),
+.drp-trigger.drp-trigger--icon[aria-expanded='true'] {
+  background: color-mix(in srgb, var(--color-text-primary) 6%, transparent);
+  color: var(--color-text-primary);
+}
+
+.drp-trigger--icon svg {
+  width: 16px;
+  height: 16px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.75;
+  stroke-linecap: round;
+}
+
+.drp-popover.drp-popover--fixed {
+  position: fixed;
+  bottom: auto;
+  left: auto;
+}
+
 .drp-trigger-label {
   white-space: nowrap;
 }

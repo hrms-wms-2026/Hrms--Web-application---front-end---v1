@@ -19,6 +19,8 @@ import {
   EmployeeWorkScheduleResponse,
   EmployeeWorkScheduleVersion,
 } from '../../models/employee-work-schedule.model';
+import { addDays } from '../../../attendance/utils/shift.util';
+import { ShiftChipComponent } from '../../../attendance/ui/shift-chip/shift-chip.component';
 import {
   EmployeeWorkScheduleEditModalComponent,
   WorkScheduleEditTarget,
@@ -33,7 +35,7 @@ import {
 @Component({
   selector: 'app-employee-work-schedule',
   standalone: true,
-  imports: [ConfirmModalComponent, EmployeeWorkScheduleEditModalComponent],
+  imports: [ConfirmModalComponent, EmployeeWorkScheduleEditModalComponent, ShiftChipComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <section
@@ -83,6 +85,13 @@ import {
         <p class="text-sm text-[var(--color-danger-text)]">{{ loadError() }}</p>
       } @else if (data(); as d) {
         <div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
+          @if (d.current.shiftName; as shift) {
+            <app-shift-chip
+              data-testid="current-shift"
+              [name]="shift"
+              [colour]="d.current.shiftColour ?? null"
+            />
+          }
           <span class="font-medium text-[var(--color-text-primary)]">{{
             hours(d.current.start, d.current.end)
           }}</span>
@@ -107,11 +116,14 @@ import {
             @for (v of upcoming(); track v.id) {
               <li class="flex flex-wrap items-center gap-x-3 gap-y-1 py-2 text-sm">
                 <span class="min-w-[7rem] font-medium text-[var(--color-text-primary)]">{{
-                  date(v.effectiveFrom)
+                  date(startsShowing(v))
                 }}</span>
                 @if (v.usesCompanyDefault) {
                   <span class="text-[var(--color-text-secondary)]">Back to company default</span>
                 } @else {
+                  @if (v.shiftName; as shift) {
+                    <app-shift-chip [name]="shift" [colour]="v.shiftColour ?? null" />
+                  }
                   <span class="text-[var(--color-text-primary)]">{{ hours(v.start, v.end) }}</span>
                   <span class="text-[var(--color-text-secondary)]">{{
                     breakLabel(v.breakMinutes)
@@ -159,9 +171,7 @@ import {
     <app-confirm-modal
       [open]="deleteTarget() !== null"
       title="Delete this change?"
-      [message]="
-        'The change starting ' + date(deleteTarget()?.effectiveFrom ?? null) + ' will not happen.'
-      "
+      [message]="'The change starting ' + date(deleteStart()) + ' will not happen.'"
       confirmLabel="Delete"
       [loading]="deleting()"
       (confirmed)="confirmDelete()"
@@ -185,9 +195,24 @@ export class EmployeeWorkScheduleComponent {
   private loadSeq = 0;
 
   readonly upcoming = computed(() => (this.data()?.versions ?? []).filter((v) => v.isEditable));
+  /** The regular schedule that takes over when today's temporary shift ends, with the day it does. */
+  private readonly afterTemporary = computed(() => {
+    const endsOn = this.data()?.current.endsOn;
+    if (!endsOn) return null;
+    const id = this.data()
+      ?.versions.filter((v) => v.effectiveFrom <= endsOn)
+      .at(-1)?.id;
+    return { id, from: addDays(endsOn, 1) };
+  });
 
   readonly sourceLabel = computed(() => {
     const current = this.data()?.current;
+    if (current?.shiftName) {
+      const until = current.endsOn ? `Until ${formatScheduleDate(current.endsOn)}` : 'Ongoing';
+      return current.effectiveFrom
+        ? `From ${formatScheduleDate(current.effectiveFrom)} · ${until}`
+        : until;
+    }
     return current?.source === 'employee'
       ? `Custom from ${formatScheduleDate(current.effectiveFrom)}`
       : 'Company default';
@@ -197,6 +222,17 @@ export class EmployeeWorkScheduleComponent {
   readonly breakLabel = formatBreak;
   readonly daysLabel = formatWorkingDays;
   readonly date = formatScheduleDate;
+
+  protected readonly deleteStart = computed(() => {
+    const target = this.deleteTarget();
+    return target ? this.startsShowing(target) : null;
+  });
+
+  /** A change made under a temporary shift is only worked once that shift ends. */
+  protected startsShowing(version: EmployeeWorkScheduleVersion): string {
+    const after = this.afterTemporary();
+    return after && after.id === version.id ? after.from : version.effectiveFrom;
+  }
 
   constructor() {
     // Keyed on the employee id only, so re-renders never trigger a reload.

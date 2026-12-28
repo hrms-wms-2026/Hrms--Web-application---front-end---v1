@@ -6,9 +6,30 @@ export type ModalSize = 'md' | 'lg' | 'xl' | '2xl';
 
 /** Glyphs available for the header icon tile (styled by .ui-popup-icon in styles.css). */
 export type PopupIcon =
-  | 'calendar' | 'user' | 'user-plus' | 'users' | 'clock' | 'sun' | 'shield' | 'building' | 'trash'
-  | 'archive' | 'alert' | 'layers' | 'flag' | 'folder' | 'map-pin' | 'device' | 'message'
-  | 'save' | 'settings' | 'checklist' | 'hierarchy' | 'briefcase' | 'edit' | 'info';
+  | 'calendar'
+  | 'user'
+  | 'user-plus'
+  | 'users'
+  | 'clock'
+  | 'sun'
+  | 'shield'
+  | 'building'
+  | 'trash'
+  | 'archive'
+  | 'alert'
+  | 'layers'
+  | 'flag'
+  | 'folder'
+  | 'map-pin'
+  | 'device'
+  | 'message'
+  | 'save'
+  | 'settings'
+  | 'checklist'
+  | 'hierarchy'
+  | 'briefcase'
+  | 'edit'
+  | 'info';
 
 /** Title keywords -> icon, first match wins. Keeps every titled modal iconned without per-call config. */
 const TITLE_ICON_RULES: readonly (readonly [RegExp, PopupIcon])[] = [
@@ -42,8 +63,21 @@ const TITLE_ICON_RULES: readonly (readonly [RegExp, PopupIcon])[] = [
   standalone: true,
   template: `
     @if (open()) {
-      <div class="fixed inset-0 z-[1200] flex items-center justify-center p-4" animate.leave="ui-popup-leave">
-        <div role="button" tabindex="0" appKeyboardClick [class]="dimBackdrop() ? 'ui-fade-in absolute inset-0 bg-[var(--color-overlay)]' : 'absolute inset-0'" (click)="onBackdropClick()"></div>
+      <div
+        class="fixed inset-0 z-[1200] flex items-center justify-center p-4"
+        animate.leave="ui-popup-leave"
+      >
+        <div
+          role="button"
+          tabindex="0"
+          appKeyboardClick
+          [class]="
+            dimBackdrop()
+              ? 'ui-fade-in absolute inset-0 bg-[var(--color-overlay)]'
+              : 'absolute inset-0'
+          "
+          (click)="onBackdropClick()"
+        ></div>
         <div
           #dialog
           [class]="dialogClass()"
@@ -54,11 +88,23 @@ const TITLE_ICON_RULES: readonly (readonly [RegExp, PopupIcon])[] = [
           [attr.aria-labelledby]="title() ? titleId : null"
           (keydown.escape)="closed.emit()"
         >
-          <div [class]="title() ? 'ui-popup-header app-modal__header flex items-start justify-between gap-4' : 'mb-4 flex items-start justify-between gap-4'">
+          <div
+            [class]="
+              title()
+                ? 'ui-popup-header app-modal__header flex items-start justify-between gap-4'
+                : 'mb-4 flex items-start justify-end gap-4'
+            "
+          >
             @if (title()) {
-              <span class="ui-popup-icon" [attr.data-icon]="resolvedIcon()" aria-hidden="true"></span>
+              <span
+                class="ui-popup-icon"
+                [attr.data-icon]="resolvedIcon()"
+                aria-hidden="true"
+              ></span>
               <div class="min-w-0">
-                <h2 [id]="titleId" class="text-lg font-semibold text-[var(--color-text-primary)]">{{ title() }}</h2>
+                <h2 [id]="titleId" class="text-lg font-semibold text-[var(--color-text-primary)]">
+                  {{ title() }}
+                </h2>
                 @if (subtitle()) {
                   <p class="mt-0.5 text-sm text-[var(--color-text-secondary)]">{{ subtitle() }}</p>
                 }
@@ -70,7 +116,16 @@ const TITLE_ICON_RULES: readonly (readonly [RegExp, PopupIcon])[] = [
               aria-label="Close"
               (click)="closed.emit()"
             >
-              <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <svg
+                class="h-4 w-4"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true"
+              >
                 <line x1="18" y1="6" x2="6" y2="18"></line>
                 <line x1="6" y1="6" x2="18" y2="18"></line>
               </svg>
@@ -88,8 +143,12 @@ const TITLE_ICON_RULES: readonly (readonly [RegExp, PopupIcon])[] = [
     }
 
     /* --popup-pad mirrors the panel's padding so the curved header can bleed to the panel edges. */
-    .app-modal--pad-6 { --popup-pad: 1.5rem; }
-    .app-modal--pad-8 { --popup-pad: 2rem; }
+    .app-modal--pad-6 {
+      --popup-pad: 1.5rem;
+    }
+    .app-modal--pad-8 {
+      --popup-pad: 2rem;
+    }
 
     .app-modal__header {
       margin: calc(-1 * var(--popup-pad)) calc(-1 * var(--popup-pad)) 1.25rem;
@@ -100,7 +159,7 @@ const TITLE_ICON_RULES: readonly (readonly [RegExp, PopupIcon])[] = [
       position: sticky;
       top: calc(-1 * var(--popup-pad));
     }
-  `
+  `,
 })
 export class ModalComponent {
   open = input(false);
@@ -125,7 +184,8 @@ export class ModalComponent {
       md: 'ui-pop-in relative z-10 w-full max-w-md rounded-2xl bg-[var(--color-surface)] p-6 app-modal--pad-6 shadow-lg outline-none',
       lg: 'ui-pop-in relative z-10 w-full max-w-xl rounded-2xl bg-[var(--color-surface)] p-6 app-modal--pad-6 shadow-lg outline-none modal-dialog--constrained',
       xl: 'ui-pop-in relative z-10 w-full max-w-5xl rounded-2xl bg-[var(--color-surface)] p-8 app-modal--pad-8 shadow-lg outline-none modal-dialog--constrained',
-      '2xl': 'ui-pop-in relative z-10 w-full max-w-6xl rounded-2xl bg-[var(--color-surface)] p-8 app-modal--pad-8 shadow-lg outline-none modal-dialog--constrained',
+      '2xl':
+        'ui-pop-in relative z-10 w-full max-w-6xl rounded-2xl bg-[var(--color-surface)] p-8 app-modal--pad-8 shadow-lg outline-none modal-dialog--constrained',
     };
     let cls = sizeMap[this.size()];
     if (this.animation() === 'scroll') {

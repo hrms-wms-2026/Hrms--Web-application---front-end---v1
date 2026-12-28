@@ -1,25 +1,42 @@
-import { signal } from '@angular/core';
+import { WritableSignal, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { Router } from '@angular/router';
 import { Subject } from 'rxjs';
 import { vi } from 'vitest';
 import { AuthStore } from '../../../../core/auth/state/auth.store';
 import { PermissionService } from '../../../../core/auth/state/permission.service';
+import { NotificationsChangedEvent } from '../../../../core/realtime/inbox-realtime.models';
 import { InboxRealtimeService } from '../../../../core/realtime/inbox-realtime.service';
 import { NotificationItem } from '../../../../core/services/notification-api.service';
 import { NotificationNavigationService } from '../../../../core/services/notification-navigation.service';
 import { InitialRouteReadyService } from '../../../../core/startup/initial-route-ready.service';
 import { NotificationsStore } from '../../../../core/state/notifications.store';
 import { TrayPresenceStore } from '../../../../core/tray-presence/state/tray-presence.store';
-import { NotificationBellComponent } from './notification-bell.component';
+import {
+  BELL_POLL_LIVE_MS,
+  BELL_POLL_OFFLINE_MS,
+  NotificationBellComponent,
+} from './notification-bell.component';
 
 describe('NotificationBellComponent', () => {
-  let notificationsChanged$: Subject<Record<string, never>>;
+  let notificationsChanged$: Subject<NotificationsChangedEvent>;
   let reconnected$: Subject<void>;
+  let connected: WritableSignal<boolean>;
+
+  const created: NotificationsChangedEvent = {
+    id: 'n-1',
+    title: 'Approval needed',
+    body: 'Bala asked about "Q4 plan"',
+    eventKey: 'work_approval_requested',
+    relatedEntityType: 'work_approval_request',
+    relatedEntityId: 'r-1',
+    createdAt: '2026-12-07T09:30:00Z',
+  };
 
   beforeEach(() => {
-    notificationsChanged$ = new Subject<Record<string, never>>();
+    notificationsChanged$ = new Subject<NotificationsChangedEvent>();
     reconnected$ = new Subject<void>();
+    connected = signal(true);
   });
 
   function notification(id = 'n1'): NotificationItem {
@@ -74,7 +91,7 @@ describe('NotificationBellComponent', () => {
         },
         {
           provide: InboxRealtimeService,
-          useValue: { notificationsChanged$, reconnected$, connected: signal(true) },
+          useValue: { notificationsChanged$, reconnected$, connected },
         },
       ],
     });
@@ -166,7 +183,7 @@ describe('NotificationBellComponent', () => {
     const { store } = setup();
     const before = store.refreshUnreadCount.mock.calls.length;
 
-    notificationsChanged$.next({});
+    notificationsChanged$.next(created);
     reconnected$.next();
 
     expect(store.refreshUnreadCount.mock.calls.length).toBe(before + 2);
@@ -179,13 +196,34 @@ describe('NotificationBellComponent', () => {
     expect(store.refreshUnreadCount).not.toHaveBeenCalled();
   });
 
+  it('polls only as a slow safety net while the hub is connected, and every minute while it is down', () => {
+    vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval'] });
+    try {
+      const { fixture, store } = setup();
+      const calls = () => store.refreshUnreadCount.mock.calls.length;
+      const atStart = calls();
+
+      vi.advanceTimersByTime(BELL_POLL_OFFLINE_MS);
+      expect(calls()).toBe(atStart);
+
+      connected.set(false);
+      fixture.detectChanges();
+      // Switching the period is not itself a refresh.
+      expect(calls()).toBe(atStart);
+      vi.advanceTimersByTime(BELL_POLL_OFFLINE_MS);
+      expect(calls()).toBe(atStart + 1);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it('pauses polling while hidden and refreshes when visible again', () => {
     vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval'] });
     try {
       const { store } = setup();
       const atStart = store.refreshUnreadCount.mock.calls.length;
 
-      vi.advanceTimersByTime(60_000);
+      vi.advanceTimersByTime(BELL_POLL_LIVE_MS);
       expect(store.refreshUnreadCount.mock.calls.length).toBe(atStart + 1);
 
       Object.defineProperty(document, 'visibilityState', {
@@ -193,7 +231,7 @@ describe('NotificationBellComponent', () => {
         get: () => 'hidden',
       });
       document.dispatchEvent(new Event('visibilitychange'));
-      vi.advanceTimersByTime(5 * 60_000);
+      vi.advanceTimersByTime(2 * BELL_POLL_LIVE_MS);
       expect(store.refreshUnreadCount.mock.calls.length).toBe(atStart + 1);
 
       Reflect.deleteProperty(document, 'visibilityState');

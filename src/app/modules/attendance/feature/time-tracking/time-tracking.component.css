@@ -31,29 +31,48 @@
   min-height: 30px;
 }
 
+.time-tracking-title {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.time-tracking-range {
+  padding-left: 0.75rem;
+  border-left: 1px solid var(--color-border-strong);
+  color: var(--color-text-secondary);
+  font-size: 0.8125rem;
+  line-height: 1;
+  white-space: nowrap;
+}
+
+/* A phone has no room for it beside the MY/TEAM switch; every row shows its date. */
+@media (max-width: 768px) {
+  .time-tracking-title {
+    display: contents;
+  }
+
+  .time-tracking-range {
+    display: none;
+  }
+}
+
+/* One row on a phone too; stacked, the Request button lands on the content below the header. */
+@media (max-width: 520px) {
+  .time-tracking-header-row .time-tracking-header-actions {
+    width: auto;
+    flex-direction: row;
+    align-items: center;
+  }
+}
+
 .time-tracking-header-actions {
   display: flex;
   align-items: center;
   gap: 0.5rem;
   flex-shrink: 0;
   height: 30px;
-}
-
-.time-tracking-header-actions .attendance-view-toggle {
-  margin: 0;
-  padding: 2px;
-  height: 30px;
-  box-sizing: border-box;
-  overflow: hidden;
-}
-
-.time-tracking-header-actions .attendance-view-toggle__option {
-  padding: 0 10px;
-  height: 24px;
-  display: inline-flex;
-  align-items: center;
-  font-size: 0.7rem;
-  line-height: 1;
 }
 
 .request-chevron {
@@ -132,6 +151,11 @@
   grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
   gap: 1rem;
   align-items: start;
+}
+
+/* The day panel beside it takes the room of the second column. */
+.attendance-detail-open .time-tracking-overview {
+  grid-template-columns: minmax(0, 1fr);
 }
 
 .time-tracking-column {
@@ -435,9 +459,18 @@ h2 {
 }
 
 @keyframes ping-slow {
-  0% { transform: scale(0.95); opacity: 0.7; }
-  50% { transform: scale(1.6); opacity: 0; }
-  100% { transform: scale(1.6); opacity: 0; }
+  0% {
+    transform: scale(0.95);
+    opacity: 0.7;
+  }
+  50% {
+    transform: scale(1.6);
+    opacity: 0;
+  }
+  100% {
+    transform: scale(1.6);
+    opacity: 0;
+  }
 }
 
 .metric-times-grid {
@@ -483,7 +516,6 @@ h2 {
   color: var(--color-text-primary);
   white-space: nowrap;
 }
-
 
 .time-tracking-warning {
   align-items: center;
@@ -704,7 +736,6 @@ h2 {
   }
 }
 
-.attendance-view-toggle,
 .my-requests-tablist {
   display: inline-flex;
   align-self: flex-start;
@@ -720,7 +751,6 @@ h2 {
   background: var(--color-surface-secondary);
 }
 
-.attendance-view-toggle__option,
 .my-requests-tab {
   width: auto;
   min-width: 3.5rem;
@@ -735,13 +765,11 @@ h2 {
   line-height: 1;
 }
 
-.attendance-view-toggle__option--active,
 .my-requests-tab--active {
   background: var(--color-accent);
   color: var(--color-accent-contrast);
 }
 
-.attendance-view-toggle__option:focus-visible,
 .my-requests-tab:focus-visible {
   outline: 2px solid var(--color-focus-ring);
   outline-offset: 2px;

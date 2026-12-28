@@ -72,14 +72,6 @@
         [legalEntityId]="legalEntityId()"
         (applied)="onFiltersApplied($event)"
       />
-      <app-column-picker
-        hint="Ticked fields are shown in the table and the CSV export."
-        [columns]="employeeColumns"
-        [selected]="visibleColumnKeys()"
-        [defaults]="defaultEmployeeColumns"
-        [searchable]="true"
-        (selectedChange)="onColumnsApplied($event)"
-      />
     </div>
 
     <!-- Right: Add Button -->
@@ -104,6 +96,7 @@
       (retry)="loadEmployees()"
     />
   } @else {
+    <!-- Table on the left; the Employee fields panel docks on the right when the header ⊕ is clicked. -->
     <div
       class="emp-body"
       [class.emp-body--reloading]="store.employeesLoading()"
@@ -126,6 +119,21 @@
           (filterChanged)="onHeaderFilterChanged($event)"
           (filterOpened)="filterOptions.load(legalEntityId())"
         >
+          <button
+            tableHeaderEnd
+            type="button"
+            class="emp-fields-trigger"
+            data-testid="columns-trigger"
+            aria-label="Show or hide fields"
+            title="Fields"
+            [attr.aria-expanded]="columnsPanelOpen()"
+            (click)="columnsPanelOpen.set(!columnsPanelOpen())"
+          >
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <circle cx="12" cy="12" r="9" />
+              <path d="M12 8v8M8 12h8" />
+            </svg>
+          </button>
         </app-employee-directory-table>
 
         @if (store.employeesTotalCount() > 0) {
@@ -169,6 +177,13 @@
           </nav>
         }
       </div>
+      @if (columnsPanelOpen()) {
+        <app-employee-column-picker
+          [visible]="visibleColumnKeys()"
+          (applied)="onColumnsApplied($event)"
+          (closed)="columnsPanelOpen.set(false)"
+        />
+      }
     </div>
   }
 </section>

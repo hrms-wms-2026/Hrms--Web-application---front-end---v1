@@ -4,6 +4,8 @@
  * Times are "HH:mm:ss"; dates are "yyyy-MM-dd"; working days are ISO weekdays (1 = Monday ... 7 = Sunday).
  */
 
+import { ShiftColour } from '../../attendance/models/shift.model';
+
 /** Where the hours that apply come from: the employee's own change, or the legal entity's hours. */
 export type EmployeeWorkScheduleSource = 'employee' | 'legal_entity';
 
@@ -15,6 +17,11 @@ export interface EmployeeWorkScheduleDay {
   readonly workingDays: readonly number[];
   readonly source: EmployeeWorkScheduleSource;
   readonly effectiveFrom: string | null;
+  /** The shift these hours come from; null on company or own hours. */
+  readonly shiftName?: string | null;
+  readonly shiftColour?: ShiftColour | null;
+  /** Last day of a temporary shift; null while it is ongoing. */
+  readonly endsOn?: string | null;
 }
 
 /** One stored change. isEditable is false once it has started (history). */
@@ -26,6 +33,8 @@ export interface EmployeeWorkScheduleVersion {
   readonly end: string | null;
   readonly breakMinutes: number | null;
   readonly workingDays: readonly number[];
+  readonly shiftName?: string | null;
+  readonly shiftColour?: ShiftColour | null;
   readonly isEditable: boolean;
 }
 
