@@ -621,6 +621,7 @@ export function attendanceSummaryView(report: AttendanceSummaryReport): ReportVi
       absentDays: t.absentDays,
       leaveDays: t.leaveDays,
       pendingDays: report.rows.reduce((sum, row) => sum + row.pendingDays, 0),
+      notRequiredDays: report.rows.reduce((sum, row) => sum + (row.notRequiredDays ?? 0), 0),
       attendanceRate: t.attendanceRate,
     },
     departments: report.departments,

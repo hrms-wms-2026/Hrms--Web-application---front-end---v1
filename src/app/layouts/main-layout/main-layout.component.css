@@ -35,9 +35,9 @@
   /* Row 1: CROWNUS announcement strip across the whole window (empty when there is none). */
   grid-template-rows: auto auto minmax(0, 1fr);
   grid-template-areas:
-    "banner banner"
-    "rail navbar"
-    "rail main";
+    'banner banner'
+    'rail navbar'
+    'rail main';
   height: 100vh;
   max-height: 100vh;
   overflow: hidden;
@@ -47,9 +47,9 @@
 .main-layout--has-sub-sidebar {
   grid-template-columns: auto auto minmax(0, 1fr);
   grid-template-areas:
-    "banner banner banner"
-    "rail navbar navbar"
-    "rail sub-sidebar main";
+    'banner banner banner'
+    'rail navbar navbar'
+    'rail sub-sidebar main';
 }
 
 .main-layout__banner {
@@ -146,6 +146,20 @@
     --planner-edge-border: 0px;
     --planner-edge-radius: 0px;
     --planner-toolbar-inset: 0.5rem;
+  }
+}
+
+/* An attendance day open on desktop is a second panel to the right: the page narrows and the panel hangs beside it. */
+@media (min-width: 1025px) {
+  .main-content:has(.attendance-detail-open) {
+    --detail-panel-width: clamp(22rem, 30vw, 36rem);
+    position: relative;
+    margin-right: calc(var(--detail-panel-width) + 1rem);
+    overflow: visible;
+  }
+
+  .main-content:has(.attendance-detail-open) .main-content__viewport {
+    border-radius: inherit;
   }
 }
 

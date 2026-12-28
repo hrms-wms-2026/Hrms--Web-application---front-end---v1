@@ -21,9 +21,14 @@ describe('AttendanceTodayTimelineComponent', () => {
       providers: [
         {
           provide: TimeTrackingStore,
-          useValue: { todayTimelineEvents, todayTimelineLoading: signal(false), todayTimelineError: signal(null), today }
-        }
-      ]
+          useValue: {
+            todayTimelineEvents,
+            todayTimelineLoading: signal(false),
+            todayTimelineError: signal(null),
+            today,
+          },
+        },
+      ],
     }).compileComponents();
 
     const fixture = TestBed.createComponent(AttendanceTodayTimelineComponent);
@@ -38,15 +43,23 @@ describe('AttendanceTodayTimelineComponent', () => {
 
   it('lists each timeline event with its humanized label', async () => {
     const { fixture, todayTimelineEvents } = await setup();
-    todayTimelineEvents.set([{ eventType: 'ClockIn', timestamp: '2026-09-08T04:00:00Z', source: 'web' }]);
+    todayTimelineEvents.set([
+      { eventType: 'ClockIn', timestamp: '2026-09-08T04:00:00Z', source: 'web' },
+    ]);
     fixture.detectChanges();
     expect(fixture.nativeElement.textContent).toContain('Clocked in');
   });
 
   it('appends a live "Now" row while still clocked in or on break', async () => {
     const { fixture, todayTimelineEvents, today } = await setup();
-    todayTimelineEvents.set([{ eventType: 'ClockIn', timestamp: '2026-09-08T04:00:00Z', source: 'web' }]);
-    today.set({ attendanceStatus: 'working', attendanceStatusLabel: null, totalWorkedMinutes: 177 });
+    todayTimelineEvents.set([
+      { eventType: 'ClockIn', timestamp: '2026-09-08T04:00:00Z', source: 'web' },
+    ]);
+    today.set({
+      attendanceStatus: 'working',
+      attendanceStatusLabel: null,
+      totalWorkedMinutes: 177,
+    });
     fixture.detectChanges();
 
     const nowRow = fixture.nativeElement.querySelector('.today-timeline-item--now');
@@ -57,8 +70,14 @@ describe('AttendanceTodayTimelineComponent', () => {
 
   it('does not show a "Now" row once clocked out', async () => {
     const { fixture, todayTimelineEvents, today } = await setup();
-    todayTimelineEvents.set([{ eventType: 'ClockOut', timestamp: '2026-09-08T12:00:00Z', source: 'web' }]);
-    today.set({ attendanceStatus: 'clocked_out', attendanceStatusLabel: null, totalWorkedMinutes: 480 });
+    todayTimelineEvents.set([
+      { eventType: 'ClockOut', timestamp: '2026-09-08T12:00:00Z', source: 'web' },
+    ]);
+    today.set({
+      attendanceStatus: 'clocked_out',
+      attendanceStatusLabel: null,
+      totalWorkedMinutes: 480,
+    });
     fixture.detectChanges();
 
     expect(fixture.nativeElement.querySelector('.today-timeline-item--now')).toBeNull();
@@ -71,9 +90,13 @@ describe('AttendanceTodayTimelineComponent', () => {
       { eventType: 'BreakStart', timestamp: '2026-09-09T06:11:00Z', source: 'web' },
       { eventType: 'BreakEnd', timestamp: '2026-09-09T06:14:00Z', source: 'web' },
       { eventType: 'BreakStart', timestamp: '2026-09-09T06:14:00Z', source: 'web' },
-      { eventType: 'BreakEnd', timestamp: '2026-09-09T06:16:00Z', source: 'web' }
+      { eventType: 'BreakEnd', timestamp: '2026-09-09T06:16:00Z', source: 'web' },
     ]);
-    today.set({ attendanceStatus: 'clocked_out', attendanceStatusLabel: null, totalWorkedMinutes: 115 });
+    today.set({
+      attendanceStatus: 'clocked_out',
+      attendanceStatusLabel: null,
+      totalWorkedMinutes: 115,
+    });
     fixture.detectChanges();
 
     const inlineItems = fixture.nativeElement.querySelectorAll('.today-timeline-item');
@@ -92,7 +115,7 @@ describe('AttendanceTodayTimelineComponent', () => {
       { eventType: 'BreakStart', timestamp: '2026-09-09T06:11:00Z', source: 'web' },
       { eventType: 'BreakEnd', timestamp: '2026-09-09T06:14:00Z', source: 'web' },
       { eventType: 'BreakStart', timestamp: '2026-09-09T06:14:00Z', source: 'web' },
-      { eventType: 'BreakEnd', timestamp: '2026-09-09T06:16:00Z', source: 'web' }
+      { eventType: 'BreakEnd', timestamp: '2026-09-09T06:16:00Z', source: 'web' },
     ]);
     today.set({
       attendanceStatus: 'working',
@@ -102,11 +125,13 @@ describe('AttendanceTodayTimelineComponent', () => {
       breakUsedMinutes: 4,
       breakAllowanceMinutes: 33,
       workDate: '2026-09-09',
-      timezone: 'Asia/Colombo'
+      timezone: 'Asia/Colombo',
     });
     fixture.detectChanges();
 
-    const moreBtn = fixture.nativeElement.querySelector('.today-timeline-more-btn') as HTMLButtonElement;
+    const moreBtn = fixture.nativeElement.querySelector(
+      '.today-timeline-more-btn',
+    ) as HTMLButtonElement;
     moreBtn.click();
     fixture.detectChanges();
 

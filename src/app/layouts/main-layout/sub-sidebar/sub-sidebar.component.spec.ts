@@ -7,14 +7,14 @@ describe('SubSidebarComponent', () => {
   it('renders the section label and one link per item', async () => {
     await TestBed.configureTestingModule({
       imports: [SubSidebarComponent],
-      providers: [provideRouter([])]
+      providers: [provideRouter([])],
     }).compileComponents();
 
     const fixture = TestBed.createComponent(SubSidebarComponent);
     fixture.componentRef.setInput('sectionLabel', 'Settings');
     fixture.componentRef.setInput('items', [
       { id: 'settings-general', label: 'General Settings', path: '/settings/general' },
-      { id: 'settings-roles', label: 'Roles & Permissions', path: '/settings/roles' }
+      { id: 'settings-roles', label: 'Roles & Permissions', path: '/settings/roles' },
     ]);
     fixture.detectChanges();
 
@@ -29,7 +29,7 @@ describe('SubSidebarComponent', () => {
   it('labels the nav landmark with the section name', async () => {
     await TestBed.configureTestingModule({
       imports: [SubSidebarComponent],
-      providers: [provideRouter([])]
+      providers: [provideRouter([])],
     }).compileComponents();
 
     const fixture = TestBed.createComponent(SubSidebarComponent);
@@ -37,13 +37,15 @@ describe('SubSidebarComponent', () => {
     fixture.componentRef.setInput('items', []);
     fixture.detectChanges();
 
-    expect(fixture.nativeElement.querySelector('nav')?.getAttribute('aria-label')).toBe('Organization navigation');
+    expect(fixture.nativeElement.querySelector('nav')?.getAttribute('aria-label')).toBe(
+      'Organization navigation',
+    );
   });
 
   it('renders the collapse button and calls collapseSubSidebar when clicked', async () => {
     await TestBed.configureTestingModule({
       imports: [SubSidebarComponent],
-      providers: [provideRouter([])]
+      providers: [provideRouter([])],
     }).compileComponents();
 
     const fixture = TestBed.createComponent(SubSidebarComponent);
@@ -52,7 +54,9 @@ describe('SubSidebarComponent', () => {
     fixture.detectChanges();
 
     const navState = TestBed.inject(NavigationStateService);
-    const collapseBtn = fixture.nativeElement.querySelector('.sub-sidebar__collapse-btn') as HTMLButtonElement;
+    const collapseBtn = fixture.nativeElement.querySelector(
+      '.sub-sidebar__collapse-btn',
+    ) as HTMLButtonElement;
     expect(collapseBtn).toBeTruthy();
     expect(collapseBtn.getAttribute('aria-label')).toBe('Close sidebar');
 
