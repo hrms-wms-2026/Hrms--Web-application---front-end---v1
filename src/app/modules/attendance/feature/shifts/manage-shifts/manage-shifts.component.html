@@ -1,0 +1,193 @@
+<header class="shifts-header">
+  <app-breadcrumb-header
+    parentLabel="Attendance"
+    parentUrl="/attendance"
+    middleLabel="Shifts"
+    currentLabel="Manage shifts"
+    icon="time-attendance"
+  />
+  <div class="shifts-header__actions">
+    <a class="shifts-link-button shifts-link-button--quiet" routerLink="/attendance/shifts"
+      >‹ Back to shifts</a
+    >
+    @if (canManage()) {
+      <app-button data-testid="create-shift" (pressed)="editing.set('new')"
+        >+ Create shift</app-button
+      >
+    }
+  </div>
+</header>
+
+<h1 class="shifts-title">Manage shifts</h1>
+
+<div class="shifts-toolbar">
+  <div class="shifts-search ui-field ui-field--sm">
+    <span class="ui-field__addon" aria-hidden="true"
+      ><svg
+        width="15"
+        height="15"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2"
+      >
+        <circle cx="11" cy="11" r="8" />
+        <line x1="21" y1="21" x2="16.65" y2="16.65" /></svg
+    ></span>
+    <input
+      type="search"
+      class="ui-field__control"
+      placeholder="Search shifts"
+      aria-label="Search shifts"
+      [value]="search()"
+      (input)="search.set($any($event.target).value)"
+    />
+  </div>
+  <app-select
+    class="shifts-filter"
+    size="sm"
+    ariaLabel="Status"
+    placeholder="Status: All"
+    [searchable]="false"
+    [options]="statusOptions"
+    [value]="status()"
+    (valueChange)="status.set($event)"
+  />
+  @if (shifts()) {
+    <span class="shifts-count">{{ count(visible().length, 'shift') }}</span>
+  }
+</div>
+
+@if (loadError()) {
+  <app-error-state [message]="loadError()" [retryable]="true" (retry)="load()" />
+} @else {
+  <app-data-table
+    class="manage-table"
+    caption="Shifts"
+    loadingLabel="Loading shifts"
+    [emptyMessage]="shifts()?.length ? 'No shifts match' : 'No shifts yet'"
+    [emptyDescription]="
+      shifts()?.length
+        ? 'Change the search or the status.'
+        : 'Create one, for example Morning 06:00–14:00, then assign people to it.'
+    "
+    [loading]="!shifts()"
+    [columns]="columns"
+    [rows]="visible()"
+    [trackBy]="trackShift"
+    [busyRowId]="savingId()"
+  >
+    <ng-template appDataTableCell="name" let-shift>
+      <span class="shift-name"
+        ><span class="swatch" [style]="tone(shift.colour)" aria-hidden="true"></span
+        ><strong [title]="shift.name">{{ shift.name }}</strong></span
+      >
+    </ng-template>
+    <ng-template appDataTableCell="start" let-shift>
+      {{ shift.start }}
+      @if (upcoming(shift); as text) {
+        <span class="upcoming" [title]="text">{{ text }}</span>
+      }
+    </ng-template>
+    <ng-template appDataTableCell="end" let-shift>{{ shift.end }}</ng-template>
+    <ng-template appDataTableCell="break" let-shift>{{
+      shift.breakMinutes ? shift.breakMinutes + ' min' : 'No break'
+    }}</ng-template>
+    <ng-template appDataTableCell="colour" let-shift>
+      <app-shift-chip [name]="colourLabel(shift.colour)" [colour]="shift.colour" />
+    </ng-template>
+    <ng-template appDataTableCell="active" let-shift>
+      <button
+        type="button"
+        role="switch"
+        class="switch"
+        data-testid="shift-active"
+        [attr.aria-checked]="shift.isActive"
+        [attr.aria-label]="shift.name + ' is available for new assignments'"
+        [disabled]="!canManage() || savingId() !== null"
+        (click)="toggle(shift)"
+      >
+        <span class="switch__track" aria-hidden="true"></span
+        >{{ shift.isActive ? 'Active' : 'Inactive' }}
+      </button>
+    </ng-template>
+    <ng-template appDataTableCell="use" let-shift>{{
+      shift.employeeCount === null ? '–' : count(shift.employeeCount, 'employee')
+    }}</ng-template>
+    <ng-template appDataTableCell="actions" let-shift>
+      @if (canManage()) {
+        <span class="row-actions">
+          <button
+            type="button"
+            class="edit"
+            data-testid="edit-shift"
+            [attr.aria-label]="'Edit ' + shift.name"
+            (click)="editing.set(shift)"
+          >
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M4 20l1-4L16.5 4.5a2 2 0 0 1 3 3L8 19z" /></svg
+            >Edit
+          </button>
+          <app-dropdown-menu
+            [ariaLabel]="'Actions for ' + shift.name"
+            [items]="menu(shift)"
+            (selected)="onMenu($event, shift)"
+          >
+            <svg
+              menu-trigger
+              class="dots"
+              viewBox="0 0 24 24"
+              role="img"
+              [attr.aria-label]="'Actions for ' + shift.name"
+            >
+              <circle cx="12" cy="5" r="1.6" />
+              <circle cx="12" cy="12" r="1.6" />
+              <circle cx="12" cy="19" r="1.6" />
+            </svg>
+          </app-dropdown-menu>
+        </span>
+      }
+    </ng-template>
+  </app-data-table>
+  <p class="manage-note">
+    Inactive shifts remain on existing assignments and cannot be newly assigned.
+  </p>
+}
+
+@if (editing(); as target) {
+  @if (companyId(); as company) {
+    <app-shift-form-drawer
+      [companyId]="company"
+      [shift]="target === 'new' ? null : target"
+      [today]="today()"
+      (saved)="onSaved()"
+      (closed)="editing.set(null)"
+    />
+  }
+}
+
+@if (deactivating(); as shift) {
+  <app-modal
+    [open]="true"
+    [title]="'Deactivate ' + shift.name + '?'"
+    (closed)="deactivating.set(null)"
+  >
+    <p class="confirm-text">
+      {{ shift.name }} is currently assigned to {{ count(shift.employeeCount ?? 0, 'employee') }}.
+    </p>
+    <div class="confirm-info">
+      <strong>Existing assignments continue unchanged.</strong>
+      <span>{{ shift.name }} won't be available for new assignments.</span>
+    </div>
+    <div class="confirm-actions">
+      <app-button variant="secondary" (pressed)="deactivating.set(null)">Cancel</app-button>
+      <app-button
+        variant="danger"
+        data-testid="confirm-deactivate"
+        [loading]="savingId() !== null"
+        (pressed)="setActive(shift, false)"
+        >Deactivate</app-button
+      >
+    </div>
+  </app-modal>
+}

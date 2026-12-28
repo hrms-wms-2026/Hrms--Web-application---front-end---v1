@@ -13,6 +13,7 @@ import {
   AttendanceCorrectionResponse,
   AttendanceCorrectionSuggestedTimes,
   ApproveAttendanceCorrectionRequest,
+  EnterMissedClockOutRequest,
   RejectAttendanceCorrectionRequest,
 } from '../models/attendance-correction.model';
 import {
@@ -234,6 +235,9 @@ export const TimeTrackingStore = signalStore(
       notifications = inject(NotificationService),
       errors = inject(ErrorHandlerService),
     ) => {
+      // The day the detail panel shows. Another row can be picked while one still loads; late answers are dropped.
+      let openDay = '';
+
       const runAction = async (
         action: TimeTrackingAction,
         operation: () => Observable<AttendanceTodayResponse>,
@@ -443,7 +447,9 @@ export const TimeTrackingStore = signalStore(
         },
 
         async loadDayDetail(employeeId: string, workDate: string): Promise<void> {
-          if (store.dayDetailLoading()) return;
+          const day = `${employeeId}|${workDate}`;
+          if (store.dayDetailLoading() && openDay === day) return;
+          openDay = day;
           patchState(store, { dayDetailLoading: true, dayDetailError: null, dayDetail: null });
           try {
             const detail = await firstValueFrom(api.getDayDetail(employeeId, workDate));
@@ -451,12 +457,14 @@ export const TimeTrackingStore = signalStore(
             // Older servers omit the field; only then fall back to the HR daily-report call.
             const screenshots =
               detail.screenshots ?? (await loadDayScreenshots(api, employeeId, workDate));
+            if (openDay !== day) return;
             patchState(store, {
               dayDetail: { ...detail, screenshots },
               dayDetailLoading: false,
               dayDetailError: null,
             });
           } catch (error) {
+            if (openDay !== day) return;
             patchState(store, {
               dayDetailLoading: false,
               dayDetailError: errors.toSafeMessage(error, TIME_TRACKING_DAY_DETAIL_ERROR),
@@ -469,6 +477,7 @@ export const TimeTrackingStore = signalStore(
             const detail = await firstValueFrom(api.getDayDetail(employeeId, workDate));
             const screenshots =
               detail.screenshots ?? (await loadDayScreenshots(api, employeeId, workDate));
+            if (openDay !== `${employeeId}|${workDate}`) return;
             patchState(store, { dayDetail: { ...detail, screenshots }, dayDetailError: null });
           } catch {
             // A later screenshot arrived after the panel opened. Keep the detail already on screen.
@@ -476,6 +485,7 @@ export const TimeTrackingStore = signalStore(
         },
 
         clearDayDetail(): void {
+          openDay = '';
           patchState(store, { dayDetail: null, dayDetailLoading: false, dayDetailError: null });
         },
 
@@ -580,6 +590,16 @@ export const TimeTrackingStore = signalStore(
             'submit',
             () => api.submitCorrection(request),
             CORRECTION_SUBMIT_ERROR,
+          );
+        },
+
+        async enterMissedClockOut(
+          request: EnterMissedClockOutRequest,
+        ): Promise<AttendanceCorrectionResponse | null> {
+          return runCorrectionAction(
+            'submit',
+            () => api.enterMissedClockOut(request),
+            'Could not save the clock-out. Try again.',
           );
         },
 

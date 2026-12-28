@@ -63,6 +63,14 @@ export interface AttendanceCorrectionResponse {
 export type AttendanceCorrectionListItem = AttendanceCorrectionResponse;
 export type AttendanceCorrectionApprovalListItem = AttendanceCorrectionResponse;
 
+/** An approver enters the clock-out a covered employee missed. */
+export interface EnterMissedClockOutRequest {
+  employeeId: string;
+  workDate: string;
+  clockOutAt: string;
+  reason: string;
+}
+
 export interface ApproveAttendanceCorrectionRequest {
   reviewComment: string | null;
 }

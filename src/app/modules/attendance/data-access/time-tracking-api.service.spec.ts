@@ -265,6 +265,22 @@ describe('TimeTrackingApiService', () => {
     request.flush({ workDate: '2026-12-07', clockInTime: '09:30', clockOutTime: '14:15' });
   });
 
+  it('posts a missed clock-out for a covered employee', () => {
+    const payload = {
+      employeeId: 'emp-2',
+      workDate: '2026-12-23',
+      clockOutAt: '2026-12-23T12:30:00.000Z',
+      reason: 'Left without clocking out',
+    };
+    service.enterMissedClockOut(payload).subscribe();
+    const request = httpMock.expectOne(
+      `${environment.apiUrl}/attendance/corrections/missed-clock-out`,
+    );
+    expect(request.request.method).toBe('POST');
+    expect(request.request.body).toEqual(payload);
+    request.flush({});
+  });
+
   it('posts a correction preview with the backend request shape', () => {
     const payload = {
       workDate: '2026-08-21',

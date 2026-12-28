@@ -587,6 +587,20 @@ describe('TimeTrackingStore', () => {
     expect(store.dayDetailError()).toBeNull();
   });
 
+  it('shows the day picked last when another row is picked while the first still loads', async () => {
+    const first = new Subject<AttendanceDayDetail>();
+    api.getDayDetail.mockReturnValueOnce(first).mockReturnValueOnce(of(dayDetail));
+    const firstLoad = store.loadDayDetail('employee-1', '2026-08-22');
+    await store.loadDayDetail('employee-2', '2026-08-22');
+    first.next({ ...dayDetail, timelineEvents: [] });
+    first.complete();
+    await firstLoad;
+
+    expect(api.getDayDetail).toHaveBeenLastCalledWith('employee-2', '2026-08-22');
+    expect(store.dayDetail()?.timelineEvents).toEqual(dayDetail.timelineEvents);
+    expect(store.dayDetailLoading()).toBe(false);
+  });
+
   it('attaches daily-report screenshots and ignores a forbidden report', async () => {
     const shot = {
       id: 'shot-1',

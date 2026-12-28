@@ -193,6 +193,30 @@
   --color-cat-violet-subtle: #f5effe;
   --color-cat-slate: #94a3b8;
 
+  /* Shifts: the six colours HR can pick for a shift. Holidays use green, approved leave amber, company hours
+     slate, and a non-working day the "off" gray. bg/text is a chip or day, solid a swatch. */
+  --color-shift-blue-bg: #e0eefe;
+  --color-shift-blue-text: #1e4fa3;
+  --color-shift-blue-solid: #93c0f8;
+  --color-shift-purple-bg: #ece6fa;
+  --color-shift-purple-text: #6b3fa8;
+  --color-shift-purple-solid: #b9a3e6;
+  --color-shift-green-bg: #e0f1e5;
+  --color-shift-green-text: #1f6b41;
+  --color-shift-green-solid: #9bd0b3;
+  --color-shift-amber-bg: #fdeed5;
+  --color-shift-amber-text: #8a5210;
+  --color-shift-amber-solid: #e9bf7b;
+  --color-shift-red-bg: #fbe4e6;
+  --color-shift-red-text: #a3303b;
+  --color-shift-red-solid: #e7a4ab;
+  --color-shift-slate-bg: #e6eaf0;
+  --color-shift-slate-text: #465468;
+  --color-shift-slate-solid: #a9b5c5;
+  --color-shift-off-bg: #eff1f4;
+  --color-shift-off-text: #626c7a;
+  --color-shift-off-solid: #dadee4;
+
   /* Mobile bottom navigation: a floating dark pill in both modes. */
   --color-mobile-nav-bg: #18181b;
   --color-mobile-nav-text: #a1a1aa;
@@ -212,6 +236,28 @@
 html.dark {
   /* Navy-charcoal neutrals (2026-11-27 mockup): the page and rail share one tone; cards sit a clear step above
      with a hairline edge; insets and chips a step above that. */
+  --color-shift-blue-bg: #22374f;
+  --color-shift-blue-text: #a9cbfb;
+  --color-shift-blue-solid: #5b93dc;
+  --color-shift-purple-bg: #352f4d;
+  --color-shift-purple-text: #cdbbf5;
+  --color-shift-purple-solid: #9377d1;
+  --color-shift-green-bg: #24403a;
+  --color-shift-green-text: #a3dabb;
+  --color-shift-green-solid: #58a27c;
+  --color-shift-amber-bg: #46392a;
+  --color-shift-amber-text: #eec98d;
+  --color-shift-amber-solid: #c0924a;
+  --color-shift-red-bg: #472f37;
+  --color-shift-red-text: #eeb0b7;
+  --color-shift-red-solid: #c4707a;
+  --color-shift-slate-bg: #333c49;
+  --color-shift-slate-text: #c0cad8;
+  --color-shift-slate-solid: #7d8ca3;
+  --color-shift-off-bg: #272e38;
+  --color-shift-off-text: #a3adba;
+  --color-shift-off-solid: #454f5d;
+
   color-scheme: dark;
   --color-app-bg: #161b22;
   --color-surface: #20262f;

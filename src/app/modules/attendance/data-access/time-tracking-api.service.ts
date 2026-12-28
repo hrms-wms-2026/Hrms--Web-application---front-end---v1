@@ -13,6 +13,7 @@ import {
   AttendanceCorrectionResponse,
   AttendanceCorrectionSuggestedTimes,
   ApproveAttendanceCorrectionRequest,
+  EnterMissedClockOutRequest,
   RejectAttendanceCorrectionRequest,
 } from '../models/attendance-correction.model';
 import {
@@ -129,6 +130,15 @@ export class TimeTrackingApiService {
 
   submitCorrection(request: AttendanceCorrectionRequest): Observable<AttendanceCorrectionResponse> {
     return this.http.post<AttendanceCorrectionResponse>(this.correctionsPath, request);
+  }
+
+  enterMissedClockOut(
+    request: EnterMissedClockOutRequest,
+  ): Observable<AttendanceCorrectionResponse> {
+    return this.http.post<AttendanceCorrectionResponse>(
+      `${this.correctionsPath}/missed-clock-out`,
+      request,
+    );
   }
 
   getMyCorrections(

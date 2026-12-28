@@ -239,3 +239,25 @@ describe('DateRangePickerComponent', () => {
     expect(dayButton('10').disabled).toBe(false);
   });
 });
+
+describe('DateRangePickerComponent as an icon', () => {
+  it('shows only the ⊕, names the range for screen readers, and closes when the page scrolls', () => {
+    const fixture = TestBed.createComponent(DateRangePickerComponent);
+    fixture.componentRef.setInput('appearance', 'icon');
+    fixture.componentRef.setInput('from', '2026-12-21');
+    fixture.componentRef.setInput('to', '2026-12-27');
+    fixture.detectChanges();
+    const host = fixture.nativeElement as HTMLElement;
+    const trigger = host.querySelector<HTMLButtonElement>('.drp-trigger')!;
+
+    expect(trigger.textContent?.trim()).toBe('');
+    expect(trigger.getAttribute('aria-label')).toContain('currently');
+    trigger.click();
+    fixture.detectChanges();
+    expect(host.querySelector('.drp-popover--fixed')).not.toBeNull();
+
+    document.dispatchEvent(new Event('scroll'));
+    fixture.detectChanges();
+    expect(host.querySelector('.drp-popover')).toBeNull();
+  });
+});

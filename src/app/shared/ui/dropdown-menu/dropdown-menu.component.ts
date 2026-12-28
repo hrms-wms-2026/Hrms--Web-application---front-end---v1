@@ -1,4 +1,17 @@
-import { Component, ElementRef, Injector, OnDestroy, afterNextRender, computed, inject, input, output, signal, viewChild } from '@angular/core';
+import {
+  Component,
+  ElementRef,
+  Injector,
+  OnDestroy,
+  afterNextRender,
+  computed,
+  effect,
+  inject,
+  input,
+  output,
+  signal,
+  viewChild,
+} from '@angular/core';
 import { PopoverComponent } from '../popover/popover.component';
 import { StopClickPropagationDirective } from '../../directives/stop-click-propagation.directive';
 import { KeyboardClickDirective } from '../../directives/keyboard-click.directive';
@@ -11,6 +24,10 @@ export interface MenuItem {
   danger?: boolean;
   disabled?: boolean;
   dividerBefore?: boolean;
+  /** One muted line under the label. */
+  description?: string;
+  /** Title of the group this item belongs to: shown above the group's first item, with a line between groups. */
+  section?: string;
 }
 
 // Only one menu may be open app-wide: trigger clicks stop propagation (so a "⋯" inside a
@@ -28,17 +45,39 @@ const openMenu = signal<DropdownMenuComponent | null>(null);
   imports: [KeyboardClickDirective, StopClickPropagationDirective, PopoverComponent],
   host: {
     class: 'dropdown-menu',
-    '[class.dropdown-menu--up]': "direction() === 'up' || flipped()"
+    '[class.dropdown-menu--up]': "direction() === 'up' || flipped()",
+    '[class.dropdown-menu--floating]': 'floatingAt() !== null',
+    '[style.--dropdown-menu-top.px]': 'floatingAt()?.top',
+    '[style.--dropdown-menu-left.px]': 'floatingAt()?.left',
   },
   template: `
     <app-popover [open]="isOpen()" [align]="align()" [ariaLabel]="ariaLabel()" (closed)="close()">
-      <span role="button" tabindex="0" appKeyboardClick popover-trigger #trigger class="dropdown-menu__trigger" (click)="onTriggerClick($event)">
+      <span
+        role="button"
+        tabindex="0"
+        appKeyboardClick
+        popover-trigger
+        #trigger
+        class="dropdown-menu__trigger"
+        (click)="onTriggerClick($event)"
+      >
         <ng-content select="[menu-trigger]" />
       </span>
-      <div tabindex="-1" popover-panel #panel class="dropdown-menu__panel" (keydown)="onKeydown($event)" appStopClickPropagation>
-        @for (item of items(); track item.id) {
-          @if (item.dividerBefore) {
+      <div
+        tabindex="-1"
+        popover-panel
+        #panel
+        class="dropdown-menu__panel"
+        (keydown)="onKeydown($event)"
+        appStopClickPropagation
+      >
+        @for (item of items(); track item.id; let i = $index) {
+          @let startsSection = !!item.section && item.section !== items()[i - 1]?.section;
+          @if (item.dividerBefore || (startsSection && i > 0)) {
             <div class="dropdown-menu__divider" role="separator"></div>
+          }
+          @if (startsSection) {
+            <div class="dropdown-menu__section">{{ item.section }}</div>
           }
           <button
             type="button"
@@ -50,30 +89,62 @@ const openMenu = signal<DropdownMenuComponent | null>(null);
             (click)="choose(item)"
           >
             @if (item.iconPath) {
-              <svg class="dropdown-menu__icon" viewBox="0 0 24 24" aria-hidden="true"><path [attr.d]="item.iconPath" /></svg>
+              <svg class="dropdown-menu__icon" viewBox="0 0 24 24" aria-hidden="true">
+                <path [attr.d]="item.iconPath" />
+              </svg>
             }
-            <span>{{ item.label }}</span>
+            @if (item.description) {
+              <span class="dropdown-menu__text">
+                <span class="dropdown-menu__label">{{ item.label }}</span>
+                <span class="dropdown-menu__description">{{ item.description }}</span>
+              </span>
+            } @else {
+              <span>{{ item.label }}</span>
+            }
           </button>
         }
       </div>
     </app-popover>
   `,
-  styleUrl: './dropdown-menu.component.css'
+  styleUrl: './dropdown-menu.component.css',
 })
 export class DropdownMenuComponent implements OnDestroy {
   items = input.required<MenuItem[]>();
   align = input<'left' | 'right'>('right');
   direction = input<'down' | 'up'>('down');
   ariaLabel = input<string>('Menu');
+  /** Places the menu over the page instead of inside its container, for a trigger in a narrow or scrolling panel
+   *  that would cut it off. It closes when the page scrolls or resizes. */
+  floating = input(false);
   selected = output<string>();
 
   protected readonly isOpen = computed(() => openMenu() === this);
   /** A "down" menu that would be cut off at the bottom of its scroll area (or the window) opens upwards instead. */
   protected readonly flipped = signal(false);
+  /** Window position of an open floating menu. */
+  protected readonly floatingAt = signal<{ top: number; left: number } | null>(null);
 
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly trigger = viewChild.required<ElementRef<HTMLElement>>('trigger');
   private readonly panel = viewChild.required<ElementRef<HTMLElement>>('panel');
   private readonly injector = inject(Injector);
+
+  constructor() {
+    effect((onCleanup) => {
+      if (!this.floating() || !this.isOpen()) return;
+      const close = (event: Event): void => {
+        // The menu's own scrollbar (a short window) must not close it.
+        if (event.target instanceof Node && this.host.nativeElement.contains(event.target)) return;
+        this.close();
+      };
+      document.addEventListener('scroll', close, { capture: true, passive: true });
+      window.addEventListener('resize', close);
+      onCleanup(() => {
+        document.removeEventListener('scroll', close, { capture: true });
+        window.removeEventListener('resize', close);
+      });
+    });
+  }
 
   protected onTriggerClick(event: MouseEvent): void {
     event.stopPropagation();
@@ -82,11 +153,18 @@ export class DropdownMenuComponent implements OnDestroy {
       return;
     }
     this.flipped.set(false);
+    if (this.floating()) {
+      const box = this.trigger().nativeElement.getBoundingClientRect();
+      this.floatingAt.set({ top: box.bottom + 6, left: box.left });
+    }
     openMenu.set(this);
-    afterNextRender(() => {
-      if (this.direction() === 'down') this.flipped.set(this.cutOffBelow());
-      this.enabledItems()[0]?.focus({ preventScroll: true });
-    }, { injector: this.injector });
+    afterNextRender(
+      () => {
+        if (this.direction() === 'down' && !this.floating()) this.flipped.set(this.cutOffBelow());
+        this.enabledItems()[0]?.focus({ preventScroll: true });
+      },
+      { injector: this.injector },
+    );
   }
 
   /** The open panel runs past the bottom of the nearest scrolling ancestor (or the window) and there is more room above. */
@@ -143,6 +221,10 @@ export class DropdownMenuComponent implements OnDestroy {
   }
 
   private enabledItems(): HTMLButtonElement[] {
-    return Array.from(this.panel().nativeElement.querySelectorAll<HTMLButtonElement>('button.dropdown-menu__item:not([disabled])'));
+    return Array.from(
+      this.panel().nativeElement.querySelectorAll<HTMLButtonElement>(
+        'button.dropdown-menu__item:not([disabled])',
+      ),
+    );
   }
 }
