@@ -1,4 +1,14 @@
-import { Component, HostListener, inject, input, output, signal, viewChild } from '@angular/core';
+import {
+  Component,
+  DestroyRef,
+  HostListener,
+  computed,
+  inject,
+  input,
+  output,
+  signal,
+  viewChild,
+} from '@angular/core';
 import { Observable, firstValueFrom } from 'rxjs';
 import { TaskApiService } from '../../../modules/work/data-access/task-api.service';
 import { EmojiPickerComponent } from '../../../modules/work/ui/emoji-picker/emoji-picker.component';
@@ -13,6 +23,11 @@ import {
 } from '../rich-text-editor/rich-text-editor.component';
 import { toSafeErrorMessage } from '../../../core/services/error-handler.service';
 import { TEXT_LIMITS } from '../../constants/text-limits';
+import { isPreviewableImage } from '../../utils/previewable-image.util';
+import {
+  ComposerAttachmentTilesComponent,
+  ComposerUpload,
+} from '../composer-attachment-tiles/composer-attachment-tiles.component';
 
 /** A host's own upload for composer attachments (e.g. chat files), with optional count and size limits. */
 export interface ComposerUploader {
@@ -28,7 +43,12 @@ export interface ComposerUploader {
 @Component({
   selector: 'app-comment-composer',
   standalone: true,
-  imports: [EmojiPickerComponent, TaskAttachmentListComponent, RichTextEditorComponent],
+  imports: [
+    EmojiPickerComponent,
+    TaskAttachmentListComponent,
+    RichTextEditorComponent,
+    ComposerAttachmentTilesComponent,
+  ],
   template: `
     @if (collapsible() && !isExpanded()) {
       <div
@@ -72,7 +92,13 @@ export interface ComposerUploader {
           (addAndTag)="addAndTag.emit($event)"
         />
 
-        @if (attachments()) {
+        @if (attachments() && uploader()) {
+          <app-composer-attachment-tiles
+            [uploads]="uploads()"
+            (removed)="removeUpload($event)"
+            (retried)="retryUpload($event)"
+          />
+        } @else if (attachments()) {
           <app-task-attachment-list
             [files]="attachedFiles()"
             [showAttachAction]="variant() !== 'chat'"
@@ -137,7 +163,7 @@ export interface ComposerUploader {
               type="button"
               class="cc-chat__send"
               data-testid="composer-send"
-              [disabled]="isEditorEmpty()"
+              [disabled]="isEditorEmpty() || uploading()"
               [attr.aria-label]="submitLabel()"
               [title]="submitLabel()"
               (click)="submit()"
@@ -153,7 +179,7 @@ export interface ComposerUploader {
             <button
               type="button"
               class="cc-submit-btn"
-              [disabled]="isEditorEmpty()"
+              [disabled]="isEditorEmpty() || uploading()"
               (click)="submit()"
             >
               {{ submitLabel() }}
@@ -406,9 +432,17 @@ export class CommentComposerComponent {
   mentions = signal<string[]>([]);
   attachedFiles = signal<AttachmentPill[]>([]);
   uploadError = signal<string | null>(null);
+  /** Host uploads, shown from the moment they are picked; the finished ones are also in attachedFiles. */
+  uploads = signal<readonly ComposerUpload[]>([]);
+  /** Sending waits for these, so a message never leaves without a file the user already sees in it. */
+  protected readonly uploading = computed(() =>
+    this.uploads().some((u) => u.status === 'uploading'),
+  );
+  private nextUploadKey = 0;
 
   constructor() {
     this.attachedFiles.set(this.initialAttachments());
+    inject(DestroyRef).onDestroy(() => this.clearUploads());
   }
 
   isEditorEmpty(): boolean {
@@ -452,38 +486,106 @@ export class CommentComposerComponent {
   }
 
   removeAttachedFile(fileId: string): void {
-    this.attachedFiles.update((current) => current.filter((f) => f.fileId !== fileId));
     // Host uploads are only linked when the message is sent; there is no pending task file to delete.
+    const hosted = this.uploads().find((u) => u.fileId === fileId);
+    if (hosted) {
+      this.removeUpload(hosted.key);
+      return;
+    }
+    this.attachedFiles.update((current) => current.filter((f) => f.fileId !== fileId));
     if (!this.uploader()) firstValueFrom(this.taskApi.deletePendingFile(fileId)).catch(() => {});
   }
 
+  /** Every accepted file shows at once, then they upload one after another. */
   private async uploadWithHost(uploader: ComposerUploader, files: File[]): Promise<void> {
     this.uploadError.set(null);
+    const added: ComposerUpload[] = [];
     for (const file of files) {
-      if (uploader.maxFiles !== undefined && this.attachedFiles().length >= uploader.maxFiles) {
+      if (
+        uploader.maxFiles !== undefined &&
+        this.uploads().length + added.length >= uploader.maxFiles
+      ) {
         this.uploadError.set(`You can attach up to ${uploader.maxFiles} files.`);
-        return;
+        break;
       }
       if (uploader.maxBytes !== undefined && file.size > uploader.maxBytes) {
         this.uploadError.set(`"${file.name}" is larger than the limit.`);
         continue;
       }
-      try {
-        const uploaded = await firstValueFrom(uploader.upload(file));
-        this.attachedFiles.update((current) => [
-          ...current,
-          {
-            fileId: uploaded.fileId,
-            name: uploaded.originalFileName,
-            sizeBytes: uploaded.fileSizeBytes,
-          },
-        ]);
-      } catch (err) {
-        this.uploadError.set(
-          toSafeErrorMessage(err, `Could not attach "${file.name}". Try again.`),
-        );
-      }
+      added.push({
+        key: `upload-${this.nextUploadKey++}`,
+        file,
+        previewUrl: isPreviewableImage(file.type) ? URL.createObjectURL(file) : null,
+        status: 'uploading',
+        fileId: null,
+        name: file.name,
+        sizeBytes: file.size,
+      });
     }
+    this.uploads.update((current) => [...current, ...added]);
+    for (const item of added) await this.runUpload(uploader, item);
+  }
+
+  private async runUpload(uploader: ComposerUploader, item: ComposerUpload): Promise<void> {
+    if (!this.hasUpload(item.key)) return;
+    try {
+      const uploaded = await firstValueFrom(uploader.upload(item.file));
+      // Removed, or the composer moved to another chat meanwhile: the file belongs to no message.
+      if (!this.hasUpload(item.key)) return;
+      this.patchUpload(item.key, {
+        status: 'done',
+        fileId: uploaded.fileId,
+        name: uploaded.originalFileName,
+        sizeBytes: uploaded.fileSizeBytes,
+      });
+      this.syncAttachedFiles();
+    } catch (err) {
+      if (!this.hasUpload(item.key)) return;
+      this.patchUpload(item.key, { status: 'failed' });
+      this.uploadError.set(toSafeErrorMessage(err, `Could not attach "${item.name}". Try again.`));
+    }
+  }
+
+  protected retryUpload(key: string): void {
+    const uploader = this.uploader();
+    const item = this.uploads().find((u) => u.key === key);
+    if (!uploader || item?.status !== 'failed') return;
+    this.uploadError.set(null);
+    this.patchUpload(key, { status: 'uploading' });
+    void this.runUpload(uploader, item);
+  }
+
+  protected removeUpload(key: string): void {
+    const item = this.uploads().find((u) => u.key === key);
+    if (!item) return;
+    if (item.previewUrl) URL.revokeObjectURL(item.previewUrl);
+    this.uploads.update((current) => current.filter((u) => u.key !== key));
+    this.uploadError.set(null);
+    this.syncAttachedFiles();
+  }
+
+  private hasUpload(key: string): boolean {
+    return this.uploads().some((u) => u.key === key);
+  }
+
+  private patchUpload(key: string, change: Partial<ComposerUpload>): void {
+    this.uploads.update((current) => current.map((u) => (u.key === key ? { ...u, ...change } : u)));
+  }
+
+  /** The finished uploads, in the order they were added (not the order they finished). */
+  private syncAttachedFiles(): void {
+    this.attachedFiles.set(
+      this.uploads().flatMap((u) =>
+        u.fileId ? [{ fileId: u.fileId, name: u.name, sizeBytes: u.sizeBytes }] : [],
+      ),
+    );
+  }
+
+  private clearUploads(): void {
+    for (const item of this.uploads()) {
+      if (item.previewUrl) URL.revokeObjectURL(item.previewUrl);
+    }
+    this.uploads.set([]);
   }
 
   expand(): void {
@@ -506,7 +608,11 @@ export class CommentComposerComponent {
   }
 
   submit(): void {
-    if (this.isEditorEmpty()) return;
+    if (this.isEditorEmpty() || this.uploading()) return;
+    if (this.uploads().some((u) => u.status === 'failed')) {
+      this.uploadError.set('Retry or remove the file that did not upload, then send.');
+      return;
+    }
     this.submitted.emit({
       content: this.editorHtml(),
       attachmentFileIds: this.attachedFiles().map((f) => f.fileId),
@@ -547,6 +653,8 @@ export class CommentComposerComponent {
     this.editorHtml.set('');
     this.mentions.set([]);
     this.attachedFiles.set([]);
+    this.clearUploads();
+    this.uploadError.set(null);
     this.editor()?.clear();
   }
 }

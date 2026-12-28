@@ -48,8 +48,15 @@ import {
   isPeopleChatSource,
   parseSystemEvent,
 } from '../../models/inbox-chat.dto';
-import { RealtimeConversationReaction } from '../../../../core/realtime/inbox-realtime.models';
+import {
+  RealtimeConversationAttachment,
+  RealtimeConversationReaction,
+} from '../../../../core/realtime/inbox-realtime.models';
 import { ConversationStore } from '../../state/conversation.store';
+import { isPreviewableImage } from '../../../../shared/utils/previewable-image.util';
+import { ChatImageCache } from '../chat-image/chat-image-cache.service';
+import { ChatImageComponent } from '../chat-image/chat-image.component';
+import { ChatImageViewerComponent } from '../chat-image-viewer/chat-image-viewer.component';
 import { CaseCardAction, CaseCardComponent } from '../case-card/case-card.component';
 import { EntityIconComponent } from '../../../../shared/ui/entity-icon/entity-icon.component';
 
@@ -136,6 +143,7 @@ const REPLY_ICON = 'M5 7h5v5l-2 5H5.5l2-5H5zM14 7h5v5l-2 5h-2.5l2-5H14z';
 
 @Component({
   selector: 'app-conversation-panel',
+  providers: [ChatImageCache],
   standalone: true,
   imports: [
     EntityIconComponent,
@@ -146,6 +154,8 @@ const REPLY_ICON = 'M5 7h5v5l-2 5H5.5l2-5H5zM14 7h5v5l-2 5h-2.5l2-5H14z';
     DropdownMenuComponent,
     EmojiPickerComponent,
     PersonPickerDialogComponent,
+    ChatImageComponent,
+    ChatImageViewerComponent,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
@@ -589,6 +599,19 @@ const REPLY_ICON = 'M5 7h5v5l-2 5H5.5l2-5H5zM14 7h5v5l-2 5h-2.5l2-5H14z';
                     } @else if (m.tag && !m.isDeleted) {
                       <div class="msg__tag" data-testid="message-tag">{{ tagLabel(m.tag) }}</div>
                     }
+                    @if (imagesOf(m); as images) {
+                      <div class="msg__images" [class.msg__images--grid]="images.length > 1">
+                        @for (a of images; track a.id) {
+                          <app-chat-image
+                            [conversationId]="m.conversationId"
+                            [image]="a"
+                            [tile]="images.length > 1"
+                            (opened)="viewingImage.set(a.id)"
+                            (shown)="onImageShown()"
+                          />
+                        }
+                      </div>
+                    }
                     @if (m.isDeleted) {
                       <div class="msg__body msg__body--deleted">Message deleted</div>
                     } @else if (editingId() === m.id) {
@@ -607,9 +630,9 @@ const REPLY_ICON = 'M5 7h5v5l-2 5H5.5l2-5H5zM14 7h5v5l-2 5h-2.5l2-5H14z';
                     } @else {
                       <div class="msg__body" [innerHTML]="body(m)"></div>
                     }
-                    @if (!m.isDeleted && m.attachments?.length) {
+                    @if (filesOf(m); as files) {
                       <div class="msg__files">
-                        @for (a of m.attachments; track a.id) {
+                        @for (a of files; track a.id) {
                           <button
                             type="button"
                             class="msg__file"
@@ -724,6 +747,17 @@ const REPLY_ICON = 'M5 7h5v5l-2 5H5.5l2-5H5zM14 7h5v5l-2 5h-2.5l2-5H14z';
           />
         }
       </footer>
+
+      @if (store.conversationId(); as conversationId) {
+        <app-chat-image-viewer
+          [conversationId]="conversationId"
+          [images]="chatImages()"
+          [activeId]="viewingImage()"
+          (activeChange)="viewingImage.set($event)"
+          (downloaded)="download($event.id, $event.fileName)"
+          (closed)="viewingImage.set(null)"
+        />
+      }
     </section>
   `,
   styles: [
@@ -1489,6 +1523,16 @@ const REPLY_ICON = 'M5 7h5v5l-2 5H5.5l2-5H5zM14 7h5v5l-2 5h-2.5l2-5H14z';
       .msg--justification .msg__tag {
         color: var(--color-warning, #d97706);
       }
+      .msg__images {
+        margin-bottom: 6px;
+      }
+      .msg__images--grid {
+        display: grid;
+        width: 300px;
+        max-width: 100%;
+        grid-template-columns: 1fr 1fr;
+        gap: 4px;
+      }
       .msg__files {
         display: flex;
         flex-direction: column;
@@ -1609,6 +1653,7 @@ const REPLY_ICON = 'M5 7h5v5l-2 5H5.5l2-5H5zM14 7h5v5l-2 5h-2.5l2-5H14z';
 })
 export class ConversationPanelComponent implements AfterViewChecked {
   protected readonly store = inject(ConversationStore);
+  private readonly imageCache = inject(ChatImageCache);
   private readonly auth = inject(AuthStore);
   private readonly conversations = inject(ConversationsApiService);
   private readonly openConversation = inject(OpenConversationService);
@@ -1707,6 +1752,7 @@ export class ConversationPanelComponent implements AfterViewChecked {
   private readonly drafts = new Map<string, string>();
   private openKey: string | null = null;
   private stickToBottom = true;
+  private lastScrollTop = 0;
   private lastMessageCount = 0;
   private filling = false;
   private growthObserver: MutationObserver | null = null;
@@ -1777,6 +1823,32 @@ export class ConversationPanelComponent implements AfterViewChecked {
   protected readonly renameOpen = signal(false);
   protected readonly renameText = signal('');
   protected readonly membersOpen = signal(false);
+  /** The picture open full page; null when the viewer is closed. */
+  protected readonly viewingImage = signal<string | null>(null);
+  /** Each message's attachments, pictures apart from other files; null where there are none. */
+  private readonly attachmentGroups = computed(() => {
+    const groups = new Map<
+      string,
+      {
+        images: RealtimeConversationAttachment[] | null;
+        files: RealtimeConversationAttachment[] | null;
+      }
+    >();
+    for (const m of this.store.messages()) {
+      if (m.isDeleted || !m.attachments?.length) continue;
+      const images = m.attachments.filter((a) => isPreviewableImage(a.contentType));
+      const files = m.attachments.filter((a) => !isPreviewableImage(a.contentType));
+      groups.set(m.id, {
+        images: images.length ? images : null,
+        files: files.length ? files : null,
+      });
+    }
+    return groups;
+  });
+  /** Every picture in the loaded messages, in order: the viewer steps through them. */
+  protected readonly chatImages = computed(() =>
+    Array.from(this.attachmentGroups().values()).flatMap((g) => g.images ?? []),
+  );
   /** Cases with a "resolved" line in this chat: their cards show from the message alone. */
   protected readonly resolvedKeys = computed(() => {
     const keys = new Set<string>();
@@ -1833,8 +1905,14 @@ export class ConversationPanelComponent implements AfterViewChecked {
           this.drafts.set(this.openKey, this.composer()?.editorHtml() ?? '');
           this.composer()?.clear();
         }
+        // The same chat opened again keeps its messages on screen, so their pictures stay too.
+        if (this.openKey !== key) {
+          this.viewingImage.set(null);
+          this.imageCache.clear();
+        }
         this.openKey = key;
         this.stickToBottom = true;
+        this.lastScrollTop = 0;
         this.lastMessageCount = 0;
         this.failed.set(null);
         this.addOpen.set(false);
@@ -1857,6 +1935,14 @@ export class ConversationPanelComponent implements AfterViewChecked {
       });
       this.growthObserver.observe(scrollEl, { childList: true, subtree: true });
       this.destroyRef.onDestroy(() => this.growthObserver?.disconnect());
+      // The composer grows with its attachments and takes height from the messages: same rule.
+      if (typeof ResizeObserver !== 'undefined') {
+        const resized = new ResizeObserver(() => {
+          if (this.stickToBottom) this.scrollToBottom();
+        });
+        resized.observe(scrollEl);
+        this.destroyRef.onDestroy(() => resized.disconnect());
+      }
     }
     // A new chat opens at its latest message; later, follow new messages only when the reader is at the bottom.
     const count = this.store.messages().length;
@@ -1880,10 +1966,27 @@ export class ConversationPanelComponent implements AfterViewChecked {
     }
   }
 
+  protected imagesOf(message: ConversationMessageDto): RealtimeConversationAttachment[] | null {
+    return this.attachmentGroups().get(message.id)?.images ?? null;
+  }
+
+  protected filesOf(message: ConversationMessageDto): RealtimeConversationAttachment[] | null {
+    return this.attachmentGroups().get(message.id)?.files ?? null;
+  }
+
+  /** A picture grows its bubble once it shows: a reader at the bottom stays at the bottom. */
+  protected onImageShown(): void {
+    if (this.stickToBottom) this.scrollToBottom();
+  }
+
   protected onScroll(): void {
     const el = this.scroller()?.nativeElement;
     if (!el) return;
-    this.stickToBottom = el.scrollHeight - el.scrollTop - el.clientHeight < 40;
+    // Only scrolling up leaves the bottom: a scroll can also be our own, reported after the composer grew again.
+    const movedUp = el.scrollTop < this.lastScrollTop;
+    this.lastScrollTop = el.scrollTop;
+    this.stickToBottom =
+      el.scrollHeight - el.scrollTop - el.clientHeight < 40 || (this.stickToBottom && !movedUp);
     if (el.scrollTop < 40 && this.store.hasMore()) void this.loadOlder();
   }
 

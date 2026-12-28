@@ -2,7 +2,11 @@ import { TeamTodayMember, TeamTodaySummary } from '../models/my-team-today.model
 import { WIDGET } from '../../../shared/utils/widget-palette';
 
 /** Working / Break / Leave colours (My Team widgets design 2026-10-29). Everything else is a neutral line, never a 4th colour. */
-export const PRESENCE_COLORS = { working: WIDGET.shade1, break: WIDGET.shade3, leave: WIDGET.shade2 } as const;
+export const PRESENCE_COLORS = {
+  working: WIDGET.shade1,
+  break: WIDGET.shade3,
+  leave: WIDGET.shade2,
+} as const;
 
 export type PresenceState = 'working' | 'break' | 'leave';
 
@@ -49,7 +53,8 @@ export function groupPresence(members: readonly TeamTodayMember[]): PresenceGrou
       notClockedIn: count('not_started'),
       clockedOut: count('clocked_out'),
       absent: count('absent'),
-      notScheduled: count('not_scheduled'),
+      // The summary counts people whose work mode needs no clock-in here too.
+      notScheduled: count('not_scheduled') + count('not_required'),
     },
   };
 }
@@ -147,7 +152,10 @@ export function minutesLeft(member: TeamTodayMember, now: Date): number | null {
     return member.breakRemainingMinutes;
   }
   if (member.status === 'working' && member.shiftEndsAt && member.stateSince) {
-    return Math.max(0, Math.round((new Date(member.shiftEndsAt).getTime() - now.getTime()) / 60_000));
+    return Math.max(
+      0,
+      Math.round((new Date(member.shiftEndsAt).getTime() - now.getTime()) / 60_000),
+    );
   }
   return null;
 }

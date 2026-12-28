@@ -1,51 +1,50 @@
 <header class="app-page-header flex flex-wrap items-center justify-between gap-3">
   <app-breadcrumb-header parentLabel="Settings" currentLabel="Reports" icon="settings" />
-  <div class="flex flex-wrap items-center gap-2">
-    <app-dropdown-menu [items]="exportItems" ariaLabel="Export" (selected)="onExportChosen($event)">
-      <app-button
-        menu-trigger
-        data-testid="report-export"
-        [disabled]="!canExport()"
-        [loading]="exporting() !== null"
-      >
-        Export
-        <svg
-          class="ml-1 h-4 w-4"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          stroke-width="2"
-          stroke-linecap="round"
-          aria-hidden="true"
-        >
-          <path d="m6 9 6 6 6-6" />
-        </svg>
-      </app-button>
-    </app-dropdown-menu>
-  </div>
 </header>
 
-<p class="mb-4 max-w-3xl text-sm text-[var(--color-text-secondary)]">
-  Check the report below, then download it. Only the people you are allowed to see are included.
-</p>
-
-<section
-  class="mb-4 grid gap-3 rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] p-4 sm:grid-cols-2"
-  [class.xl:grid-cols-4]="!hasExtraFilter()"
-  [class.xl:grid-cols-5]="hasExtraFilter()"
-  aria-label="Report filters"
->
-  <app-select
-    label="Report"
-    [options]="reportOptions"
-    [searchable]="false"
-    [value]="reportId()"
-    (valueChange)="onReportChange($event)"
+<div class="report-title-row">
+  <span class="report-title-icon" aria-hidden="true">
+    <app-field-icon [name]="reportIcon()" />
+  </span>
+  <app-report-picker
+    [reports]="reports"
+    [activeId]="reportId()"
+    (selected)="onReportChange($event)"
   />
+  <app-dropdown-menu
+    class="ml-auto"
+    [items]="exportItems"
+    ariaLabel="Export"
+    (selected)="onExportChosen($event)"
+  >
+    <app-button
+      menu-trigger
+      data-testid="report-export"
+      [disabled]="!canExport()"
+      [loading]="exporting() !== null"
+    >
+      Export
+      <svg
+        class="ml-1 h-4 w-4"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2"
+        stroke-linecap="round"
+        aria-hidden="true"
+      >
+        <path d="m6 9 6 6 6-6" />
+      </svg>
+    </app-button>
+  </app-dropdown-menu>
+</div>
 
+<section class="report-filters" aria-label="Report filters">
   @if (definition().yearFilter) {
     <app-select
-      label="Year"
+      class="report-filter"
+      ariaLabel="Year"
+      icon="calendar"
       data-testid="report-year"
       [options]="yearOptions"
       [searchable]="false"
@@ -53,10 +52,7 @@
       (valueChange)="onYearChange($event)"
     />
   } @else if (!definition().asOfToday) {
-    <div class="flex flex-col gap-1">
-      <span id="report-range-label" class="text-sm font-medium text-[var(--color-text-primary)]"
-        >Date range</span
-      >
+    <div class="report-filter flex flex-col gap-1">
       <app-date-range-picker
         appearance="field"
         triggerId="report-range"
@@ -73,7 +69,10 @@
 
   @if (definition().departmentFilter !== false) {
     <app-select
-      label="Department"
+      class="report-filter"
+      ariaLabel="Department"
+      icon="building"
+      data-testid="report-filter-department"
       [options]="departmentOptions()"
       [value]="departmentId() ?? ''"
       (valueChange)="onDepartmentChange($event)"
@@ -82,7 +81,10 @@
 
   @if (definition().projectFilter) {
     <app-select
-      label="Project"
+      class="report-filter"
+      ariaLabel="Project"
+      icon="folder"
+      data-testid="report-filter-project"
       [options]="projectOptions()"
       [value]="projectId() ?? ''"
       (valueChange)="onProjectChange($event)"
@@ -91,7 +93,10 @@
 
   @if (definition().leaveTypeFilter) {
     <app-select
-      label="Leave type"
+      class="report-filter"
+      ariaLabel="Leave type"
+      icon="tag"
+      data-testid="report-filter-leave-type"
       [options]="leaveTypeOptions()"
       [value]="leaveTypeId() ?? ''"
       (valueChange)="onLeaveTypeChange($event)"
@@ -99,14 +104,15 @@
   }
 
   <app-input
-    label="Search"
+    class="report-search"
+    icon="search"
     [placeholder]="definition().searchPlaceholder"
     [value]="search()"
     (valueChange)="onSearchChange($event)"
   />
 
   @if (definition().statusOptions.length > 0) {
-    <div class="col-span-full flex flex-wrap items-center gap-2">
+    <div class="flex w-full flex-wrap items-center gap-2">
       <span class="text-sm font-medium text-[var(--color-text-primary)]">{{
         definition().statusHeading ?? 'Status'
       }}</span>
@@ -151,7 +157,7 @@
 
   @if (definition().negativeFilter) {
     <label
-      class="col-span-full flex cursor-pointer items-center gap-2 text-sm text-[var(--color-text-primary)]"
+      class="flex w-full cursor-pointer items-center gap-2 text-sm text-[var(--color-text-primary)]"
     >
       <input
         type="checkbox"
@@ -164,8 +170,6 @@
     </label>
   }
 </section>
-
-<p class="mb-2 text-xs text-[var(--color-text-secondary)]">{{ definition().description }}</p>
 
 @if (reports.length === 0) {
   <app-empty-state

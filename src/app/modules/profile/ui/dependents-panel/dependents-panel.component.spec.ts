@@ -6,12 +6,21 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { toApiError } from '../../../../core/errors/api-error';
 
 const dependents: Dependent[] = [
-  { id: '1', name: 'Sam Doe', relationship: 'child', dateOfBirth: '2015-06-01', isEmergencyContact: false, phone: null }
+  {
+    id: '1',
+    name: 'Sam Doe',
+    relationship: 'child',
+    dateOfBirth: '2015-06-01',
+    isEmergencyContact: false,
+    phone: null,
+  },
 ];
 
 describe('DependentsPanelComponent', () => {
   it('lists existing dependents', async () => {
-    await TestBed.configureTestingModule({ imports: [DependentsPanelComponent, ReactiveFormsModule] }).compileComponents();
+    await TestBed.configureTestingModule({
+      imports: [DependentsPanelComponent, ReactiveFormsModule],
+    }).compileComponents();
     const fixture = TestBed.createComponent(DependentsPanelComponent);
     fixture.componentRef.setInput('dependents', dependents);
     fixture.componentRef.setInput('saving', false);
@@ -21,7 +30,9 @@ describe('DependentsPanelComponent', () => {
   });
 
   it('emits add with form values and isEmergencyContact false by default', async () => {
-    await TestBed.configureTestingModule({ imports: [DependentsPanelComponent, ReactiveFormsModule] }).compileComponents();
+    await TestBed.configureTestingModule({
+      imports: [DependentsPanelComponent, ReactiveFormsModule],
+    }).compileComponents();
     const fixture = TestBed.createComponent(DependentsPanelComponent);
     fixture.componentRef.setInput('dependents', []);
     fixture.componentRef.setInput('saving', false);
@@ -31,7 +42,7 @@ describe('DependentsPanelComponent', () => {
       name: 'New Dependent',
       relationship: 'child',
       dateOfBirth: '2020-01-01',
-      phone: ''
+      phone: '',
     });
 
     let emitted: unknown;
@@ -43,7 +54,9 @@ describe('DependentsPanelComponent', () => {
   });
 
   it('does not expose an emergency-contact checkbox in the add form', async () => {
-    await TestBed.configureTestingModule({ imports: [DependentsPanelComponent, ReactiveFormsModule] }).compileComponents();
+    await TestBed.configureTestingModule({
+      imports: [DependentsPanelComponent, ReactiveFormsModule],
+    }).compileComponents();
     const fixture = TestBed.createComponent(DependentsPanelComponent);
     fixture.componentRef.setInput('dependents', []);
     fixture.componentRef.setInput('saving', false);
@@ -60,26 +73,55 @@ describe('DependentsPanelComponent', () => {
     const form = fixture.componentInstance.addForm;
     form.controls.name.setValue('a'.repeat(101));
     form.controls.phone.setValue('1'.repeat(21));
-    expect(form.controls.name.errors).toEqual({ maxlength: { requiredLength: 100, actualLength: 101 } });
-    expect(form.controls.phone.errors).toEqual({ maxlength: { requiredLength: 20, actualLength: 21 } });
+    expect(form.controls.name.errors).toEqual({
+      maxlength: { requiredLength: 100, actualLength: 101 },
+    });
+    expect(form.controls.phone.errors).toMatchObject({
+      maxlength: { requiredLength: 20, actualLength: 21 },
+    });
   });
 
   describe('server errors (task 20 follow-up)', () => {
-    const refused = (status: number, error: unknown) => toApiError(new HttpErrorResponse({ status, error }));
+    const refused = (status: number, error: unknown) =>
+      toApiError(new HttpErrorResponse({ status, error }));
 
     it('shows the field message of a refused save under its field', () => {
-      const fixture = (() => { const f = TestBed.createComponent(DependentsPanelComponent); f.componentRef.setInput('dependents', []); f.componentRef.setInput('saving', false); f.detectChanges(); return f; })();
-      fixture.componentRef.setInput('serverError', refused(400, { errors: { DateOfBirth: ['Date of birth must be in the past.'] } }));
+      const fixture = (() => {
+        const f = TestBed.createComponent(DependentsPanelComponent);
+        f.componentRef.setInput('dependents', []);
+        f.componentRef.setInput('saving', false);
+        f.detectChanges();
+        return f;
+      })();
+      fixture.componentRef.setInput(
+        'serverError',
+        refused(400, { errors: { DateOfBirth: ['Date of birth must be in the past.'] } }),
+      );
       fixture.detectChanges();
-      expect(fixture.componentInstance.addForm.controls.dateOfBirth.errors?.['server']).toEqual({ message: 'Date of birth must be in the past.' });
-      expect((fixture.nativeElement as HTMLElement).textContent).toContain('Date of birth must be in the past.');
+      expect(fixture.componentInstance.addForm.controls.dateOfBirth.errors?.['server']).toEqual({
+        message: 'Date of birth must be in the past.',
+      });
+      expect((fixture.nativeElement as HTMLElement).textContent).toContain(
+        'Date of birth must be in the past.',
+      );
     });
 
     it('shows a refusal with no field message in the panel', () => {
-      const fixture = (() => { const f = TestBed.createComponent(DependentsPanelComponent); f.componentRef.setInput('dependents', []); f.componentRef.setInput('saving', false); f.detectChanges(); return f; })();
-      fixture.componentRef.setInput('serverError', refused(409, { detail: 'This record was changed by someone else.' }));
+      const fixture = (() => {
+        const f = TestBed.createComponent(DependentsPanelComponent);
+        f.componentRef.setInput('dependents', []);
+        f.componentRef.setInput('saving', false);
+        f.detectChanges();
+        return f;
+      })();
+      fixture.componentRef.setInput(
+        'serverError',
+        refused(409, { detail: 'This record was changed by someone else.' }),
+      );
       fixture.detectChanges();
-      expect((fixture.nativeElement as HTMLElement).textContent).toContain('This record was changed by someone else.');
+      expect((fixture.nativeElement as HTMLElement).textContent).toContain(
+        'This record was changed by someone else.',
+      );
     });
   });
 

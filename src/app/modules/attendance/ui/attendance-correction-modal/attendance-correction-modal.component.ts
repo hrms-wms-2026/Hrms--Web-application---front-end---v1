@@ -8,7 +8,7 @@ import {
   model,
   output,
   signal,
-  untracked
+  untracked,
 } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ButtonComponent } from '../../../../shared/ui/button/button.component';
@@ -19,7 +19,7 @@ import {
   AttendanceCorrectionBreakRequest,
   AttendanceCorrectionPreviewRequest,
   AttendanceCorrectionType,
-  CORRECTION_TYPE_OPTIONS
+  CORRECTION_TYPE_OPTIONS,
 } from '../../models/attendance-correction.model';
 import { TimeTrackingStore } from '../../state/time-tracking.store';
 import {
@@ -27,10 +27,13 @@ import {
   dateOnlyForZone,
   formatDate,
   localDateTimeToIso,
-  validDisplayTimezone
+  validDisplayTimezone,
 } from '../../utils/attendance-formatters';
 
-export interface CorrectionBreakDraft { start: string; end: string }
+export interface CorrectionBreakDraft {
+  start: string;
+  end: string;
+}
 
 @Component({
   selector: 'app-attendance-correction-modal',
@@ -38,7 +41,7 @@ export interface CorrectionBreakDraft { start: string; end: string }
   imports: [ButtonComponent, FormsModule, ModalComponent, SelectComponent],
   templateUrl: './attendance-correction-modal.component.html',
   styleUrl: './attendance-correction-modal.component.css',
-  changeDetection: ChangeDetectionStrategy.OnPush
+  changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class AttendanceCorrectionModalComponent {
   readonly store = inject(TimeTrackingStore);
@@ -57,7 +60,6 @@ export class AttendanceCorrectionModalComponent {
   readonly requestedClockInTime = signal('');
   readonly requestedClockOutTime = signal('');
   readonly correctionReason = signal('');
-  readonly correctionNotes = signal('');
   readonly correctionBreaks = signal<CorrectionBreakDraft[]>([{ start: '', end: '' }]);
   readonly correctionFieldErrors = signal<Record<string, string>>({});
   readonly correctionFormMessage = signal('');
@@ -73,7 +75,7 @@ export class AttendanceCorrectionModalComponent {
   });
 
   readonly displayTimezone = computed(
-    () => this.store.today()?.timezone?.trim() || DISPLAY_TIMEZONE_FALLBACK
+    () => this.store.today()?.timezone?.trim() || DISPLAY_TIMEZONE_FALLBACK,
   );
 
   constructor() {
@@ -81,6 +83,7 @@ export class AttendanceCorrectionModalComponent {
       if (this.open()) {
         untracked(() => {
           this.resetForm();
+          void this.prefillSuggestedTimes();
         });
       }
     });
@@ -90,7 +93,6 @@ export class AttendanceCorrectionModalComponent {
     this.requestedClockInTime.set(this.initialClockIn());
     this.requestedClockOutTime.set(this.initialClockOut());
     this.correctionReason.set('');
-    this.correctionNotes.set('');
     this.correctionBreaks.set([{ start: '', end: '' }]);
     this.correctionFieldErrors.set({});
     this.correctionFormMessage.set('');
@@ -98,9 +100,29 @@ export class AttendanceCorrectionModalComponent {
     this.store.clearCorrectionPreview?.();
   }
 
+  /**
+   * Starts the empty time fields at the day's work hours, moved past approved leave (half day off from 2:15 PM →
+   * clock-out 2:15 PM). A recorded time, or one typed while this loads, is kept.
+   */
+  private async prefillSuggestedTimes(): Promise<void> {
+    const workDate = this.effectiveWorkDate();
+    if (!workDate) return;
+    const suggested = await this.store.getSuggestedCorrectionTimes?.(workDate);
+    if (!suggested || !this.open() || this.effectiveWorkDate() !== workDate) return;
+    if (!this.requestedClockInTime()) this.requestedClockInTime.set(suggested.clockInTime ?? '');
+    if (!this.requestedClockOutTime()) this.requestedClockOutTime.set(suggested.clockOutTime ?? '');
+  }
+
   closeModal(): void {
     if (this.store.correctionActionLoading?.()) return;
     this.closed.emit();
+  }
+
+  updateBreakInterval(index: number, change: Partial<CorrectionBreakDraft>): void {
+    this.correctionBreaks.update((items) =>
+      items.map((entry, itemIndex) => (itemIndex === index ? { ...entry, ...change } : entry)),
+    );
+    this.correctionPreviewReady.set(false);
   }
 
   addBreakInterval(): void {
@@ -109,7 +131,7 @@ export class AttendanceCorrectionModalComponent {
 
   removeBreakInterval(index: number): void {
     this.correctionBreaks.update((items) =>
-      items.length === 1 ? items : items.filter((_, itemIndex) => itemIndex !== index)
+      items.length === 1 ? items : items.filter((_, itemIndex) => itemIndex !== index),
     );
   }
 
@@ -121,7 +143,8 @@ export class AttendanceCorrectionModalComponent {
       const preview = await this.store.previewCorrection(request);
       if (!preview) {
         this.correctionFormMessage.set(
-          this.store.correctionError?.() || 'No eligible attendance approver is configured for this employee.'
+          this.store.correctionError?.() ||
+            'No eligible attendance approver is configured for this employee.',
         );
         return;
       }
@@ -133,26 +156,33 @@ export class AttendanceCorrectionModalComponent {
             : preview.approver
               ? `This request will be sent to ${preview.approver.displayName}.`
               : 'No eligible attendance approver is configured for this employee.'
-          : 'This correction can be applied without approval.'
+          : 'This correction can be applied without approval.',
       );
       return;
     }
 
-    if (this.store.correctionPreview?.()?.approvalRequired && !this.store.correctionPreview?.()?.approver) {
-      this.correctionFormMessage.set('No eligible attendance approver is configured for this employee.');
+    if (
+      this.store.correctionPreview?.()?.approvalRequired &&
+      !this.store.correctionPreview?.()?.approver
+    ) {
+      this.correctionFormMessage.set(
+        'No eligible attendance approver is configured for this employee.',
+      );
       return;
     }
 
     const result = await this.store.submitCorrection(request);
     if (!result) {
       this.correctionFormMessage.set(
-        this.store.correctionError?.() || 'Could not submit the correction request. Try again.'
+        this.store.correctionError?.() || 'Could not submit the correction request. Try again.',
       );
       return;
     }
 
     this.notifications.success(
-      result.status === 'approved' ? 'Attendance correction applied.' : 'Correction request submitted.'
+      result.status === 'approved'
+        ? 'Attendance correction applied.'
+        : 'Correction request submitted.',
     );
     this.submitted.emit(result);
     this.closed.emit();
@@ -166,7 +196,6 @@ export class AttendanceCorrectionModalComponent {
     const reason = this.correctionReason().trim();
     if (!reason) errors['reason'] = 'Tell us why this correction is needed.';
     if (reason.length > 255) errors['reason'] = 'Reason must be 255 characters or fewer.';
-    if (this.correctionNotes().length > 2000) errors['notes'] = 'Notes must be 2000 characters or fewer.';
 
     const type = this.type();
     const clockIn =
@@ -198,28 +227,43 @@ export class AttendanceCorrectionModalComponent {
         start: this.toDateTimeOffset(item.start, date),
         end: this.toDateTimeOffset(item.end, date),
         rawStart: item.start,
-        rawEnd: item.end
+        rawEnd: item.end,
       }));
 
-      if (!intervals.length || intervals.some((item) => !item.rawStart || !item.rawEnd || !item.start || !item.end)) {
+      if (
+        !intervals.length ||
+        intervals.some((item) => !item.rawStart || !item.rawEnd || !item.start || !item.end)
+      ) {
         errors['requestedBreaks'] = 'Enter a valid start and end time for each break interval.';
-      } else if (intervals.some((item) => new Date(item.end!).getTime() <= new Date(item.start!).getTime())) {
+      } else if (
+        intervals.some((item) => new Date(item.end!).getTime() <= new Date(item.start!).getTime())
+      ) {
         errors['requestedBreaks'] = 'Each break interval must end after it starts.';
       } else {
-        const ordered = [...intervals].sort((a, b) => new Date(a.start!).getTime() - new Date(b.start!).getTime());
-        if (ordered.some((item, index) => index > 0 && new Date(ordered[index - 1].end!).getTime() > new Date(item.start!).getTime())) {
+        const ordered = [...intervals].sort(
+          (a, b) => new Date(a.start!).getTime() - new Date(b.start!).getTime(),
+        );
+        if (
+          ordered.some(
+            (item, index) =>
+              index > 0 &&
+              new Date(ordered[index - 1].end!).getTime() > new Date(item.start!).getTime(),
+          )
+        ) {
           errors['requestedBreaks'] = 'Break intervals cannot overlap.';
         }
         requestedBreaks = intervals.map((item) => ({
           breakStart: item.start!,
           breakEnd: item.end!,
-          breakType: 'other'
+          breakType: 'other',
         }));
       }
     }
 
     this.correctionFieldErrors.set(errors);
-    this.correctionFormMessage.set(Object.keys(errors).length ? 'Please correct the highlighted fields.' : '');
+    this.correctionFormMessage.set(
+      Object.keys(errors).length ? 'Please correct the highlighted fields.' : '',
+    );
     if (Object.keys(errors).length) return null;
 
     return {
@@ -229,7 +273,6 @@ export class AttendanceCorrectionModalComponent {
       requestedClockOutAt: clockOut,
       requestedBreaks,
       reason,
-      notes: this.correctionNotes().trim() || null
     };
   }
 
