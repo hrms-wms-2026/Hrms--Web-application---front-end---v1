@@ -8,6 +8,7 @@ import {
 } from '@angular/core';
 import { Router } from '@angular/router';
 import { PermissionService } from '../../../../core/auth/state/permission.service';
+import { NotificationService } from '../../../../core/services/notification.service';
 import { toSafeErrorMessage } from '../../../../core/services/error-handler.service';
 import { AvatarComponent } from '../../../../shared/ui/avatar/avatar.component';
 import { BreadcrumbHeaderComponent } from '../../../../shared/ui/breadcrumb-header/breadcrumb-header.component';
@@ -21,6 +22,7 @@ import { EmptyStateComponent } from '../../../../shared/ui/empty-state/empty-sta
 import { ErrorStateComponent } from '../../../../shared/ui/error-state/error-state.component';
 import { KpiTile, KpiTilesComponent } from '../../../../shared/ui/kpi-tiles/kpi-tiles.component';
 import { LoaderComponent } from '../../../../shared/ui/loader/loader.component';
+import { openFromLink } from '../../../../shared/utils/open-from-link';
 import { OffboardingApiService } from '../../data-access/offboarding-api.service';
 import {
   OffboardingOverviewItemResponse,
@@ -167,6 +169,7 @@ export class OffboardingOverviewComponent implements OnInit {
   private readonly api = inject(OffboardingApiService);
   private readonly router = inject(Router);
   private readonly permissionService = inject(PermissionService);
+  private readonly notifications = inject(NotificationService);
 
   protected readonly columns: readonly DataTableColumn[] = [
     { key: 'employee', label: 'Employee', width: '30%' },
@@ -204,6 +207,7 @@ export class OffboardingOverviewComponent implements OnInit {
   /** Everyone in the caller's reporting line (the backend scopes this to their visibility, never unrestricted). */
   readonly items = signal<readonly OffboardingOverviewItemResponse[]>([]);
   readonly loading = signal(false);
+  private readonly loaded = signal(false);
   readonly error = signal<string | null>(null);
   readonly formOpen = signal(false);
   readonly canOffboard = computed(() => this.permissionService.hasPermission('employees:offboard'));
@@ -248,6 +252,18 @@ export class OffboardingOverviewComponent implements OnInit {
     },
   ]);
 
+  constructor() {
+    openFromLink({
+      param: 'create',
+      ready: this.loaded,
+      open: () => {
+        if (!this.canOffboard()) return;
+        if (this.startableEmployees().length > 0) this.openForm();
+        else this.notifications.info('There is nobody to offboard right now.');
+      },
+    });
+  }
+
   ngOnInit(): void {
     this.load();
   }
@@ -258,6 +274,7 @@ export class OffboardingOverviewComponent implements OnInit {
     this.api.getOffboardingOverview().subscribe({
       next: (items) => {
         this.items.set(items);
+        this.loaded.set(true);
         this.loading.set(false);
       },
       error: (err) => {

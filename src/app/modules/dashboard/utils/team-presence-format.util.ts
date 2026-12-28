@@ -53,7 +53,8 @@ export function groupPresence(members: readonly TeamTodayMember[]): PresenceGrou
       notClockedIn: count('not_started'),
       clockedOut: count('clocked_out'),
       absent: count('absent'),
-      notScheduled: count('not_scheduled'),
+      // The summary counts people whose work mode needs no clock-in here too.
+      notScheduled: count('not_scheduled') + count('not_required'),
     },
   };
 }

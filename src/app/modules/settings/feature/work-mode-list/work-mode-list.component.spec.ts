@@ -25,8 +25,8 @@ describe('WorkModeListComponent', () => {
           displayOrder: 0,
           isActive: true,
           createdAt: '',
-          updatedAt: ''
-        }
+          updatedAt: '',
+        },
       ]) as any,
       atCap: signal(false) as any,
       loading: signal(false) as any,
@@ -35,11 +35,11 @@ describe('WorkModeListComponent', () => {
       load: vi.fn() as any,
       create: vi.fn() as any,
       update: vi.fn() as any,
-      deactivate: vi.fn() as any
+      deactivate: vi.fn() as any,
     };
     await TestBed.configureTestingModule({
       imports: [WorkModeListComponent],
-      providers: [{ provide: WorkModeStore, useValue: storeStub }]
+      providers: [{ provide: WorkModeStore, useValue: storeStub }],
     }).compileComponents();
     fixture = TestBed.createComponent(WorkModeListComponent);
     fixture.componentRef.setInput('legalEntityId', 'le-1');
@@ -65,14 +65,18 @@ describe('WorkModeListComponent', () => {
 
   it('calls store.deactivate with the row id when delete is confirmed', () => {
     vi.spyOn(window, 'confirm').mockReturnValue(true);
-    const deleteButton = fixture.nativeElement.querySelector('[data-testid="deactivate-work-mode"]');
+    const deleteButton = fixture.nativeElement.querySelector(
+      '[data-testid="deactivate-work-mode"]',
+    );
     deleteButton.click();
     expect(storeStub.deactivate).toHaveBeenCalledWith('wm-1');
   });
 
   it('does not call store.deactivate when the confirm dialog is dismissed', () => {
     vi.spyOn(window, 'confirm').mockReturnValue(false);
-    const deleteButton = fixture.nativeElement.querySelector('[data-testid="deactivate-work-mode"]');
+    const deleteButton = fixture.nativeElement.querySelector(
+      '[data-testid="deactivate-work-mode"]',
+    );
     deleteButton.click();
     expect(storeStub.deactivate).not.toHaveBeenCalled();
   });
@@ -81,8 +85,10 @@ describe('WorkModeListComponent', () => {
     fixture.componentRef.setInput('canEdit', false);
     fixture.detectChanges();
     const row = fixture.nativeElement.querySelector('[data-testid="work-mode-row"]');
-    const checkboxes: HTMLInputElement[] = Array.from(row.querySelectorAll('input[type="checkbox"]'));
-    expect(checkboxes.length).toBe(6);
+    const checkboxes: HTMLInputElement[] = Array.from(
+      row.querySelectorAll('input[type="checkbox"]'),
+    );
+    expect(checkboxes.length).toBe(7);
     checkboxes.forEach((checkbox) => expect(checkbox.disabled).toBe(true));
   });
 
@@ -113,7 +119,7 @@ describe('WorkModeListComponent', () => {
     fixture.detectChanges();
 
     expect(storeStub.create).toHaveBeenCalledWith(
-      expect.objectContaining({ name: 'Contractors', webEnabled: true })
+      expect.objectContaining({ name: 'Contractors', webEnabled: true }),
     );
     expect(fixture.nativeElement.querySelector('[data-testid="add-work-mode-modal"]')).toBeNull();
   });
@@ -137,10 +143,49 @@ describe('WorkModeListComponent', () => {
 
     it('turning a flag off leaves the other flag untouched', () => {
       const component = fixture.componentInstance;
-      const payload = { ...storeStub.items!()[0], selfRegistersLocation: true, allowsDailyLocationChoice: false };
+      const payload = {
+        ...storeStub.items!()[0],
+        selfRegistersLocation: true,
+        allowsDailyLocationChoice: false,
+      };
       const result = component.setLocationBehavior(payload, 'selfRegistersLocation', false);
       expect(result.selfRegistersLocation).toBe(false);
       expect(result.allowsDailyLocationChoice).toBe(false);
+    });
+  });
+
+  describe('clock-in required', () => {
+    const toggle = () =>
+      fixture.nativeElement.querySelector(
+        '[data-testid="work-mode-row"] [data-testid="clock-in-required"] input',
+      ) as HTMLInputElement;
+    const channels = () =>
+      [
+        ...fixture.nativeElement.querySelectorAll(
+          '[data-testid="work-mode-row"] label:not([data-testid="clock-in-required"]) input',
+        ),
+      ] as HTMLInputElement[];
+
+    it('is on by default and saves only that change when switched off', () => {
+      expect(toggle().checked).toBe(true);
+      toggle().click();
+      expect(storeStub.update).toHaveBeenCalledWith(
+        'wm-1',
+        expect.objectContaining({ name: 'Remote', webEnabled: true, clockInRequired: false }),
+      );
+    });
+
+    it('shows every clock-in option off and locked when clock-in is not required', () => {
+      (storeStub.items as any).update((modes: any[]) =>
+        modes.map((m) => ({ ...m, clockInRequired: false })),
+      );
+      fixture.detectChanges();
+
+      expect(toggle().checked).toBe(false);
+      expect(toggle().disabled).toBe(false);
+      expect(channels().length).toBe(6);
+      expect(channels().every((input) => input.disabled && !input.checked)).toBe(true);
+      expect(fixture.nativeElement.textContent).toContain('never marked late or absent');
     });
   });
 });

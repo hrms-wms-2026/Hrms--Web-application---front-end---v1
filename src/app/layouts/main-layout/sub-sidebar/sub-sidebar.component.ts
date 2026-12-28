@@ -2,6 +2,7 @@ import { Portal, PortalModule } from '@angular/cdk/portal';
 import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
 import { RouterLink, RouterLinkActive } from '@angular/router';
 import { NavItem } from '../nav/nav-item.model';
+import { CreateMenuComponent } from './create-menu/create-menu.component';
 import { NavigationStateService } from '../nav/navigation-state.service';
 
 /**
@@ -12,10 +13,10 @@ import { NavigationStateService } from '../nav/navigation-state.service';
 @Component({
   selector: 'app-sub-sidebar',
   standalone: true,
-  imports: [RouterLink, RouterLinkActive, PortalModule],
+  imports: [CreateMenuComponent, RouterLink, RouterLinkActive, PortalModule],
   templateUrl: './sub-sidebar.component.html',
   styleUrl: './sub-sidebar.component.css',
-  changeDetection: ChangeDetectionStrategy.OnPush
+  changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class SubSidebarComponent {
   private readonly navState = inject(NavigationStateService);

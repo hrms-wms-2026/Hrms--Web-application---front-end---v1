@@ -91,6 +91,7 @@ const DAY_LABELS: Record<AttendanceDayStatus, string> = {
   present: 'Present',
   late: 'Late',
   missing_clock_out: 'Missing clock-out',
+  not_required: 'Not required',
   leave: 'On leave',
   off: 'Day off',
   absent: 'Absent',

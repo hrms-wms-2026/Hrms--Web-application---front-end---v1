@@ -1,0 +1,52 @@
+<form class="missed-form" aria-label="Enter missed clock-out" novalidate (ngSubmit)="save()">
+  <p class="missed-form__intro">
+    {{ employeeName() }} clocked in at {{ clockIn() }} and never clocked out. They will be told that
+    you entered it.
+  </p>
+  <label class="missed-form__field">
+    <span>Clock-out time</span>
+    <input
+      class="ui-input"
+      type="time"
+      name="clockOut"
+      [attr.aria-invalid]="submitted() && !!timeError()"
+      [ngModel]="time()"
+      (ngModelChange)="time.set($event)"
+    />
+    @if (submitted() && timeError()) {
+      <small role="alert">{{ timeError() }}</small>
+    }
+  </label>
+  <label class="missed-form__field">
+    <span>Reason</span>
+    <textarea
+      class="ui-input"
+      name="reason"
+      rows="2"
+      maxlength="255"
+      placeholder="For example: left without clocking out"
+      [attr.aria-invalid]="submitted() && !!reasonError()"
+      [ngModel]="reason()"
+      (ngModelChange)="reason.set($event)"
+    ></textarea>
+    @if (submitted() && reasonError()) {
+      <small role="alert">{{ reasonError() }}</small>
+    }
+  </label>
+  @if (serverError()) {
+    <p class="missed-form__error" role="alert">{{ serverError() }}</p>
+  }
+  <div class="missed-form__actions">
+    <app-button
+      type="button"
+      variant="secondary"
+      size="sm"
+      [disabled]="store.correctionActionLoading()"
+      (pressed)="cancelled.emit()"
+      >Cancel</app-button
+    >
+    <app-button type="submit" size="sm" [loading]="store.correctionActionLoading()"
+      >Save clock-out</app-button
+    >
+  </div>
+</form>

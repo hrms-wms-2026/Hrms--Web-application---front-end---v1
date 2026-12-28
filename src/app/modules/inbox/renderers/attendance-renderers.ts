@@ -61,9 +61,6 @@ const time = (iso: string | null) =>
           </div>
         }
       </div>
-      @if (notes()) {
-        <p class="rnd__note">{{ notes() }}</p>
-      }
     </div>
   `,
   styleUrl: './renderers.css',
@@ -72,8 +69,6 @@ export class AttendanceCorrectionRendererComponent {
   extra = input<Record<string, unknown> | null>(null);
   detail = input<InboxItemDetailDto | null>(null);
   private readonly row = (field: string) => rowOf(this.detail(), field);
-
-  protected readonly notes = computed(() => pick<string>(this.extra(), 'notes'));
 
   protected readonly bars = computed(() => {
     const clockIn = this.row('clockInAt');

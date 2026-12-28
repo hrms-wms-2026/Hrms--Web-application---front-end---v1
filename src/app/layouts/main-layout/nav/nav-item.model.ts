@@ -21,6 +21,8 @@ export interface NavItem {
   requiredModules?: readonly string[];
   /** Any-of match against AuthStore.permissions(). */
   requiredPermissions?: readonly string[];
+  /** Also needed on top of requiredPermissions, e.g. MANAGES_PEOPLE beside a permission everyone holds. */
+  alsoRequires?: string;
   /** Sub-sidebar entries shown when this item's section is active. */
   children?: readonly NavItem[];
   /** Match only the exact path when applying the shared submenu active state. */
