@@ -28,6 +28,5 @@
   "src/app/modules/work/data-access/project-api.service.ts": 1,
   "src/app/modules/work/data-access/sprint-api.service.ts": 1,
   "src/app/modules/work/data-access/task-api.service.ts": 1,
-  "src/app/modules/work/meetings/data-access/meeting-api.service.ts": 1,
-  "src/app/modules/work/planner/data-access/planner-api.service.ts": 5
+  "src/app/modules/work/meetings/data-access/meeting-api.service.ts": 1
 }

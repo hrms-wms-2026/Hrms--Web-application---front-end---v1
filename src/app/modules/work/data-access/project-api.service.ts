@@ -39,7 +39,10 @@ export class ProjectApiService {
 
   /** `forEmployeeId`: a principal's project, read by their planning delegate (read-only task form). */
   getById(id: string, forEmployeeId?: string | null): Observable<ProjectDetailDto> {
-    return this.http.get<ProjectDetailDto>(`${this.base}/${id}`, forEmployeeId ? { params: { forEmployeeId } } : {});
+    return this.http.get<ProjectDetailDto>(
+      `${this.base}/${id}`,
+      forEmployeeId ? { params: { forEmployeeId } } : {},
+    );
   }
 
   getLogoUrl(projectId: string, logoFileId: string): string {

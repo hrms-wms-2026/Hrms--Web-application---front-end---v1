@@ -2025,21 +2025,45 @@ describe('TaskFormModalComponent - read-only for a delegate', () => {
   let fixture: ComponentFixture<TaskFormModalComponent>;
   let api: Record<string, ReturnType<typeof vi.fn>>;
   let sprintApi: { getByProject: ReturnType<typeof vi.fn> };
-  let projectStore: { milestones: ReturnType<typeof signal>; loadProjectMembers: ReturnType<typeof vi.fn>; projectMembers: () => unknown[]; project: () => null };
-  let boardStore: { createTask: ReturnType<typeof vi.fn>; error: () => null; tasks: () => unknown[]; loadSubtasks: ReturnType<typeof vi.fn> };
-  const q = (id: string) => fixture.nativeElement.querySelector(`[data-testid="${id}"]`) as HTMLElement | null;
+  let projectStore: {
+    milestones: ReturnType<typeof signal>;
+    loadProjectMembers: ReturnType<typeof vi.fn>;
+    projectMembers: () => unknown[];
+    project: () => null;
+  };
+  let boardStore: {
+    createTask: ReturnType<typeof vi.fn>;
+    error: () => null;
+    tasks: () => unknown[];
+    loadSubtasks: ReturnType<typeof vi.fn>;
+  };
+  const q = (id: string) =>
+    fixture.nativeElement.querySelector(`[data-testid="${id}"]`) as HTMLElement | null;
 
   beforeEach(async () => {
     api = baseApi();
     sprintApi = { getByProject: vi.fn().mockReturnValue(of([])) };
-    projectStore = { milestones: signal([]), loadProjectMembers: vi.fn().mockResolvedValue(undefined), projectMembers: () => [], project: () => null };
-    boardStore = { createTask: vi.fn(), error: () => null, tasks: () => [], loadSubtasks: vi.fn().mockResolvedValue(undefined) };
+    projectStore = {
+      milestones: signal([]),
+      loadProjectMembers: vi.fn().mockResolvedValue(undefined),
+      projectMembers: () => [],
+      project: () => null,
+    };
+    boardStore = {
+      createTask: vi.fn(),
+      error: () => null,
+      tasks: () => [],
+      loadSubtasks: vi.fn().mockResolvedValue(undefined),
+    };
     await TestBed.configureTestingModule({
       imports: [TaskFormModalComponent],
       providers: [
         { provide: TaskApiService, useValue: api },
         { provide: TaskCommentApiService, useValue: baseCommentApi() },
-        { provide: ProjectApiService, useValue: { getMyMilestones: vi.fn().mockReturnValue(of([])) } },
+        {
+          provide: ProjectApiService,
+          useValue: { getMyMilestones: vi.fn().mockReturnValue(of([])) },
+        },
         { provide: SprintApiService, useValue: sprintApi },
         { provide: TaskBoardStore, useValue: boardStore },
         { provide: ProjectDetailStore, useValue: projectStore },
@@ -2069,7 +2093,9 @@ describe('TaskFormModalComponent - read-only for a delegate', () => {
   });
 
   it('names the principal as the assignee without reading the project members', () => {
-    expect(fixture.componentInstance.assignableMembers()).toEqual([{ employeeId: 'ceo', name: 'Asha Perera', avatarUrl: null }]);
+    expect(fixture.componentInstance.assignableMembers()).toEqual([
+      { employeeId: 'ceo', name: 'Asha Perera', avatarUrl: null },
+    ]);
   });
 
   it('makes no other request', async () => {
@@ -2098,12 +2124,23 @@ describe('TaskFormModalComponent - read-only for a delegate', () => {
   });
 
   it('makes no write call when every control is clicked', async () => {
-    for (const button of Array.from(fixture.nativeElement.querySelectorAll('button')) as HTMLButtonElement[]) {
+    for (const button of Array.from(
+      fixture.nativeElement.querySelectorAll('button'),
+    ) as HTMLButtonElement[]) {
       if (!button.textContent?.includes('Cancel')) button.click();
     }
     await flush(fixture);
 
-    for (const write of ['editTask', 'deleteTask', 'duplicateTask', 'convertToSubtask', 'assignTask', 'unassignTask', 'moveTaskStatus', 'uploadPendingFile']) {
+    for (const write of [
+      'editTask',
+      'deleteTask',
+      'duplicateTask',
+      'convertToSubtask',
+      'assignTask',
+      'unassignTask',
+      'moveTaskStatus',
+      'uploadPendingFile',
+    ]) {
       expect(api[write], write).not.toHaveBeenCalled();
     }
     expect(taskDraftApiStub.create).not.toHaveBeenCalled();

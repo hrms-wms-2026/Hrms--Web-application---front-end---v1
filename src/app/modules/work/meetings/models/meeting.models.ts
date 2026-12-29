@@ -45,7 +45,10 @@ export interface MeetingPrincipalView {
   canPlanTasks?: boolean;
 }
 
-export interface MeetingSkippedAttendee { employeeId: string; reason: string; }
+export interface MeetingSkippedAttendee {
+  employeeId: string;
+  reason: string;
+}
 
 export interface MeetingCreatedResponse {
   outcome: 'created' | 'requested';
@@ -55,8 +58,17 @@ export interface MeetingCreatedResponse {
   skipped: MeetingSkippedAttendee[];
 }
 
-export interface MeetingPlacement { projectId: string | null; projectName: string | null; objectiveId: string | null; moduleTitle: string | null; isOffice: boolean; }
-export interface MeetingOrganizer { employeeId: string; name: string; }
+export interface MeetingPlacement {
+  projectId: string | null;
+  projectName: string | null;
+  objectiveId: string | null;
+  moduleTitle: string | null;
+  isOffice: boolean;
+}
+export interface MeetingOrganizer {
+  employeeId: string;
+  name: string;
+}
 
 export interface MeetingAttendee {
   kind: 'employee' | 'guest';
@@ -149,16 +161,48 @@ export interface EditMeetingRequest {
   recurrenceRule?: string | null;
 }
 
-export interface MeetingEditResponse { seriesId: string; occurrenceTaskId: string; split: boolean; }
+export interface MeetingEditResponse {
+  seriesId: string;
+  occurrenceTaskId: string;
+  split: boolean;
+}
 
-export interface MoveMeetingRequest { scope: 'this' | 'following'; projectId: string; objectiveId: string; }
-export interface MeetingMoveResponse { outcome: 'moved' | 'requested'; seriesId: string; approvalRequestId: string | null; }
-export interface MeetingAttendeesRequest { employeeIds: string[]; guestEmails: string[]; }
-export interface MeetingAttendeesResponse { added: number; skipped: MeetingSkippedAttendee[]; }
-export interface RespondToMeetingRequest { status: 'accepted' | 'rejected'; reason: string | null; originalStart: string | null; }
+export interface MoveMeetingRequest {
+  scope: 'this' | 'following';
+  projectId: string;
+  objectiveId: string;
+}
+export interface MeetingMoveResponse {
+  outcome: 'moved' | 'requested';
+  seriesId: string;
+  approvalRequestId: string | null;
+}
+export interface MeetingAttendeesRequest {
+  employeeIds: string[];
+  guestEmails: string[];
+}
+export interface MeetingAttendeesResponse {
+  added: number;
+  skipped: MeetingSkippedAttendee[];
+}
+export interface RespondToMeetingRequest {
+  status: 'accepted' | 'rejected';
+  reason: string | null;
+  originalStart: string | null;
+}
 
-export type MeetingLinkStatus = 'provisioning' | 'active' | 'provisioning_unknown' | 'failed' | 'unresolved' | 'cancelled' | 'not_connected';
-export interface MeetingLinkRequest { platform: MeetingPlatform; regenerate: boolean; }
+export type MeetingLinkStatus =
+  | 'provisioning'
+  | 'active'
+  | 'provisioning_unknown'
+  | 'failed'
+  | 'unresolved'
+  | 'cancelled'
+  | 'not_connected';
+export interface MeetingLinkRequest {
+  platform: MeetingPlatform;
+  regenerate: boolean;
+}
 export interface MeetingLinkResponse {
   linkId: string;
   provider: MeetingPlatform;
@@ -170,9 +214,18 @@ export interface MeetingLinkResponse {
   releasePending: boolean;
 }
 /** Attendees get joinUrl only; the organizer also gets the link's state. */
-export interface MeetingSeriesLinkResponse { joinUrl: string | null; link?: MeetingLinkResponse | null; }
+export interface MeetingSeriesLinkResponse {
+  joinUrl: string | null;
+  link?: MeetingLinkResponse | null;
+}
 
-export type MeetingAttendanceSyncStatus = 'pending' | 'provisional' | 'synced' | 'attendance_unavailable' | 'sync_failed' | 'not_applicable';
+export type MeetingAttendanceSyncStatus =
+  | 'pending'
+  | 'provisional'
+  | 'synced'
+  | 'attendance_unavailable'
+  | 'sync_failed'
+  | 'not_applicable';
 export type MeetingAttendanceDisplay = 'Unknown' | 'Recorded' | 'Not applicable';
 export type MeetingAttendanceOutcome = 'joined' | 'no_join_recorded' | 'unknown';
 
@@ -184,7 +237,10 @@ export interface MeetingAttendanceRow {
   attendedSeconds: number | null;
   outcome: MeetingAttendanceOutcome;
 }
-export interface MeetingUnmatchedSpan { start: string; end: string | null; }
+export interface MeetingUnmatchedSpan {
+  start: string;
+  end: string | null;
+}
 export interface MeetingAttendanceResponse {
   status: MeetingAttendanceSyncStatus;
   display: MeetingAttendanceDisplay;
@@ -220,7 +276,12 @@ export interface MeetingBulkPreviewRequest {
   seriesId: string | null;
   platform: MeetingPlatform | null;
 }
-export interface MeetingBulkPerson { employeeId: string; name: string; email: string | null; departmentName: string | null; }
+export interface MeetingBulkPerson {
+  employeeId: string;
+  name: string;
+  email: string | null;
+  departmentName: string | null;
+}
 export interface MeetingBulkPreviewResponse {
   people: MeetingBulkPerson[];
   selected: number;

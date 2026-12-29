@@ -5,7 +5,11 @@ import { environment } from '../../../../../environments/environment';
 import { SILENT_HTTP_ERRORS } from '../../../../core/interceptors/error.interceptor';
 import { toHttpParams } from '../../../../shared/data-access/api-params';
 import {
-  CreatePlannedBlockRequest, MovePlannedBlockRequest, PlannerDayResponse, PlannerFocusResponse, PlannerRangeResponse,
+  CreatePlannedBlockRequest,
+  MovePlannedBlockRequest,
+  PlannerDayResponse,
+  PlannerFocusResponse,
+  PlannerRangeResponse,
 } from '../models/planner.models';
 import { PlannerPersonRangeResponse, TeamPlannerResponse } from '../models/team-planner.models';
 
@@ -18,17 +22,30 @@ export class PlannerApiService {
   private readonly silent = { context: new HttpContext().set(SILENT_HTTP_ERRORS, true) };
 
   getMyDay(date: string | null): Observable<PlannerDayResponse> {
-    return this.http.get<PlannerDayResponse>(`${this.baseUrl}/me`, { params: toHttpParams({ date }), ...this.silent });
+    return this.http.get<PlannerDayResponse>(`${this.baseUrl}/me`, {
+      params: toHttpParams({ date }),
+      ...this.silent,
+    });
   }
 
   getEmployeeDay(employeeId: string, date: string | null): Observable<PlannerDayResponse> {
-    return this.http.get<PlannerDayResponse>(`${this.baseUrl}/employees/${employeeId}`, { params: toHttpParams({ date }), ...this.silent });
+    return this.http.get<PlannerDayResponse>(`${this.baseUrl}/employees/${employeeId}`, {
+      params: toHttpParams({ date }),
+      ...this.silent,
+    });
   }
 
   /** The caller's days, or a principal's (read-only) when the caller is their meeting delegate (`forEmployeeId`). */
-  getRange(from: string, to: string, forEmployeeId?: string | null): Observable<PlannerRangeResponse> {
+  getRange(
+    from: string,
+    to: string,
+    forEmployeeId?: string | null,
+  ): Observable<PlannerRangeResponse> {
     const params = toHttpParams({ from, to, forEmployeeId });
-    return this.http.get<PlannerRangeResponse>(`${this.baseUrl}/me/range`, { params, ...this.silent });
+    return this.http.get<PlannerRangeResponse>(`${this.baseUrl}/me/range`, {
+      params,
+      ...this.silent,
+    });
   }
 
   /** Team planner (2026-11-03): a manager's direct reports for one day, with detail. */
@@ -38,36 +55,73 @@ export class PlannerApiService {
   }
 
   /** The same team over a range, minutes only. */
-  getTeamRange(from: string, to: string, managerId: string | null): Observable<TeamPlannerResponse> {
+  getTeamRange(
+    from: string,
+    to: string,
+    managerId: string | null,
+  ): Observable<TeamPlannerResponse> {
     const params = toHttpParams({ from, to, managerId });
-    return this.http.get<TeamPlannerResponse>(`${this.baseUrl}/team/range`, { params, ...this.silent });
+    return this.http.get<TeamPlannerResponse>(`${this.baseUrl}/team/range`, {
+      params,
+      ...this.silent,
+    });
   }
 
   /** One person's days, read-only. */
-  getEmployeeRange(employeeId: string, from: string, to: string): Observable<PlannerPersonRangeResponse> {
-    return this.http.get<PlannerPersonRangeResponse>(`${this.baseUrl}/employees/${employeeId}/range`, {
-      params: toHttpParams({ from, to }), ...this.silent,
-    });
+  getEmployeeRange(
+    employeeId: string,
+    from: string,
+    to: string,
+  ): Observable<PlannerPersonRangeResponse> {
+    return this.http.get<PlannerPersonRangeResponse>(
+      `${this.baseUrl}/employees/${employeeId}/range`,
+      {
+        params: toHttpParams({ from, to }),
+        ...this.silent,
+      },
+    );
   }
 
   /** The caller's Focus list, or a principal's for their planning delegate (`forEmployeeId`). */
   getFocus(forEmployeeId?: string | null): Observable<PlannerFocusResponse> {
-    return this.http.get<PlannerFocusResponse>(`${this.baseUrl}/me/focus`, { params: toHttpParams({ forEmployeeId }), ...this.silent });
+    return this.http.get<PlannerFocusResponse>(`${this.baseUrl}/me/focus`, {
+      params: toHttpParams({ forEmployeeId }),
+      ...this.silent,
+    });
   }
 
   /** `forEmployeeId`: on a principal's planner, by their planning delegate. */
-  createBlock(request: CreatePlannedBlockRequest, forEmployeeId?: string | null): Observable<PlannerDayResponse> {
-    return this.http.post<PlannerDayResponse>(`${this.baseUrl}/me/blocks`, request, { params: toHttpParams({ forEmployeeId }), ...this.silent });
+  createBlock(
+    request: CreatePlannedBlockRequest,
+    forEmployeeId?: string | null,
+  ): Observable<PlannerDayResponse> {
+    return this.http.post<PlannerDayResponse>(`${this.baseUrl}/me/blocks`, request, {
+      params: toHttpParams({ forEmployeeId }),
+      ...this.silent,
+    });
   }
 
-  moveBlock(blockId: string, request: MovePlannedBlockRequest, forEmployeeId?: string | null): Observable<PlannerDayResponse> {
-    return this.http.patch<PlannerDayResponse>(`${this.baseUrl}/me/blocks/${blockId}`, request,
-      { params: toHttpParams({ forEmployeeId }), ...this.silent });
+  moveBlock(
+    blockId: string,
+    request: MovePlannedBlockRequest,
+    forEmployeeId?: string | null,
+  ): Observable<PlannerDayResponse> {
+    return this.http.patch<PlannerDayResponse>(`${this.baseUrl}/me/blocks/${blockId}`, request, {
+      params: toHttpParams({ forEmployeeId }),
+      ...this.silent,
+    });
   }
 
   /** `expectedVersion`: the block's `version` as last read (409 when it changed since). */
-  deleteBlock(blockId: string, expectedVersion?: string | null, forEmployeeId?: string | null): Observable<PlannerDayResponse> {
+  deleteBlock(
+    blockId: string,
+    expectedVersion?: string | null,
+    forEmployeeId?: string | null,
+  ): Observable<PlannerDayResponse> {
     const params = toHttpParams({ forEmployeeId, expectedVersion });
-    return this.http.delete<PlannerDayResponse>(`${this.baseUrl}/me/blocks/${blockId}`, { params, ...this.silent });
+    return this.http.delete<PlannerDayResponse>(`${this.baseUrl}/me/blocks/${blockId}`, {
+      params,
+      ...this.silent,
+    });
   }
 }

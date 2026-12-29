@@ -479,1045 +479,176 @@ const TASK_CATEGORY_MEETING = 'meeting';
           <div role="presentation" class="tfm__body scroll-fade" (click)="closePopover()">
             <!-- A delegate's read-only view (delegate task planning): every native control in the body is disabled. -->
             <fieldset class="tfm-readonly" data-testid="task-form-readonly" [disabled]="readOnly()">
-            <ng-template #descriptionEditorTpl>
-              <app-rich-text-editor
-                #descRte
-                [initialHtml]="description()"
-                [cssStyles]="false"
-                [maxLength]="limits.richTextDescription"
-                (htmlChange)="description.set($event)"
-                (filesAttached)="onAttachmentFilesSelected($event)"
-                (uploadFailed)="errorMessage.set($event)"
-              />
-            </ng-template>
-            <!-- The create form's category chip; picking "meeting" turns the form into the meeting form, and back again. -->
-            <ng-template #createCategoryChipTpl let-up="up">
-              <div class="tfm-chip-anchor">
-                <button
-                  type="button"
-                  class="tfm-chip"
-                  data-testid="create-category-chip"
-                  [class.tfm-chip--error]="errors()['categoryId']"
-                  [class.tfm-chip--active]="categoryId()"
-                  [attr.aria-expanded]="activePopover() === 'category'"
-                  (click)="togglePopover('category', $event)"
-                  [title]="errors()['categoryId'] || selectedCategoryTitle()"
-                >
-                  <svg class="tfm-chip-svg" viewBox="0 0 24 24" aria-hidden="true">
-                    <path
-                      d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"
-                    />
-                    <circle cx="7" cy="7" r="1.5" />
-                  </svg>
-                  <span class="tfm-chip-label">{{ selectedCategoryTitle() }}</span>
-                </button>
-                @if (activePopover() === 'category') {
-                  <div
-                    class="tfm-popover"
-                    [class.tfm-popover--up]="up"
-                    role="dialog"
-                    appStopClickPropagation
-                  >
-                    <div class="tfm-popover__list">
-                      @for (c of pickableCategories(); track c.id) {
-                        <button
-                          type="button"
-                          class="tfm-popover__item"
-                          [attr.data-testid]="'create-category-option-' + c.name"
-                          [class.tfm-popover__item--selected]="categoryId() === c.id"
-                          (click)="
-                            categoryId.set(c.id); clearError('categoryId'); activePopover.set(null)
-                          "
-                        >
-                          <svg
-                            class="tfm-chip-svg tfm-popover-item-icon"
-                            viewBox="0 0 24 24"
-                            aria-hidden="true"
-                          >
-                            <path
-                              d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"
-                            />
-                            <circle cx="7" cy="7" r="1.5" />
-                          </svg>
-                          <span class="tfm-popover__name">{{ c.name }}</span>
-                        </button>
-                      }
-                    </div>
-                  </div>
-                }
-              </div>
-            </ng-template>
-            @if (loading()) {
-              <div class="tfm-loading">
-                <span class="tfm-spinner"></span>
-                <span>Loading…</span>
-              </div>
-            } @else if (loadError()) {
-              <p class="tfm__error" role="alert">{{ loadError() }}</p>
-            } @else if (meetingMode()) {
-              <!-- Category "meeting": the same dialog becomes the meeting form, keeping what was typed. -->
-              <div class="tfm-chips-row" data-testid="meeting-mode-type-row">
-                <ng-container
-                  [ngTemplateOutlet]="createCategoryChipTpl"
-                  [ngTemplateOutletContext]="{ up: false }"
+              <ng-template #descriptionEditorTpl>
+                <app-rich-text-editor
+                  #descRte
+                  [initialHtml]="description()"
+                  [cssStyles]="false"
+                  [maxLength]="limits.richTextDescription"
+                  (htmlChange)="description.set($event)"
+                  (filesAttached)="onAttachmentFilesSelected($event)"
+                  (uploadFailed)="errorMessage.set($event)"
                 />
-              </div>
-              <app-meeting-form-modal
-                data-testid="embedded-meeting-form"
-                [embedded]="true"
-                mode="create"
-                [placement]="{ projectId: projectId(), objectiveId: selectedObjectiveId() || null }"
-                [carryOver]="{ title: title(), description: description() || null }"
-                (saved)="onMeetingCreated($any($event))"
-                (closed)="onMeetingCancelled()"
-              />
-            } @else if (currentEffectiveMode() === 'create') {
-              @if (successToastMessage()) {
-                <div class="tfm-success-toast" role="status">
-                  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5" /></svg>
-                  <span>{{ successToastMessage() }}</span>
+              </ng-template>
+              <!-- The create form's category chip; picking "meeting" turns the form into the meeting form, and back again. -->
+              <ng-template #createCategoryChipTpl let-up="up">
+                <div class="tfm-chip-anchor">
                   <button
                     type="button"
-                    class="tfm-toast-dismiss"
-                    aria-label="Dismiss message"
-                    (click)="successToastMessage.set(null)"
+                    class="tfm-chip"
+                    data-testid="create-category-chip"
+                    [class.tfm-chip--error]="errors()['categoryId']"
+                    [class.tfm-chip--active]="categoryId()"
+                    [attr.aria-expanded]="activePopover() === 'category'"
+                    (click)="togglePopover('category', $event)"
+                    [title]="errors()['categoryId'] || selectedCategoryTitle()"
                   >
-                    ×
+                    <svg class="tfm-chip-svg" viewBox="0 0 24 24" aria-hidden="true">
+                      <path
+                        d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"
+                      />
+                      <circle cx="7" cy="7" r="1.5" />
+                    </svg>
+                    <span class="tfm-chip-label">{{ selectedCategoryTitle() }}</span>
                   </button>
-                </div>
-              }
-
-              <!-- Level 1: Task Title & Description -->
-              <div class="tfm-level1">
-                <div class="tfm-title-block">
-                  <input
-                    #taskTitleInput
-                    type="text"
-                    class="tfm-title-input"
-                    [class.tfm-title-input--error]="errors()['title']"
-                    placeholder="Work item title"
-                    [value]="title()"
-                    (input)="title.set($any($event.target).value)"
-                    aria-label="Work item title"
-                  />
-                  @if (errors()['title']) {
-                    <span class="tfm__error tfm-title-error" role="alert">{{
-                      errors()['title']
-                    }}</span>
-                  }
-                </div>
-
-                <ng-container [ngTemplateOutlet]="descriptionEditorTpl" />
-              </div>
-
-              <!-- Subtasks Section (Create Mode) -->
-              @if (displayedSubtasks().length > 0) {
-                <ng-container
-                  [ngTemplateOutlet]="subtasksSectionTpl"
-                  [ngTemplateOutletContext]="{ isCreateMode: true, parentTaskId: '' }"
-                />
-              } @else if (addingSubtask()) {
-                <div class="tfm-subtasks-section">
-                  <div class="tfm-subtask-header">
-                    <div class="tfm-subtask-header-left">
-                      <button
-                        type="button"
-                        class="tfm-subtask-collapse-btn"
-                        (click)="cancelAddSubtask()"
-                      >
-                        <svg
-                          class="tfm-subtask-chevron-icon"
-                          viewBox="0 0 24 24"
-                          fill="currentColor"
-                          aria-hidden="true"
-                        >
-                          <path d="M7 10l5 5 5-5z" />
-                        </svg>
-                        <span class="tfm-subtask-header-title">Add subtask</span>
-                      </button>
-                    </div>
-                  </div>
-                  <ng-container
-                    [ngTemplateOutlet]="subtaskCreateRowTpl"
-                    [ngTemplateOutletContext]="{ parentTaskId: '' }"
-                  />
-                </div>
-              } @else {
-                <div class="tfm-actions-list" style="margin-top: 4px;">
-                  <button
-                    type="button"
-                    class="tfm-action-row"
-                    data-testid="add-subtask-button"
-                    (click)="startAddSubtask()"
-                  >
-                    <span class="tfm-action-icon">
-                      <svg
-                        viewBox="0 0 16 16"
-                        fill="none"
-                        stroke="currentColor"
-                        stroke-width="1.5"
-                        stroke-linecap="round"
-                        stroke-linejoin="round"
-                        aria-hidden="true"
-                      >
-                        <circle cx="3.5" cy="4.5" r="1.75" />
-                        <circle cx="11.5" cy="11.5" r="1.75" />
-                        <path d="M3.5 6.25v2.25a2.5 2.5 0 0 0 2.5 2.5h3.75" />
-                      </svg>
-                    </span>
-                    <span>Add subtask</span>
-                  </button>
-                </div>
-              }
-
-              <!-- Level 2: Interactive Property Chips -->
-              <div class="tfm-level2">
-                <div class="tfm-chips-row">
-                  <!-- Assignee Chip -->
-                  <div class="tfm-chip-anchor">
-                    <button
-                      type="button"
-                      class="tfm-chip"
-                      [class.tfm-chip--active]="assigneeEmployeeId()"
-                      [attr.aria-expanded]="activePopover() === 'assignee'"
-                      (click)="togglePopover('assignee', $event)"
+                  @if (activePopover() === 'category') {
+                    <div
+                      class="tfm-popover"
+                      [class.tfm-popover--up]="up"
+                      role="dialog"
+                      appStopClickPropagation
                     >
-                      <svg class="tfm-chip-svg" viewBox="0 0 24 24" aria-hidden="true">
-                        <circle cx="12" cy="8" r="4" />
-                        <path d="M4 20c0-4 3.6-7 8-7s8 3 8 7" />
-                      </svg>
-                      <span class="tfm-chip-label">{{ selectedAssigneeName() }}</span>
-                    </button>
-                    @if (activePopover() === 'assignee') {
-                      <div class="tfm-popover-container" appStopClickPropagation>
-                        <app-task-assignee-dropdown
-                          [members]="assignableMembers()"
-                          [selectedId]="assigneeEmployeeId()"
-                          [allowUnassigned]="task()?.taskKind !== 'employee_checklist'"
-                          (selected)="assigneeEmployeeId.set($event ?? ''); activePopover.set(null)"
-                          (closed)="activePopover.set(null)"
-                        />
-                      </div>
-                    }
-                  </div>
-
-                  <!-- Priority Chip -->
-                  <div class="tfm-chip-anchor">
-                    <button
-                      type="button"
-                      class="tfm-chip"
-                      [class.tfm-chip--error]="errors()['priority']"
-                      [class.tfm-chip--active]="priority()"
-                      [attr.aria-expanded]="activePopover() === 'priority'"
-                      (click)="togglePopover('priority', $event)"
-                      [title]="errors()['priority'] || priorityDetails().label"
-                    >
-                      <span class="tfm-dot" [class]="priorityDetails().dotClass"></span>
-                      <span class="tfm-chip-label">{{ priorityDetails().label }}</span>
-                    </button>
-                    @if (activePopover() === 'priority') {
-                      <div class="tfm-popover" role="dialog" appStopClickPropagation>
-                        <div class="tfm-popover__list">
-                          @for (opt of priorityOptionsList; track opt.value) {
-                            <button
-                              type="button"
-                              class="tfm-popover__item"
-                              [class.tfm-popover__item--selected]="priority() === opt.value"
-                              (click)="
-                                setPriority(opt.value);
-                                clearError('priority');
-                                activePopover.set(null)
-                              "
-                            >
-                              <span class="tfm-dot" [class]="opt.dotClass"></span>
-                              <span class="tfm-popover__name">{{ opt.label }}</span>
-                              @if (priority() === opt.value) {
-                                <svg class="tfm-popover__check" viewBox="0 0 24 24">
-                                  <path d="m5 12 4 4L19 7" />
-                                </svg>
-                              }
-                            </button>
-                          }
-                        </div>
-                      </div>
-                    }
-                  </div>
-
-                  <!-- Due Date Chip -->
-                  <app-date-picker
-                    variant="chip"
-                    chipClass="tfm-chip"
-                    btnTestId="tfm-due-date-chip"
-                    emptyLabel="Due date"
-                    [value]="dueDate()"
-                    (valueChange)="dueDate.set($event)"
-                  />
-
-                  <!-- Module Chip -->
-                  <div class="tfm-chip-anchor">
-                    <button
-                      type="button"
-                      class="tfm-chip"
-                      [class.tfm-chip--error]="errors()['objectiveId']"
-                      [class.tfm-chip--active]="selectedObjectiveId()"
-                      [attr.aria-expanded]="activePopover() === 'module'"
-                      (click)="togglePopover('module', $event)"
-                      [title]="errors()['objectiveId'] || selectedModuleTitle()"
-                    >
-                      <svg class="tfm-chip-svg" viewBox="0 0 24 24" aria-hidden="true">
-                        <path
-                          d="M3 7v13a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-6l-2-2H5a2 2 0 0 0-2 2z"
-                        />
-                      </svg>
-                      <span class="tfm-chip-label">{{ selectedModuleTitle() }}</span>
-                    </button>
-                    @if (activePopover() === 'module') {
-                      <div class="tfm-popover" role="dialog" appStopClickPropagation>
-                        @if (modules().length > 4) {
-                          <div class="tfm-popover__search-box">
-                            <svg viewBox="0 0 24 24" aria-hidden="true">
-                              <circle cx="11" cy="11" r="8" />
-                              <path d="m21 21-4.3-4.3" />
-                            </svg>
-                            <input
-                              type="text"
-                              placeholder="Search milestones..."
-                              [value]="moduleSearchQuery()"
-                              (input)="moduleSearchQuery.set($any($event.target).value)"
-                            />
-                          </div>
-                        }
-                        <div class="tfm-popover__list">
-                          @for (m of filteredModules(); track m.objectiveId) {
-                            <button
-                              type="button"
-                              class="tfm-popover__item"
-                              [class.tfm-popover__item--selected]="
-                                selectedObjectiveId() === m.objectiveId
-                              "
-                              (click)="
-                                selectedObjectiveId.set(m.objectiveId);
-                                clearError('objectiveId');
-                                activePopover.set(null)
-                              "
-                            >
-                              <svg
-                                class="tfm-chip-svg tfm-popover-item-icon"
-                                viewBox="0 0 24 24"
-                                aria-hidden="true"
-                              >
-                                <path
-                                  d="M3 7v13a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-6l-2-2H5a2 2 0 0 0-2 2z"
-                                />
-                              </svg>
-                              <span class="tfm-popover__name">{{ m.title }}</span>
-                            </button>
-                          }
-                        </div>
-                      </div>
-                    }
-                  </div>
-
-                  <!-- Sprint Chip -->
-                  <div class="tfm-chip-anchor">
-                    <button
-                      type="button"
-                      class="tfm-chip"
-                      [class.tfm-chip--active]="sprintId()"
-                      [attr.aria-expanded]="activePopover() === 'sprint'"
-                      (click)="togglePopover('sprint', $event)"
-                    >
-                      <svg class="tfm-chip-svg" viewBox="0 0 24 24" aria-hidden="true">
-                        <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2" />
-                      </svg>
-                      <span class="tfm-chip-label">{{ selectedSprintTitle() }}</span>
-                    </button>
-                    @if (activePopover() === 'sprint') {
-                      <div class="tfm-popover" role="dialog" appStopClickPropagation>
-                        <div class="tfm-popover__list">
+                      <div class="tfm-popover__list">
+                        @for (c of pickableCategories(); track c.id) {
                           <button
                             type="button"
                             class="tfm-popover__item"
-                            [class.tfm-popover__item--selected]="!sprintId()"
-                            (click)="selectSprint('')"
+                            [attr.data-testid]="'create-category-option-' + c.name"
+                            [class.tfm-popover__item--selected]="categoryId() === c.id"
+                            (click)="
+                              categoryId.set(c.id);
+                              clearError('categoryId');
+                              activePopover.set(null)
+                            "
                           >
                             <svg
                               class="tfm-chip-svg tfm-popover-item-icon"
                               viewBox="0 0 24 24"
                               aria-hidden="true"
                             >
-                              <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2" />
+                              <path
+                                d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"
+                              />
+                              <circle cx="7" cy="7" r="1.5" />
                             </svg>
-                            <span class="tfm-popover__name">No sprint</span>
+                            <span class="tfm-popover__name">{{ c.name }}</span>
                           </button>
-                          @for (s of availableSprints(); track s.id) {
-                            <button
-                              type="button"
-                              class="tfm-popover__item"
-                              [class.tfm-popover__item--selected]="sprintId() === s.id"
-                              (click)="selectSprint(s.id)"
-                            >
-                              <svg
-                                class="tfm-chip-svg tfm-popover-item-icon"
-                                viewBox="0 0 24 24"
-                                aria-hidden="true"
-                              >
-                                <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2" />
-                              </svg>
-                              <span class="tfm-popover__name">{{ s.name }}</span>
-                              @if (s.status === 'active') {
-                                <span class="tfm-popover__badge tfm-popover__badge--active"
-                                  >Active</span
-                                >
-                              }
-                            </button>
-                          }
-                        </div>
+                        }
                       </div>
-                    }
-                  </div>
-
-                  <!-- Category Chip -->
+                    </div>
+                  }
+                </div>
+              </ng-template>
+              @if (loading()) {
+                <div class="tfm-loading">
+                  <span class="tfm-spinner"></span>
+                  <span>Loading…</span>
+                </div>
+              } @else if (loadError()) {
+                <p class="tfm__error" role="alert">{{ loadError() }}</p>
+              } @else if (meetingMode()) {
+                <!-- Category "meeting": the same dialog becomes the meeting form, keeping what was typed. -->
+                <div class="tfm-chips-row" data-testid="meeting-mode-type-row">
                   <ng-container
                     [ngTemplateOutlet]="createCategoryChipTpl"
-                    [ngTemplateOutletContext]="{ up: true }"
+                    [ngTemplateOutletContext]="{ up: false }"
                   />
                 </div>
-
-                @if (errors()['objectiveId']) {
-                  <span class="tfm__error tfm-field-error" role="alert">{{
-                    errors()['objectiveId']
-                  }}</span>
-                }
-                @if (errors()['categoryId']) {
-                  <span class="tfm__error tfm-field-error" role="alert">{{
-                    errors()['categoryId']
-                  }}</span>
-                }
-              </div>
-
-              <!-- Level 3: More Fields (Estimated, Story Points, Attachments) -->
-              <div class="tfm-level3">
-                <div class="tfm-more-divider">
-                  <button
-                    type="button"
-                    class="tfm-more-toggle"
-                    (click)="showMoreFields.set(!showMoreFields())"
-                    [attr.aria-expanded]="showMoreFields()"
-                    [title]="
-                      showMoreFields() ? 'Hide planning & details' : 'Show planning & details'
-                    "
-                  >
-                    <span class="tfm-more-title">Planning & Details</span>
-                    <svg
-                      class="tfm-more-chevron"
-                      [class.tfm-more-chevron--collapsed]="!showMoreFields()"
-                      viewBox="0 0 24 24"
-                      aria-hidden="true"
+                <app-meeting-form-modal
+                  data-testid="embedded-meeting-form"
+                  [embedded]="true"
+                  mode="create"
+                  [placement]="{
+                    projectId: projectId(),
+                    objectiveId: selectedObjectiveId() || null,
+                  }"
+                  [carryOver]="{ title: title(), description: description() || null }"
+                  (saved)="onMeetingCreated($any($event))"
+                  (closed)="onMeetingCancelled()"
+                />
+              } @else if (currentEffectiveMode() === 'create') {
+                @if (successToastMessage()) {
+                  <div class="tfm-success-toast" role="status">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5" /></svg>
+                    <span>{{ successToastMessage() }}</span>
+                    <button
+                      type="button"
+                      class="tfm-toast-dismiss"
+                      aria-label="Dismiss message"
+                      (click)="successToastMessage.set(null)"
                     >
-                      <polyline points="6 9 12 15 18 9"></polyline>
-                    </svg>
-                  </button>
-                  <div class="tfm-more-line"></div>
-                  <button
-                    type="button"
-                    class="tfm-more-action"
-                    (click)="showMoreFields.set(!showMoreFields())"
-                  >
-                    {{ showMoreFields() ? 'Hide' : 'Show' }}
-                  </button>
-                </div>
-
-                @if (showMoreFields()) {
-                  <div class="tfm-inline-fields">
-                    <!-- Estimated hours -->
-                    <div class="tfm-inline-field">
-                      <label class="tfm-inline-label" for="tfm-est-hours">Estimated</label>
-                      <div class="tfm-inline-box">
-                        <input
-                          id="tfm-est-hours"
-                          type="number"
-                          min="0"
-                          step="0.5"
-                          class="tfm-inline-input"
-                          placeholder="0"
-                          [value]="estimatedHoursDisplay()"
-                          (input)="onEstimatedHoursChange($any($event.target).value)"
-                        />
-                        <span class="tfm-inline-unit">h</span>
-                      </div>
-                    </div>
-
-                    <!-- Story points -->
-                    <div class="tfm-inline-field">
-                      <label class="tfm-inline-label" for="tfm-story-points">Story points</label>
-                      <div class="tfm-inline-box">
-                        <input
-                          id="tfm-story-points"
-                          type="number"
-                          min="0"
-                          step="1"
-                          class="tfm-inline-input"
-                          placeholder="0"
-                          [value]="storyPointsDisplay()"
-                          (input)="onStoryPointsChange($any($event.target).value)"
-                        />
-                        <span class="tfm-inline-unit">pts</span>
-                      </div>
-                    </div>
-
-                    <!-- Attachments -->
-                    <div class="tfm-inline-field">
-                      <span class="tfm-inline-label">Attachments</span>
-                      <app-task-attachment-list
-                        [files]="attachedFiles()"
-                        (fileSelected)="onAttachmentFilesSelected($event)"
-                        (removed)="removeAttachedFile($event)"
-                        (downloadRequested)="downloadAttachment($event)"
-                      />
-                    </div>
+                      ×
+                    </button>
                   </div>
                 }
-              </div>
 
-              <app-monitor-warning-callout [warnings]="loadWarnings()" />
-
-              @if (allocationHint()) {
-                <p class="tfm__error tfm-banner-error" role="alert" data-testid="allocation-hint">
-                  Not enough allocation ({{ allocationHint()!.availableSlackHours }}h available).
-                  Edit the module's allocated hours, then try again.
-                </p>
-              } @else if (errorMessage()) {
-                <p class="tfm__error tfm-banner-error" role="alert">{{ errorMessage() }}</p>
-              }
-            } @else if (task(); as t) {
-              <div class="tfm-doc-layout">
-                <!-- Big Editable Document Title -->
-                <div class="tfm-doc-title-block">
-                  <input
-                    #taskTitleInput
-                    type="text"
-                    class="tfm-doc-title-input"
-                    [class.tfm-doc-title-input--error]="errors()['title']"
-                    [value]="title()"
-                    (input)="title.set($any($event.target).value)"
-                    placeholder="Work item title"
-                    aria-label="Work item title"
-                  />
-                  @if (errors()['title']) {
-                    <span class="tfm__error tfm-title-error" role="alert">{{
-                      errors()['title']
-                    }}</span>
-                  }
-                </div>
-
-                <!-- ClickUp 2-Column Property Grid -->
-                <div class="tfm-prop-grid">
-                  <!-- LEFT COLUMN -->
-                  <div class="tfm-prop-col">
-                    <!-- 1. Status -->
-                    <div class="tfm-prop-row">
-                      <span class="tfm-prop-label">
-                        <svg viewBox="0 0 24 24" aria-hidden="true">
-                          <circle cx="12" cy="12" r="9" />
-                          <path d="M12 7v5l3 3" />
-                        </svg>
-                        <span>Status</span>
-                      </span>
-                      <div class="tfm-prop-value tfm-chip-anchor">
-                        <button
-                          type="button"
-                          class="tfm-status-pill"
-                          [attr.aria-expanded]="activePopover() === 'status'"
-                          (click)="togglePopover('status', $event)"
-                        >
-                          <span class="tfm-status-pill__text">{{ currentStatusName() }}</span>
-                        </button>
-                        @if (activePopover() === 'status') {
-                          <div class="tfm-popover" role="dialog" appStopClickPropagation>
-                            <div class="tfm-popover__list">
-                              @for (s of availableStatuses(); track s.id) {
-                                <button
-                                  type="button"
-                                  class="tfm-popover__item"
-                                  [class.tfm-popover__item--selected]="statusId() === s.id"
-                                  (click)="selectStatus(s.id)"
-                                >
-                                  <span class="tfm-popover__name">{{ s.name }}</span>
-                                  @if (statusId() === s.id) {
-                                    <svg class="tfm-popover__check" viewBox="0 0 24 24">
-                                      <path d="m5 12 4 4L19 7" />
-                                    </svg>
-                                  }
-                                </button>
-                              }
-                            </div>
-                          </div>
-                        }
-                      </div>
-                    </div>
-
-                    <!-- 2. Dates -->
-                    <div class="tfm-prop-row">
-                      <span class="tfm-prop-label">
-                        <svg viewBox="0 0 24 24" aria-hidden="true">
-                          <rect x="3" y="4" width="18" height="17" rx="2" />
-                          <path d="M16 2v4M8 2v4M3 10h18" />
-                        </svg>
-                        <span>Dates</span>
-                      </span>
-                      <div class="tfm-prop-value">
-                        <app-date-picker
-                          variant="chip"
-                          chipClass="tfm-chip tfm-chip--clean"
-                          btnTestId="tfm-due-date-edit-chip"
-                          emptyLabel="Empty"
-                          [value]="dueDate()"
-                          (valueChange)="dueDate.set($event)"
-                        />
-                      </div>
-                    </div>
-
-                    <!-- 3. Sprint -->
-                    <div class="tfm-prop-row">
-                      <span class="tfm-prop-label">
-                        <svg viewBox="0 0 24 24" aria-hidden="true">
-                          <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2" />
-                        </svg>
-                        <span>Sprint</span>
-                      </span>
-                      <div class="tfm-prop-value tfm-chip-anchor">
-                        <button
-                          type="button"
-                          class="tfm-chip tfm-chip--clean"
-                          [class.tfm-chip--empty]="!sprintId()"
-                          [attr.aria-expanded]="activePopover() === 'sprint'"
-                          (click)="togglePopover('sprint', $event)"
-                        >
-                          <span class="tfm-chip-label">{{
-                            sprintId() ? selectedSprintTitle() : 'Empty'
-                          }}</span>
-                        </button>
-                        @if (activePopover() === 'sprint') {
-                          <div class="tfm-popover" role="dialog" appStopClickPropagation>
-                            <div class="tfm-popover__list">
-                              <button
-                                type="button"
-                                class="tfm-popover__item"
-                                [class.tfm-popover__item--selected]="!sprintId()"
-                                (click)="selectSprint(''); activePopover.set(null)"
-                              >
-                                <svg
-                                  class="tfm-chip-svg tfm-popover-item-icon"
-                                  viewBox="0 0 24 24"
-                                  aria-hidden="true"
-                                >
-                                  <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2" />
-                                </svg>
-                                <span class="tfm-popover__name">No sprint</span>
-                              </button>
-                              @for (s of availableSprints(); track s.id) {
-                                <button
-                                  type="button"
-                                  class="tfm-popover__item"
-                                  [class.tfm-popover__item--selected]="sprintId() === s.id"
-                                  (click)="selectSprint(s.id); activePopover.set(null)"
-                                >
-                                  <svg
-                                    class="tfm-chip-svg tfm-popover-item-icon"
-                                    viewBox="0 0 24 24"
-                                    aria-hidden="true"
-                                  >
-                                    <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2" />
-                                  </svg>
-                                  <span class="tfm-popover__name">{{ s.name }}</span>
-                                  @if (s.status === 'active') {
-                                    <span class="tfm-popover__badge tfm-popover__badge--active"
-                                      >Active</span
-                                    >
-                                  }
-                                  @if (sprintId() === s.id) {
-                                    <svg class="tfm-popover__check" viewBox="0 0 24 24">
-                                      <path d="m5 12 4 4L19 7" />
-                                    </svg>
-                                  }
-                                </button>
-                              }
-                            </div>
-                          </div>
-                        }
-                      </div>
-                    </div>
-
-                    <!-- 4. Time estimate -->
-                    <div class="tfm-prop-row">
-                      <span class="tfm-prop-label">
-                        <svg viewBox="0 0 24 24" aria-hidden="true">
-                          <path
-                            d="M5 22h14M5 2h14M17 22v-4.172a2 2 0 0 0-.586-1.414L12 12l-4.414 4.414A2 2 0 0 0 7 17.828V22M7 2v4.172a2 2 0 0 0 .586 1.414L12 12l4.414-4.414A2 2 0 0 0 17 6.172V2"
-                          />
-                        </svg>
-                        <span>Time estimate</span>
-                      </span>
-                      <div class="tfm-prop-value">
-                        <div
-                          role="presentation"
-                          class="tfm-inline-prop-box"
-                          (click)="timeEstimateInput.focus()"
-                        >
-                          <input
-                            #timeEstimateInput
-                            type="number"
-                            min="0"
-                            step="0.5"
-                            class="tfm-inline-prop-input"
-                            placeholder="Empty"
-                            [style.width.ch]="inlineInputWidthCh(estimatedHoursDisplay(), 'Empty')"
-                            [value]="estimatedHoursDisplay()"
-                            (input)="onEstimatedHoursChange($any($event.target).value)"
-                          />
-                          @if (estimatedHours() != null) {
-                            <span class="tfm-inline-prop-unit">h</span>
-                          }
-                        </div>
-                      </div>
-                    </div>
-
-                    <!-- 4. Track time -->
-                    <div class="tfm-prop-row">
-                      <span class="tfm-prop-label">
-                        <svg viewBox="0 0 24 24" aria-hidden="true">
-                          <circle cx="12" cy="12" r="8" />
-                          <path d="M12 8v4l3 2" />
-                        </svg>
-                        <span>Track time</span>
-                      </span>
-                      <div class="tfm-prop-value tfm-prop-value--clock">
-                        @if (isAssignee()) {
-                          <app-task-clock-widget
-                            [task]="widgetTask()!"
-                            [isAssignee]="isAssignee()"
-                            [compact]="true"
-                            [hasOpenSessionMine]="hasOpenSessionMine()"
-                            [hasOpenSessionOtherEmployee]="hasOpenSessionOtherEmployee()"
-                            (clockedIn)="onTaskClockedIn()"
-                            (pushed)="onTaskPushed($event)"
-                          />
-                        } @else {
-                          <div class="tfm-clock-readonly">
-                            <span class="tfm-clock-readonly__timer">
-                              <svg viewBox="0 0 24 24" aria-hidden="true">
-                                <circle cx="12" cy="12" r="8" />
-                                <path d="M12 8v4l3 2" />
-                              </svg>
-                              <span>{{ totalTimeLabelForReadonly() }}</span>
-                            </span>
-                            <span
-                              class="tfm-clock-readonly__badge"
-                              title="Only the assigned employee can clock in on this task"
-                              >Not assigned to you</span
-                            >
-                          </div>
-                        }
-                      </div>
-                    </div>
-                  </div>
-
-                  <!-- RIGHT COLUMN -->
-                  <div class="tfm-prop-col">
-                    <!-- 1. Assignees -->
-                    <div class="tfm-prop-row">
-                      <span class="tfm-prop-label">
-                        <svg viewBox="0 0 24 24" aria-hidden="true">
-                          <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
-                          <circle cx="9" cy="7" r="4" />
-                          <path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75" />
-                        </svg>
-                        <span>Assignees</span>
-                      </span>
-                      <div class="tfm-prop-value tfm-chip-anchor">
-                        @if (isObjectiveOwner()) {
-                          <button
-                            type="button"
-                            class="tfm-chip tfm-chip--clean"
-                            [class.tfm-chip--empty]="!assigneeEmployeeId()"
-                            [attr.aria-expanded]="activePopover() === 'assignee'"
-                            (click)="togglePopover('assignee', $event)"
-                          >
-                            @if (assigneeEmployeeId()) {
-                              <app-avatar
-                                class="tfm-avatar-circle"
-                                [avatarUrl]="assigneeAvatarUrl()"
-                                [userName]="assigneeName()"
-                                size="sm"
-                              />
-                              <span class="tfm-chip-label">{{ assigneeName() }}</span>
-                            } @else {
-                              <span class="tfm-chip-label">Empty</span>
-                            }
-                          </button>
-                          @if (activePopover() === 'assignee') {
-                            <div class="tfm-popover-container" appStopClickPropagation>
-                              <app-task-assignee-dropdown
-                                [members]="assignableMembers()"
-                                [selectedId]="assigneeEmployeeId()"
-                                [allowUnassigned]="task()?.taskKind !== 'employee_checklist'"
-                                (selected)="
-                                  assigneeEmployeeId.set($event ?? ''); activePopover.set(null)
-                                "
-                                (closed)="activePopover.set(null)"
-                              />
-                            </div>
-                          }
-                        } @else {
-                          <div
-                            class="tfm-chip tfm-chip--clean tfm-chip--readonly"
-                            [title]="'Only objective owners can reassign this task'"
-                          >
-                            @if (assigneeEmployeeId()) {
-                              <app-avatar
-                                class="tfm-avatar-circle"
-                                [avatarUrl]="assigneeAvatarUrl()"
-                                [userName]="assigneeName()"
-                                size="sm"
-                              />
-                              <span class="tfm-chip-label">{{ assigneeName() }}</span>
-                            } @else {
-                              <span class="tfm-chip-label">Unassigned</span>
-                            }
-                          </div>
-                        }
-                      </div>
-                    </div>
-
-                    <!-- 2. Priority -->
-                    <div class="tfm-prop-row">
-                      <span class="tfm-prop-label">
-                        <svg viewBox="0 0 24 24" aria-hidden="true">
-                          <path
-                            d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1zM4 22v-7"
-                          />
-                        </svg>
-                        <span>Priority</span>
-                      </span>
-                      <div class="tfm-prop-value tfm-chip-anchor">
-                        <button
-                          type="button"
-                          class="tfm-chip tfm-chip--clean"
-                          [attr.aria-expanded]="activePopover() === 'priority'"
-                          (click)="togglePopover('priority', $event)"
-                        >
-                          <span class="tfm-dot" [class]="priorityDetails().dotClass"></span>
-                          <span class="tfm-chip-label">{{ priorityDetails().label }}</span>
-                        </button>
-                        @if (activePopover() === 'priority') {
-                          <div class="tfm-popover" role="dialog" appStopClickPropagation>
-                            <div class="tfm-popover__list">
-                              @for (opt of priorityOptionsList; track opt.value) {
-                                <button
-                                  type="button"
-                                  class="tfm-popover__item"
-                                  [class.tfm-popover__item--selected]="priority() === opt.value"
-                                  (click)="setPriority(opt.value); activePopover.set(null)"
-                                >
-                                  <span class="tfm-dot" [class]="opt.dotClass"></span>
-                                  <span class="tfm-popover__name">{{ opt.label }}</span>
-                                  @if (priority() === opt.value) {
-                                    <svg class="tfm-popover__check" viewBox="0 0 24 24">
-                                      <path d="m5 12 4 4L19 7" />
-                                    </svg>
-                                  }
-                                </button>
-                              }
-                            </div>
-                          </div>
-                        }
-                      </div>
-                    </div>
-
-                    <!-- 3. Story points -->
-                    <div class="tfm-prop-row">
-                      <span class="tfm-prop-label">
-                        <svg viewBox="0 0 24 24" aria-hidden="true">
-                          <circle cx="12" cy="12" r="10" />
-                          <circle cx="12" cy="12" r="6" />
-                          <circle cx="12" cy="12" r="2" />
-                        </svg>
-                        <span>Story points</span>
-                      </span>
-                      <div class="tfm-prop-value">
-                        <div
-                          role="presentation"
-                          class="tfm-inline-prop-box"
-                          (click)="storyPointsInput.focus()"
-                        >
-                          <input
-                            #storyPointsInput
-                            type="number"
-                            min="0"
-                            step="1"
-                            class="tfm-inline-prop-input"
-                            placeholder="Empty"
-                            [style.width.ch]="inlineInputWidthCh(storyPointsDisplay(), 'Empty')"
-                            [value]="storyPointsDisplay()"
-                            (input)="onStoryPointsChange($any($event.target).value)"
-                          />
-                          @if (storyPoints() != null) {
-                            <span class="tfm-inline-prop-unit">pts</span>
-                          }
-                        </div>
-                      </div>
-                    </div>
-
-                    <!-- 4. Category / Tags -->
-                    <div class="tfm-prop-row">
-                      <span class="tfm-prop-label">
-                        <svg viewBox="0 0 24 24" aria-hidden="true">
-                          <path
-                            d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"
-                          />
-                          <circle cx="7" cy="7" r="1.5" />
-                        </svg>
-                        <span>Tags</span>
-                      </span>
-                      <div class="tfm-prop-value tfm-chip-anchor">
-                        <button
-                          type="button"
-                          class="tfm-chip tfm-chip--clean"
-                          [attr.aria-expanded]="activePopover() === 'category'"
-                          (click)="togglePopover('category', $event)"
-                        >
-                          <span class="tfm-chip-label">{{ categoryName() || 'Empty' }}</span>
-                        </button>
-                        @if (activePopover() === 'category') {
-                          <div class="tfm-popover" role="dialog" appStopClickPropagation>
-                            <div class="tfm-popover__list">
-                              @for (c of pickableCategories(); track c.id) {
-                                <button
-                                  type="button"
-                                  class="tfm-popover__item"
-                                  [class.tfm-popover__item--selected]="categoryId() === c.id"
-                                  (click)="selectCategory(c.id)"
-                                >
-                                  <svg
-                                    class="tfm-chip-svg tfm-popover-item-icon"
-                                    viewBox="0 0 24 24"
-                                    aria-hidden="true"
-                                  >
-                                    <path
-                                      d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"
-                                    />
-                                    <circle cx="7" cy="7" r="1.5" />
-                                  </svg>
-                                  <span class="tfm-popover__name">{{ c.name }}</span>
-                                </button>
-                              }
-                            </div>
-                          </div>
-                        }
-                      </div>
-                    </div>
-
-                    <!-- 5. Progress -->
-                    <div class="tfm-prop-row">
-                      <span class="tfm-prop-label">
-                        <svg viewBox="0 0 24 24" aria-hidden="true">
-                          <polyline points="22 12 18 12 15 21 9 3 6 12 2 12" />
-                        </svg>
-                        <span>Progress</span>
-                      </span>
-                      <div class="tfm-prop-value">
-                        <div
-                          role="presentation"
-                          class="tfm-inline-prop-box"
-                          (click)="progressPercentInput.focus()"
-                        >
-                          <input
-                            #progressPercentInput
-                            type="number"
-                            min="0"
-                            max="100"
-                            class="tfm-inline-prop-input tfm-inline-prop-input--progress"
-                            placeholder="0"
-                            [style.width.ch]="inlineInputWidthCh(progressPercentDisplay(), '0')"
-                            [value]="progressPercentDisplay()"
-                            (input)="onProgressPercentChange($any($event.target).value)"
-                          />
-                          <span class="tfm-inline-prop-unit">%</span>
-                        </div>
-                      </div>
-                    </div>
-                  </div>
-                </div>
-
-                <!-- Subtle Divider -->
-                <div class="tfm-doc-divider"></div>
-
-                <!-- Description Area: read mode until the user clicks into it -->
-                <div
-                  class="tfm-doc-section tfm-description-section"
-                  data-testid="task-description-section"
-                >
-                  <app-rich-text-editor
-                    #descRte
-                    [initialHtml]="description()"
-                    [cssStyles]="false"
-                    placeholder="Add description"
-                    [maxLength]="limits.richTextDescription"
-                    (htmlChange)="description.set($event)"
-                    (filesAttached)="onAttachmentFilesSelected($event)"
-                    (uploadFailed)="errorMessage.set($event)"
-                  />
-                </div>
-
-                <!-- Subtasks Section (Edit Mode) -->
-                @if (currentEffectiveMode() === 'edit' && task(); as t) {
-                  @if (!t.parentTaskId) {
-                    @if (displayedSubtasks().length > 0) {
-                      <ng-container
-                        [ngTemplateOutlet]="subtasksSectionTpl"
-                        [ngTemplateOutletContext]="{ isCreateMode: false, parentTaskId: t.id }"
-                      />
-                    } @else if (addingSubtask()) {
-                      <div class="tfm-subtasks-section">
-                        <div class="tfm-subtask-header">
-                          <div class="tfm-subtask-header-left">
-                            <button
-                              type="button"
-                              class="tfm-subtask-collapse-btn"
-                              (click)="cancelAddSubtask()"
-                            >
-                              <svg
-                                class="tfm-subtask-chevron-icon"
-                                viewBox="0 0 24 24"
-                                fill="currentColor"
-                                aria-hidden="true"
-                              >
-                                <path d="M7 10l5 5 5-5z" />
-                              </svg>
-                              <span class="tfm-subtask-header-title">Add subtask</span>
-                            </button>
-                          </div>
-                        </div>
-                        <ng-container
-                          [ngTemplateOutlet]="subtaskCreateRowTpl"
-                          [ngTemplateOutletContext]="{ parentTaskId: t.id }"
-                        />
-                      </div>
+                <!-- Level 1: Task Title & Description -->
+                <div class="tfm-level1">
+                  <div class="tfm-title-block">
+                    <input
+                      #taskTitleInput
+                      type="text"
+                      class="tfm-title-input"
+                      [class.tfm-title-input--error]="errors()['title']"
+                      placeholder="Work item title"
+                      [value]="title()"
+                      (input)="title.set($any($event.target).value)"
+                      aria-label="Work item title"
+                    />
+                    @if (errors()['title']) {
+                      <span class="tfm__error tfm-title-error" role="alert">{{
+                        errors()['title']
+                      }}</span>
                     }
-                  }
-                }
+                  </div>
 
-                <!-- Quick Actions List (Add subtask when 0 subtasks, Attach File when empty) -->
-                <div class="tfm-actions-list">
-                  @if (
-                    currentEffectiveMode() === 'edit' &&
-                    task() &&
-                    task()?.taskKind !== 'employee_checklist' &&
-                    !task()?.parentTaskId &&
-                    displayedSubtasks().length === 0 &&
-                    !addingSubtask()
-                  ) {
+                  <ng-container [ngTemplateOutlet]="descriptionEditorTpl" />
+                </div>
+
+                <!-- Subtasks Section (Create Mode) -->
+                @if (displayedSubtasks().length > 0) {
+                  <ng-container
+                    [ngTemplateOutlet]="subtasksSectionTpl"
+                    [ngTemplateOutletContext]="{ isCreateMode: true, parentTaskId: '' }"
+                  />
+                } @else if (addingSubtask()) {
+                  <div class="tfm-subtasks-section">
+                    <div class="tfm-subtask-header">
+                      <div class="tfm-subtask-header-left">
+                        <button
+                          type="button"
+                          class="tfm-subtask-collapse-btn"
+                          (click)="cancelAddSubtask()"
+                        >
+                          <svg
+                            class="tfm-subtask-chevron-icon"
+                            viewBox="0 0 24 24"
+                            fill="currentColor"
+                            aria-hidden="true"
+                          >
+                            <path d="M7 10l5 5 5-5z" />
+                          </svg>
+                          <span class="tfm-subtask-header-title">Add subtask</span>
+                        </button>
+                      </div>
+                    </div>
+                    <ng-container
+                      [ngTemplateOutlet]="subtaskCreateRowTpl"
+                      [ngTemplateOutletContext]="{ parentTaskId: '' }"
+                    />
+                  </div>
+                } @else {
+                  <div class="tfm-actions-list" style="margin-top: 4px;">
                     <button
                       type="button"
                       class="tfm-action-row"
@@ -1541,205 +672,1083 @@ const TASK_CATEGORY_MEETING = 'meeting';
                       </span>
                       <span>Add subtask</span>
                     </button>
-                  }
-                  @if (attachedFiles().length === 0) {
-                    <app-task-attachment-list
-                      [files]="attachedFiles()"
-                      (fileSelected)="onAttachmentFilesSelected($event)"
-                      (removed)="removeAttachedFile($event)"
-                      (downloadRequested)="downloadAttachment($event)"
-                    />
-                  }
-                </div>
-
-                <!-- Attachments Section (when files exist) -->
-                @if (attachedFiles().length > 0) {
-                  <div class="tfm-doc-section">
-                    <div class="tfm-doc-section-head">
-                      <span class="tfm-doc-section-icon">
-                        <svg viewBox="0 0 24 24" aria-hidden="true">
-                          <path
-                            d="m21.44 11.05-9.19 9.19a6 6 0 0 1-8.49-8.49l8.57-8.57A4 4 0 1 1 18 8.84l-8.59 8.57a2 2 0 0 1-2.83-2.83l8.49-8.48"
-                          />
-                        </svg>
-                      </span>
-                      <span class="tfm-doc-section-title">Attachments</span>
-                      <span class="tfm-doc-count">{{ attachedFiles().length }}</span>
-                    </div>
-                    <app-task-attachment-list
-                      [files]="attachedFiles()"
-                      (fileSelected)="onAttachmentFilesSelected($event)"
-                      (removed)="removeAttachedFile($event)"
-                      (downloadRequested)="downloadAttachment($event)"
-                    />
                   </div>
                 }
 
-                <!-- Unified Activity Hub (matching image reference) -->
-                @if (!readOnly() && currentEffectiveMode() === 'edit' && taskId(); as tid) {
-                  <div class="tfm-activity-section" data-testid="task-activity-section">
-                    <!-- Activity Header & Tabs -->
-                    <div class="tfm-activity-header">
-                      <h3 class="tfm-activity-title">Activity</h3>
-                      <div class="tfm-activity-controls">
-                        <div class="tfm-activity-tabs" role="tablist" aria-label="Activity views">
-                          <button
-                            type="button"
-                            class="tfm-activity-tab"
-                            [class.tfm-activity-tab--active]="activityTab() === 'all'"
-                            (click)="setActivityTab('all')"
-                            data-testid="tab-all"
-                          >
-                            All
-                          </button>
-                          <button
-                            type="button"
-                            class="tfm-activity-tab"
-                            [class.tfm-activity-tab--active]="activityTab() === 'comments'"
-                            (click)="setActivityTab('comments')"
-                            data-testid="tab-comments"
-                          >
-                            Comments
-                          </button>
-                          <button
-                            type="button"
-                            class="tfm-activity-tab"
-                            [class.tfm-activity-tab--active]="activityTab() === 'history'"
-                            (click)="setActivityTab('history')"
-                            data-testid="tab-history"
-                          >
-                            History
-                          </button>
-                          <button
-                            type="button"
-                            class="tfm-activity-tab"
-                            [class.tfm-activity-tab--active]="activityTab() === 'work_log'"
-                            (click)="setActivityTab('work_log')"
-                            data-testid="tab-work-log"
-                          >
-                            Work log
-                          </button>
+                <!-- Level 2: Interactive Property Chips -->
+                <div class="tfm-level2">
+                  <div class="tfm-chips-row">
+                    <!-- Assignee Chip -->
+                    <div class="tfm-chip-anchor">
+                      <button
+                        type="button"
+                        class="tfm-chip"
+                        [class.tfm-chip--active]="assigneeEmployeeId()"
+                        [attr.aria-expanded]="activePopover() === 'assignee'"
+                        (click)="togglePopover('assignee', $event)"
+                      >
+                        <svg class="tfm-chip-svg" viewBox="0 0 24 24" aria-hidden="true">
+                          <circle cx="12" cy="8" r="4" />
+                          <path d="M4 20c0-4 3.6-7 8-7s8 3 8 7" />
+                        </svg>
+                        <span class="tfm-chip-label">{{ selectedAssigneeName() }}</span>
+                      </button>
+                      @if (activePopover() === 'assignee') {
+                        <div class="tfm-popover-container" appStopClickPropagation>
+                          <app-task-assignee-dropdown
+                            [members]="assignableMembers()"
+                            [selectedId]="assigneeEmployeeId()"
+                            [allowUnassigned]="task()?.taskKind !== 'employee_checklist'"
+                            (selected)="
+                              assigneeEmployeeId.set($event ?? ''); activePopover.set(null)
+                            "
+                            (closed)="activePopover.set(null)"
+                          />
                         </div>
+                      }
+                    </div>
 
-                        <button
-                          type="button"
-                          class="tfm-activity-sort-btn"
-                          [attr.aria-label]="
-                            activitySortOrder() === 'desc'
-                              ? 'Sort: Newest first'
-                              : 'Sort: Oldest first'
-                          "
-                          [title]="
-                            activitySortOrder() === 'desc'
-                              ? 'Newest first (click for oldest)'
-                              : 'Oldest first (click for newest)'
-                          "
-                          (click)="toggleActivitySort()"
-                          data-testid="sort-activity-btn"
-                        >
+                    <!-- Priority Chip -->
+                    <div class="tfm-chip-anchor">
+                      <button
+                        type="button"
+                        class="tfm-chip"
+                        [class.tfm-chip--error]="errors()['priority']"
+                        [class.tfm-chip--active]="priority()"
+                        [attr.aria-expanded]="activePopover() === 'priority'"
+                        (click)="togglePopover('priority', $event)"
+                        [title]="errors()['priority'] || priorityDetails().label"
+                      >
+                        <span class="tfm-dot" [class]="priorityDetails().dotClass"></span>
+                        <span class="tfm-chip-label">{{ priorityDetails().label }}</span>
+                      </button>
+                      @if (activePopover() === 'priority') {
+                        <div class="tfm-popover" role="dialog" appStopClickPropagation>
+                          <div class="tfm-popover__list">
+                            @for (opt of priorityOptionsList; track opt.value) {
+                              <button
+                                type="button"
+                                class="tfm-popover__item"
+                                [class.tfm-popover__item--selected]="priority() === opt.value"
+                                (click)="
+                                  setPriority(opt.value);
+                                  clearError('priority');
+                                  activePopover.set(null)
+                                "
+                              >
+                                <span class="tfm-dot" [class]="opt.dotClass"></span>
+                                <span class="tfm-popover__name">{{ opt.label }}</span>
+                                @if (priority() === opt.value) {
+                                  <svg class="tfm-popover__check" viewBox="0 0 24 24">
+                                    <path d="m5 12 4 4L19 7" />
+                                  </svg>
+                                }
+                              </button>
+                            }
+                          </div>
+                        </div>
+                      }
+                    </div>
+
+                    <!-- Due Date Chip -->
+                    <app-date-picker
+                      variant="chip"
+                      chipClass="tfm-chip"
+                      btnTestId="tfm-due-date-chip"
+                      emptyLabel="Due date"
+                      [value]="dueDate()"
+                      (valueChange)="dueDate.set($event)"
+                    />
+
+                    <!-- Module Chip -->
+                    <div class="tfm-chip-anchor">
+                      <button
+                        type="button"
+                        class="tfm-chip"
+                        [class.tfm-chip--error]="errors()['objectiveId']"
+                        [class.tfm-chip--active]="selectedObjectiveId()"
+                        [attr.aria-expanded]="activePopover() === 'module'"
+                        (click)="togglePopover('module', $event)"
+                        [title]="errors()['objectiveId'] || selectedModuleTitle()"
+                      >
+                        <svg class="tfm-chip-svg" viewBox="0 0 24 24" aria-hidden="true">
+                          <path
+                            d="M3 7v13a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-6l-2-2H5a2 2 0 0 0-2 2z"
+                          />
+                        </svg>
+                        <span class="tfm-chip-label">{{ selectedModuleTitle() }}</span>
+                      </button>
+                      @if (activePopover() === 'module') {
+                        <div class="tfm-popover" role="dialog" appStopClickPropagation>
+                          @if (modules().length > 4) {
+                            <div class="tfm-popover__search-box">
+                              <svg viewBox="0 0 24 24" aria-hidden="true">
+                                <circle cx="11" cy="11" r="8" />
+                                <path d="m21 21-4.3-4.3" />
+                              </svg>
+                              <input
+                                type="text"
+                                placeholder="Search milestones..."
+                                [value]="moduleSearchQuery()"
+                                (input)="moduleSearchQuery.set($any($event.target).value)"
+                              />
+                            </div>
+                          }
+                          <div class="tfm-popover__list">
+                            @for (m of filteredModules(); track m.objectiveId) {
+                              <button
+                                type="button"
+                                class="tfm-popover__item"
+                                [class.tfm-popover__item--selected]="
+                                  selectedObjectiveId() === m.objectiveId
+                                "
+                                (click)="
+                                  selectedObjectiveId.set(m.objectiveId);
+                                  clearError('objectiveId');
+                                  activePopover.set(null)
+                                "
+                              >
+                                <svg
+                                  class="tfm-chip-svg tfm-popover-item-icon"
+                                  viewBox="0 0 24 24"
+                                  aria-hidden="true"
+                                >
+                                  <path
+                                    d="M3 7v13a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-6l-2-2H5a2 2 0 0 0-2 2z"
+                                  />
+                                </svg>
+                                <span class="tfm-popover__name">{{ m.title }}</span>
+                              </button>
+                            }
+                          </div>
+                        </div>
+                      }
+                    </div>
+
+                    <!-- Sprint Chip -->
+                    <div class="tfm-chip-anchor">
+                      <button
+                        type="button"
+                        class="tfm-chip"
+                        [class.tfm-chip--active]="sprintId()"
+                        [attr.aria-expanded]="activePopover() === 'sprint'"
+                        (click)="togglePopover('sprint', $event)"
+                      >
+                        <svg class="tfm-chip-svg" viewBox="0 0 24 24" aria-hidden="true">
+                          <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2" />
+                        </svg>
+                        <span class="tfm-chip-label">{{ selectedSprintTitle() }}</span>
+                      </button>
+                      @if (activePopover() === 'sprint') {
+                        <div class="tfm-popover" role="dialog" appStopClickPropagation>
+                          <div class="tfm-popover__list">
+                            <button
+                              type="button"
+                              class="tfm-popover__item"
+                              [class.tfm-popover__item--selected]="!sprintId()"
+                              (click)="selectSprint('')"
+                            >
+                              <svg
+                                class="tfm-chip-svg tfm-popover-item-icon"
+                                viewBox="0 0 24 24"
+                                aria-hidden="true"
+                              >
+                                <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2" />
+                              </svg>
+                              <span class="tfm-popover__name">No sprint</span>
+                            </button>
+                            @for (s of availableSprints(); track s.id) {
+                              <button
+                                type="button"
+                                class="tfm-popover__item"
+                                [class.tfm-popover__item--selected]="sprintId() === s.id"
+                                (click)="selectSprint(s.id)"
+                              >
+                                <svg
+                                  class="tfm-chip-svg tfm-popover-item-icon"
+                                  viewBox="0 0 24 24"
+                                  aria-hidden="true"
+                                >
+                                  <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2" />
+                                </svg>
+                                <span class="tfm-popover__name">{{ s.name }}</span>
+                                @if (s.status === 'active') {
+                                  <span class="tfm-popover__badge tfm-popover__badge--active"
+                                    >Active</span
+                                  >
+                                }
+                              </button>
+                            }
+                          </div>
+                        </div>
+                      }
+                    </div>
+
+                    <!-- Category Chip -->
+                    <ng-container
+                      [ngTemplateOutlet]="createCategoryChipTpl"
+                      [ngTemplateOutletContext]="{ up: true }"
+                    />
+                  </div>
+
+                  @if (errors()['objectiveId']) {
+                    <span class="tfm__error tfm-field-error" role="alert">{{
+                      errors()['objectiveId']
+                    }}</span>
+                  }
+                  @if (errors()['categoryId']) {
+                    <span class="tfm__error tfm-field-error" role="alert">{{
+                      errors()['categoryId']
+                    }}</span>
+                  }
+                </div>
+
+                <!-- Level 3: More Fields (Estimated, Story Points, Attachments) -->
+                <div class="tfm-level3">
+                  <div class="tfm-more-divider">
+                    <button
+                      type="button"
+                      class="tfm-more-toggle"
+                      (click)="showMoreFields.set(!showMoreFields())"
+                      [attr.aria-expanded]="showMoreFields()"
+                      [title]="
+                        showMoreFields() ? 'Hide planning & details' : 'Show planning & details'
+                      "
+                    >
+                      <span class="tfm-more-title">Planning & Details</span>
+                      <svg
+                        class="tfm-more-chevron"
+                        [class.tfm-more-chevron--collapsed]="!showMoreFields()"
+                        viewBox="0 0 24 24"
+                        aria-hidden="true"
+                      >
+                        <polyline points="6 9 12 15 18 9"></polyline>
+                      </svg>
+                    </button>
+                    <div class="tfm-more-line"></div>
+                    <button
+                      type="button"
+                      class="tfm-more-action"
+                      (click)="showMoreFields.set(!showMoreFields())"
+                    >
+                      {{ showMoreFields() ? 'Hide' : 'Show' }}
+                    </button>
+                  </div>
+
+                  @if (showMoreFields()) {
+                    <div class="tfm-inline-fields">
+                      <!-- Estimated hours -->
+                      <div class="tfm-inline-field">
+                        <label class="tfm-inline-label" for="tfm-est-hours">Estimated</label>
+                        <div class="tfm-inline-box">
+                          <input
+                            id="tfm-est-hours"
+                            type="number"
+                            min="0"
+                            step="0.5"
+                            class="tfm-inline-input"
+                            placeholder="0"
+                            [value]="estimatedHoursDisplay()"
+                            (input)="onEstimatedHoursChange($any($event.target).value)"
+                          />
+                          <span class="tfm-inline-unit">h</span>
+                        </div>
+                      </div>
+
+                      <!-- Story points -->
+                      <div class="tfm-inline-field">
+                        <label class="tfm-inline-label" for="tfm-story-points">Story points</label>
+                        <div class="tfm-inline-box">
+                          <input
+                            id="tfm-story-points"
+                            type="number"
+                            min="0"
+                            step="1"
+                            class="tfm-inline-input"
+                            placeholder="0"
+                            [value]="storyPointsDisplay()"
+                            (input)="onStoryPointsChange($any($event.target).value)"
+                          />
+                          <span class="tfm-inline-unit">pts</span>
+                        </div>
+                      </div>
+
+                      <!-- Attachments -->
+                      <div class="tfm-inline-field">
+                        <span class="tfm-inline-label">Attachments</span>
+                        <app-task-attachment-list
+                          [files]="attachedFiles()"
+                          (fileSelected)="onAttachmentFilesSelected($event)"
+                          (removed)="removeAttachedFile($event)"
+                          (downloadRequested)="downloadAttachment($event)"
+                        />
+                      </div>
+                    </div>
+                  }
+                </div>
+
+                <app-monitor-warning-callout [warnings]="loadWarnings()" />
+
+                @if (allocationHint()) {
+                  <p class="tfm__error tfm-banner-error" role="alert" data-testid="allocation-hint">
+                    Not enough allocation ({{ allocationHint()!.availableSlackHours }}h available).
+                    Edit the module's allocated hours, then try again.
+                  </p>
+                } @else if (errorMessage()) {
+                  <p class="tfm__error tfm-banner-error" role="alert">{{ errorMessage() }}</p>
+                }
+              } @else if (task(); as t) {
+                <div class="tfm-doc-layout">
+                  <!-- Big Editable Document Title -->
+                  <div class="tfm-doc-title-block">
+                    <input
+                      #taskTitleInput
+                      type="text"
+                      class="tfm-doc-title-input"
+                      [class.tfm-doc-title-input--error]="errors()['title']"
+                      [value]="title()"
+                      (input)="title.set($any($event.target).value)"
+                      placeholder="Work item title"
+                      aria-label="Work item title"
+                    />
+                    @if (errors()['title']) {
+                      <span class="tfm__error tfm-title-error" role="alert">{{
+                        errors()['title']
+                      }}</span>
+                    }
+                  </div>
+
+                  <!-- ClickUp 2-Column Property Grid -->
+                  <div class="tfm-prop-grid">
+                    <!-- LEFT COLUMN -->
+                    <div class="tfm-prop-col">
+                      <!-- 1. Status -->
+                      <div class="tfm-prop-row">
+                        <span class="tfm-prop-label">
+                          <svg viewBox="0 0 24 24" aria-hidden="true">
+                            <circle cx="12" cy="12" r="9" />
+                            <path d="M12 7v5l3 3" />
+                          </svg>
+                          <span>Status</span>
+                        </span>
+                        <div class="tfm-prop-value tfm-chip-anchor">
+                          <button
+                            type="button"
+                            class="tfm-status-pill"
+                            [attr.aria-expanded]="activePopover() === 'status'"
+                            (click)="togglePopover('status', $event)"
+                          >
+                            <span class="tfm-status-pill__text">{{ currentStatusName() }}</span>
+                          </button>
+                          @if (activePopover() === 'status') {
+                            <div class="tfm-popover" role="dialog" appStopClickPropagation>
+                              <div class="tfm-popover__list">
+                                @for (s of availableStatuses(); track s.id) {
+                                  <button
+                                    type="button"
+                                    class="tfm-popover__item"
+                                    [class.tfm-popover__item--selected]="statusId() === s.id"
+                                    (click)="selectStatus(s.id)"
+                                  >
+                                    <span class="tfm-popover__name">{{ s.name }}</span>
+                                    @if (statusId() === s.id) {
+                                      <svg class="tfm-popover__check" viewBox="0 0 24 24">
+                                        <path d="m5 12 4 4L19 7" />
+                                      </svg>
+                                    }
+                                  </button>
+                                }
+                              </div>
+                            </div>
+                          }
+                        </div>
+                      </div>
+
+                      <!-- 2. Dates -->
+                      <div class="tfm-prop-row">
+                        <span class="tfm-prop-label">
+                          <svg viewBox="0 0 24 24" aria-hidden="true">
+                            <rect x="3" y="4" width="18" height="17" rx="2" />
+                            <path d="M16 2v4M8 2v4M3 10h18" />
+                          </svg>
+                          <span>Dates</span>
+                        </span>
+                        <div class="tfm-prop-value">
+                          <app-date-picker
+                            variant="chip"
+                            chipClass="tfm-chip tfm-chip--clean"
+                            btnTestId="tfm-due-date-edit-chip"
+                            emptyLabel="Empty"
+                            [value]="dueDate()"
+                            (valueChange)="dueDate.set($event)"
+                          />
+                        </div>
+                      </div>
+
+                      <!-- 3. Sprint -->
+                      <div class="tfm-prop-row">
+                        <span class="tfm-prop-label">
+                          <svg viewBox="0 0 24 24" aria-hidden="true">
+                            <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2" />
+                          </svg>
+                          <span>Sprint</span>
+                        </span>
+                        <div class="tfm-prop-value tfm-chip-anchor">
+                          <button
+                            type="button"
+                            class="tfm-chip tfm-chip--clean"
+                            [class.tfm-chip--empty]="!sprintId()"
+                            [attr.aria-expanded]="activePopover() === 'sprint'"
+                            (click)="togglePopover('sprint', $event)"
+                          >
+                            <span class="tfm-chip-label">{{
+                              sprintId() ? selectedSprintTitle() : 'Empty'
+                            }}</span>
+                          </button>
+                          @if (activePopover() === 'sprint') {
+                            <div class="tfm-popover" role="dialog" appStopClickPropagation>
+                              <div class="tfm-popover__list">
+                                <button
+                                  type="button"
+                                  class="tfm-popover__item"
+                                  [class.tfm-popover__item--selected]="!sprintId()"
+                                  (click)="selectSprint(''); activePopover.set(null)"
+                                >
+                                  <svg
+                                    class="tfm-chip-svg tfm-popover-item-icon"
+                                    viewBox="0 0 24 24"
+                                    aria-hidden="true"
+                                  >
+                                    <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2" />
+                                  </svg>
+                                  <span class="tfm-popover__name">No sprint</span>
+                                </button>
+                                @for (s of availableSprints(); track s.id) {
+                                  <button
+                                    type="button"
+                                    class="tfm-popover__item"
+                                    [class.tfm-popover__item--selected]="sprintId() === s.id"
+                                    (click)="selectSprint(s.id); activePopover.set(null)"
+                                  >
+                                    <svg
+                                      class="tfm-chip-svg tfm-popover-item-icon"
+                                      viewBox="0 0 24 24"
+                                      aria-hidden="true"
+                                    >
+                                      <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2" />
+                                    </svg>
+                                    <span class="tfm-popover__name">{{ s.name }}</span>
+                                    @if (s.status === 'active') {
+                                      <span class="tfm-popover__badge tfm-popover__badge--active"
+                                        >Active</span
+                                      >
+                                    }
+                                    @if (sprintId() === s.id) {
+                                      <svg class="tfm-popover__check" viewBox="0 0 24 24">
+                                        <path d="m5 12 4 4L19 7" />
+                                      </svg>
+                                    }
+                                  </button>
+                                }
+                              </div>
+                            </div>
+                          }
+                        </div>
+                      </div>
+
+                      <!-- 4. Time estimate -->
+                      <div class="tfm-prop-row">
+                        <span class="tfm-prop-label">
+                          <svg viewBox="0 0 24 24" aria-hidden="true">
+                            <path
+                              d="M5 22h14M5 2h14M17 22v-4.172a2 2 0 0 0-.586-1.414L12 12l-4.414 4.414A2 2 0 0 0 7 17.828V22M7 2v4.172a2 2 0 0 0 .586 1.414L12 12l4.414-4.414A2 2 0 0 0 17 6.172V2"
+                            />
+                          </svg>
+                          <span>Time estimate</span>
+                        </span>
+                        <div class="tfm-prop-value">
+                          <div
+                            role="presentation"
+                            class="tfm-inline-prop-box"
+                            (click)="timeEstimateInput.focus()"
+                          >
+                            <input
+                              #timeEstimateInput
+                              type="number"
+                              min="0"
+                              step="0.5"
+                              class="tfm-inline-prop-input"
+                              placeholder="Empty"
+                              [style.width.ch]="
+                                inlineInputWidthCh(estimatedHoursDisplay(), 'Empty')
+                              "
+                              [value]="estimatedHoursDisplay()"
+                              (input)="onEstimatedHoursChange($any($event.target).value)"
+                            />
+                            @if (estimatedHours() != null) {
+                              <span class="tfm-inline-prop-unit">h</span>
+                            }
+                          </div>
+                        </div>
+                      </div>
+
+                      <!-- 4. Track time -->
+                      <div class="tfm-prop-row">
+                        <span class="tfm-prop-label">
+                          <svg viewBox="0 0 24 24" aria-hidden="true">
+                            <circle cx="12" cy="12" r="8" />
+                            <path d="M12 8v4l3 2" />
+                          </svg>
+                          <span>Track time</span>
+                        </span>
+                        <div class="tfm-prop-value tfm-prop-value--clock">
+                          @if (isAssignee()) {
+                            <app-task-clock-widget
+                              [task]="widgetTask()!"
+                              [isAssignee]="isAssignee()"
+                              [compact]="true"
+                              [hasOpenSessionMine]="hasOpenSessionMine()"
+                              [hasOpenSessionOtherEmployee]="hasOpenSessionOtherEmployee()"
+                              (clockedIn)="onTaskClockedIn()"
+                              (pushed)="onTaskPushed($event)"
+                            />
+                          } @else {
+                            <div class="tfm-clock-readonly">
+                              <span class="tfm-clock-readonly__timer">
+                                <svg viewBox="0 0 24 24" aria-hidden="true">
+                                  <circle cx="12" cy="12" r="8" />
+                                  <path d="M12 8v4l3 2" />
+                                </svg>
+                                <span>{{ totalTimeLabelForReadonly() }}</span>
+                              </span>
+                              <span
+                                class="tfm-clock-readonly__badge"
+                                title="Only the assigned employee can clock in on this task"
+                                >Not assigned to you</span
+                              >
+                            </div>
+                          }
+                        </div>
+                      </div>
+                    </div>
+
+                    <!-- RIGHT COLUMN -->
+                    <div class="tfm-prop-col">
+                      <!-- 1. Assignees -->
+                      <div class="tfm-prop-row">
+                        <span class="tfm-prop-label">
+                          <svg viewBox="0 0 24 24" aria-hidden="true">
+                            <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
+                            <circle cx="9" cy="7" r="4" />
+                            <path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75" />
+                          </svg>
+                          <span>Assignees</span>
+                        </span>
+                        <div class="tfm-prop-value tfm-chip-anchor">
+                          @if (isObjectiveOwner()) {
+                            <button
+                              type="button"
+                              class="tfm-chip tfm-chip--clean"
+                              [class.tfm-chip--empty]="!assigneeEmployeeId()"
+                              [attr.aria-expanded]="activePopover() === 'assignee'"
+                              (click)="togglePopover('assignee', $event)"
+                            >
+                              @if (assigneeEmployeeId()) {
+                                <app-avatar
+                                  class="tfm-avatar-circle"
+                                  [avatarUrl]="assigneeAvatarUrl()"
+                                  [userName]="assigneeName()"
+                                  size="sm"
+                                />
+                                <span class="tfm-chip-label">{{ assigneeName() }}</span>
+                              } @else {
+                                <span class="tfm-chip-label">Empty</span>
+                              }
+                            </button>
+                            @if (activePopover() === 'assignee') {
+                              <div class="tfm-popover-container" appStopClickPropagation>
+                                <app-task-assignee-dropdown
+                                  [members]="assignableMembers()"
+                                  [selectedId]="assigneeEmployeeId()"
+                                  [allowUnassigned]="task()?.taskKind !== 'employee_checklist'"
+                                  (selected)="
+                                    assigneeEmployeeId.set($event ?? ''); activePopover.set(null)
+                                  "
+                                  (closed)="activePopover.set(null)"
+                                />
+                              </div>
+                            }
+                          } @else {
+                            <div
+                              class="tfm-chip tfm-chip--clean tfm-chip--readonly"
+                              [title]="'Only objective owners can reassign this task'"
+                            >
+                              @if (assigneeEmployeeId()) {
+                                <app-avatar
+                                  class="tfm-avatar-circle"
+                                  [avatarUrl]="assigneeAvatarUrl()"
+                                  [userName]="assigneeName()"
+                                  size="sm"
+                                />
+                                <span class="tfm-chip-label">{{ assigneeName() }}</span>
+                              } @else {
+                                <span class="tfm-chip-label">Unassigned</span>
+                              }
+                            </div>
+                          }
+                        </div>
+                      </div>
+
+                      <!-- 2. Priority -->
+                      <div class="tfm-prop-row">
+                        <span class="tfm-prop-label">
+                          <svg viewBox="0 0 24 24" aria-hidden="true">
+                            <path
+                              d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1zM4 22v-7"
+                            />
+                          </svg>
+                          <span>Priority</span>
+                        </span>
+                        <div class="tfm-prop-value tfm-chip-anchor">
+                          <button
+                            type="button"
+                            class="tfm-chip tfm-chip--clean"
+                            [attr.aria-expanded]="activePopover() === 'priority'"
+                            (click)="togglePopover('priority', $event)"
+                          >
+                            <span class="tfm-dot" [class]="priorityDetails().dotClass"></span>
+                            <span class="tfm-chip-label">{{ priorityDetails().label }}</span>
+                          </button>
+                          @if (activePopover() === 'priority') {
+                            <div class="tfm-popover" role="dialog" appStopClickPropagation>
+                              <div class="tfm-popover__list">
+                                @for (opt of priorityOptionsList; track opt.value) {
+                                  <button
+                                    type="button"
+                                    class="tfm-popover__item"
+                                    [class.tfm-popover__item--selected]="priority() === opt.value"
+                                    (click)="setPriority(opt.value); activePopover.set(null)"
+                                  >
+                                    <span class="tfm-dot" [class]="opt.dotClass"></span>
+                                    <span class="tfm-popover__name">{{ opt.label }}</span>
+                                    @if (priority() === opt.value) {
+                                      <svg class="tfm-popover__check" viewBox="0 0 24 24">
+                                        <path d="m5 12 4 4L19 7" />
+                                      </svg>
+                                    }
+                                  </button>
+                                }
+                              </div>
+                            </div>
+                          }
+                        </div>
+                      </div>
+
+                      <!-- 3. Story points -->
+                      <div class="tfm-prop-row">
+                        <span class="tfm-prop-label">
+                          <svg viewBox="0 0 24 24" aria-hidden="true">
+                            <circle cx="12" cy="12" r="10" />
+                            <circle cx="12" cy="12" r="6" />
+                            <circle cx="12" cy="12" r="2" />
+                          </svg>
+                          <span>Story points</span>
+                        </span>
+                        <div class="tfm-prop-value">
+                          <div
+                            role="presentation"
+                            class="tfm-inline-prop-box"
+                            (click)="storyPointsInput.focus()"
+                          >
+                            <input
+                              #storyPointsInput
+                              type="number"
+                              min="0"
+                              step="1"
+                              class="tfm-inline-prop-input"
+                              placeholder="Empty"
+                              [style.width.ch]="inlineInputWidthCh(storyPointsDisplay(), 'Empty')"
+                              [value]="storyPointsDisplay()"
+                              (input)="onStoryPointsChange($any($event.target).value)"
+                            />
+                            @if (storyPoints() != null) {
+                              <span class="tfm-inline-prop-unit">pts</span>
+                            }
+                          </div>
+                        </div>
+                      </div>
+
+                      <!-- 4. Category / Tags -->
+                      <div class="tfm-prop-row">
+                        <span class="tfm-prop-label">
+                          <svg viewBox="0 0 24 24" aria-hidden="true">
+                            <path
+                              d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"
+                            />
+                            <circle cx="7" cy="7" r="1.5" />
+                          </svg>
+                          <span>Tags</span>
+                        </span>
+                        <div class="tfm-prop-value tfm-chip-anchor">
+                          <button
+                            type="button"
+                            class="tfm-chip tfm-chip--clean"
+                            [attr.aria-expanded]="activePopover() === 'category'"
+                            (click)="togglePopover('category', $event)"
+                          >
+                            <span class="tfm-chip-label">{{ categoryName() || 'Empty' }}</span>
+                          </button>
+                          @if (activePopover() === 'category') {
+                            <div class="tfm-popover" role="dialog" appStopClickPropagation>
+                              <div class="tfm-popover__list">
+                                @for (c of pickableCategories(); track c.id) {
+                                  <button
+                                    type="button"
+                                    class="tfm-popover__item"
+                                    [class.tfm-popover__item--selected]="categoryId() === c.id"
+                                    (click)="selectCategory(c.id)"
+                                  >
+                                    <svg
+                                      class="tfm-chip-svg tfm-popover-item-icon"
+                                      viewBox="0 0 24 24"
+                                      aria-hidden="true"
+                                    >
+                                      <path
+                                        d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"
+                                      />
+                                      <circle cx="7" cy="7" r="1.5" />
+                                    </svg>
+                                    <span class="tfm-popover__name">{{ c.name }}</span>
+                                  </button>
+                                }
+                              </div>
+                            </div>
+                          }
+                        </div>
+                      </div>
+
+                      <!-- 5. Progress -->
+                      <div class="tfm-prop-row">
+                        <span class="tfm-prop-label">
+                          <svg viewBox="0 0 24 24" aria-hidden="true">
+                            <polyline points="22 12 18 12 15 21 9 3 6 12 2 12" />
+                          </svg>
+                          <span>Progress</span>
+                        </span>
+                        <div class="tfm-prop-value">
+                          <div
+                            role="presentation"
+                            class="tfm-inline-prop-box"
+                            (click)="progressPercentInput.focus()"
+                          >
+                            <input
+                              #progressPercentInput
+                              type="number"
+                              min="0"
+                              max="100"
+                              class="tfm-inline-prop-input tfm-inline-prop-input--progress"
+                              placeholder="0"
+                              [style.width.ch]="inlineInputWidthCh(progressPercentDisplay(), '0')"
+                              [value]="progressPercentDisplay()"
+                              (input)="onProgressPercentChange($any($event.target).value)"
+                            />
+                            <span class="tfm-inline-prop-unit">%</span>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+
+                  <!-- Subtle Divider -->
+                  <div class="tfm-doc-divider"></div>
+
+                  <!-- Description Area: read mode until the user clicks into it -->
+                  <div
+                    class="tfm-doc-section tfm-description-section"
+                    data-testid="task-description-section"
+                  >
+                    <app-rich-text-editor
+                      #descRte
+                      [initialHtml]="description()"
+                      [cssStyles]="false"
+                      placeholder="Add description"
+                      [maxLength]="limits.richTextDescription"
+                      (htmlChange)="description.set($event)"
+                      (filesAttached)="onAttachmentFilesSelected($event)"
+                      (uploadFailed)="errorMessage.set($event)"
+                    />
+                  </div>
+
+                  <!-- Subtasks Section (Edit Mode) -->
+                  @if (currentEffectiveMode() === 'edit' && task(); as t) {
+                    @if (!t.parentTaskId) {
+                      @if (displayedSubtasks().length > 0) {
+                        <ng-container
+                          [ngTemplateOutlet]="subtasksSectionTpl"
+                          [ngTemplateOutletContext]="{ isCreateMode: false, parentTaskId: t.id }"
+                        />
+                      } @else if (addingSubtask()) {
+                        <div class="tfm-subtasks-section">
+                          <div class="tfm-subtask-header">
+                            <div class="tfm-subtask-header-left">
+                              <button
+                                type="button"
+                                class="tfm-subtask-collapse-btn"
+                                (click)="cancelAddSubtask()"
+                              >
+                                <svg
+                                  class="tfm-subtask-chevron-icon"
+                                  viewBox="0 0 24 24"
+                                  fill="currentColor"
+                                  aria-hidden="true"
+                                >
+                                  <path d="M7 10l5 5 5-5z" />
+                                </svg>
+                                <span class="tfm-subtask-header-title">Add subtask</span>
+                              </button>
+                            </div>
+                          </div>
+                          <ng-container
+                            [ngTemplateOutlet]="subtaskCreateRowTpl"
+                            [ngTemplateOutletContext]="{ parentTaskId: t.id }"
+                          />
+                        </div>
+                      }
+                    }
+                  }
+
+                  <!-- Quick Actions List (Add subtask when 0 subtasks, Attach File when empty) -->
+                  <div class="tfm-actions-list">
+                    @if (
+                      currentEffectiveMode() === 'edit' &&
+                      task() &&
+                      task()?.taskKind !== 'employee_checklist' &&
+                      !task()?.parentTaskId &&
+                      displayedSubtasks().length === 0 &&
+                      !addingSubtask()
+                    ) {
+                      <button
+                        type="button"
+                        class="tfm-action-row"
+                        data-testid="add-subtask-button"
+                        (click)="startAddSubtask()"
+                      >
+                        <span class="tfm-action-icon">
                           <svg
-                            viewBox="0 0 24 24"
-                            width="16"
-                            height="16"
+                            viewBox="0 0 16 16"
                             fill="none"
                             stroke="currentColor"
-                            stroke-width="2"
+                            stroke-width="1.5"
                             stroke-linecap="round"
                             stroke-linejoin="round"
                             aria-hidden="true"
                           >
-                            <line x1="3" y1="6" x2="13" y2="6"></line>
-                            <line x1="3" y1="12" x2="9" y2="12"></line>
-                            @if (activitySortOrder() === 'desc') {
-                              <polyline points="15 15 18 18 21 15"></polyline>
-                              <line x1="18" y1="6" x2="18" y2="18"></line>
-                            } @else {
-                              <polyline points="15 9 18 6 21 9"></polyline>
-                              <line x1="18" y1="6" x2="18" y2="18"></line>
-                            }
+                            <circle cx="3.5" cy="4.5" r="1.75" />
+                            <circle cx="11.5" cy="11.5" r="1.75" />
+                            <path d="M3.5 6.25v2.25a2.5 2.5 0 0 0 2.5 2.5h3.75" />
                           </svg>
-                        </button>
-                      </div>
-                    </div>
-
-                    <!-- Comments component: always mounted for test compatibility and state retention, visible on Comments & All tabs -->
-                    <div [hidden]="activityTab() !== 'comments' && activityTab() !== 'all'">
-                      <app-task-comments
-                        [taskId]="tid"
-                        [projectId]="projectId()"
-                        [sortOrder]="activitySortOrder()"
-                        (countChange)="commentCount.set($event)"
+                        </span>
+                        <span>Add subtask</span>
+                      </button>
+                    }
+                    @if (attachedFiles().length === 0) {
+                      <app-task-attachment-list
+                        [files]="attachedFiles()"
+                        (fileSelected)="onAttachmentFilesSelected($event)"
+                        (removed)="removeAttachedFile($event)"
+                        (downloadRequested)="downloadAttachment($event)"
                       />
-                    </div>
-
-                    @if (activityEmptyState(); as empty) {
-                      <div class="tfm-activity-empty" data-testid="activity-empty-state">
-                        <svg
-                          class="tfm-activity-empty__icon"
-                          viewBox="0 0 40 32"
-                          width="40"
-                          height="32"
-                          fill="none"
-                          aria-hidden="true"
-                        >
-                          <path
-                            d="M4 4.5A3.5 3.5 0 0 1 7.5 1h17A3.5 3.5 0 0 1 28 4.5v10a3.5 3.5 0 0 1-3.5 3.5H13l-5.5 4.5V18H7.5A3.5 3.5 0 0 1 4 14.5z"
-                            fill="var(--color-surface)"
-                            stroke="currentColor"
-                            stroke-width="1.6"
-                            stroke-linejoin="round"
-                          />
-                          <circle cx="11" cy="9.5" r="1.3" fill="currentColor" />
-                          <circle cx="16" cy="9.5" r="1.3" fill="currentColor" />
-                          <circle cx="21" cy="9.5" r="1.3" fill="currentColor" />
-                          <path
-                            d="M31 9h1.5A3.5 3.5 0 0 1 36 12.5v8a3.5 3.5 0 0 1-3.5 3.5H32v4l-4.5-4H20a3.5 3.5 0 0 1-3.5-3.5V21"
-                            stroke="currentColor"
-                            stroke-width="1.6"
-                            stroke-linejoin="round"
-                            opacity="0.55"
-                          />
-                        </svg>
-                        <p class="tfm-activity-empty__title">{{ empty.title }}</p>
-                        <p class="tfm-activity-empty__text">{{ empty.text }}</p>
-                      </div>
-                    }
-
-                    @if (
-                      (activityTab() === 'history' || activityTab() === 'all') &&
-                      sortedHistoryEntries().length > 0
-                    ) {
-                      <div class="tfm-activity-feed-wrap">
-                        @if (activityTab() === 'all' && (commentCount() ?? 0) > 0) {
-                          <div class="tfm-activity-feed-divider">
-                            <span>History & Changes</span>
-                          </div>
-                        }
-                        <app-task-history-feed
-                          [entries]="sortedHistoryEntries()"
-                          (reasonSaved)="reloadHistory()"
-                        />
-                      </div>
-                    }
-
-                    @if (activityTab() === 'work_log' && workLogEntries().length > 0) {
-                      <div class="tfm-activity-feed-wrap">
-                        <app-task-history-feed
-                          [entries]="workLogEntries()"
-                          (reasonSaved)="reloadHistory()"
-                        />
-                      </div>
                     }
                   </div>
-                }
 
-                <app-monitor-warning-callout [warnings]="loadWarnings()" />
+                  <!-- Attachments Section (when files exist) -->
+                  @if (attachedFiles().length > 0) {
+                    <div class="tfm-doc-section">
+                      <div class="tfm-doc-section-head">
+                        <span class="tfm-doc-section-icon">
+                          <svg viewBox="0 0 24 24" aria-hidden="true">
+                            <path
+                              d="m21.44 11.05-9.19 9.19a6 6 0 0 1-8.49-8.49l8.57-8.57A4 4 0 1 1 18 8.84l-8.59 8.57a2 2 0 0 1-2.83-2.83l8.49-8.48"
+                            />
+                          </svg>
+                        </span>
+                        <span class="tfm-doc-section-title">Attachments</span>
+                        <span class="tfm-doc-count">{{ attachedFiles().length }}</span>
+                      </div>
+                      <app-task-attachment-list
+                        [files]="attachedFiles()"
+                        (fileSelected)="onAttachmentFilesSelected($event)"
+                        (removed)="removeAttachedFile($event)"
+                        (downloadRequested)="downloadAttachment($event)"
+                      />
+                    </div>
+                  }
 
-                @if (errorMessage()) {
-                  <p class="tfm__error tfm-banner-error" role="alert">{{ errorMessage() }}</p>
-                }
-              </div>
-            }
+                  <!-- Unified Activity Hub (matching image reference) -->
+                  @if (!readOnly() && currentEffectiveMode() === 'edit' && taskId(); as tid) {
+                    <div class="tfm-activity-section" data-testid="task-activity-section">
+                      <!-- Activity Header & Tabs -->
+                      <div class="tfm-activity-header">
+                        <h3 class="tfm-activity-title">Activity</h3>
+                        <div class="tfm-activity-controls">
+                          <div class="tfm-activity-tabs" role="tablist" aria-label="Activity views">
+                            <button
+                              type="button"
+                              class="tfm-activity-tab"
+                              [class.tfm-activity-tab--active]="activityTab() === 'all'"
+                              (click)="setActivityTab('all')"
+                              data-testid="tab-all"
+                            >
+                              All
+                            </button>
+                            <button
+                              type="button"
+                              class="tfm-activity-tab"
+                              [class.tfm-activity-tab--active]="activityTab() === 'comments'"
+                              (click)="setActivityTab('comments')"
+                              data-testid="tab-comments"
+                            >
+                              Comments
+                            </button>
+                            <button
+                              type="button"
+                              class="tfm-activity-tab"
+                              [class.tfm-activity-tab--active]="activityTab() === 'history'"
+                              (click)="setActivityTab('history')"
+                              data-testid="tab-history"
+                            >
+                              History
+                            </button>
+                            <button
+                              type="button"
+                              class="tfm-activity-tab"
+                              [class.tfm-activity-tab--active]="activityTab() === 'work_log'"
+                              (click)="setActivityTab('work_log')"
+                              data-testid="tab-work-log"
+                            >
+                              Work log
+                            </button>
+                          </div>
+
+                          <button
+                            type="button"
+                            class="tfm-activity-sort-btn"
+                            [attr.aria-label]="
+                              activitySortOrder() === 'desc'
+                                ? 'Sort: Newest first'
+                                : 'Sort: Oldest first'
+                            "
+                            [title]="
+                              activitySortOrder() === 'desc'
+                                ? 'Newest first (click for oldest)'
+                                : 'Oldest first (click for newest)'
+                            "
+                            (click)="toggleActivitySort()"
+                            data-testid="sort-activity-btn"
+                          >
+                            <svg
+                              viewBox="0 0 24 24"
+                              width="16"
+                              height="16"
+                              fill="none"
+                              stroke="currentColor"
+                              stroke-width="2"
+                              stroke-linecap="round"
+                              stroke-linejoin="round"
+                              aria-hidden="true"
+                            >
+                              <line x1="3" y1="6" x2="13" y2="6"></line>
+                              <line x1="3" y1="12" x2="9" y2="12"></line>
+                              @if (activitySortOrder() === 'desc') {
+                                <polyline points="15 15 18 18 21 15"></polyline>
+                                <line x1="18" y1="6" x2="18" y2="18"></line>
+                              } @else {
+                                <polyline points="15 9 18 6 21 9"></polyline>
+                                <line x1="18" y1="6" x2="18" y2="18"></line>
+                              }
+                            </svg>
+                          </button>
+                        </div>
+                      </div>
+
+                      <!-- Comments component: always mounted for test compatibility and state retention, visible on Comments & All tabs -->
+                      <div [hidden]="activityTab() !== 'comments' && activityTab() !== 'all'">
+                        <app-task-comments
+                          [taskId]="tid"
+                          [projectId]="projectId()"
+                          [sortOrder]="activitySortOrder()"
+                          (countChange)="commentCount.set($event)"
+                        />
+                      </div>
+
+                      @if (activityEmptyState(); as empty) {
+                        <div class="tfm-activity-empty" data-testid="activity-empty-state">
+                          <svg
+                            class="tfm-activity-empty__icon"
+                            viewBox="0 0 40 32"
+                            width="40"
+                            height="32"
+                            fill="none"
+                            aria-hidden="true"
+                          >
+                            <path
+                              d="M4 4.5A3.5 3.5 0 0 1 7.5 1h17A3.5 3.5 0 0 1 28 4.5v10a3.5 3.5 0 0 1-3.5 3.5H13l-5.5 4.5V18H7.5A3.5 3.5 0 0 1 4 14.5z"
+                              fill="var(--color-surface)"
+                              stroke="currentColor"
+                              stroke-width="1.6"
+                              stroke-linejoin="round"
+                            />
+                            <circle cx="11" cy="9.5" r="1.3" fill="currentColor" />
+                            <circle cx="16" cy="9.5" r="1.3" fill="currentColor" />
+                            <circle cx="21" cy="9.5" r="1.3" fill="currentColor" />
+                            <path
+                              d="M31 9h1.5A3.5 3.5 0 0 1 36 12.5v8a3.5 3.5 0 0 1-3.5 3.5H32v4l-4.5-4H20a3.5 3.5 0 0 1-3.5-3.5V21"
+                              stroke="currentColor"
+                              stroke-width="1.6"
+                              stroke-linejoin="round"
+                              opacity="0.55"
+                            />
+                          </svg>
+                          <p class="tfm-activity-empty__title">{{ empty.title }}</p>
+                          <p class="tfm-activity-empty__text">{{ empty.text }}</p>
+                        </div>
+                      }
+
+                      @if (
+                        (activityTab() === 'history' || activityTab() === 'all') &&
+                        sortedHistoryEntries().length > 0
+                      ) {
+                        <div class="tfm-activity-feed-wrap">
+                          @if (activityTab() === 'all' && (commentCount() ?? 0) > 0) {
+                            <div class="tfm-activity-feed-divider">
+                              <span>History & Changes</span>
+                            </div>
+                          }
+                          <app-task-history-feed
+                            [entries]="sortedHistoryEntries()"
+                            (reasonSaved)="reloadHistory()"
+                          />
+                        </div>
+                      }
+
+                      @if (activityTab() === 'work_log' && workLogEntries().length > 0) {
+                        <div class="tfm-activity-feed-wrap">
+                          <app-task-history-feed
+                            [entries]="workLogEntries()"
+                            (reasonSaved)="reloadHistory()"
+                          />
+                        </div>
+                      }
+                    </div>
+                  }
+
+                  <app-monitor-warning-callout [warnings]="loadWarnings()" />
+
+                  @if (errorMessage()) {
+                    <p class="tfm__error tfm-banner-error" role="alert">{{ errorMessage() }}</p>
+                  }
+                </div>
+              }
             </fieldset>
           </div>
 
@@ -4963,7 +4972,9 @@ export class TaskFormModalComponent {
   /** The task itself, or the principal's task for their planning delegate (read-only view). */
   private readTask(taskId: string) {
     const forEmployeeId = this.actingFor();
-    return forEmployeeId ? this.taskApi.getTaskById(taskId, forEmployeeId) : this.taskApi.getTaskById(taskId);
+    return forEmployeeId
+      ? this.taskApi.getTaskById(taskId, forEmployeeId)
+      : this.taskApi.getTaskById(taskId);
   }
 
   private scheduleLoadCheck(
@@ -5502,7 +5513,11 @@ export class TaskFormModalComponent {
       if (this.readOnly()) {
         // The member list is project-members-only; the read-only view names the principal it reads for instead.
         const principal = this.actingFor();
-        this.assignableMembers.set(principal ? [{ employeeId: principal, name: this.actingForName() ?? 'Assignee', avatarUrl: null }] : []);
+        this.assignableMembers.set(
+          principal
+            ? [{ employeeId: principal, name: this.actingForName() ?? 'Assignee', avatarUrl: null }]
+            : [],
+        );
       } else {
         await this.loadMembers();
       }
