@@ -61,6 +61,21 @@ export const LeaveApprovalStore = signalStore(
         patchState(store, { allLoading: false, allError: toSafeErrorMessage(err, 'Failed to load requests.') });
       }
     },
+    /** Reloads the table and the open request after someone else changed one, without the loading state. */
+    async refreshAfterChange(): Promise<void> {
+      const open = store.detail()?.requestId;
+      const source = store.detailSource();
+      const filter = store.allFilter();
+      const [all, detail] = await Promise.all([
+        firstValueFrom(api.listAll(filter)).catch(() => null),
+        open
+          ? firstValueFrom(source === 'ledger' ? api.getLedgerDetail(open) : api.getDetail(open)).catch(() => null)
+          : null
+      ]);
+      // A filter picked meanwhile loads its own rows; these belong to the old one.
+      if (all && store.allFilter() === filter) patchState(store, { all });
+      if (detail && store.detail()?.requestId === open) patchState(store, { detail });
+    },
     async loadDetail(requestId: string, source: 'approval' | 'ledger' = 'approval'): Promise<void> {
       patchState(store, { detailLoading: true, detailError: null, detailSource: source });
       try {

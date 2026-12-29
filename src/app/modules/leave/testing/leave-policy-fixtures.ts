@@ -5,6 +5,6 @@ export function sampleRules(): LeavePolicyRules {
   return {
     amountHours: 8, amountPeriod: 'month', carryForwardCapHours: null, carryForwardExpiryMonths: null,
     eligibleFrom: 'immediately', eligibleAfterMonths: null, minimumNoticeDays: 0, minRequestHours: 1,
-    maxRequestHours: null, maxTeamAbsencePercent: null, approvalMode: 'any_one', blackouts: []
+    maxRequestHours: null, maxTeamAbsencePercent: null, approvalMode: 'any_one', approvers: [{ kind: 'usual', employeeId: null }], blackouts: []
   };
 }

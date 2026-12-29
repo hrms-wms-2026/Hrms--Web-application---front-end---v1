@@ -12,6 +12,7 @@ export interface TimeOffSettingsTab {
 export const TIME_OFF_SETTINGS_TABS: readonly TimeOffSettingsTab[] = [
   { path: 'types', label: 'Time Off Types', permissions: ['leave:read', 'leave:manage'] },
   { path: 'policies', label: 'Time Off Policies', permissions: ['leave:manage'] },
+  { path: 'approvers', label: 'Who approves', permissions: ['leave:manage'] },
   { path: 'entitlements', label: 'Entitlements', permissions: ['leave:read', 'leave:manage'] },
   { path: 'holidays', label: 'Holidays', permissions: ['leave:manage'] },
   { path: 'blackouts', label: 'Blackout days', permissions: ['leave:manage'] },
@@ -42,6 +43,7 @@ export const TIME_OFF_SETTINGS_TABS: readonly TimeOffSettingsTab[] = [
         text-decoration: none;
         display: inline-flex;
         align-items: center;
+        flex-shrink: 0;
       }
     `,
   ],

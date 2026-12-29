@@ -38,6 +38,16 @@ describe('LeaveApprovalStore', () => {
     httpMock.expectOne(`${environment.apiUrl}/leave/requests/all?status=rejected`).flush([]);
   });
 
+  it('a live refresh does not replace the rows of a filter chosen meanwhile', async () => {
+    const refreshing = store.refreshAfterChange();
+    const old = httpMock.expectOne(`${environment.apiUrl}/leave/requests/all`);
+    store.setAllFilter({ status: 'rejected' });
+    httpMock.expectOne(`${environment.apiUrl}/leave/requests/all?status=rejected`).flush([]);
+    old.flush([{ id: 'pending-one' }]);
+    await refreshing;
+    expect(store.all()).toEqual([]);
+  });
+
   it('loads detail into state', async () => {
     const loading = store.loadDetail('req-1');
     httpMock.expectOne(`${environment.apiUrl}/leave/requests/req-1/approval`).flush(detail);

@@ -4,6 +4,7 @@
  */
 import { DatePipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { onInboxChanged } from '../../../../core/realtime/on-inbox-changed';
 import { NotificationService } from '../../../../core/services/notification.service';
 import { PermissionService } from '../../../../core/auth/state/permission.service';
 import { BreadcrumbHeaderComponent } from '../../../../shared/ui/breadcrumb-header/breadcrumb-header.component';
@@ -197,6 +198,7 @@ export class MyLeaveRequestsComponent {
     this.store.setMyRequestsFilter({});
     if (this.leaveTypeStore.items().length === 0) void this.leaveTypeStore.load();
     if (!this.balanceStore.workWindow()) void this.balanceStore.loadWorkWindow();
+    onInboxChanged(() => void this.store.loadMine(), 'leave');
   }
 
   patchFilter(change: Partial<MyRequestsFilter>): void {

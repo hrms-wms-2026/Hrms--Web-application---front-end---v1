@@ -3,6 +3,7 @@ import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@a
 import { BreadcrumbHeaderComponent } from '../../../../shared/ui/breadcrumb-header/breadcrumb-header.component';
 import { LoaderComponent } from '../../../../shared/ui/loader/loader.component';
 import { CommonModule } from '@angular/common';
+import { onInboxChanged } from '../../../../core/realtime/on-inbox-changed';
 import { PermissionService } from '../../../../core/auth/state/permission.service';
 import { NotificationService } from '../../../../core/services/notification.service';
 import { DateRangePickerComponent } from '../../../../shared/ui/date-range-picker/date-range-picker.component';
@@ -103,6 +104,7 @@ export class RequestsListComponent {
   constructor() {
     void this.store.loadAll();
     void this.leaveTypeStore.load();
+    onInboxChanged(() => void this.store.refreshAfterChange(), 'leave');
   }
 
   /** The Type and Status column headers offer the same leave-type and status filters as the Filters panel. */

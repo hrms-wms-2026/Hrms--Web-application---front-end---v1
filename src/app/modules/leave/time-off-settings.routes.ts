@@ -41,6 +41,13 @@ export const TIME_OFF_SETTINGS_ROUTES: Routes = [
     data: { title: 'Time Off Policies', permissions: permissionsFor('policies') },
   },
   {
+    path: 'approvers',
+    loadComponent: () =>
+      import('./feature/approver-map/approver-map.component').then((m) => m.ApproverMapComponent),
+    canActivate: [permissionGuard],
+    data: { title: 'Who approves', permissions: permissionsFor('approvers') },
+  },
+  {
     path: 'entitlements',
     loadComponent: () =>
       import('./feature/entitlements-management/entitlements-management.component').then(

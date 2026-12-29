@@ -38,6 +38,7 @@ import { toLeaveSubmitDateTimes } from '../../utils/leave-request-datetime';
 import { formatHours as hoursLabel } from '../../utils/leave-amount';
 import { LeaveTypeIconComponent } from '../leave-type-icon/leave-type-icon.component';
 import { dateRange, validationMessage } from '../../../../shared/utils/validators';
+import { requestGoesToText } from '../../utils/leave-approver-text.util';
 import { LEAVE_REQUEST_LIMITS } from '../../utils/leave-limits';
 import { LeaveBlackoutStore, blackoutDays } from '../../state/leave-blackout.store';
 
@@ -297,14 +298,9 @@ export class NewLeaveRequestWizardComponent implements OnChanges, OnInit {
     }
   }
 
-  /** Who decides: the first approver from the preview, once known. */
+  /** Who decides, from the preview once it is known. */
   approverNote(): string {
-    const first =
-      this.previewResult?.approvers.find((approver) => approver.sequenceOrder === 1) ??
-      this.previewResult?.approvers[0];
-    return first
-      ? `This request will be sent to ${first.approverName} for approval.`
-      : 'This request will be sent to your manager for approval.';
+    return requestGoesToText(this.previewResult?.approvers ?? [], this.previewResult?.approvalMode);
   }
 
   onDurationChange(mode: LeaveDurationMode): void {

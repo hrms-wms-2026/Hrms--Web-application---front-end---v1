@@ -8,7 +8,7 @@ function version(overrides: Partial<LeavePolicyVersion>): LeavePolicyVersion {
     createdAt: '2026-01-01T00:00:00Z', createdByName: 'Asha Perera', amountHours: 8, amountPeriod: 'month',
     carryForwardCapHours: null, carryForwardExpiryMonths: 3, eligibleFrom: 'after_probation', eligibleAfterMonths: null,
     minimumNoticeDays: 7, minRequestHours: 1, maxRequestHours: null, maxTeamAbsencePercent: null,
-    approvalMode: 'any_one', blackouts: [], ...overrides
+    approvalMode: 'any_one', approvers: [{ kind: 'usual', employeeId: null, name: null, canApprove: true }], blackouts: [], ...overrides
   };
 }
 
@@ -20,9 +20,9 @@ const policy: LeavePolicyDetail = {
 };
 
 describe('LeavePolicyDetailPanelComponent', () => {
-  function render(canManage: boolean) {
+  function render(canManage: boolean, shown: LeavePolicyDetail = policy) {
     const fixture = TestBed.createComponent(LeavePolicyDetailPanelComponent);
-    fixture.componentInstance.policy = policy;
+    fixture.componentInstance.policy = shown;
     fixture.componentInstance.canManage = canManage;
     fixture.detectChanges();
     return fixture;
@@ -51,6 +51,27 @@ describe('LeavePolicyDetailPanelComponent', () => {
     const emit = vi.spyOn(fixture.componentInstance.deleteVersion, 'emit');
     (fixture.nativeElement.querySelector('[data-testid="cancel-version"]') as HTMLButtonElement).click();
     expect(emit).toHaveBeenCalledWith('v2');
+  });
+
+  function approval(overrides: Partial<LeavePolicyVersion>): HTMLElement {
+    const fixture = render(true, { ...policy, current: version(overrides) });
+    return fixture.nativeElement.querySelector('[data-section="approval"]') as HTMLElement;
+  }
+  const maya = { kind: 'person' as const, employeeId: 'e-maya', name: 'Maya Silva', canApprove: true };
+  const usual = { kind: 'usual' as const, employeeId: null, name: null, canApprove: true };
+
+  it('says who approves, and in which order', () => {
+    expect(approval({}).textContent).toContain('Their usual approver');
+    const text = approval({ approvalMode: 'in_order', approvers: [usual, maya] }).textContent;
+    expect(text).toContain('Their usual approver, then Maya Silva');
+    expect(text).toContain('one after another');
+    expect(approval({ approvalMode: 'none', approvers: [] }).textContent).toContain('No approval needed');
+  });
+
+  it('warns when a named person can no longer approve', () => {
+    const card = approval({ approvers: [{ ...maya, canApprove: false }] });
+    expect(card.querySelector('[data-testid="approver-warning"]')?.textContent).toContain('Maya Silva can no longer approve');
+    expect(approval({ approvers: [maya] }).querySelector('[data-testid="approver-warning"]')).toBeNull();
   });
 
   it('hides actions without manage access', () => {

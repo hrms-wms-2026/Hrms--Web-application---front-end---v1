@@ -1,0 +1,231 @@
+<section class="to-page">
+  <header class="to-header">
+    <app-breadcrumb-header
+      class="to-breadcrumb"
+      parentLabel="Settings"
+      middleLabel="Time Off"
+      currentLabel="Who approves"
+      icon="settings"
+    />
+    <h1 class="to-sr-only">Who approves time off</h1>
+    @if (typeOptions().length) {
+      <div class="to-header-actions">
+        <app-select
+          class="am-select"
+          size="sm"
+          ariaLabel="Time off type"
+          [options]="typeOptions()"
+          [value]="typeId()"
+          (valueChange)="selectType($event)"
+        />
+        <app-select
+          class="am-select am-select--person"
+          size="sm"
+          ariaLabel="Person"
+          searchPlaceholder="Search people…"
+          [options]="personOptions()"
+          [value]="personId()"
+          (valueChange)="personId.set($event)"
+        />
+      </div>
+    }
+  </header>
+  <app-time-off-settings-tabs />
+
+  @if (error() || leaveTypes.loadError(); as message) {
+    <app-error-state [message]="message" [retryable]="true" (retry)="start()" />
+  } @else if (leaveTypes.loaded() && !typeOptions().length) {
+    <div class="to-empty">
+      <app-empty-state
+        title="No time off types yet"
+        description="Add a time off type and a policy first."
+      />
+    </div>
+  } @else if (!index()) {
+    <div class="to-loading"><app-loader /></div>
+  } @else {
+    <div class="am-body">
+      @if (graph(); as g) {
+        <app-pan-zoom-canvas
+          class="am-canvas"
+          label="Who approves time off"
+          cardSelector=".am-node"
+          [minZoom]="0.3"
+          [maxZoom]="1.2"
+        >
+          <div canvasOverlay>
+            @if (!g.nodes.length) {
+              <p class="am-message">
+                Nobody needs an approver for this time off. Choose a person above to see why.
+              </p>
+            }
+          </div>
+          <div class="am-world" [style.width.px]="g.width" [style.height.px]="g.height">
+            <svg
+              class="am-links"
+              [attr.width]="g.width"
+              [attr.height]="g.height"
+              aria-hidden="true"
+            >
+              <defs>
+                <marker
+                  id="am-arrow"
+                  viewBox="0 0 8 8"
+                  refX="4"
+                  refY="4"
+                  markerWidth="6"
+                  markerHeight="6"
+                  orient="auto"
+                >
+                  <path class="am-arrow" d="M0 0 8 4 0 8Z" />
+                </marker>
+              </defs>
+              @for (link of g.links; track link.key) {
+                <path class="am-link" [attr.d]="link.path" marker-end="url(#am-arrow)" />
+              }
+            </svg>
+            @for (node of g.nodes; track node.person.employeeId) {
+              <button
+                type="button"
+                class="am-node"
+                [class.am-node--approver]="node.decidesForCount > 0"
+                [class.am-node--extra]="node.isExtra"
+                [class.am-node--problem]="node.hasProblem"
+                [class.am-node--selected]="node.person.employeeId === personId()"
+                [style.left.px]="node.x"
+                [style.top.px]="node.y"
+                [style.width.px]="nodeWidth"
+                [style.height.px]="nodeHeight"
+                [attr.aria-label]="nodeLabel(node)"
+                (click)="personId.set(node.person.employeeId)"
+              >
+                <span class="am-photo">
+                  <app-avatar
+                    size="lg"
+                    [avatarUrl]="photo(node.person)"
+                    [userName]="node.person.name"
+                  />
+                  @if (node.step) {
+                    <span class="am-step">{{ node.step }}</span>
+                  }
+                  @if (node.hasProblem) {
+                    <span class="am-alert">!</span>
+                  }
+                </span>
+                <span class="am-name">{{ node.person.name }}</span>
+                <span class="am-note">{{ nodeNote(node) }}</span>
+              </button>
+            }
+          </div>
+        </app-pan-zoom-canvas>
+      }
+
+      <aside class="am-panel" aria-label="Details">
+        @if (selected(); as s) {
+          <app-button variant="secondary" size="sm" (click)="personId.set('')">
+            Show everyone
+          </app-button>
+          <ng-container
+            *ngTemplateOutlet="
+              row;
+              context: { $implicit: { person: s.person, note: s.person.positionName ?? '' } }
+            "
+          />
+          <section>
+            <h2>Who approves their time off</h2>
+            @if (s.summary) {
+              <p [class.am-warning]="s.isWarning">{{ s.summary }}</p>
+            }
+            @for (item of s.approvers; track item.person.employeeId) {
+              <ng-container *ngTemplateOutlet="link; context: { $implicit: item }" />
+            }
+            @if (s.policyName) {
+              <p class="am-muted">Policy: {{ s.policyName }}</p>
+            }
+          </section>
+          @if (s.decidesFor.length) {
+            <section>
+              <h2>Approves time off for ({{ s.decidesFor.length }})</h2>
+              @if (s.notAllDrawn) {
+                <p class="am-muted">The picture shows the first few. Everyone is listed here.</p>
+              }
+              @for (item of s.decidesFor; track item.person.employeeId) {
+                <ng-container *ngTemplateOutlet="link; context: { $implicit: item }" />
+              }
+            </section>
+          } @else if (s.spare) {
+            <p class="am-muted">
+              Has permission to approve, but no requests of this type go to them.
+            </p>
+          }
+        } @else if (index()) {
+          <p class="am-muted">
+            Arrows point from a person to whoever approves their time off today. Choose someone to
+            see only them.
+          </p>
+          @if (index()!.problems.length) {
+            <section>
+              <h2>Needs attention</h2>
+              @for (problem of index()!.problems; track problem.text) {
+                <p class="am-warning">{{ problem.text }}</p>
+                @for (id of problem.employeeIds.slice(0, 10); track id) {
+                  @for (item of listed(id); track item.person.employeeId) {
+                    <ng-container *ngTemplateOutlet="link; context: { $implicit: item }" />
+                  }
+                }
+                @if (problem.employeeIds.length > 10) {
+                  <p class="am-muted">and {{ problem.employeeIds.length - 10 }} more</p>
+                }
+              }
+            </section>
+          }
+          @if (approvers().length) {
+            <section>
+              <h2>Approvers ({{ approvers().length }})</h2>
+              @for (item of approvers(); track item.person.employeeId) {
+                <ng-container *ngTemplateOutlet="link; context: { $implicit: item }" />
+              }
+            </section>
+          }
+          @if (index()!.alsoHasPermission.length) {
+            <section>
+              <h2>Also has permission ({{ index()!.alsoHasPermission.length }})</h2>
+              <p class="am-muted">They can approve, but no requests of this type go to them.</p>
+              @for (person of index()!.alsoHasPermission; track person.employeeId) {
+                <ng-container
+                  *ngTemplateOutlet="
+                    link;
+                    context: { $implicit: { person, note: person.positionName ?? '' } }
+                  "
+                />
+              }
+            </section>
+          }
+          @for (note of notes(); track note) {
+            <p class="am-muted">{{ note }}</p>
+          }
+        }
+      </aside>
+    </div>
+  }
+</section>
+
+<ng-template #link let-item>
+  <button type="button" class="am-row am-row--link" (click)="personId.set(item.person.employeeId)">
+    <ng-container *ngTemplateOutlet="rowContent; context: { $implicit: item }" />
+  </button>
+</ng-template>
+<ng-template #row let-item>
+  <div class="am-row">
+    <ng-container *ngTemplateOutlet="rowContent; context: { $implicit: item }" />
+  </div>
+</ng-template>
+<ng-template #rowContent let-item>
+  <app-avatar size="sm" [avatarUrl]="photo(item.person)" [userName]="item.person.name" />
+  <span class="am-row__text">
+    <span class="am-row__name">{{ item.person.name }}</span>
+    @if (item.note) {
+      <span class="am-row__note">{{ item.note }}</span>
+    }
+  </span>
+</ng-template>

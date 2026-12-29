@@ -36,7 +36,7 @@ function version(overrides: Partial<LeavePolicyVersion> = {}): LeavePolicyVersio
     createdAt: '2026-01-01T00:00:00Z', createdByName: 'Asha', amountHours: 8, amountPeriod: 'month',
     carryForwardCapHours: null, carryForwardExpiryMonths: null, eligibleFrom: 'immediately', eligibleAfterMonths: null,
     minimumNoticeDays: 0, minRequestHours: 1, maxRequestHours: null, maxTeamAbsencePercent: null,
-    approvalMode: 'any_one', blackouts: [], ...overrides
+    approvalMode: 'any_one', approvers: [{ kind: 'usual', employeeId: null, name: null, canApprove: true }], blackouts: [], ...overrides
   };
 }
 
@@ -118,7 +118,8 @@ describe('LeavePolicyFormWizardComponent', () => {
       rules: {
         amountHours: 8, amountPeriod: 'month', carryForwardCapHours: null, carryForwardExpiryMonths: null,
         eligibleFrom: 'after_probation', eligibleAfterMonths: null, minimumNoticeDays: 7, minRequestHours: 1,
-        maxRequestHours: 40, maxTeamAbsencePercent: null, approvalMode: 'any_one', blackouts: []
+        maxRequestHours: 40, maxTeamAbsencePercent: null, approvalMode: 'any_one',
+        approvers: [{ kind: 'usual', employeeId: null }], blackouts: []
       },
       assignments: [{ targetKind: 'legal_entity', targetId: 'le1' }],
       replaceConflicts: false
@@ -239,6 +240,109 @@ describe('LeavePolicyFormWizardComponent', () => {
     fixture.componentRef.setInput('policy', { ...detail([version({ amountHours: 99 })]), id: 'p2' });
     fixture.detectChanges();
     expect(w.amountHours()).toBe(15);
+  });
+
+  describe('approvers', () => {
+    const person = (id: string, name: string, canApprove = true) =>
+      ({ kind: 'person' as const, employeeId: id, name, canApprove });
+    const people = [
+      { employeeId: 'e-maya', name: 'Maya Silva', positionName: 'HR Manager', avatarFileId: null },
+      { employeeId: 'e-ravi', name: 'Ravi Perera', positionName: null, avatarFileId: null }
+    ];
+
+    function onRules(policy?: LeavePolicyDetail) {
+      const fixture = create();
+      fixture.componentRef.setInput('approverOptions', people);
+      if (policy) fixture.componentRef.setInput('policy', policy);
+      else fillValidCreate(fixture.componentInstance);
+      fixture.componentInstance.setStep(3);
+      fixture.detectChanges();
+      return { fixture, w: fixture.componentInstance, el: fixture.nativeElement as HTMLElement };
+    }
+
+    it('saves the approvers in their order with how they decide', () => {
+      const { w } = onRules();
+      const emit = vi.spyOn(w.create, 'emit');
+      w.addApprover();
+      w.setApprover(1, 'e-maya');
+      w.approvalMode.set('in_order');
+      w.moveApproverUp(1);
+      w.submit();
+      expect(emit.mock.calls[0][0].rules).toMatchObject({
+        approvalMode: 'in_order',
+        approvers: [{ kind: 'person', employeeId: 'e-maya' }, { kind: 'usual', employeeId: null }]
+      });
+    });
+
+    it('asks how they decide only when there are several', () => {
+      const { fixture, w, el } = onRules();
+      expect(el.textContent).not.toContain('When there are several approvers');
+      w.addApprover();
+      fixture.detectChanges();
+      expect(el.textContent).toContain('When there are several approvers');
+      expect(el.querySelectorAll('[data-testid="approver-row"]')).toHaveLength(2);
+    });
+
+    it('does not offer someone picked in another row, and stops at five', () => {
+      const { w } = onRules();
+      w.addApprover();
+      w.setApprover(1, 'e-maya');
+      expect(w.approverRows()[0].options.map((o) => o.value)).toEqual(['usual', 'e-ravi']);
+      expect(w.approverRows()[1].options.map((o) => o.label)).toEqual(['Maya Silva · HR Manager', 'Ravi Perera']);
+      for (let i = 0; i < 6; i++) w.addApprover();
+      expect(w.approvers()).toHaveLength(5);
+    });
+
+    it('does not save while a row is empty', () => {
+      const { w } = onRules();
+      const emit = vi.spyOn(w.create, 'emit');
+      w.addApprover();
+      w.submit();
+      expect(emit).not.toHaveBeenCalled();
+      expect(w.validationErrors()).toContain('Choose each approver or remove the row.');
+    });
+
+    it('sends no approvers when no approval is needed', () => {
+      const { fixture, w, el } = onRules();
+      w.setApprovalNeeded('no');
+      fixture.detectChanges();
+      expect(el.querySelector('[data-testid="approvers"]')).toBeNull();
+      expect(w.rules()).toMatchObject({ approvalMode: 'none', approvers: [] });
+      w.setApprovalNeeded('yes');
+      expect(w.rules().approvalMode).toBe('any_one');
+    });
+
+    it('edit: opening and saving without a change makes no new version', () => {
+      const { w } = onRules(detail([version({ approvalMode: 'all_must_approve', approvers: [person('e-maya', 'Maya Silva'), person('e-ravi', 'Ravi Perera')] })]));
+      const emit = vi.spyOn(w.saveEdit, 'emit');
+      w.submit();
+      expect(emit.mock.calls[0][0].edit.version).toBeNull();
+    });
+
+    it('edit: a policy saved before approvers existed shows the usual approver and stays unchanged', () => {
+      const { w } = onRules(detail([version({ approvers: [] })]));
+      const emit = vi.spyOn(w.saveEdit, 'emit');
+      expect(w.approvers()).toEqual(['usual']);
+      w.submit();
+      expect(emit.mock.calls[0][0].edit.version).toBeNull();
+    });
+
+    it('edit: names a person who can no longer approve and asks for someone else', () => {
+      const { w, el } = onRules(detail([version({ approvers: [person('e-gone', 'Dilan Fonseka', false)] })]));
+      expect(el.querySelector('[role="alert"]')?.textContent).toContain('Dilan Fonseka can no longer approve');
+      expect(w.approverRows()[0].options.at(-1)).toEqual({ value: 'e-gone', label: 'Dilan Fonseka' });
+      const emit = vi.spyOn(w.saveEdit, 'emit');
+      w.name.set('Annual - renamed');
+      w.submit();
+      expect(emit.mock.calls[0][0].edit.version).toBeNull(); // a rename leaves the rules alone
+      w.minimumNoticeDays.set(9);
+      w.submit();
+      expect(emit).toHaveBeenCalledTimes(1);
+      expect(w.validationErrors()).toContain('Dilan Fonseka can no longer approve time off. Choose someone else.');
+      w.setApprover(0, 'e-maya');
+      w.submit();
+      expect(emit).toHaveBeenCalledTimes(2);
+    });
   });
 
   it('a blackout with only one date is an error, not silently dropped', () => {

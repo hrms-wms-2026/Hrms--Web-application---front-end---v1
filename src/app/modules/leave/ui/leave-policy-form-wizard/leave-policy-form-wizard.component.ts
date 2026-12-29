@@ -21,10 +21,12 @@ import {
   CreateLeavePolicyRequest,
   LEAVE_AMOUNT_PERIOD_OPTIONS,
   LEAVE_ELIGIBILITY_OPTIONS,
-  LEAVE_POLICY_APPROVAL_MODE_OPTIONS,
+  LEAVE_POLICY_SEVERAL_APPROVERS_OPTIONS,
   LeaveAmountPeriod,
+  LeaveApproverOption,
   LeaveEligibility,
   LeavePolicyApprovalMode,
+  LeavePolicyApprover,
   LeavePolicyAssignmentConflict,
   LeavePolicyAssignmentTarget,
   LeavePolicyBlackout,
@@ -32,6 +34,7 @@ import {
   LeavePolicyRules,
   LeavePolicyTargetKind,
   LeavePolicyVersion,
+  MAX_POLICY_APPROVERS,
 } from '../../models/leave-policy.model';
 import { LeavePolicyEdit } from '../../state/leave-policy.store';
 import { StopClickPropagationDirective } from '../../../../shared/directives/stop-click-propagation.directive';
@@ -45,6 +48,9 @@ export interface LeavePolicyWizardEdit {
   readonly policyId: string;
   readonly edit: LeavePolicyEdit;
 }
+
+/** The first choice in every approver list; the others are employee ids. */
+const USUAL_APPROVER = 'usual';
 
 const KIND_LABELS: Readonly<Record<LeavePolicyTargetKind, string>> = {
   legal_entity: 'company',
@@ -75,6 +81,12 @@ function displayDate(iso: string): string {
   });
 }
 
+function toApprover(value: string): LeavePolicyApprover {
+  return value === USUAL_APPROVER
+    ? { kind: 'usual', employeeId: null }
+    : { kind: 'person', employeeId: value };
+}
+
 @Component({
   selector: 'app-leave-policy-form-wizard',
   host: { 'animate.leave': 'ui-popup-leave' },
@@ -98,6 +110,8 @@ export class LeavePolicyFormWizardComponent {
   readonly legalEntities = input<readonly LeavePolicyWizardEntity[]>([]);
   readonly departmentOptions = input<readonly SelectOption[]>([]);
   readonly positionOptions = input<readonly SelectOption[]>([]);
+  /** Everyone with permission to approve time off. */
+  readonly approverOptions = input<readonly LeaveApproverOption[]>([]);
   /** Set to edit an existing policy; null creates a new one. */
   readonly policy = input<LeavePolicyDetail | null>(null);
   readonly conflicts = input<readonly LeavePolicyAssignmentConflict[]>([]);
@@ -122,7 +136,13 @@ export class LeavePolicyFormWizardComponent {
 
   readonly periodOptions: readonly SelectOption[] = LEAVE_AMOUNT_PERIOD_OPTIONS;
   readonly eligibilityOptions: readonly SelectOption[] = LEAVE_ELIGIBILITY_OPTIONS;
-  readonly approvalOptions: readonly SelectOption[] = LEAVE_POLICY_APPROVAL_MODE_OPTIONS;
+  readonly approvalNeededOptions: readonly SelectOption[] = [
+    { value: 'yes', label: 'Approval needed' },
+    { value: 'no', label: 'No approval needed' },
+  ];
+  readonly severalApproversOptions: readonly SelectOption[] =
+    LEAVE_POLICY_SEVERAL_APPROVERS_OPTIONS;
+  readonly maxApprovers = MAX_POLICY_APPROVERS;
 
   // Basics
   readonly leaveTypeId = signal('');
@@ -143,6 +163,8 @@ export class LeavePolicyFormWizardComponent {
   readonly maxRequestHours = signal<number | null>(null);
   readonly maxTeamAbsencePercent = signal<number | null>(null);
   readonly approvalMode = signal<LeavePolicyApprovalMode>('any_one');
+  /** One value per approver, in order: 'usual', an employee id, or '' while nothing is picked. */
+  readonly approvers = signal<readonly string[]>([USUAL_APPROVER]);
   readonly blackouts = signal<readonly LeavePolicyBlackout[]>([]);
   // Assignment
   readonly companyIds = signal<readonly string[]>([]);
@@ -175,6 +197,41 @@ export class LeavePolicyFormWizardComponent {
   readonly availablePositions = computed(() =>
     this.positionOptions().filter((o) => !this.positionIds().includes(o.value)),
   );
+  /** The people the edited version already names, so a row keeps its name even when they are not offered. */
+  private readonly namedBefore = computed(() =>
+    ((this.scheduledVersion() ?? this.policy()?.current)?.approvers ?? []).flatMap((a) =>
+      a.employeeId
+        ? [{ id: a.employeeId, name: a.name ?? 'This person', canApprove: a.canApprove }]
+        : [],
+    ),
+  );
+  /** One option list per approver row: people picked in another row are left out. */
+  readonly approverRows = computed(() => {
+    const picked = this.approvers();
+    const options: readonly SelectOption[] = [
+      { value: USUAL_APPROVER, label: 'Their usual approver' },
+      ...this.approverOptions().map((p) => ({
+        value: p.employeeId,
+        label: p.positionName ? `${p.name} · ${p.positionName}` : p.name,
+      })),
+    ];
+    return picked.map((value) => {
+      const before = this.namedBefore().find((p) => p.id === value);
+      const own: readonly SelectOption[] =
+        before && !options.some((o) => o.value === value) ? [{ value, label: before.name }] : [];
+      return {
+        value,
+        options: [
+          ...options.filter((o) => o.value === value || !picked.includes(o.value)),
+          ...own,
+        ],
+        warning:
+          before && !before.canApprove
+            ? `${before.name} can no longer approve time off, so HR approves instead. Choose someone else.`
+            : '',
+      };
+    });
+  });
   readonly scheduledVersion = computed<LeavePolicyVersion | null>(
     () =>
       this.policy()
@@ -277,6 +334,29 @@ export class LeavePolicyFormWizardComponent {
     this.positionIds.update((ids) => ids.filter((x) => x !== id));
   }
 
+  setApprovalNeeded(answer: string): void {
+    if (answer === 'no') this.approvalMode.set('none');
+    else if (this.approvalMode() === 'none') this.approvalMode.set('any_one');
+  }
+  setApprover(index: number, value: string): void {
+    this.approvers.update((list) => list.map((v, i) => (i === index ? value : v)));
+  }
+  addApprover(): void {
+    this.approvers.update((list) => (list.length < this.maxApprovers ? [...list, ''] : list));
+  }
+  removeApprover(index: number): void {
+    this.approvers.update((list) =>
+      list.length > 1 ? list.filter((_, i) => i !== index) : list,
+    );
+  }
+  moveApproverUp(index: number): void {
+    this.approvers.update((list) =>
+      index > 0
+        ? [...list.slice(0, index - 1), list[index], list[index - 1], ...list.slice(index + 1)]
+        : list,
+    );
+  }
+
   addBlackout(): void {
     this.blackouts.update((list) => [...list, { startDate: '', endDate: '', reason: null }]);
   }
@@ -335,6 +415,7 @@ export class LeavePolicyFormWizardComponent {
       maxRequestHours: this.maxRequestHours(),
       maxTeamAbsencePercent: this.maxTeamAbsencePercent(),
       approvalMode: this.approvalMode(),
+      approvers: this.approvalMode() === 'none' ? [] : this.approvers().map(toApprover),
       blackouts: this.blackouts().filter((b) => b.startDate && b.endDate),
     };
   }
@@ -368,15 +449,18 @@ export class LeavePolicyFormWizardComponent {
       edit: {
         details:
           name !== policy.name || description !== policy.description ? { name, description } : null,
-        version:
-          JSON.stringify(rules) !== JSON.stringify(this.baseRules) ||
-          this.applyFrom() !== this.defaultApplyFrom()
-            ? { applyFrom: this.applyFrom(), rules }
-            : null,
+        version: this.rulesChanged() ? { applyFrom: this.applyFrom(), rules } : null,
         assignments: this.targetKey(targets) !== this.baseTargets ? targets : null,
         replaceConflicts,
       },
     });
+  }
+
+  private rulesChanged(): boolean {
+    return (
+      JSON.stringify(this.rules()) !== JSON.stringify(this.baseRules) ||
+      this.applyFrom() !== this.defaultApplyFrom()
+    );
   }
 
   private defaultApplyFrom(): string {
@@ -409,6 +493,11 @@ export class LeavePolicyFormWizardComponent {
     this.maxRequestHours.set(base.maxRequestHours);
     this.maxTeamAbsencePercent.set(base.maxTeamAbsencePercent);
     this.approvalMode.set(base.approvalMode);
+    this.approvers.set(
+      base.approvers.length
+        ? base.approvers.map((a) => a.employeeId ?? USUAL_APPROVER)
+        : [USUAL_APPROVER],
+    );
     this.blackouts.set(base.blackouts);
     const own = policy.assignments.filter((a) => a.targetKind !== 'employee');
     this.companyIds.set(own.filter((a) => a.targetKind === 'legal_entity').map((a) => a.targetId));
@@ -449,6 +538,13 @@ export class LeavePolicyFormWizardComponent {
         errors.push('The longest request cannot be shorter than the shortest.');
       if (team != null && (team < 1 || team > 100))
         errors.push('Team absence must be between 1 and 100 percent.');
+      if (this.approvalMode() !== 'none') {
+        if (this.approvers().includes('')) errors.push('Choose each approver or remove the row.');
+        // Only when the rules are saved again: renaming or assigning the policy leaves them as they are.
+        for (const { id, name, canApprove } of this.rulesChanged() ? this.namedBefore() : [])
+          if (!canApprove && this.approvers().includes(id))
+            errors.push(`${name} can no longer approve time off. Choose someone else.`);
+      }
       if (this.minimumNoticeDays() < 0) errors.push('Notice cannot be negative.');
       if (this.blackouts().some((b) => !!b.startDate !== !!b.endDate))
         errors.push('Each blackout needs a start and an end date.');

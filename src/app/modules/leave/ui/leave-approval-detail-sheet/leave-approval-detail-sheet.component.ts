@@ -10,10 +10,10 @@ import {
 import { CommonModule } from '@angular/common';
 import { ModalComponent } from '../../../../shared/ui/modal/modal.component';
 import {
-  LeaveApprovalApproverResponse,
   LeaveApprovalDetailResponse,
   parseSubmissionConflictSnapshot,
 } from '../../models/leave-approval.model';
+import { waitingForText } from '../../utils/leave-approver-text.util';
 import { COMPANY_BLACKOUT_WARNING } from '../../models/leave-blackout.model';
 
 export type LeaveApprovalDecisionRequest =
@@ -73,16 +73,14 @@ export class LeaveApprovalDetailSheetComponent {
       : null;
   }
 
-  currentApprover(): LeaveApprovalApproverResponse | null {
-    return this.detail?.approvers.find((a) => a.status === 'pending') ?? null;
-  }
-
   currentApproverState(): string {
     const detail = this.detail;
     if (!detail) return '';
-    const approver = this.currentApprover();
-    if (approver)
-      return `Waiting for ${approver.approverName || 'approver ' + approver.sequenceOrder}`;
+    const waiting = waitingForText(
+      detail.approvers.filter((a) => a.status === 'pending'),
+      detail.approvalMode,
+    );
+    if (waiting) return waiting;
     if (detail.status === 'approved') return 'Approved';
     if (detail.status === 'rejected') return 'Rejected';
     if (detail.status === 'cancelled') return 'Cancelled';

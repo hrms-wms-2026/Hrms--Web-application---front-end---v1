@@ -27,7 +27,12 @@ import { DepartmentApiService } from '../../../organization/data-access/departme
 import { PositionApiService } from '../../../organization/data-access/position-api.service';
 import { LeaveTypeStore } from '../../state/leave-type.store';
 import { LeavePolicyStore } from '../../state/leave-policy.store';
-import { CreateLeavePolicyRequest, LeavePolicyListItem } from '../../models/leave-policy.model';
+import { LeavePolicyApiService } from '../../data-access/leave-policy-api.service';
+import {
+  CreateLeavePolicyRequest,
+  LeaveApproverOption,
+  LeavePolicyListItem,
+} from '../../models/leave-policy.model';
 import { LeavePolicyListTableComponent } from '../../ui/leave-policy-list-table/leave-policy-list-table.component';
 import { LeavePolicyDetailPanelComponent } from '../../ui/leave-policy-detail-panel/leave-policy-detail-panel.component';
 import {
@@ -79,6 +84,7 @@ export class PolicyManagementComponent implements OnInit {
   private readonly legalEntityApi = inject(LegalEntityApiService);
   private readonly departmentApi = inject(DepartmentApiService);
   private readonly positionApi = inject(PositionApiService);
+  private readonly policyApi = inject(LeavePolicyApiService);
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   readonly policyStore = inject(LeavePolicyStore);
@@ -88,6 +94,7 @@ export class PolicyManagementComponent implements OnInit {
   readonly legalEntities = signal<readonly LeavePolicyWizardEntity[]>([]);
   readonly departmentOptions = signal<readonly SelectOption[]>([]);
   readonly positionOptions = signal<readonly SelectOption[]>([]);
+  readonly approverOptions = signal<readonly LeaveApproverOption[]>([]);
   readonly wizardMode = signal<'create' | 'edit' | null>(null);
   readonly detailOpen = signal(false);
   readonly cloneSource = signal<LeavePolicyListItem | null>(null);
@@ -165,7 +172,16 @@ export class PolicyManagementComponent implements OnInit {
       this.policyStore.loadPolicies(),
       this.leaveTypeStore.load(),
       this.loadOrg(),
+      this.loadApproverOptions(),
     ]);
+  }
+
+  private async loadApproverOptions(): Promise<void> {
+    try {
+      this.approverOptions.set(await firstValueFrom(this.policyApi.approverOptions()));
+    } catch {
+      this.notificationService.error('Failed to load the people who can approve time off.');
+    }
   }
 
   private async loadOrg(): Promise<void> {

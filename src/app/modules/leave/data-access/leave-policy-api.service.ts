@@ -5,6 +5,7 @@ import { ApiClient } from '../../../shared/data-access/api-client';
 import {
   AddLeavePolicyVersionRequest,
   CreateLeavePolicyRequest,
+  LeaveApproverOption,
   LeavePolicyAssignmentConflict,
   LeavePolicyAssignmentTarget,
   LeavePolicyConflictError,
@@ -12,6 +13,7 @@ import {
   LeavePolicyListItem,
   UpdateLeavePolicyDetailsRequest
 } from '../models/leave-policy.model';
+import { LeaveApproverMap } from '../models/leave-approver-map.model';
 
 const CONFLICT_CODE = 'leave_policy.assignment_conflict';
 const BASE = '/leave/policies';
@@ -27,6 +29,16 @@ export class LeavePolicyApiService {
 
   get(policyId: string): Observable<LeavePolicyDetail> {
     return this.api.get<LeavePolicyDetail>(`${BASE}/${policyId}`);
+  }
+
+  /** Everyone who may be named as an approver. */
+  approverOptions(): Observable<readonly LeaveApproverOption[]> {
+    return this.api.get<readonly LeaveApproverOption[]>(`${BASE}/approver-options`);
+  }
+
+  /** Who approves whom for one time off type today, and who else has permission. */
+  approverMap(leaveTypeId: string): Observable<LeaveApproverMap> {
+    return this.api.get<LeaveApproverMap>(`${BASE}/approver-map`, { params: { leaveTypeId } });
   }
 
   /** Emits the new policy id, or errors with LeavePolicyConflictError. */

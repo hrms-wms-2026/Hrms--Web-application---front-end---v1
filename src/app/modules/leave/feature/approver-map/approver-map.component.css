@@ -1,0 +1,203 @@
+.am-select {
+  width: 11rem;
+}
+.am-select--person {
+  width: 16rem;
+}
+.am-body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 300px;
+  height: calc(100vh - 190px);
+  min-height: 420px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-content);
+  background: var(--color-surface);
+  overflow: hidden;
+}
+.am-canvas {
+  min-width: 0;
+  height: 100%;
+}
+.am-message {
+  margin: 0;
+  padding: 3rem 1.5rem;
+  color: var(--color-text-secondary);
+  font-size: 0.85rem;
+  text-align: center;
+}
+.am-world {
+  position: relative;
+  margin: 1.5rem auto;
+}
+.am-links {
+  position: absolute;
+  inset: 0;
+  overflow: visible;
+  pointer-events: none;
+}
+.am-link {
+  fill: none;
+  stroke: var(--color-text-muted);
+  stroke-width: 1.5;
+}
+.am-arrow {
+  fill: var(--color-text-muted);
+}
+.am-node {
+  position: absolute;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  border: 0;
+  padding: 0;
+  background: none;
+  color: var(--color-text-primary);
+  font: inherit;
+  cursor: pointer;
+}
+.am-photo {
+  position: relative;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 56px;
+  height: 56px;
+  border: 2px solid transparent;
+  border-radius: 50%;
+  background: var(--color-surface);
+}
+.am-node--approver .am-photo {
+  border-color: var(--color-accent);
+}
+.am-node--extra .am-photo {
+  border: 2px dashed var(--color-border-strong);
+}
+.am-node--problem .am-photo {
+  border-color: var(--color-warning);
+}
+.am-node--selected .am-photo,
+.am-node:hover .am-photo {
+  box-shadow: 0 0 0 4px var(--color-accent-subtle);
+}
+.am-node:focus-visible,
+.am-row--link:focus-visible {
+  outline: 2px solid var(--color-focus-ring);
+  outline-offset: 2px;
+  border-radius: var(--radius-content);
+}
+.am-step,
+.am-alert {
+  position: absolute;
+  top: -4px;
+  right: -4px;
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: var(--color-accent-solid);
+  color: var(--color-text-on-solid);
+  font-size: 0.68rem;
+  font-weight: 700;
+}
+.am-alert {
+  right: auto;
+  left: -4px;
+  background: var(--color-warning);
+  color: var(--color-text-on-warning);
+}
+.am-name,
+.am-note,
+.am-row__name,
+.am-row__note {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.am-name {
+  margin-top: 0.2rem;
+  font-size: 0.75rem;
+  font-weight: 600;
+  line-height: 1.3;
+}
+.am-note {
+  color: var(--color-text-secondary);
+  font-size: 0.68rem;
+  line-height: 1.3;
+}
+.am-panel {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 1rem;
+  padding: 1rem;
+  border-left: 1px solid var(--color-border);
+  overflow-y: auto;
+}
+.am-panel h2 {
+  margin: 0 0 0.4rem;
+  font-size: 0.8rem;
+  font-weight: 700;
+}
+.am-panel p {
+  margin: 0 0 0.4rem;
+  font-size: 0.78rem;
+  line-height: 1.45;
+}
+.am-muted {
+  color: var(--color-text-secondary);
+}
+.am-warning {
+  padding: 0.5rem 0.65rem;
+  border-radius: 8px;
+  background: var(--color-warning-subtle);
+  color: var(--color-warning-text);
+}
+.am-row {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  width: 100%;
+  border: 0;
+  border-radius: 8px;
+  padding: 0.35rem 0.4rem;
+  background: none;
+  color: var(--color-text-primary);
+  font: inherit;
+  text-align: left;
+}
+.am-row--link {
+  cursor: pointer;
+}
+.am-row--link:hover {
+  background: var(--color-surface-secondary);
+}
+.am-row__text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.am-row__name {
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+/* Reasons are sentences: they wrap instead of being cut. */
+.am-row__note {
+  color: var(--color-text-secondary);
+  font-size: 0.72rem;
+  white-space: normal;
+}
+@media (max-width: 960px) {
+  .am-body {
+    grid-template-columns: minmax(0, 1fr);
+    height: auto;
+  }
+  .am-canvas {
+    height: 60vh;
+  }
+  .am-panel {
+    border-top: 1px solid var(--color-border);
+    border-left: 0;
+  }
+}

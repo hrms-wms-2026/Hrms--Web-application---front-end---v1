@@ -8,11 +8,13 @@ import { LegalEntityApiService } from '../../../organization/data-access/legal-e
 import { DepartmentApiService } from '../../../organization/data-access/department-api.service';
 import { PositionApiService } from '../../../organization/data-access/position-api.service';
 import { LeaveTypeStore } from '../../state/leave-type.store';
+import { LeavePolicyApiService } from '../../data-access/leave-policy-api.service';
 import { LeavePolicyStore } from '../../state/leave-policy.store';
 import { PolicyManagementComponent } from './policy-management.component';
 
 describe('PolicyManagementComponent', () => {
   const departmentList = vi.fn(() => of({ items: [{ id: 'd1', name: 'Sales' }] }));
+  const maya = { employeeId: 'e-maya', name: 'Maya Silva', positionName: 'HR Manager', avatarFileId: null };
   function setup(query: Record<string, string> = {}) {
     const policy = {
       items: signal([]), selectedPolicy: signal(null), loading: signal(false), loadError: signal(null),
@@ -30,6 +32,7 @@ describe('PolicyManagementComponent', () => {
         { provide: LegalEntityApiService, useValue: { getLegalEntities: () => of([{ id: 'le1', name: 'Dapi Technologies' }]) } },
         { provide: DepartmentApiService, useValue: { listFlat: departmentList } },
         { provide: PositionApiService, useValue: { listFlat: () => of({ items: [{ id: 'p1', name: 'Developer' }] }) } },
+        { provide: LeavePolicyApiService, useValue: { approverOptions: () => of([maya]) } },
         { provide: LeavePolicyStore, useValue: policy },
         { provide: LeaveTypeStore, useValue: { items: signal([]), load: async () => {} } }
       ]
@@ -46,6 +49,7 @@ describe('PolicyManagementComponent', () => {
     expect(fixture.componentInstance.legalEntities()).toEqual([{ id: 'le1', name: 'Dapi Technologies' }]);
     expect(fixture.componentInstance.departmentOptions()).toEqual([{ value: 'd1', label: 'Sales' }]);
     expect(fixture.componentInstance.positionOptions()).toEqual([{ value: 'p1', label: 'Developer' }]);
+    expect(fixture.componentInstance.approverOptions()).toEqual([maya]);
     // The org list endpoints reject page sizes above 100.
     expect(departmentList).toHaveBeenCalledWith('le1', { page: 1, pageSize: 100 });
   });

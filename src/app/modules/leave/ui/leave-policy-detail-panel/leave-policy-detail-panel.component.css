@@ -25,6 +25,7 @@
 .lpd-rule__label { font-size: 13px; color: var(--color-text-secondary); }
 .lpd-rule__value { font-size: 13px; font-weight: 650; color: var(--color-text-primary); text-align: right; }
 .lpd-rule__note { grid-column: 1 / -1; font-size: 12px; color: var(--color-text-secondary); }
+.lpd-rule__warning { grid-column: 1 / -1; font-size: 12px; font-weight: 600; color: var(--color-danger-text); }
 .lpd-chips { margin: 0; padding: 0; list-style: none; display: flex; flex-wrap: wrap; gap: 6px; }
 .lpd-chip { padding: 3px 10px; border: 1px solid var(--color-border); border-radius: 999px; background: var(--color-surface); font-size: 12px; font-weight: 600; }
 .lpd-tag { padding: 1px 8px; border-radius: 999px; background: var(--color-border); font-size: 11px; font-weight: 700; }
