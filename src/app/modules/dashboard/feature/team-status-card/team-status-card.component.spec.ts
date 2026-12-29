@@ -10,7 +10,6 @@ import { presenceMember, presenceResponse } from '../../utils/team-presence.test
 import { fakeWidgetData } from '../../widgets/widget-data.testing';
 import { TeamStatusCardComponent } from './team-status-card.component';
 
-
 const TEAM = [
   presenceMember('working', {
     displayName: 'Ada',
@@ -41,14 +40,25 @@ const TEAM = [
 
 function crowd(n: number): TeamTodayMember[] {
   return Array.from({ length: n }, (_, i) =>
-    presenceMember('working', { displayName: `P${String(i).padStart(2, '0')}`, employeeId: `p-${i}` }),
+    presenceMember('working', {
+      displayName: `P${String(i).padStart(2, '0')}`,
+      employeeId: `p-${i}`,
+    }),
   );
 }
 
 const WEEK = {
   weekStart: '2026-10-26',
   weekEnd: '2026-11-01',
-  days: ['2026-10-26', '2026-10-27', '2026-10-28', '2026-10-29', '2026-10-30', '2026-10-31', '2026-11-01'].map((date) => ({
+  days: [
+    '2026-10-26',
+    '2026-10-27',
+    '2026-10-28',
+    '2026-10-29',
+    '2026-10-30',
+    '2026-10-31',
+    '2026-11-01',
+  ].map((date) => ({
     date,
     workedMinutes: 600,
     breakMinutes: 60,
@@ -78,7 +88,9 @@ describe('TeamStatusCardComponent (Working / Break / Leave)', () => {
     el: HTMLElement;
   }> {
     stubResizeObserver();
-    const getTeamToday = vi.fn(() => (result === 'error' ? throwError(() => new Error('network error')) : of(result)));
+    const getTeamToday = vi.fn(() =>
+      result === 'error' ? throwError(() => new Error('network error')) : of(result),
+    );
     const getWeek = vi.fn(() => of(WEEK));
     await TestBed.configureTestingModule({
       imports: [TeamStatusCardComponent],
@@ -102,7 +114,9 @@ describe('TeamStatusCardComponent (Working / Break / Leave)', () => {
   const text = (el: HTMLElement, testId: string) =>
     el.querySelector(`[data-testid="${testId}"]`)?.textContent?.replace(/\s+/g, ' ').trim() ?? null;
   const has = (el: HTMLElement, testId: string) => !!el.querySelector(`[data-testid="${testId}"]`);
-  const all = (el: HTMLElement, testId: string) => [...el.querySelectorAll(`[data-testid="${testId}"]`)];
+  const all = (el: HTMLElement, testId: string) => [
+    ...el.querySelectorAll(`[data-testid="${testId}"]`),
+  ];
 
   it('loads on init and is titled Working / Break / Leave', async () => {
     const { el, getTeamToday } = await setup();
@@ -125,7 +139,9 @@ describe('TeamStatusCardComponent (Working / Break / Leave)', () => {
     const { el } = await setup(presenceResponse(TEAM), { width: 204, height: 204 });
 
     expect(has(el, 'wbl-mini')).toBe(true);
-    expect((el.querySelector('[data-testid="wbl-donut"]') as HTMLElement).style.width).toBe('140px');
+    expect((el.querySelector('[data-testid="wbl-donut"]') as HTMLElement).style.width).toBe(
+      '140px',
+    );
     // Ada 6h + Bob 2h worked; Bob's closed 15m break; Cat's 8h leave.
     expect(text(el, 'wbl-center')!.replace(/\s+/g, '')).toBe('8hWorkinghours');
     expect(text(el, 'wbl-count-working')).toContain('8h');
@@ -134,10 +150,16 @@ describe('TeamStatusCardComponent (Working / Break / Leave)', () => {
   });
 
   it('a masked leave adds no leave hours', async () => {
-    const { el } = await setup(presenceResponse([presenceMember('absent', { leaveMinutes: 0 }), presenceMember('working', { attendanceMinutes: 60 })]), {
-      width: 204,
-      height: 204,
-    });
+    const { el } = await setup(
+      presenceResponse([
+        presenceMember('absent', { leaveMinutes: 0 }),
+        presenceMember('working', { attendanceMinutes: 60 }),
+      ]),
+      {
+        width: 204,
+        height: 204,
+      },
+    );
     expect(text(el, 'wbl-count-leave')).toContain('0m');
   });
 
@@ -161,17 +183,23 @@ describe('TeamStatusCardComponent (Working / Break / Leave)', () => {
     const rows = all(el, 'wbl-hours-row');
     expect(rows.length).toBeGreaterThan(0);
     expect(rows[0].querySelector('.wbl-name')!.textContent!.trim()).toBe('Ada');
-    expect(rows[0].querySelector('[data-testid="wbl-hours-total"]')!.textContent!.trim()).toBe('6h');
+    expect(rows[0].querySelector('[data-testid="wbl-hours-total"]')!.textContent!.trim()).toBe(
+      '6h',
+    );
     const bob = rows.find((r) => r.querySelector('.wbl-name')!.textContent!.trim() === 'Bob')!;
     expect(bob.querySelector('[data-segment="break"]')).not.toBeNull();
     const cat = rows.find((r) => r.querySelector('.wbl-name')!.textContent!.trim() === 'Cat')!;
-    expect(cat.querySelector('[data-testid="wbl-hours-total"]')!.textContent!.trim()).toBe('Leave 8h');
+    expect(cat.querySelector('[data-testid="wbl-hours-total"]')!.textContent!.trim()).toBe(
+      'Leave 8h',
+    );
   });
 
   it('600x420 is standard: tiles with % of team, then person rows in working-break-leave order', async () => {
     const { el } = await setup(presenceResponse(TEAM), { width: 600, height: 420 });
 
-    expect(el.querySelector('[data-testid="wbl-layout"]')!.getAttribute('data-view')).toBe('standard');
+    expect(el.querySelector('[data-testid="wbl-layout"]')!.getAttribute('data-view')).toBe(
+      'standard',
+    );
     expect(text(el, 'wbl-tile-working')).toContain('1');
     expect(text(el, 'wbl-tile-working')).toContain('17%');
     expect(text(el, 'wbl-tile-leave')).toContain('On leave');
@@ -190,14 +218,19 @@ describe('TeamStatusCardComponent (Working / Break / Leave)', () => {
     expect(ada.querySelector('[data-testid="wbl-progress"]')!.textContent!.trim()).toBe('75%');
     // Bob's break has no allowance: no time left, no guessed bar.
     expect(all(el, 'wbl-row')[1].querySelector('[data-testid="wbl-left"]')).toBeNull();
-    expect(all(el, 'wbl-row')[1].querySelector('[data-testid="wbl-progress"]')!.textContent!.trim()).toBe('—');
+    expect(
+      all(el, 'wbl-row')[1].querySelector('[data-testid="wbl-progress"]')!.textContent!.trim(),
+    ).toBe('—');
   });
 
   it('a masked leave (absent) is never counted under Leave', async () => {
-    const { el } = await setup(presenceResponse([presenceMember('absent'), presenceMember('working')]), {
-      width: 600,
-      height: 420,
-    });
+    const { el } = await setup(
+      presenceResponse([presenceMember('absent'), presenceMember('working')]),
+      {
+        width: 600,
+        height: 420,
+      },
+    );
 
     expect(text(el, 'wbl-tile-leave')).toContain('0');
   });
@@ -206,8 +239,19 @@ describe('TeamStatusCardComponent (Working / Break / Leave)', () => {
     const { el } = await setup(presenceResponse(TEAM), { width: 900, height: 636 });
 
     expect(has(el, 'wbl-table')).toBe(true);
-    const heads = [...el.querySelectorAll('[data-testid="wbl-table"] th')].map((th) => th.textContent!.trim());
-    expect(heads).toEqual(['#', 'Employee', 'Status', 'Start', 'Elapsed', 'Remaining', 'Today hours', 'Progress']);
+    const heads = [...el.querySelectorAll('[data-testid="wbl-table"] th')].map((th) =>
+      th.textContent!.trim(),
+    );
+    expect(heads).toEqual([
+      '#',
+      'Employee',
+      'Status',
+      'Start',
+      'Elapsed',
+      'Remaining',
+      'Today hours',
+      'Progress',
+    ]);
     const remaining = all(el, 'wbl-remaining').map((c) => c.textContent!.trim());
     expect(remaining[1]).toBe('—');
     expect(remaining[2]).toBe('—');
@@ -247,10 +291,14 @@ describe('TeamStatusCardComponent (Working / Break / Leave)', () => {
 
     const scrollers = [...el.querySelectorAll<HTMLElement>('*')].filter((node) => {
       const style = getComputedStyle(node);
-      return ['auto', 'scroll'].includes(style.overflowY) || ['auto', 'scroll'].includes(style.overflow);
+      return (
+        ['auto', 'scroll'].includes(style.overflowY) || ['auto', 'scroll'].includes(style.overflow)
+      );
     });
     expect(scrollers).toEqual([]);
-    expect(getComputedStyle(el.querySelector('[data-testid="wbl-layout"]')!).overflow).toBe('hidden');
+    expect(getComputedStyle(el.querySelector('[data-testid="wbl-layout"]')!).overflow).toBe(
+      'hidden',
+    );
   });
 
   it('opens the popup from the pill', async () => {
@@ -263,7 +311,11 @@ describe('TeamStatusCardComponent (Working / Break / Leave)', () => {
 
   it('does not poll on a timer, and reloads when the tab becomes visible again', async () => {
     vi.useFakeTimers();
-    Object.defineProperty(document, 'visibilityState', { value: 'visible', configurable: true, writable: true });
+    Object.defineProperty(document, 'visibilityState', {
+      value: 'visible',
+      configurable: true,
+      writable: true,
+    });
     const { getTeamToday } = await setup();
 
     await vi.advanceTimersByTimeAsync(180_000);
@@ -276,9 +328,17 @@ describe('TeamStatusCardComponent (Working / Break / Leave)', () => {
   it('a clock tick changes elapsed times but not the counts or the order', async () => {
     vi.useFakeTimers();
     vi.setSystemTime(new Date('2026-10-29T10:00:00Z'));
-    Object.defineProperty(document, 'visibilityState', { value: 'visible', configurable: true, writable: true });
-    const { fixture, el, getTeamToday } = await setup(presenceResponse(TEAM), { width: 900, height: 636 });
-    const names = () => all(el, 'wbl-table-row').map((r) => r.querySelector('.wbl-name')!.textContent);
+    Object.defineProperty(document, 'visibilityState', {
+      value: 'visible',
+      configurable: true,
+      writable: true,
+    });
+    const { fixture, el, getTeamToday } = await setup(presenceResponse(TEAM), {
+      width: 900,
+      height: 636,
+    });
+    const names = () =>
+      all(el, 'wbl-table-row').map((r) => r.querySelector('.wbl-name')!.textContent);
     const before = names();
 
     await vi.advanceTimersByTimeAsync(60_000);

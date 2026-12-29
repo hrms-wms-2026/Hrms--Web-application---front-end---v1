@@ -3,9 +3,13 @@ import {
   DeviceActivityEvidence,
   DeviceActivityState,
   ExceptionEvidenceResponse,
-  PatternMeasure
+  PatternMeasure,
 } from '../../models/exception-evidence.model';
-import { DataTableCellDirective, DataTableColumn, DataTableComponent } from '../data-table/data-table.component';
+import {
+  DataTableCellDirective,
+  DataTableColumn,
+  DataTableComponent,
+} from '../data-table/data-table.component';
 
 /** Attendance record statuses (AttendanceRecord.Status* on the server) in plain words. */
 const ATTENDANCE_STATUS_LABELS: Record<string, string | undefined> = {
@@ -25,13 +29,17 @@ const ATTENDANCE_STATUS_LABELS: Record<string, string | undefined> = {
   on_time_off: 'On leave',
   worked_during_time_off: 'Worked while on leave',
   no_schedule: 'No work schedule',
-  policy_not_configured: 'No attendance policy'
+  policy_not_configured: 'No attendance policy',
 };
 
 /** Statuses that are not worth a reviewer's attention: the Attendance line is left out for these. */
 const UNREMARKABLE_STATUSES = new Set(['normal', 'on_time', 'active', 'clocked_out']);
 
-const SEGMENT_LABELS: Record<string, string | undefined> = { active: 'Working', idle: 'Idle', offline: 'Off' };
+const SEGMENT_LABELS: Record<string, string | undefined> = {
+  active: 'Working',
+  idle: 'Idle',
+  offline: 'Off',
+};
 
 /** A time of day in the evidence's own timezone. */
 export function evidenceTime(value: string | null, timezone: string): string {
@@ -39,7 +47,9 @@ export function evidenceTime(value: string | null, timezone: string): string {
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return '—';
   try {
-    return new Intl.DateTimeFormat(undefined, { timeStyle: 'short', timeZone: timezone }).format(date);
+    return new Intl.DateTimeFormat(undefined, { timeStyle: 'short', timeZone: timezone }).format(
+      date,
+    );
   } catch {
     return new Intl.DateTimeFormat(undefined, { timeStyle: 'short' }).format(date);
   }
@@ -56,7 +66,7 @@ export function evidenceTime(value: string | null, timezone: string): string {
   imports: [DataTableComponent, DataTableCellDirective],
   templateUrl: './exception-evidence-panel.component.html',
   styleUrl: './exception-evidence-panel.component.css',
-  changeDetection: ChangeDetectionStrategy.OnPush
+  changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ExceptionEvidencePanelComponent {
   readonly evidence = input<ExceptionEvidenceResponse | null>(null);
@@ -67,10 +77,11 @@ export class ExceptionEvidencePanelComponent {
     { key: 'score', label: 'Activity score' },
     { key: 'active', label: 'Active' },
     { key: 'worked', label: 'Worked' },
-    { key: 'attendance', label: 'Attendance' }
+    { key: 'attendance', label: 'Attendance' },
   ];
   protected readonly trackByDate = (day: { date: string }): string => day.date;
-  protected readonly patternRowClass = (day: { inRule: boolean }): string => (day.inRule ? 'evidence-table__rule' : '');
+  protected readonly patternRowClass = (day: { inRule: boolean }): string =>
+    day.inRule ? 'evidence-table__rule' : '';
 
   /** The evidence with any section the server left out (monitoring-only data for some viewers) read as empty. */
   readonly safe = computed<ExceptionEvidenceResponse | null>(() => {
@@ -79,9 +90,13 @@ export class ExceptionEvidencePanelComponent {
     return {
       ...ev,
       attendance: ev.attendance ?? null,
-      deviceActivity: ev.deviceActivity ? { ...ev.deviceActivity, segments: ev.deviceActivity.segments ?? [] } : null,
-      pattern: ev.pattern ? { ...ev.pattern, days: ev.pattern.days ?? [], measures: ev.pattern.measures ?? [] } : null,
-      activityHidden: !!ev.activityHidden
+      deviceActivity: ev.deviceActivity
+        ? { ...ev.deviceActivity, segments: ev.deviceActivity.segments ?? [] }
+        : null,
+      pattern: ev.pattern
+        ? { ...ev.pattern, days: ev.pattern.days ?? [], measures: ev.pattern.measures ?? [] }
+        : null,
+      activityHidden: !!ev.activityHidden,
     };
   });
 
@@ -101,7 +116,10 @@ export class ExceptionEvidencePanelComponent {
   }
 
   /** Position of each run on the bar, as a share of first-seen → last-seen. */
-  timelineBars(activity: DeviceActivityEvidence, timezone: string): { left: number; width: number; state: DeviceActivityState; label: string }[] {
+  timelineBars(
+    activity: DeviceActivityEvidence,
+    timezone: string,
+  ): { left: number; width: number; state: DeviceActivityState; label: string }[] {
     if (!activity.firstSeenAt || !activity.lastSeenAt) return [];
     const from = new Date(activity.firstSeenAt).getTime();
     const span = Math.max(new Date(activity.lastSeenAt).getTime() - from, 1);
@@ -114,7 +132,7 @@ export class ExceptionEvidencePanelComponent {
           left: ((start - from) / span) * 100,
           width: Math.max(((end - start) / span) * 100, 0.4),
           state: segment.state,
-          label: `${SEGMENT_LABELS[segment.state] ?? segment.state} ${evidenceTime(segment.start, timezone)}–${evidenceTime(segment.end, timezone)}`
+          label: `${SEGMENT_LABELS[segment.state] ?? segment.state} ${evidenceTime(segment.start, timezone)}–${evidenceTime(segment.end, timezone)}`,
         };
       });
   }
@@ -128,10 +146,14 @@ export class ExceptionEvidencePanelComponent {
 
   measureValue(measure: PatternMeasure): string {
     switch (measure.unit) {
-      case 'minutes': return this.duration(Math.round(measure.value));
-      case 'days': return `${measure.value} days`;
-      case 'points': return `${measure.value} points`;
-      default: return `${measure.value}`;
+      case 'minutes':
+        return this.duration(Math.round(measure.value));
+      case 'days':
+        return `${measure.value} days`;
+      case 'points':
+        return `${measure.value} points`;
+      default:
+        return `${measure.value}`;
     }
   }
 
@@ -153,13 +175,22 @@ export class ExceptionEvidencePanelComponent {
     const date = new Date(`${value}T00:00:00`);
     return Number.isNaN(date.getTime())
       ? value
-      : new Intl.DateTimeFormat(undefined, { weekday: 'short', month: 'short', day: 'numeric' }).format(date);
+      : new Intl.DateTimeFormat(undefined, {
+          weekday: 'short',
+          month: 'short',
+          day: 'numeric',
+        }).format(date);
   }
 
   formatDate(value: string): string {
     const date = new Date(`${value}T00:00:00`);
     return Number.isNaN(date.getTime())
       ? value
-      : new Intl.DateTimeFormat(undefined, { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' }).format(date);
+      : new Intl.DateTimeFormat(undefined, {
+          weekday: 'short',
+          month: 'short',
+          day: 'numeric',
+          year: 'numeric',
+        }).format(date);
   }
 }

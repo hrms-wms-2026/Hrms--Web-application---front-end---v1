@@ -1,6 +1,15 @@
 /** Policy builder for ONE leave type: basics, amount (hours + when they are given, carry-over,
  * new joiners), then rules and who it applies to. Editing saves the rules as a new dated version. */
-import { ChangeDetectionStrategy, Component, computed, effect, input, output, signal, untracked } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  effect,
+  input,
+  output,
+  signal,
+  untracked,
+} from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ButtonComponent } from '../../../../shared/ui/button/button.component';
@@ -22,16 +31,27 @@ import {
   LeavePolicyDetail,
   LeavePolicyRules,
   LeavePolicyTargetKind,
-  LeavePolicyVersion
+  LeavePolicyVersion,
 } from '../../models/leave-policy.model';
 import { LeavePolicyEdit } from '../../state/leave-policy.store';
 import { StopClickPropagationDirective } from '../../../../shared/directives/stop-click-propagation.directive';
 import { TEXT_LIMITS } from '../../../../shared/constants/text-limits';
 
-export interface LeavePolicyWizardEntity { readonly id: string; readonly name: string; }
-export interface LeavePolicyWizardEdit { readonly policyId: string; readonly edit: LeavePolicyEdit; }
+export interface LeavePolicyWizardEntity {
+  readonly id: string;
+  readonly name: string;
+}
+export interface LeavePolicyWizardEdit {
+  readonly policyId: string;
+  readonly edit: LeavePolicyEdit;
+}
 
-const KIND_LABELS: Readonly<Record<LeavePolicyTargetKind, string>> = { legal_entity: 'company', department: 'department', position: 'position', employee: 'employee' };
+const KIND_LABELS: Readonly<Record<LeavePolicyTargetKind, string>> = {
+  legal_entity: 'company',
+  department: 'department',
+  position: 'position',
+  employee: 'employee',
+};
 
 function localToday(): string {
   const now = new Date();
@@ -48,17 +68,29 @@ function nextDay(iso: string): string {
 
 function displayDate(iso: string): string {
   const [y, m, d] = iso.split('-').map(Number);
-  return new Date(y, m - 1, d).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
+  return new Date(y, m - 1, d).toLocaleDateString('en-GB', {
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric',
+  });
 }
 
 @Component({
   selector: 'app-leave-policy-form-wizard',
   host: { 'animate.leave': 'ui-popup-leave' },
   standalone: true,
-  imports: [StopClickPropagationDirective, CommonModule, FormsModule, ButtonComponent, InputComponent, DatePickerComponent, SelectComponent],
+  imports: [
+    StopClickPropagationDirective,
+    CommonModule,
+    FormsModule,
+    ButtonComponent,
+    InputComponent,
+    DatePickerComponent,
+    SelectComponent,
+  ],
   templateUrl: './leave-policy-form-wizard.component.html',
   styleUrl: './leave-policy-form-wizard.component.css',
-  changeDetection: ChangeDetectionStrategy.OnPush
+  changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class LeavePolicyFormWizardComponent {
   readonly limits = TEXT_LIMITS;
@@ -81,7 +113,7 @@ export class LeavePolicyFormWizardComponent {
   readonly stepHints = [
     'Pick the leave type and name this policy.',
     'How many hours it gives, carry-over and new joiners.',
-    'Booking rules, blackout dates and who it applies to.'
+    'Booking rules, blackout dates and who it applies to.',
   ] as const;
   readonly totalSteps = 3;
   readonly step = signal(1);
@@ -127,21 +159,41 @@ export class LeavePolicyFormWizardComponent {
   readonly isEdit = computed(() => this.policy() !== null);
   readonly singleCompany = computed(() => this.legalEntities().length === 1);
   readonly leaveTypeOptions = computed<readonly SelectOption[]>(() =>
-    this.leaveTypes().filter((t) => t.isActive).map((t) => ({ value: t.id, label: t.name })));
-  readonly leaveTypeName = computed(() =>
-    this.leaveTypes().find((t) => t.id === this.leaveTypeId())?.name ?? this.policy()?.leaveTypeName ?? 'this leave type');
-  readonly availableDepartments = computed(() => this.departmentOptions().filter((o) => !this.departmentIds().includes(o.value)));
-  readonly availablePositions = computed(() => this.positionOptions().filter((o) => !this.positionIds().includes(o.value)));
-  readonly scheduledVersion = computed<LeavePolicyVersion | null>(() =>
-    this.policy()?.versions.filter((v) => v.isFuture).sort((a, b) => b.effectiveFrom.localeCompare(a.effectiveFrom))[0] ?? null);
+    this.leaveTypes()
+      .filter((t) => t.isActive)
+      .map((t) => ({ value: t.id, label: t.name })),
+  );
+  readonly leaveTypeName = computed(
+    () =>
+      this.leaveTypes().find((t) => t.id === this.leaveTypeId())?.name ??
+      this.policy()?.leaveTypeName ??
+      'this leave type',
+  );
+  readonly availableDepartments = computed(() =>
+    this.departmentOptions().filter((o) => !this.departmentIds().includes(o.value)),
+  );
+  readonly availablePositions = computed(() =>
+    this.positionOptions().filter((o) => !this.positionIds().includes(o.value)),
+  );
+  readonly scheduledVersion = computed<LeavePolicyVersion | null>(
+    () =>
+      this.policy()
+        ?.versions.filter((v) => v.isFuture)
+        .sort((a, b) => b.effectiveFrom.localeCompare(a.effectiveFrom))[0] ?? null,
+  );
   readonly scheduledNote = computed(() => {
     const scheduled = this.scheduledVersion();
-    return scheduled ? `Editing the change scheduled for ${displayDate(scheduled.effectiveFrom)}.` : '';
+    return scheduled
+      ? `Editing the change scheduled for ${displayDate(scheduled.effectiveFrom)}.`
+      : '';
   });
   /** A version that already started today is in force and cannot be replaced, so the earliest
    * new version is then tomorrow. */
   readonly minApplyFrom = computed(() =>
-    this.policy()?.versions.some((v) => v.effectiveFrom === this.today) ? nextDay(this.today) : this.today);
+    this.policy()?.versions.some((v) => v.effectiveFrom === this.today)
+      ? nextDay(this.today)
+      : this.today,
+  );
   readonly applyFromError = computed(() => {
     if (!this.isEdit()) return '';
     if (!this.applyFrom() || this.applyFrom() < this.minApplyFrom())
@@ -151,10 +203,19 @@ export class LeavePolicyFormWizardComponent {
     return '';
   });
   readonly canSubmit = computed(() => !this.saving() && !this.applyFromError());
-  readonly conflictLines = computed(() => this.conflictsAreCurrent() ? this.conflicts().map((c) =>
-    `${c.targetName} ${KIND_LABELS[c.targetKind]} already uses '${c.existingPolicyName}' for ${this.leaveTypeName()}.`) : []);
-  private readonly conflictsAreCurrent = computed(() =>
-    this.submittedTargets() !== null && this.submittedTargets() === this.targetKey(this.targets()));
+  readonly conflictLines = computed(() =>
+    this.conflictsAreCurrent()
+      ? this.conflicts().map(
+          (c) =>
+            `${c.targetName} ${KIND_LABELS[c.targetKind]} already uses '${c.existingPolicyName}' for ${this.leaveTypeName()}.`,
+        )
+      : [],
+  );
+  private readonly conflictsAreCurrent = computed(
+    () =>
+      this.submittedTargets() !== null &&
+      this.submittedTargets() === this.targetKey(this.targets()),
+  );
 
   constructor() {
     effect(() => {
@@ -164,7 +225,8 @@ export class LeavePolicyFormWizardComponent {
     });
     effect(() => {
       const id = this.initialLeaveTypeId();
-      if (id && !untracked(() => this.isEdit() || this.leaveTypeId())) untracked(() => this.leaveTypeId.set(id));
+      if (id && !untracked(() => this.isEdit() || this.leaveTypeId()))
+        untracked(() => this.leaveTypeId.set(id));
     });
     // Prefill once per opening: a later policy input (e.g. a reload) must not overwrite what was typed.
     effect(() => {
@@ -176,11 +238,20 @@ export class LeavePolicyFormWizardComponent {
     });
   }
 
-  departmentLabel(id: string): string { return this.departmentOptions().find((o) => o.value === id)?.label ?? id; }
-  positionLabel(id: string): string { return this.positionOptions().find((o) => o.value === id)?.label ?? id; }
+  departmentLabel(id: string): string {
+    return this.departmentOptions().find((o) => o.value === id)?.label ?? id;
+  }
+  positionLabel(id: string): string {
+    return this.positionOptions().find((o) => o.value === id)?.label ?? id;
+  }
 
-  setStep(step: number): void { this.step.set(Math.min(this.totalSteps, Math.max(1, step))); }
-  back(): void { this.validationErrors.set([]); this.setStep(this.step() - 1); }
+  setStep(step: number): void {
+    this.step.set(Math.min(this.totalSteps, Math.max(1, step)));
+  }
+  back(): void {
+    this.validationErrors.set([]);
+    this.setStep(this.step() - 1);
+  }
 
   next(): void {
     const errors = this.errorsForStep(this.step());
@@ -189,17 +260,35 @@ export class LeavePolicyFormWizardComponent {
   }
 
   toggleCompany(id: string, checked: boolean): void {
-    this.companyIds.update((ids) => checked ? [...ids.filter((x) => x !== id), id] : ids.filter((x) => x !== id));
+    this.companyIds.update((ids) =>
+      checked ? [...ids.filter((x) => x !== id), id] : ids.filter((x) => x !== id),
+    );
   }
-  addDepartment(id: string): void { if (id) this.departmentIds.update((ids) => ids.includes(id) ? ids : [...ids, id]); }
-  removeDepartment(id: string): void { this.departmentIds.update((ids) => ids.filter((x) => x !== id)); }
-  addPosition(id: string): void { if (id) this.positionIds.update((ids) => ids.includes(id) ? ids : [...ids, id]); }
-  removePosition(id: string): void { this.positionIds.update((ids) => ids.filter((x) => x !== id)); }
+  addDepartment(id: string): void {
+    if (id) this.departmentIds.update((ids) => (ids.includes(id) ? ids : [...ids, id]));
+  }
+  removeDepartment(id: string): void {
+    this.departmentIds.update((ids) => ids.filter((x) => x !== id));
+  }
+  addPosition(id: string): void {
+    if (id) this.positionIds.update((ids) => (ids.includes(id) ? ids : [...ids, id]));
+  }
+  removePosition(id: string): void {
+    this.positionIds.update((ids) => ids.filter((x) => x !== id));
+  }
 
-  addBlackout(): void { this.blackouts.update((list) => [...list, { startDate: '', endDate: '', reason: null }]); }
-  removeBlackout(index: number): void { this.blackouts.update((list) => list.filter((_, i) => i !== index)); }
+  addBlackout(): void {
+    this.blackouts.update((list) => [...list, { startDate: '', endDate: '', reason: null }]);
+  }
+  removeBlackout(index: number): void {
+    this.blackouts.update((list) => list.filter((_, i) => i !== index));
+  }
   updateBlackout(index: number, key: keyof LeavePolicyBlackout, value: string): void {
-    this.blackouts.update((list) => list.map((b, i) => i === index ? { ...b, [key]: key === 'reason' ? (value.trim() || null) : value } : b));
+    this.blackouts.update((list) =>
+      list.map((b, i) =>
+        i === index ? { ...b, [key]: key === 'reason' ? value.trim() || null : value } : b,
+      ),
+    );
   }
 
   /** Number inputs: blank means "not set". */
@@ -239,13 +328,14 @@ export class LeavePolicyFormWizardComponent {
       carryForwardCapHours: this.carryMode() === 'cap' ? this.carryCapHours() : null,
       carryForwardExpiryMonths: this.carryExpires() ? this.carryExpiryMonths() : null,
       eligibleFrom: this.eligibleFrom(),
-      eligibleAfterMonths: this.eligibleFrom() === 'after_months' ? this.eligibleAfterMonths() : null,
+      eligibleAfterMonths:
+        this.eligibleFrom() === 'after_months' ? this.eligibleAfterMonths() : null,
       minimumNoticeDays: this.minimumNoticeDays(),
       minRequestHours: this.minRequestHours() ?? 0,
       maxRequestHours: this.maxRequestHours(),
       maxTeamAbsencePercent: this.maxTeamAbsencePercent(),
       approvalMode: this.approvalMode(),
-      blackouts: this.blackouts().filter((b) => b.startDate && b.endDate)
+      blackouts: this.blackouts().filter((b) => b.startDate && b.endDate),
     };
   }
 
@@ -253,7 +343,7 @@ export class LeavePolicyFormWizardComponent {
     return [
       ...this.companyIds().map((targetId) => ({ targetKind: 'legal_entity' as const, targetId })),
       ...this.departmentIds().map((targetId) => ({ targetKind: 'department' as const, targetId })),
-      ...this.positionIds().map((targetId) => ({ targetKind: 'position' as const, targetId }))
+      ...this.positionIds().map((targetId) => ({ targetKind: 'position' as const, targetId })),
     ];
   }
 
@@ -264,7 +354,7 @@ export class LeavePolicyFormWizardComponent {
       description: this.description().trim() || null,
       rules: this.rules(),
       assignments: this.targets(),
-      replaceConflicts
+      replaceConflicts,
     });
   }
 
@@ -276,13 +366,16 @@ export class LeavePolicyFormWizardComponent {
     this.saveEdit.emit({
       policyId: policy.id,
       edit: {
-        details: name !== policy.name || description !== policy.description ? { name, description } : null,
-        version: JSON.stringify(rules) !== JSON.stringify(this.baseRules) || this.applyFrom() !== this.defaultApplyFrom()
-          ? { applyFrom: this.applyFrom(), rules }
-          : null,
+        details:
+          name !== policy.name || description !== policy.description ? { name, description } : null,
+        version:
+          JSON.stringify(rules) !== JSON.stringify(this.baseRules) ||
+          this.applyFrom() !== this.defaultApplyFrom()
+            ? { applyFrom: this.applyFrom(), rules }
+            : null,
         assignments: this.targetKey(targets) !== this.baseTargets ? targets : null,
-        replaceConflicts
-      }
+        replaceConflicts,
+      },
     });
   }
 
@@ -292,7 +385,10 @@ export class LeavePolicyFormWizardComponent {
   }
 
   private targetKey(targets: readonly LeavePolicyAssignmentTarget[]): string {
-    return targets.map((t) => `${t.targetKind}:${t.targetId}`).sort().join('|');
+    return targets
+      .map((t) => `${t.targetKind}:${t.targetId}`)
+      .sort()
+      .join('|');
   }
 
   private prefill(policy: LeavePolicyDetail): void {
@@ -332,7 +428,10 @@ export class LeavePolicyFormWizardComponent {
     if (step === 2) {
       const hours = this.amountHours();
       if (hours == null || hours <= 0) errors.push('Enter how many hours are given.');
-      if (this.carryMode() === 'cap' && (this.carryCapHours() == null || (this.carryCapHours() ?? 0) < 0))
+      if (
+        this.carryMode() === 'cap' &&
+        (this.carryCapHours() == null || (this.carryCapHours() ?? 0) < 0)
+      )
         errors.push('Enter how many hours can be carried over.');
       const months = this.carryExpiryMonths();
       if (this.carryExpires() && (months == null || months < 1 || months > 24))
@@ -346,8 +445,10 @@ export class LeavePolicyFormWizardComponent {
       const max = this.maxRequestHours();
       const team = this.maxTeamAbsencePercent();
       if (min == null || min <= 0) errors.push('The shortest request must be more than 0 hours.');
-      if (max != null && min != null && max < min) errors.push('The longest request cannot be shorter than the shortest.');
-      if (team != null && (team < 1 || team > 100)) errors.push('Team absence must be between 1 and 100 percent.');
+      if (max != null && min != null && max < min)
+        errors.push('The longest request cannot be shorter than the shortest.');
+      if (team != null && (team < 1 || team > 100))
+        errors.push('Team absence must be between 1 and 100 percent.');
       if (this.minimumNoticeDays() < 0) errors.push('Notice cannot be negative.');
       if (this.blackouts().some((b) => !!b.startDate !== !!b.endDate))
         errors.push('Each blackout needs a start and an end date.');

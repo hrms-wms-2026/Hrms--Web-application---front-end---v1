@@ -14,10 +14,12 @@ describe('LeaveTypesManagementComponent', () => {
   beforeEach(async () => {
     await TestBed.configureTestingModule({
       imports: [LeaveTypesManagementComponent],
-      providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter([])]
+      providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter([])],
     }).compileComponents();
     httpMock = TestBed.inject(HttpTestingController);
-    patchState(TestBed.inject(AuthStore) as Parameters<typeof patchState>[0], { permissions: ['leave:manage'] });
+    patchState(TestBed.inject(AuthStore) as Parameters<typeof patchState>[0], {
+      permissions: ['leave:manage'],
+    });
     fixture = TestBed.createComponent(LeaveTypesManagementComponent);
   });
 
@@ -37,12 +39,28 @@ describe('LeaveTypesManagementComponent', () => {
     httpMock.expectOne((r) => r.url.startsWith(`${environment.apiUrl}/leave/types`)).flush([]);
     await fixture.whenStable();
     const page = fixture.componentInstance;
-    const value = { name: 'Sick', code: 'SICK', description: null, color: '#16A34A', isPaid: true, applicableGender: 'all' as const, requiresDocument: false, documentRequiredAfterHours: null, acceptedDocumentTypes: [], icon: '' };
+    const value = {
+      name: 'Sick',
+      code: 'SICK',
+      description: null,
+      color: '#16A34A',
+      isPaid: true,
+      applicableGender: 'all' as const,
+      requiresDocument: false,
+      documentRequiredAfterHours: null,
+      acceptedDocumentTypes: [],
+      icon: '',
+    };
 
     page.openCreateModal();
     fixture.detectChanges();
     const saving = page.onSave(value);
-    httpMock.expectOne(`${environment.apiUrl}/leave/types`).flush({ errors: { Code: ['Leave type code is already used.'] } }, { status: 400, statusText: 'Bad Request' });
+    httpMock
+      .expectOne(`${environment.apiUrl}/leave/types`)
+      .flush(
+        { errors: { Code: ['Leave type code is already used.'] } },
+        { status: 400, statusText: 'Bad Request' },
+      );
     await saving;
     fixture.detectChanges();
     expect(fixture.nativeElement.textContent).toContain('Leave type code is already used.');

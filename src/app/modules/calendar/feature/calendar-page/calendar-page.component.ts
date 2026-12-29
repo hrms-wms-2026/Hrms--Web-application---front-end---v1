@@ -1,6 +1,21 @@
-import { MeetingCreatedEvent, drawerKeyForCreated } from '../../../work/meetings/utils/meeting-created-drawer.util';
+import {
+  MeetingCreatedEvent,
+  drawerKeyForCreated,
+} from '../../../work/meetings/utils/meeting-created-drawer.util';
 import { TemplatePortal } from '@angular/cdk/portal';
-import { ChangeDetectionStrategy, Component, DestroyRef, TemplateRef, ViewContainerRef, computed, effect, inject, signal, untracked, viewChild } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  DestroyRef,
+  TemplateRef,
+  ViewContainerRef,
+  computed,
+  effect,
+  inject,
+  signal,
+  untracked,
+  viewChild,
+} from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ActivatedRoute, Router } from '@angular/router';
 import { NotificationService } from '../../../../core/services/notification.service';
@@ -10,14 +25,20 @@ import { MeetingOccurrenceDrawerComponent } from '../../../work/meetings/feature
 import { ButtonComponent } from '../../../../shared/ui/button/button.component';
 import { SelectComponent, SelectOption } from '../../../../shared/ui/select/select.component';
 import { NavigationStateService } from '../../../../layouts/main-layout/nav/navigation-state.service';
-import { CalendarEventResponse, MeetingProvider, RecurrenceEditScope } from '../../models/calendar-event.model';
+import {
+  CalendarEventResponse,
+  MeetingProvider,
+  RecurrenceEditScope,
+} from '../../models/calendar-event.model';
 import { CalendarEventStore } from '../../state/calendar-event.store';
 import { buildMonthGrid } from '../../utils/calendar-grid.util';
 import { CalendarMonthGridComponent } from '../../ui/calendar-month-grid/calendar-month-grid.component';
 import { CalendarWeekViewComponent } from '../calendar-week-view/calendar-week-view.component';
 import { CalendarDayViewComponent } from '../calendar-day-view/calendar-day-view.component';
 import {
-  CalendarEventFormModalComponent, CalendarEventFormSubmission, RespondToCalendarEventPayload
+  CalendarEventFormModalComponent,
+  CalendarEventFormSubmission,
+  RespondToCalendarEventPayload,
 } from '../../ui/calendar-event-form-modal/calendar-event-form-modal.component';
 import { firstValueFrom } from 'rxjs';
 import { AuthStore } from '../../../../core/auth/state/auth.store';
@@ -25,25 +46,43 @@ import { localPartsToUtcIso, utcIsoToLocalParts } from '../../../../shared/utils
 import { PermissionService } from '../../../../core/auth/state/permission.service';
 import { PlannerCreatePopoverComponent } from '../../ui/planner-create-popover/planner-create-popover.component';
 import { EventTabComponent } from '../../ui/planner-create-popover/event-tab.component';
-import { WorkItemDraft, WorkItemTabComponent, WorkItemToPlace } from '../../ui/planner-create-popover/work-item-tab.component';
+import {
+  WorkItemDraft,
+  WorkItemTabComponent,
+  WorkItemToPlace,
+} from '../../ui/planner-create-popover/work-item-tab.component';
 import { TaskFormPrefill } from '../../../work/ui/task-form-modal/task-form-modal.component';
 import { plannerErrorMessage } from '../../../work/planner/utils/planner-error-messages';
-import { TimeOffDraft, TimeOffTabComponent } from '../../ui/planner-create-popover/time-off-tab.component';
+import {
+  TimeOffDraft,
+  TimeOffTabComponent,
+} from '../../ui/planner-create-popover/time-off-tab.component';
 import { NewLeaveRequestWizardComponent } from '../../../leave/ui/new-leave-request-wizard/new-leave-request-wizard.component';
 import { LeaveTypeStore } from '../../../leave/state/leave-type.store';
 import { LeaveBalanceStore } from '../../../leave/state/leave-balance.store';
 import { LeaveRequestStore } from '../../../leave/state/leave-request.store';
-import { LeaveUploadedDocument, SubmitLeaveRequestRequest } from '../../../leave/models/leave-request.model';
+import {
+  LeaveUploadedDocument,
+  SubmitLeaveRequestRequest,
+} from '../../../leave/models/leave-request.model';
 import { WorkItemPlanFlow } from '../../state/work-item-plan-flow.service';
 import { PlannerLeaveLayerStore } from '../../state/planner-leave-layer.store';
 import { TeamPlannerStore } from '../../state/team-planner.store';
 import { TeamPlannerComponent } from '../team-planner/team-planner.component';
 import { StopClickPropagationDirective } from '../../../../shared/directives/stop-click-propagation.directive';
 import { MyTeamCapabilitiesStore } from '../../../dashboard/state/my-team-capabilities.store';
-import { CREATE_TAB_ORDER, CreateSlot, CreateTab, clock } from '../../ui/planner-create-popover/planner-create-draft';
+import {
+  CREATE_TAB_ORDER,
+  CreateSlot,
+  CreateTab,
+  clock,
+} from '../../ui/planner-create-popover/planner-create-draft';
 import { PlannerApiService } from '../../../work/planner/data-access/planner-api.service';
 import {
-  PlannerDayResponse, PlannerFocusItem, PlannerRangeBlockView, PlannerRangeDay
+  PlannerDayResponse,
+  PlannerFocusItem,
+  PlannerRangeBlockView,
+  PlannerRangeDay,
 } from '../../../work/planner/models/planner.models';
 import { PlannerLayerStore } from '../../state/planner-layer.store';
 import { TaskFormModalComponent } from '../../../work/ui/task-form-modal/task-form-modal.component';
@@ -53,7 +92,14 @@ import { DatePickerComponent } from '../../../../shared/ui/date-picker/date-pick
 import { PlannerFocusPanelComponent } from '../../ui/planner-focus-panel/planner-focus-panel.component';
 import { PlannerBlockPickerComponent } from '../../ui/planner-block-picker/planner-block-picker.component';
 import { PlannerMonthSummary } from '../../ui/calendar-month-grid/calendar-month-grid.component';
-import { MinuteRange, blockRange, busyIntervals, dayLoad, moveAfterSlot, windowMinutes } from '../../utils/planner-grid.util';
+import {
+  MinuteRange,
+  blockRange,
+  busyIntervals,
+  dayLoad,
+  moveAfterSlot,
+  windowMinutes,
+} from '../../utils/planner-grid.util';
 
 export type CalendarView = 'month' | 'week' | 'day';
 
@@ -99,7 +145,7 @@ function writeFlag(key: string, value: boolean): void {
 
 const CONNECTED_PROVIDER_LABELS: Record<string, string> = {
   google: 'Google Calendar',
-  microsoft: 'Outlook'
+  microsoft: 'Outlook',
 };
 
 /** Where the layout shows its sub-sidebar. */
@@ -109,18 +155,33 @@ const WIDE_SCREEN = '(min-width: 769px)';
   selector: 'app-calendar-page',
   standalone: true,
   imports: [
-    CommonModule, ButtonComponent, CalendarMonthGridComponent, CalendarWeekViewComponent,
-    CalendarDayViewComponent, CalendarEventFormModalComponent, MeetingFormModalComponent,
-    MeetingOccurrenceDrawerComponent, PlannerFocusPanelComponent, PlannerBlockPickerComponent, TaskFormModalComponent, DatePickerComponent,
-    PlannerCreatePopoverComponent, EventTabComponent, WorkItemTabComponent, TimeOffTabComponent, NewLeaveRequestWizardComponent,
-    TeamPlannerComponent, SelectComponent, StopClickPropagationDirective
+    CommonModule,
+    ButtonComponent,
+    CalendarMonthGridComponent,
+    CalendarWeekViewComponent,
+    CalendarDayViewComponent,
+    CalendarEventFormModalComponent,
+    MeetingFormModalComponent,
+    MeetingOccurrenceDrawerComponent,
+    PlannerFocusPanelComponent,
+    PlannerBlockPickerComponent,
+    TaskFormModalComponent,
+    DatePickerComponent,
+    PlannerCreatePopoverComponent,
+    EventTabComponent,
+    WorkItemTabComponent,
+    TimeOffTabComponent,
+    NewLeaveRequestWizardComponent,
+    TeamPlannerComponent,
+    SelectComponent,
+    StopClickPropagationDirective,
   ],
   // The planner layer belongs to this page: it loads with the visible range and goes away with the page.
   providers: [PlannerLayerStore, WorkItemPlanFlow, PlannerLeaveLayerStore, TeamPlannerStore],
   // A real height on wide screens, so the Task list sub-sidebar can fill the column.
   host: { class: 'block md:h-full' },
   templateUrl: './calendar-page.component.html',
-  changeDetection: ChangeDetectionStrategy.OnPush
+  changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class CalendarPageComponent {
   readonly store = inject(CalendarEventStore);
@@ -152,60 +213,101 @@ export class CalendarPageComponent {
   /** The Task list goes with the planner; the team view has its own controls. */
   readonly taskListOn = computed(() => this.planner.active() && !this.teamMode());
   /** The layout hides its sub-sidebar on a phone, so the page shows the Task list itself there. */
-  readonly wideScreen = signal(typeof window !== 'undefined' && !!window.matchMedia?.(WIDE_SCREEN).matches);
+  readonly wideScreen = signal(
+    typeof window !== 'undefined' && !!window.matchMedia?.(WIDE_SCREEN).matches,
+  );
   private readonly navState = inject(NavigationStateService);
   private readonly taskListTemplate = viewChild.required<TemplateRef<unknown>>('taskList');
-  private readonly taskListActionsTemplate = viewChild.required<TemplateRef<unknown>>('taskListActions');
+  private readonly taskListActionsTemplate =
+    viewChild.required<TemplateRef<unknown>>('taskListActions');
   /** Opened from the sub-sidebar header; the Task list shows the field. */
   readonly taskSearchOpen = signal(false);
   private readonly viewContainer = inject(ViewContainerRef);
   /** Rendered by the layout's sub-sidebar but declared here, so the Task list keeps this page's stores and handlers. */
   private readonly taskListEffect = effect(() => {
     const shown = this.taskListOn() && this.wideScreen();
-    this.navState.pageSubSidebar.set(shown ? new TemplatePortal(this.taskListTemplate(), this.viewContainer) : null);
-    this.navState.pageSubSidebarActions.set(shown ? new TemplatePortal(this.taskListActionsTemplate(), this.viewContainer) : null);
+    this.navState.pageSubSidebar.set(
+      shown ? new TemplatePortal(this.taskListTemplate(), this.viewContainer) : null,
+    );
+    this.navState.pageSubSidebarActions.set(
+      shown ? new TemplatePortal(this.taskListActionsTemplate(), this.viewContainer) : null,
+    );
   });
 
   /** The view list; the planner's Week is the working days until Show weekend is on. */
   readonly viewOptions = computed<readonly SelectOption[]>(() => [
     { value: 'month', label: 'Month' },
     { value: 'week', label: this.planner.active() && !this.showWeekend() ? 'Work week' : 'Week' },
-    { value: 'day', label: 'Day' }
+    { value: 'day', label: 'Day' },
   ]);
 
-  readonly plannerBlocks = computed(() => new Map([...this.planner.dayByDate()].map(([date, day]) => [date, day.blocks])));
-  readonly plannerWindows = computed(() => new Map([...this.planner.dayByDate()].map(([date, day]) => [date, day.workWindow])));
-  readonly plannerEditable = computed(() => new Set([...this.planner.dayByDate().values()].filter((d) => d.editable).map((d) => d.date)));
+  readonly plannerBlocks = computed(
+    () => new Map([...this.planner.dayByDate()].map(([date, day]) => [date, day.blocks])),
+  );
+  readonly plannerWindows = computed(
+    () => new Map([...this.planner.dayByDate()].map(([date, day]) => [date, day.workWindow])),
+  );
+  readonly plannerEditable = computed(
+    () =>
+      new Set([...this.planner.dayByDate().values()].filter((d) => d.editable).map((d) => d.date)),
+  );
   readonly editableDateList = computed(() => [...this.plannerEditable()].sort());
 
   /** Each day's load: blocks and busy calendar items, overlapping time counted once (design call C2). */
   readonly plannerLoads = computed(() => {
-    const loads = new Map<string, PlannerDayLoad & { readonly blockCount: number; readonly meetingCount: number }>();
+    const loads = new Map<
+      string,
+      PlannerDayLoad & { readonly blockCount: number; readonly meetingCount: number }
+    >();
     const timezone = this.store.myTimezone();
     for (const day of this.planner.dayByDate().values()) {
       const busy = busyIntervals(this.store.events(), this.employeeId(), day.date, timezone);
-      const load = dayLoad(day.blocks.map((b) => blockRange(b, day.date, timezone)), busy, day.workingMinutes);
-      const meetingIds = new Set(this.store.events().filter((e) => e.itemKind === 'meeting').map((e) => e.id));
+      const load = dayLoad(
+        day.blocks.map((b) => blockRange(b, day.date, timezone)),
+        busy,
+        day.workingMinutes,
+      );
+      const meetingIds = new Set(
+        this.store
+          .events()
+          .filter((e) => e.itemKind === 'meeting')
+          .map((e) => e.id),
+      );
       loads.set(day.date, {
-        plannedMinutes: load.plannedMinutes, workingMinutes: day.workingMinutes, over: load.over,
-        blockCount: day.blocks.length, meetingCount: busy.filter((b) => meetingIds.has(b.eventId)).length,
+        plannedMinutes: load.plannedMinutes,
+        workingMinutes: day.workingMinutes,
+        over: load.over,
+        blockCount: day.blocks.length,
+        meetingCount: busy.filter((b) => meetingIds.has(b.eventId)).length,
       });
     }
     return loads;
   });
 
   /** The header load bar, for days with working hours. */
-  readonly gridLoads = computed(() => new Map([...this.plannerLoads()].filter(([, l]) => l.workingMinutes > 0)));
+  readonly gridLoads = computed(
+    () => new Map([...this.plannerLoads()].filter(([, l]) => l.workingMinutes > 0)),
+  );
 
-  readonly monthSummaries = computed(() => new Map<string, PlannerMonthSummary>([...this.plannerLoads()]
-    .filter(([, l]) => l.blockCount > 0 || l.meetingCount > 0)
-    .map(([date, l]) => [date, { tasks: l.blockCount, meetings: l.meetingCount, plannedMinutes: l.plannedMinutes }])));
+  readonly monthSummaries = computed(
+    () =>
+      new Map<string, PlannerMonthSummary>(
+        [...this.plannerLoads()]
+          .filter(([, l]) => l.blockCount > 0 || l.meetingCount > 0)
+          .map(([date, l]) => [
+            date,
+            { tasks: l.blockCount, meetings: l.meetingCount, plannedMinutes: l.plannedMinutes },
+          ]),
+      ),
+  );
 
   /** Week view: the legal entity's working days unless "Show weekend" is on (all seven when the schedule is unknown). */
   readonly weekDays = computed<readonly string[] | null>(() => {
     if (!this.planner.active() || this.showWeekend()) return null;
     const all = Array.from({ length: 7 }, (_, i) => addDays(this.weekStart(), i));
-    return all.filter((date) => this.planner.dayByDate().get(date)?.workWindow?.isWorkingDay !== false);
+    return all.filter(
+      (date) => this.planner.dayByDate().get(date)?.workWindow?.isWorkingDay !== false,
+    );
   });
 
   readonly dayTotals = computed(() => {
@@ -218,7 +320,9 @@ export class CalendarPageComponent {
       working: day.workWindow ? duration(day.workingMinutes) : null,
       planned: duration(planned),
       free: duration(Math.max(0, day.workingMinutes - planned)),
-      actual: actual ? `${duration(actual.totals.actualMinutes)} / ${duration(actual.attendanceMinutes)}` : null,
+      actual: actual
+        ? `${duration(actual.totals.actualMinutes)} / ${duration(actual.attendanceMinutes)}`
+        : null,
     };
   });
 
@@ -230,9 +334,12 @@ export class CalendarPageComponent {
   readonly viewLabel = computed(() => {
     const c = this.cursor();
     switch (this.view()) {
-      case 'month': return c.toLocaleDateString(undefined, { month: 'long', year: 'numeric' });
-      case 'week': return weekMonthLabel(this.weekStart());
-      case 'day': return this.dayDate();
+      case 'month':
+        return c.toLocaleDateString(undefined, { month: 'long', year: 'numeric' });
+      case 'week':
+        return weekMonthLabel(this.weekStart());
+      case 'day':
+        return this.dayDate();
     }
   });
 
@@ -243,8 +350,9 @@ export class CalendarPageComponent {
 
   /** Separate from createTabs: that also depends on the planner's editable days, so reading it here would make every
    * planner response reload the planner. */
-  private readonly canRequestTimeOff = computed(() =>
-    this.permissions.hasModule('leave') && this.permissions.hasPermission('leave:read-own'));
+  private readonly canRequestTimeOff = computed(
+    () => this.permissions.hasModule('leave') && this.permissions.hasPermission('leave:read-own'),
+  );
 
   private readonly plannerRangeEffect = effect(() => {
     const { from, to } = this.plannerRange();
@@ -306,7 +414,9 @@ export class CalendarPageComponent {
   private readonly myTeam = inject(MyTeamCapabilitiesStore);
   readonly scope = signal<'me' | 'team'>('me');
   /** My team is offered while the planner is on to someone with a direct report. */
-  readonly canViewTeam = computed(() => this.planner.active() && this.myTeam.capabilities()?.canViewTeamPlan === true);
+  readonly canViewTeam = computed(
+    () => this.planner.active() && this.myTeam.capabilities()?.canViewTeamPlan === true,
+  );
   /** The team view shows only while it is offered; a deep link waits for the capability check. */
   readonly teamMode = computed(() => this.scope() === 'team' && this.canViewTeam());
 
@@ -339,8 +449,12 @@ export class CalendarPageComponent {
       const current = this.route.snapshot.queryParamMap;
       if (!team && current.get('scope') !== 'team') return;
       void this.router.navigate([], {
-        relativeTo: this.route, replaceUrl: true, queryParamsHandling: 'merge',
-        queryParams: team ? { scope: 'team', teamView: mode, date, person } : { scope: null, teamView: null, date: null, person: null },
+        relativeTo: this.route,
+        replaceUrl: true,
+        queryParamsHandling: 'merge',
+        queryParams: team
+          ? { scope: 'team', teamView: mode, date, person }
+          : { scope: null, teamView: null, date: null, person: null },
       });
     });
   });
@@ -369,7 +483,7 @@ export class CalendarPageComponent {
     void this.router.navigate([], {
       relativeTo: this.route,
       queryParams: {},
-      replaceUrl: true
+      replaceUrl: true,
     });
   }
 
@@ -382,7 +496,11 @@ export class CalendarPageComponent {
       case 'week': {
         const start = this.weekStart();
         const startDate = new Date(`${start}T00:00:00`);
-        const end = new Date(startDate.getFullYear(), startDate.getMonth(), startDate.getDate() + 7);
+        const end = new Date(
+          startDate.getFullYear(),
+          startDate.getMonth(),
+          startDate.getDate() + 7,
+        );
         return { from: `${start}T00:00:00Z`, to: `${toDateString(end)}T00:00:00Z` };
       }
       case 'day': {
@@ -423,12 +541,30 @@ export class CalendarPageComponent {
     writeFlag('planner.showWeekend', this.showWeekend());
   }
 
-  onBlockCreate(e: { taskId: string; date: string; startMinutes: number; endMinutes: number }): void {
-    void this.planner.createBlock(e.taskId, this.toIso(e.date, e.startMinutes), this.toIso(e.date, e.endMinutes));
+  onBlockCreate(e: {
+    taskId: string;
+    date: string;
+    startMinutes: number;
+    endMinutes: number;
+  }): void {
+    void this.planner.createBlock(
+      e.taskId,
+      this.toIso(e.date, e.startMinutes),
+      this.toIso(e.date, e.endMinutes),
+    );
   }
 
-  onBlockMove(e: { blockId: string; date: string; startMinutes: number; endMinutes: number }): void {
-    void this.planner.moveBlock(e.blockId, this.toIso(e.date, e.startMinutes), this.toIso(e.date, e.endMinutes));
+  onBlockMove(e: {
+    blockId: string;
+    date: string;
+    startMinutes: number;
+    endMinutes: number;
+  }): void {
+    void this.planner.moveBlock(
+      e.blockId,
+      this.toIso(e.date, e.startMinutes),
+      this.toIso(e.date, e.endMinutes),
+    );
   }
 
   onBlockRemove(blockId: string): void {
@@ -441,18 +577,26 @@ export class CalendarPageComponent {
     const day: PlannerRangeDay | undefined = this.planner.dayByDate().get(e.date);
     const own = blockRange(e.block, e.date, timezone);
     const taken: MinuteRange[] = [
-      ...(day?.blocks ?? []).filter((b) => b.id !== e.block.id).map((b) => blockRange(b, e.date, timezone)),
+      ...(day?.blocks ?? [])
+        .filter((b) => b.id !== e.block.id)
+        .map((b) => blockRange(b, e.date, timezone)),
       ...busyIntervals(this.store.events(), this.employeeId(), e.date, timezone),
     ];
     const window = day?.workWindow ? windowMinutes(day.workWindow) : null;
     const start = moveAfterSlot(own.end - own.start, e.afterMinute, taken, window);
     if (start === null) {
       const [y, m, d] = e.date.split('-').map(Number);
-      const label = new Date(y, m - 1, d).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' }).replace(',', '');
+      const label = new Date(y, m - 1, d)
+        .toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' })
+        .replace(',', '');
       this.notificationService.warning(`No free time left on ${label} for this block`);
       return;
     }
-    void this.planner.moveBlock(e.block.id, this.toIso(e.date, start), this.toIso(e.date, start + own.end - own.start));
+    void this.planner.moveBlock(
+      e.block.id,
+      this.toIso(e.date, start),
+      this.toIso(e.date, start + own.end - own.start),
+    );
   }
 
   async openTask(projectId: string, taskId: string): Promise<void> {
@@ -494,7 +638,11 @@ export class CalendarPageComponent {
     const m = minutes % (24 * 60);
     const clock = `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`;
     // The planner's own zone: the calendar's may still be its UTC default for a moment after the page opens.
-    return localPartsToUtcIso(day, clock, this.planner.range()?.timezone ?? this.store.myTimezone());
+    return localPartsToUtcIso(
+      day,
+      clock,
+      this.planner.range()?.timezone ?? this.store.myTimezone(),
+    );
   }
 
   previous(): void {
@@ -562,26 +710,40 @@ export class CalendarPageComponent {
 
   /** The picked time while the create popover is open; null when closed. */
   readonly createSlot = signal<CreateSlot | null>(null);
-  readonly createTabs = computed<readonly CreateTab[]>(() => CREATE_TAB_ORDER.filter((tab) => {
-    // A work item is planned on the spot: it needs the planner, and a picked slot must be on a day that can be planned.
-    if (tab === 'workItem') {
-      const slot = this.createSlot();
-      return this.planner.active() && (!slot || !!slot.isDefault || this.canPlan(slot.date));
-    }
-    if (tab === 'meeting') return this.meetingsAvailability.canCreate();
-    if (tab === 'timeOff') return this.canRequestTimeOff();
-    return true;
-  }));
+  readonly createTabs = computed<readonly CreateTab[]>(() =>
+    CREATE_TAB_ORDER.filter((tab) => {
+      // A work item is planned on the spot: it needs the planner, and a picked slot must be on a day that can be planned.
+      if (tab === 'workItem') {
+        const slot = this.createSlot();
+        return this.planner.active() && (!slot || !!slot.isDefault || this.canPlan(slot.date));
+      }
+      if (tab === 'meeting') return this.meetingsAvailability.canCreate();
+      if (tab === 'timeOff') return this.canRequestTimeOff();
+      return true;
+    }),
+  );
 
   /** Past days, days beyond the planning horizon and a switched-off planner can't take a planned block. */
   private canPlan(date: string): boolean {
     return this.planner.active() && this.plannerEditable().has(date);
   }
 
-  private openCreatePopover(date: string, startMinutes: number, endMinutes: number, isDefault = false): void {
+  private openCreatePopover(
+    date: string,
+    startMinutes: number,
+    endMinutes: number,
+    isDefault = false,
+  ): void {
     // A new popover is a new work item: the last one's state (created, refused, pending) stays with it.
     this.planFlow.reset();
-    this.createSlot.set({ date, startMinutes, endMinutes, startIso: this.toIso(date, startMinutes), endIso: this.toIso(date, endMinutes), isDefault });
+    this.createSlot.set({
+      date,
+      startMinutes,
+      endMinutes,
+      startIso: this.toIso(date, startMinutes),
+      endIso: this.toIso(date, endMinutes),
+      isDefault,
+    });
   }
 
   /** New event: the popover at the next half hour today (planner zone), for an hour; late at night, the day's last hour. */
@@ -618,8 +780,14 @@ export class CalendarPageComponent {
   readonly leaveBalances = inject(LeaveBalanceStore);
   readonly leaveRequests = inject(LeaveRequestStore);
   /** "More options" on the Time off tab: the full leave request form, filled with what the tab held. */
-  readonly leaveWizard = signal<{ leaveTypeId: string; startDate: string; startTime: string; endDate: string; endTime: string;
-    reason: string | null } | null>(null);
+  readonly leaveWizard = signal<{
+    leaveTypeId: string;
+    startDate: string;
+    startTime: string;
+    endDate: string;
+    endTime: string;
+    reason: string | null;
+  } | null>(null);
   readonly leaveDocuments = signal<LeaveUploadedDocument[]>([]);
 
   onTimeOffSubmitted(): void {
@@ -638,8 +806,14 @@ export class CalendarPageComponent {
     const zone = this.leaveBalances.workWindow()?.timezone ?? this.plannerZone();
     const start = utcIsoToLocalParts(draft.startIso, zone);
     const end = utcIsoToLocalParts(draft.endIso, zone);
-    this.leaveWizard.set({ leaveTypeId: draft.leaveTypeId, startDate: start.date, startTime: start.time, endDate: end.date,
-      endTime: end.time, reason: draft.reason });
+    this.leaveWizard.set({
+      leaveTypeId: draft.leaveTypeId,
+      startDate: start.date,
+      startTime: start.time,
+      endDate: end.date,
+      endTime: end.time,
+      reason: draft.reason,
+    });
   }
 
   async onLeaveWizardSubmit(payload: SubmitLeaveRequestRequest): Promise<void> {
@@ -661,7 +835,14 @@ export class CalendarPageComponent {
   }
 
   /** "More options" on the Work item tab: the full Create work item form, filled, then the created item is planned. */
-  readonly workItemForm = signal<{ projectId: string; objectiveId: string; prefill: TaskFormPrefill; slot: CreateSlot | null; continuation: readonly CreateSlot[]; planned: boolean } | null>(null);
+  readonly workItemForm = signal<{
+    projectId: string;
+    objectiveId: string;
+    prefill: TaskFormPrefill;
+    slot: CreateSlot | null;
+    continuation: readonly CreateSlot[];
+    planned: boolean;
+  } | null>(null);
   private readonly planFlow = inject(WorkItemPlanFlow);
 
   async onWorkItemMoreOptions(draft: WorkItemDraft): Promise<void> {
@@ -674,9 +855,20 @@ export class CalendarPageComponent {
     await this.projects.loadMyMilestones(draft.projectId);
     this.closeCreate();
     this.workItemForm.set({
-      projectId: draft.projectId, objectiveId: draft.objectiveId ?? '', slot: draft.slot, continuation: draft.continuation, planned: false,
-      prefill: { title: draft.title, description: draft.description, categoryId: draft.categoryId, priority: draft.priority, estimatedHours: draft.estimatedHours,
-        dueDate: draft.dueDate, assigneeEmployeeId: this.employeeId() },
+      projectId: draft.projectId,
+      objectiveId: draft.objectiveId ?? '',
+      slot: draft.slot,
+      continuation: draft.continuation,
+      planned: false,
+      prefill: {
+        title: draft.title,
+        description: draft.description,
+        categoryId: draft.categoryId,
+        priority: draft.priority,
+        estimatedHours: draft.estimatedHours,
+        dueDate: draft.dueDate,
+        assigneeEmployeeId: this.employeeId(),
+      },
     });
   }
 
@@ -688,11 +880,19 @@ export class CalendarPageComponent {
     await this.planFlow.planExisting(taskId, '', form.slot, form.continuation);
     const state = this.planFlow.state();
     if (state.kind === 'notPlanned') {
-      const reason = state.reason === plannerErrorMessage('planner_task_not_plannable') ? 'assigned to someone else' : state.reason;
+      const reason =
+        state.reason === plannerErrorMessage('planner_task_not_plannable')
+          ? 'assigned to someone else'
+          : state.reason;
       this.notificationService.warning(`Created, not planned: ${reason}`);
       // The popover's Retry/Pick another time is gone here: open the block picker for the created item.
-      this.onPickAnotherTime({ taskId, shortId: '', projectId: form.projectId, title: form.prefill.title ?? '',
-        estimatedMinutes: Math.round((form.prefill.estimatedHours ?? 0) * 60) });
+      this.onPickAnotherTime({
+        taskId,
+        shortId: '',
+        projectId: form.projectId,
+        title: form.prefill.title ?? '',
+        estimatedMinutes: Math.round((form.prefill.estimatedHours ?? 0) * 60),
+      });
     }
   }
 
@@ -701,9 +901,20 @@ export class CalendarPageComponent {
     this.closeCreate();
     void this.planner.load(this.plannerRange().from, this.plannerRange().to);
     this.pickerItem.set({
-      taskId: item.taskId, projectId: item.projectId, projectName: '', title: item.title, priority: 'medium', dueDate: null,
-      estimatedMinutes: item.estimatedMinutes, loggedMinutes: 0, remainingMinutes: item.estimatedMinutes, plannedAheadMinutes: 0,
-      firstPlannedDate: null, plannedDayCount: 0, fullyPlanned: false, reason: 'backlog',
+      taskId: item.taskId,
+      projectId: item.projectId,
+      projectName: '',
+      title: item.title,
+      priority: 'medium',
+      dueDate: null,
+      estimatedMinutes: item.estimatedMinutes,
+      loggedMinutes: 0,
+      remainingMinutes: item.estimatedMinutes,
+      plannedAheadMinutes: 0,
+      firstPlannedDate: null,
+      plannedDayCount: 0,
+      fullyPlanned: false,
+      reason: 'backlog',
     });
   }
 
@@ -712,7 +923,10 @@ export class CalendarPageComponent {
     // A task meeting opens its own drawer by series + original start (it may not be materialized yet, so it has no
     // task id); it never goes through the legacy /calendar/{id} event actions.
     if (found?.itemKind === 'meeting' && found.meetingSeriesId) {
-      this.openMeeting.set({ seriesId: found.meetingSeriesId, originalStart: found.originalStart ?? found.startDate });
+      this.openMeeting.set({
+        seriesId: found.meetingSeriesId,
+        originalStart: found.originalStart ?? found.startDate,
+      });
       return;
     }
     this.editingEvent.set(found);
@@ -739,7 +953,8 @@ export class CalendarPageComponent {
         ok = await this.store.editOccurrence(
           editing.recurrenceMasterId,
           { originalStart: editing.originalStart!, scope: submission.scope, ...submission.update },
-          from, to
+          from,
+          to,
         );
       } else {
         ok = await this.store.updateEvent(editing.id, submission.update);
@@ -755,7 +970,8 @@ export class CalendarPageComponent {
   async onMeetingStatusChanged(): Promise<void> {
     const editing = this.editingEvent();
     await this.reloadEvents();
-    if (editing) this.editingEvent.set(this.store.events().find((e) => e.id === editing.id) ?? null);
+    if (editing)
+      this.editingEvent.set(this.store.events().find((e) => e.id === editing.id) ?? null);
   }
 
   /** The create/update responses carry no participants, organizer or conflict flags, so the saved event is re-read from the server. */
@@ -770,7 +986,12 @@ export class CalendarPageComponent {
     const { from, to } = this.currentRange();
 
     if (scope === 'ThisEventOnly' && editing.recurrenceMasterId) {
-      await this.store.cancelOccurrence(editing.recurrenceMasterId, editing.originalStart!, from, to);
+      await this.store.cancelOccurrence(
+        editing.recurrenceMasterId,
+        editing.originalStart!,
+        from,
+        to,
+      );
     } else if (scope === 'AllEvents' && editing.recurrenceMasterId) {
       await this.store.deleteEvent(editing.recurrenceMasterId);
       await this.store.loadEvents(from, to);
@@ -785,7 +1006,14 @@ export class CalendarPageComponent {
     if (!editing) return;
     const eventId = editing.recurrenceMasterId ?? editing.id;
     const { from, to } = this.currentRange();
-    const ok = await this.store.respondToEvent(eventId, payload.status, from, to, payload.reason, payload.nomineeEmployeeId);
+    const ok = await this.store.respondToEvent(
+      eventId,
+      payload.status,
+      from,
+      to,
+      payload.reason,
+      payload.nomineeEmployeeId,
+    );
     if (ok) this.closeForm();
   }
 
@@ -844,10 +1072,12 @@ export function weekMonthLabel(weekStart: string): string {
   const [y, m, d] = weekStart.split('-').map(Number);
   const start = new Date(y, m - 1, d);
   const end = new Date(y, m - 1, d + 6);
-  const month = (date: Date, style: 'long' | 'short') => date.toLocaleDateString('en-US', { month: style });
+  const month = (date: Date, style: 'long' | 'short') =>
+    date.toLocaleDateString('en-US', { month: style });
   if (start.getFullYear() !== end.getFullYear()) {
     return `${month(start, 'short')} ${start.getFullYear()} – ${month(end, 'short')} ${end.getFullYear()}`;
   }
-  if (start.getMonth() !== end.getMonth()) return `${month(start, 'short')} – ${month(end, 'short')} ${end.getFullYear()}`;
+  if (start.getMonth() !== end.getMonth())
+    return `${month(start, 'short')} – ${month(end, 'short')} ${end.getFullYear()}`;
   return `${month(start, 'long')} ${start.getFullYear()}`;
 }

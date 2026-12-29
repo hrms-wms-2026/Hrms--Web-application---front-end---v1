@@ -4,7 +4,11 @@ import { firstValueFrom } from 'rxjs';
 import { toSafeErrorMessage } from '../../../core/services/error-handler.service';
 import { ApiError, toApiError } from '../../../core/errors/api-error';
 import { LeaveTypeApiService } from '../data-access/leave-type-api.service';
-import { CreateLeaveTypeRequest, LeaveTypeResponse, UpdateLeaveTypeRequest } from '../models/leave-type.model';
+import {
+  CreateLeaveTypeRequest,
+  LeaveTypeResponse,
+  UpdateLeaveTypeRequest,
+} from '../models/leave-type.model';
 
 export interface LeaveTypeState {
   readonly items: readonly LeaveTypeResponse[];
@@ -18,7 +22,15 @@ export interface LeaveTypeState {
   readonly loaded: boolean;
 }
 
-const initialState: LeaveTypeState = { items: [], loading: false, saving: false, loadError: null, actionError: null, actionApiError: null, loaded: false };
+const initialState: LeaveTypeState = {
+  items: [],
+  loading: false,
+  saving: false,
+  loadError: null,
+  actionError: null,
+  actionApiError: null,
+  loaded: false,
+};
 
 export const LeaveTypeStore = signalStore(
   { providedIn: 'root' },
@@ -35,7 +47,10 @@ export const LeaveTypeStore = signalStore(
         const items = await firstValueFrom(api.list(false));
         patchState(store, { items, loading: false, loaded: true });
       } catch (err) {
-        patchState(store, { loading: false, loadError: toSafeErrorMessage(err, 'Failed to load leave types.') });
+        patchState(store, {
+          loading: false,
+          loadError: toSafeErrorMessage(err, 'Failed to load leave types.'),
+        });
       }
     },
     async createLeaveType(payload: CreateLeaveTypeRequest): Promise<boolean> {
@@ -47,7 +62,11 @@ export const LeaveTypeStore = signalStore(
         return true;
       } catch (err) {
         const apiError = toApiError(err, 'Failed to create leave type.');
-        patchState(store, { saving: false, actionError: apiError.message, actionApiError: apiError });
+        patchState(store, {
+          saving: false,
+          actionError: apiError.message,
+          actionApiError: apiError,
+        });
         return false;
       }
     },
@@ -60,11 +79,18 @@ export const LeaveTypeStore = signalStore(
         return true;
       } catch (err) {
         const apiError = toApiError(err, 'Failed to update leave type.');
-        patchState(store, { saving: false, actionError: apiError.message, actionApiError: apiError });
+        patchState(store, {
+          saving: false,
+          actionError: apiError.message,
+          actionApiError: apiError,
+        });
         return false;
       }
     },
-    async deactivateLeaveType(leaveTypeId: string, confirmed: boolean): Promise<'success' | 'confirm' | 'error'> {
+    async deactivateLeaveType(
+      leaveTypeId: string,
+      confirmed: boolean,
+    ): Promise<'success' | 'confirm' | 'error'> {
       patchState(store, { saving: true, actionError: null, actionApiError: null });
       try {
         await firstValueFrom(api.deactivate(leaveTypeId, confirmed));
@@ -76,9 +102,12 @@ export const LeaveTypeStore = signalStore(
           patchState(store, { saving: false });
           return 'confirm';
         }
-        patchState(store, { saving: false, actionError: toSafeErrorMessage(err, 'Failed to deactivate leave type.') });
+        patchState(store, {
+          saving: false,
+          actionError: toSafeErrorMessage(err, 'Failed to deactivate leave type.'),
+        });
         return 'error';
       }
-    }
-  }))
+    },
+  })),
 );

@@ -14,7 +14,10 @@ import { BreadcrumbHeaderComponent } from '../../../../shared/ui/breadcrumb-head
 import { ButtonComponent } from '../../../../shared/ui/button/button.component';
 import { ErrorStateComponent } from '../../../../shared/ui/error-state/error-state.component';
 import { LoaderComponent } from '../../../../shared/ui/loader/loader.component';
-import { DashboardDonutComponent, DashboardDonutSlice } from '../../../../shared/ui/charts/dashboard-donut/dashboard-donut.component';
+import {
+  DashboardDonutComponent,
+  DashboardDonutSlice,
+} from '../../../../shared/ui/charts/dashboard-donut/dashboard-donut.component';
 import { DonutKeyComponent } from '../../../../shared/ui/charts/dashboard-donut/donut-key.component';
 import { formatPercent } from '../../../../shared/utils/format-percent.util';
 import { WIDGET } from '../../../../shared/utils/widget-palette';
@@ -36,7 +39,7 @@ import {
   leaveDateRangeLabel,
   leaveDayCountLabel,
   sortByLastActivity,
-  workdayHours
+  workdayHours,
 } from '../../utils/leave-hub.util';
 import { TEAM_AVAILABILITY_PERMISSIONS } from '../../leave-permissions';
 
@@ -50,7 +53,7 @@ const AVAILABILITY_COLORS: Readonly<Record<AvailabilitySlice['key'], string>> = 
   work: WIDGET.shade1,
   leave: WIDGET.shade2,
   'not-in': WIDGET.shade4,
-  out: WIDGET.maroon
+  out: WIDGET.maroon,
 };
 
 /** The balance card's small remaining-share ring. */
@@ -78,10 +81,22 @@ export interface UpcomingRow {
 @Component({
   selector: 'app-time-off-hub',
   standalone: true,
-  imports: [NgTemplateOutlet, RouterLink, AvatarComponent, BreadcrumbHeaderComponent, ButtonComponent, DashboardDonutComponent, DonutKeyComponent, ErrorStateComponent, LoaderComponent, LeaveTypeIconComponent, NewLeaveRequestHostComponent],
+  imports: [
+    NgTemplateOutlet,
+    RouterLink,
+    AvatarComponent,
+    BreadcrumbHeaderComponent,
+    ButtonComponent,
+    DashboardDonutComponent,
+    DonutKeyComponent,
+    ErrorStateComponent,
+    LoaderComponent,
+    LeaveTypeIconComponent,
+    NewLeaveRequestHostComponent,
+  ],
   templateUrl: './time-off-hub.component.html',
   styleUrls: ['../../ui/time-off-chrome.css', './time-off-hub.component.css'],
-  changeDetection: ChangeDetectionStrategy.OnPush
+  changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class TimeOffHubComponent {
   readonly balanceStore = inject(LeaveBalanceStore);
@@ -104,18 +119,23 @@ export class TimeOffHubComponent {
   /** Has anyone under them (or sees the whole organisation). Team cards are pointless without people. */
   readonly managesPeople = computed(() => this.permissions.hasPermission(MANAGES_PEOPLE));
   readonly canSeeTeam = computed(
-    () => this.managesPeople() && this.permissions.hasAnyPermission(TEAM_AVAILABILITY_PERMISSIONS)
+    () => this.managesPeople() && this.permissions.hasAnyPermission(TEAM_AVAILABILITY_PERMISSIONS),
   );
   /** Upcoming Time Off lists the requests of people under the approver, so it needs people too. */
   readonly showUpcoming = computed(() => this.managesPeople() && this.canApprove());
   /** Live attendance (at work / not in yet) needs the Attendance module; without it the card counts leave only. */
   readonly hasLiveAttendance = computed(
-    () => this.authStore.activeModules().includes('time_attendance') && this.permissions.hasPermission('attendance:read')
+    () =>
+      this.authStore.activeModules().includes('time_attendance') &&
+      this.permissions.hasPermission('attendance:read'),
   );
 
   /** Time Off is not set up until it has a leave type. Admins get the 3-step setup, everyone else a note. */
   readonly needsSetup = computed(
-    () => this.leaveTypeStore.loaded() && !this.leaveTypeStore.loadError() && this.leaveTypeStore.items().length === 0
+    () =>
+      this.leaveTypeStore.loaded() &&
+      !this.leaveTypeStore.loadError() &&
+      this.leaveTypeStore.items().length === 0,
   );
 
   /** Same greeting, illustration and card background as the dashboard's greeting card. */
@@ -123,10 +143,14 @@ export class TimeOffHubComponent {
   readonly restQuote = computed(() => restQuoteFor(this.timeOfDay().timeOfDay));
   readonly displayName = computed(() => displayNameFromEmail(this.authStore.email()));
 
-  private readonly typeById = computed(() => new Map(this.leaveTypeStore.items().map((type) => [type.id, type])));
+  private readonly typeById = computed(
+    () => new Map(this.leaveTypeStore.items().map((type) => [type.id, type])),
+  );
   private readonly workday = computed(() => {
     const window = this.balanceStore.workWindow();
-    return window ? workdayHours(window.workStartTime, window.workEndTime, window.breakDurationMinutes) : null;
+    return window
+      ? workdayHours(window.workStartTime, window.workEndTime, window.breakDurationMinutes)
+      : null;
   });
 
   /** The balance the greeting quotes: Annual Leave when there is one, else the first. */
@@ -135,9 +159,13 @@ export class TimeOffHubComponent {
     return balances.find((balance) => /annual/i.test(balance.leaveTypeName)) ?? balances[0] ?? null;
   });
   readonly balanceCards = computed(() => this.balanceStore.my().slice(0, BALANCE_CARD_LIMIT));
-  readonly moreBalances = computed(() => Math.max(0, this.balanceStore.my().length - BALANCE_CARD_LIMIT));
+  readonly moreBalances = computed(() =>
+    Math.max(0, this.balanceStore.my().length - BALANCE_CARD_LIMIT),
+  );
 
-  readonly recentRequests = computed(() => sortByLastActivity(this.requestStore.myRequests()).slice(0, RECENT_LIMIT));
+  readonly recentRequests = computed(() =>
+    sortByLastActivity(this.requestStore.myRequests()).slice(0, RECENT_LIMIT),
+  );
 
   /**
    * Approvers only: the requests waiting on them that have not ended yet, soonest first (the caller's own
@@ -164,8 +192,8 @@ export class TimeOffHubComponent {
         endAt: item.endAt,
         totalHours: item.totalHours,
         status: 'pending' as const,
-        link: ['/inbox', 'leave', 'request', item.requestId]
-      }))
+        link: ['/inbox', 'leave', 'request', item.requestId],
+      })),
   );
 
   /** Quick Actions holds only the leave type / policy shortcuts; New Request is in the breadcrumb bar. */
@@ -189,8 +217,8 @@ export class TimeOffHubComponent {
           { key: 'work', label: 'At work', count: s.working + s.onBreak },
           { key: 'leave', label: 'On leave', count: s.onLeave },
           { key: 'not-in', label: 'Not in yet', count: s.notStarted },
-          { key: 'out', label: 'Out', count: s.absent + s.clockedOut }
-        ]
+          { key: 'out', label: 'Out', count: s.absent + s.clockedOut },
+        ],
       };
     }
     if (!this.calendarStore.month()) return null;
@@ -207,7 +235,7 @@ export class TimeOffHubComponent {
       label: slice.label,
       value: slice.count,
       percentText: formatPercent(slice.count, availability.total),
-      color: AVAILABILITY_COLORS[slice.key]
+      color: AVAILABILITY_COLORS[slice.key],
     }));
   });
   /** The slice lit by the donut or its key. */
@@ -222,12 +250,17 @@ export class TimeOffHubComponent {
         this.balanceCards().map((balance) => {
           const share = remainingShare(balance);
           const slices: DashboardDonutSlice[] = [
-            { key: 'remaining', label: 'Remaining', value: share, color: balance.isNegative ? WIDGET.maroon : WIDGET.shade1 },
-            { key: 'used', label: 'Used', value: 100 - share, color: 'transparent' }
+            {
+              key: 'remaining',
+              label: 'Remaining',
+              value: share,
+              color: balance.isNegative ? WIDGET.maroon : WIDGET.shade1,
+            },
+            { key: 'used', label: 'Used', value: 100 - share, color: 'transparent' },
           ];
           return [balance.leaveTypeId, slices] as const;
-        })
-      )
+        }),
+      ),
   );
 
   constructor() {
@@ -274,7 +307,11 @@ export class TimeOffHubComponent {
   resetDate(balance: LeaveBalanceResponse): string {
     const iso = balance.resetsOn ?? `${balance.year + 1}-01-01`;
     const [year, month, day] = iso.split('-').map(Number);
-    return new Date(year, month - 1, day).toLocaleDateString('en-US', { month: 'short', day: '2-digit', year: 'numeric' });
+    return new Date(year, month - 1, day).toLocaleDateString('en-US', {
+      month: 'short',
+      day: '2-digit',
+      year: 'numeric',
+    });
   }
 
   monthShort(iso: string): string {

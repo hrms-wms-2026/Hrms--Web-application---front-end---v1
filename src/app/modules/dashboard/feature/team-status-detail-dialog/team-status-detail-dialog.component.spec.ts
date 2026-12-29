@@ -28,7 +28,13 @@ const LAST_WEEK = {
   weekStart: '2026-10-19',
   weekEnd: '2026-10-25',
   days: [
-    { date: '2026-10-19', workedMinutes: 800, breakMinutes: 60, onLeaveCount: 0, peopleWithRecord: 2 },
+    {
+      date: '2026-10-19',
+      workedMinutes: 800,
+      breakMinutes: 60,
+      onLeaveCount: 0,
+      peopleWithRecord: 2,
+    },
   ],
 };
 
@@ -41,13 +47,20 @@ describe('TeamStatusDetailDialogComponent', () => {
   async function setup(
     data: TeamTodayResponse,
     week: 'error' | typeof WEEK = WEEK,
-    attendance: 'error' | { periodRate: number | null; deltaPp: number | null } = { periodRate: 92, deltaPp: 4 },
+    attendance: 'error' | { periodRate: number | null; deltaPp: number | null } = {
+      periodRate: 92,
+      deltaPp: 4,
+    },
   ) {
     const getWeek = vi.fn((weekStart: string | null = null) =>
-      week === 'error' ? throwError(() => new Error('x')) : of(weekStart === '2026-10-19' ? LAST_WEEK : week),
+      week === 'error'
+        ? throwError(() => new Error('x'))
+        : of(weekStart === '2026-10-19' ? LAST_WEEK : week),
     );
     const getSummary = vi.fn(() =>
-      attendance === 'error' ? throwError(() => new Error('x')) : of({ mode: 'week', ...attendance }),
+      attendance === 'error'
+        ? throwError(() => new Error('x'))
+        : of({ mode: 'week', ...attendance }),
     );
     await TestBed.configureTestingModule({
       imports: [TeamStatusDetailDialogComponent],
@@ -83,7 +96,11 @@ describe('TeamStatusDetailDialogComponent', () => {
   ];
 
   const tileText = (doc: Document, id: string) =>
-    doc.querySelector(`[data-testid="${id}"]`)!.closest('[data-testid="kpi-tile"]')!.textContent!.replace(/\s+/g, ' ').trim();
+    doc
+      .querySelector(`[data-testid="${id}"]`)!
+      .closest('[data-testid="kpi-tile"]')!
+      .textContent!.replace(/\s+/g, ' ')
+      .trim();
 
   it('five tiles: Working, On break, On leave (with %), Avg working time vs last week, Attendance rate', async () => {
     const { doc } = await setup(presenceResponse(team));
@@ -120,7 +137,9 @@ describe('TeamStatusDetailDialogComponent', () => {
   it('insight banners appear only for counts above zero, with names', async () => {
     const { doc } = await setup(presenceResponse(team));
 
-    const banners = [...doc.querySelectorAll('[data-testid^="wbld-banner-"]')].map((b) => b.getAttribute('data-testid'));
+    const banners = [...doc.querySelectorAll('[data-testid^="wbld-banner-"]')].map((b) =>
+      b.getAttribute('data-testid'),
+    );
     expect(banners).toEqual(['wbld-banner-leave', 'wbld-banner-working']);
     expect(doc.querySelector('[data-testid="wbld-banner-leave"]')!.textContent).toContain('Cat');
     expect(doc.querySelector('[data-testid="wbld-banner-break"]')).toBeNull();
@@ -129,7 +148,10 @@ describe('TeamStatusDetailDialogComponent', () => {
   it('draws the trend with the average per person in its headline and leave marks', async () => {
     const { doc } = await setup(presenceResponse(team));
 
-    expect(doc.querySelector('[data-testid="working-hours-chart"] [data-testid="bar-chart-chip"]')!.textContent).toContain('avg per person');
+    expect(
+      doc.querySelector('[data-testid="working-hours-chart"] [data-testid="bar-chart-chip"]')!
+        .textContent,
+    ).toContain('avg per person');
     expect(doc.querySelectorAll('[data-testid="bar-chart-badge"]').length).toBe(1);
   });
 
@@ -138,7 +160,10 @@ describe('TeamStatusDetailDialogComponent', () => {
 
     expect(getWeek).toHaveBeenCalledWith(null);
     expect(getWeek).toHaveBeenCalledWith('2026-10-19');
-    expect(doc.querySelectorAll('[data-testid="working-hours-chart"] [data-testid="bar-chart-col"]').length).toBe(2);
+    expect(
+      doc.querySelectorAll('[data-testid="working-hours-chart"] [data-testid="bar-chart-col"]')
+        .length,
+    ).toBe(2);
   });
 
   it('offers a retry when the week fails to load', async () => {
@@ -218,7 +243,11 @@ describe('todayHours', () => {
       ],
     });
     const leave = presenceMember('on_leave', { expectedMinutes: 0, leaveMinutes: 480 });
-    const noWindow = presenceMember('working', { attendanceMinutes: 60, expectedMinutes: null, breaks: [] });
+    const noWindow = presenceMember('working', {
+      attendanceMinutes: 60,
+      expectedMinutes: null,
+      breaks: [],
+    });
 
     expect(todayHours([working, leave, noWindow], now)).toEqual({
       worked: 180,

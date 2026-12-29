@@ -5,7 +5,9 @@
     <div class="hero__badge hero__choreo hero__choreo--1">
       <span class="hero__badge-tag">CROWNUS PLATFORM</span>
       <span class="hero__badge-divider" aria-hidden="true"></span>
-      <span class="hero__badge-text">Workday Telemetry, Multi-Entity Org &amp; Sprint Execution</span>
+      <span class="hero__badge-text"
+        >Workday Telemetry, Multi-Entity Org &amp; Sprint Execution</span
+      >
     </div>
 
     <h1 class="hero__title font-serif hero__choreo hero__choreo--2">
@@ -14,15 +16,26 @@
     </h1>
 
     <p class="hero__subtitle hero__choreo hero__choreo--3">
-      One unified workspace for customizable employee &amp; team dashboards, hierarchical organization trees,
-      action-center approvals, and privacy-first monitoring rules.
+      One unified workspace for customizable employee &amp; team dashboards, hierarchical
+      organization trees, action-center approvals, and privacy-first monitoring rules.
     </p>
 
     <div class="hero__actions hero__choreo hero__choreo--4">
       <a routerLink="/book-a-demo" class="hero__btn hero__btn--primary">
         <span>Book a Personalized Demo</span>
-        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <path d="M5 12h14"/><path d="m12 5 7 7-7 7"/>
+        <svg
+          viewBox="0 0 24 24"
+          width="16"
+          height="16"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          aria-hidden="true"
+        >
+          <path d="M5 12h14" />
+          <path d="m12 5 7 7-7 7" />
         </svg>
       </a>
       <a href="#pillars" class="hero__btn hero__btn--secondary">
@@ -41,8 +54,19 @@
           [attr.aria-selected]="activeModule() === 'home'"
           (click)="selectModule('home')"
         >
-          <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/>
+          <svg
+            viewBox="0 0 24 24"
+            width="15"
+            height="15"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+          >
+            <path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" />
+            <polyline points="9 22 9 12 15 12 15 22" />
           </svg>
           <span>Home Dashboard</span>
         </button>
@@ -55,8 +79,22 @@
           [attr.aria-selected]="activeModule() === 'org'"
           (click)="selectModule('org')"
         >
-          <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <rect width="16" height="20" x="4" y="2" rx="2"/><path d="M9 22v-4h6v4"/><path d="M8 6h.01M16 6h.01M12 6h.01M12 10h.01M12 14h.01M16 10h.01M16 14h.01M8 10h.01M8 14h.01"/>
+          <svg
+            viewBox="0 0 24 24"
+            width="15"
+            height="15"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+          >
+            <rect width="16" height="20" x="4" y="2" rx="2" />
+            <path d="M9 22v-4h6v4" />
+            <path
+              d="M8 6h.01M16 6h.01M12 6h.01M12 10h.01M12 14h.01M16 10h.01M16 14h.01M8 10h.01M8 14h.01"
+            />
           </svg>
           <span>Org &amp; Departments</span>
         </button>
@@ -69,8 +107,19 @@
           [attr.aria-selected]="activeModule() === 'work'"
           (click)="selectModule('work')"
         >
-          <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <rect width="20" height="14" x="2" y="7" rx="2"/><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/>
+          <svg
+            viewBox="0 0 24 24"
+            width="15"
+            height="15"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+          >
+            <rect width="20" height="14" x="2" y="7" rx="2" />
+            <path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16" />
           </svg>
           <span>Work &amp; Projects</span>
         </button>
@@ -83,8 +132,21 @@
           [attr.aria-selected]="activeModule() === 'settings'"
           (click)="selectModule('settings')"
         >
-          <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.604.852.997 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>
+          <svg
+            viewBox="0 0 24 24"
+            width="15"
+            height="15"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+          >
+            <circle cx="12" cy="12" r="3" />
+            <path
+              d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.604.852.997 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"
+            />
           </svg>
           <span>Monitoring &amp; Rules</span>
         </button>
@@ -100,9 +162,25 @@
             <span>CR</span>
           </div>
           <div class="cw-rail__divider" aria-hidden="true"></div>
-          <button type="button" class="cw-rail__expand-btn" aria-label="Expand sidebar" (click)="selectModule(activeModule() === 'home' ? 'org' : 'home')">
-            <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <polyline points="13 17 18 12 13 7"/><polyline points="6 17 11 12 6 7"/>
+          <button
+            type="button"
+            class="cw-rail__expand-btn"
+            aria-label="Expand sidebar"
+            (click)="selectModule(activeModule() === 'home' ? 'org' : 'home')"
+          >
+            <svg
+              viewBox="0 0 24 24"
+              width="14"
+              height="14"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <polyline points="13 17 18 12 13 7" />
+              <polyline points="6 17 11 12 6 7" />
             </svg>
           </button>
 
@@ -114,8 +192,19 @@
               (click)="selectModule('home')"
             >
               <span class="cw-rail-item__icon">
-                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                  <path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/>
+                <svg
+                  viewBox="0 0 24 24"
+                  width="18"
+                  height="18"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.8"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  aria-hidden="true"
+                >
+                  <path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" />
+                  <polyline points="9 22 9 12 15 12 15 22" />
                 </svg>
               </span>
               <span class="cw-rail-item__label">Home</span>
@@ -128,21 +217,41 @@
               (click)="selectModule('work')"
             >
               <span class="cw-rail-item__icon">
-                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                  <rect width="20" height="14" x="2" y="7" rx="2" ry="2"/><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/>
+                <svg
+                  viewBox="0 0 24 24"
+                  width="18"
+                  height="18"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.8"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  aria-hidden="true"
+                >
+                  <rect width="20" height="14" x="2" y="7" rx="2" ry="2" />
+                  <path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16" />
                 </svg>
               </span>
               <span class="cw-rail-item__label">Work</span>
             </button>
 
-            <button
-              type="button"
-              class="cw-rail-item"
-              (click)="selectModule('home')"
-            >
+            <button type="button" class="cw-rail-item" (click)="selectModule('home')">
               <span class="cw-rail-item__icon">
-                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                  <polyline points="22 12 16 12 14 15 10 15 8 12 2 12"/><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/>
+                <svg
+                  viewBox="0 0 24 24"
+                  width="18"
+                  height="18"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.8"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  aria-hidden="true"
+                >
+                  <polyline points="22 12 16 12 14 15 10 15 8 12 2 12" />
+                  <path
+                    d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"
+                  />
                 </svg>
                 @if (approvals().length > 0) {
                   <span class="cw-rail-item__badge">{{ approvals().length }}</span>
@@ -151,40 +260,62 @@
               <span class="cw-rail-item__label">Inbox</span>
             </button>
 
-            <button
-              type="button"
-              class="cw-rail-item"
-              (click)="selectModule('home')"
-            >
+            <button type="button" class="cw-rail-item" (click)="selectModule('home')">
               <span class="cw-rail-item__icon">
-                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                  <rect width="18" height="18" x="3" y="4" rx="2"/><line x1="16" x2="16" y1="2" y2="6"/><line x1="8" x2="8" y1="2" y2="6"/><line x1="3" x2="21" y1="10" y2="10"/>
+                <svg
+                  viewBox="0 0 24 24"
+                  width="18"
+                  height="18"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.8"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  aria-hidden="true"
+                >
+                  <rect width="18" height="18" x="3" y="4" rx="2" />
+                  <line x1="16" x2="16" y1="2" y2="6" />
+                  <line x1="8" x2="8" y1="2" y2="6" />
+                  <line x1="3" x2="21" y1="10" y2="10" />
                 </svg>
               </span>
               <span class="cw-rail-item__label">Calendar</span>
             </button>
 
-            <button
-              type="button"
-              class="cw-rail-item"
-              (click)="selectModule('home')"
-            >
+            <button type="button" class="cw-rail-item" (click)="selectModule('home')">
               <span class="cw-rail-item__icon">
-                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                  <path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/>
+                <svg
+                  viewBox="0 0 24 24"
+                  width="18"
+                  height="18"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.8"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  aria-hidden="true"
+                >
+                  <path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z" />
                 </svg>
               </span>
               <span class="cw-rail-item__label">Time Off</span>
             </button>
 
-            <button
-              type="button"
-              class="cw-rail-item"
-              (click)="selectModule('home')"
-            >
+            <button type="button" class="cw-rail-item" (click)="selectModule('home')">
               <span class="cw-rail-item__icon">
-                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                  <circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/>
+                <svg
+                  viewBox="0 0 24 24"
+                  width="18"
+                  height="18"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.8"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  aria-hidden="true"
+                >
+                  <circle cx="12" cy="12" r="10" />
+                  <polyline points="12 6 12 12 16 14" />
                 </svg>
               </span>
               <span class="cw-rail-item__label">Attendance</span>
@@ -197,8 +328,22 @@
               (click)="selectModule('org')"
             >
               <span class="cw-rail-item__icon">
-                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                  <rect width="16" height="20" x="4" y="2" rx="2"/><path d="M9 22v-4h6v4"/><path d="M8 6h.01M16 6h.01M12 6h.01M12 10h.01M12 14h.01M16 10h.01M16 14h.01M8 10h.01M8 14h.01"/>
+                <svg
+                  viewBox="0 0 24 24"
+                  width="18"
+                  height="18"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.8"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  aria-hidden="true"
+                >
+                  <rect width="16" height="20" x="4" y="2" rx="2" />
+                  <path d="M9 22v-4h6v4" />
+                  <path
+                    d="M8 6h.01M16 6h.01M12 6h.01M12 10h.01M12 14h.01M16 10h.01M16 14h.01M8 10h.01M8 14h.01"
+                  />
                 </svg>
               </span>
               <span class="cw-rail-item__label">Org</span>
@@ -211,8 +356,21 @@
               (click)="selectModule('settings')"
             >
               <span class="cw-rail-item__icon">
-                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                  <circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.604.852.997 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>
+                <svg
+                  viewBox="0 0 24 24"
+                  width="18"
+                  height="18"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.8"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  aria-hidden="true"
+                >
+                  <circle cx="12" cy="12" r="3" />
+                  <path
+                    d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.604.852.997 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"
+                  />
                 </svg>
               </span>
               <span class="cw-rail-item__label">Settings</span>
@@ -225,21 +383,57 @@
           <div class="cw-topbar__left">
             <div class="cw-company-selector">
               <span class="cw-company-selector__icon" aria-hidden="true">
-                <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                  <path d="M6 22V4a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v18Z"/><path d="M6 12H4a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2h2"/><path d="M18 9h2a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-2"/><path d="M10 6h4"/><path d="M10 10h4"/><path d="M10 14h4"/><path d="M10 18h4"/>
+                <svg
+                  viewBox="0 0 24 24"
+                  width="13"
+                  height="13"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                >
+                  <path d="M6 22V4a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v18Z" />
+                  <path d="M6 12H4a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2h2" />
+                  <path d="M18 9h2a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-2" />
+                  <path d="M10 6h4" />
+                  <path d="M10 10h4" />
+                  <path d="M10 14h4" />
+                  <path d="M10 18h4" />
                 </svg>
               </span>
               <span class="cw-company-selector__name">CROWNUS Technologies</span>
-              <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <path d="m6 9 6 6 6-6"/>
+              <svg
+                viewBox="0 0 24 24"
+                width="12"
+                height="12"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true"
+              >
+                <path d="m6 9 6 6 6-6" />
               </svg>
             </div>
           </div>
 
           <div class="cw-topbar__center">
             <div class="cw-topbar__search">
-              <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>
+              <svg
+                viewBox="0 0 24 24"
+                width="13"
+                height="13"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true"
+              >
+                <circle cx="11" cy="11" r="8" />
+                <path d="m21 21-4.3-4.3" />
               </svg>
               <span>Search</span>
               <kbd>Ctrl K</kbd>
@@ -254,15 +448,44 @@
                 [class.cw-topbar__customize-btn--active]="isCustomizing()"
                 (click)="toggleCustomize()"
               >
-                <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                  <rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>
+                <svg
+                  viewBox="0 0 24 24"
+                  width="13"
+                  height="13"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  aria-hidden="true"
+                >
+                  <rect x="3" y="3" width="7" height="7" rx="1.5" />
+                  <rect x="14" y="3" width="7" height="7" rx="1.5" />
+                  <rect x="3" y="14" width="7" height="7" rx="1.5" />
+                  <rect x="14" y="14" width="7" height="7" rx="1.5" />
                 </svg>
                 <span>Customize</span>
               </button>
             }
-            <button type="button" class="cw-topbar__icon-btn" aria-label="Notifications" (click)="selectModule('home')">
-              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/>
+            <button
+              type="button"
+              class="cw-topbar__icon-btn"
+              aria-label="Notifications"
+              (click)="selectModule('home')"
+            >
+              <svg
+                viewBox="0 0 24 24"
+                width="16"
+                height="16"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.8"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true"
+              >
+                <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9" />
+                <path d="M13.73 21a2 2 0 0 1-3.46 0" />
               </svg>
               <span class="cw-topbar__dot"></span>
             </button>
@@ -277,9 +500,25 @@
         @if (activeModule() !== 'home') {
           <nav class="cw-sub-sidebar" aria-label="Module navigation">
             <div class="cw-sub-sidebar__header">
-              <button type="button" class="cw-sub-sidebar__collapse" aria-label="Collapse panel" (click)="selectModule('home')">
-                <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                  <polyline points="11 17 6 12 11 7"/><polyline points="18 17 13 12 18 7"/>
+              <button
+                type="button"
+                class="cw-sub-sidebar__collapse"
+                aria-label="Collapse panel"
+                (click)="selectModule('home')"
+              >
+                <svg
+                  viewBox="0 0 24 24"
+                  width="14"
+                  height="14"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  aria-hidden="true"
+                >
+                  <polyline points="11 17 6 12 11 7" />
+                  <polyline points="18 17 13 12 18 7" />
                 </svg>
               </button>
             </div>
@@ -288,7 +527,9 @@
               @case ('org') {
                 <div class="cw-sub-sidebar__group">
                   <div class="cw-sub-sidebar__group-label">ORGANIZATION</div>
-                  <button type="button" class="cw-sub-sidebar__item cw-sub-sidebar__item--active">Departments</button>
+                  <button type="button" class="cw-sub-sidebar__item cw-sub-sidebar__item--active">
+                    Departments
+                  </button>
                   <button type="button" class="cw-sub-sidebar__item">Positions</button>
                 </div>
                 <div class="cw-sub-sidebar__group">
@@ -302,7 +543,9 @@
                 <div class="cw-sub-sidebar__group">
                   <div class="cw-sub-sidebar__group-label">WORK</div>
                   <button type="button" class="cw-sub-sidebar__item">All Projects</button>
-                  <button type="button" class="cw-sub-sidebar__item cw-sub-sidebar__item--active">HRMS Platform v3.4</button>
+                  <button type="button" class="cw-sub-sidebar__item cw-sub-sidebar__item--active">
+                    HRMS Platform v3.4
+                  </button>
                   <button type="button" class="cw-sub-sidebar__item">My Tasks</button>
                   <button type="button" class="cw-sub-sidebar__item">Objectives &amp; KPIs</button>
                 </div>
@@ -311,8 +554,12 @@
                 <div class="cw-sub-sidebar__group">
                   <div class="cw-sub-sidebar__group-label">COMPANY SETTINGS</div>
                   <button type="button" class="cw-sub-sidebar__item">Company Profile</button>
-                  <button type="button" class="cw-sub-sidebar__item cw-sub-sidebar__item--active">Monitoring</button>
-                  <button type="button" class="cw-sub-sidebar__item">Roles &amp; Permissions</button>
+                  <button type="button" class="cw-sub-sidebar__item cw-sub-sidebar__item--active">
+                    Monitoring
+                  </button>
+                  <button type="button" class="cw-sub-sidebar__item">
+                    Roles &amp; Permissions
+                  </button>
                   <button type="button" class="cw-sub-sidebar__item">Appearance</button>
                 </div>
               }
@@ -332,13 +579,24 @@
                   <div class="cw-edit-toolbar">
                     <div>
                       <h3 class="cw-edit-toolbar__title">Customize your dashboard</h3>
-                      <p class="cw-edit-toolbar__sub">Drag a widget by its handle, resize from the corner, or use the arrow keys on a focused widget.</p>
+                      <p class="cw-edit-toolbar__sub">
+                        Drag a widget by its handle, resize from the corner, or use the arrow keys
+                        on a focused widget.
+                      </p>
                     </div>
                     <div class="cw-edit-toolbar__actions">
                       <button type="button" class="cw-shell-btn">Add widget</button>
                       <button type="button" class="cw-shell-btn">Reset</button>
-                      <button type="button" class="cw-shell-btn" (click)="toggleCustomize()">Cancel</button>
-                      <button type="button" class="cw-shell-btn cw-shell-btn--primary" (click)="toggleCustomize()">Save</button>
+                      <button type="button" class="cw-shell-btn" (click)="toggleCustomize()">
+                        Cancel
+                      </button>
+                      <button
+                        type="button"
+                        class="cw-shell-btn cw-shell-btn--primary"
+                        (click)="toggleCustomize()"
+                      >
+                        Save
+                      </button>
                     </div>
                   </div>
                 }
@@ -354,10 +612,21 @@
                           Good morning,
                           <span class="cw-greeting__name">Alex Rivera!</span>
                         </h2>
-                        <p class="cw-greeting__sub">Here's what's happening with your work today.</p>
+                        <p class="cw-greeting__sub">
+                          Here's what's happening with your work today.
+                        </p>
                         <div class="cw-greeting__date">
-                          <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-                            <rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18" stroke-linecap="round"/>
+                          <svg
+                            viewBox="0 0 24 24"
+                            width="13"
+                            height="13"
+                            fill="none"
+                            stroke="currentColor"
+                            stroke-width="2"
+                            aria-hidden="true"
+                          >
+                            <rect x="3" y="4" width="18" height="18" rx="2" />
+                            <path d="M16 2v4M8 2v4M3 10h18" stroke-linecap="round" />
                           </svg>
                           <span>Tuesday, 10 November 2026</span>
                         </div>
@@ -368,13 +637,26 @@
                     <div class="cw-glance-tiles">
                       <div class="cw-status-tile cw-status-tile--primary">
                         <div class="cw-status-tile__avatar">
-                          <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true">
-                            <path d="M5 5.5A1.5 1.5 0 016.5 4h11A1.5 1.5 0 0119 5.5V15H5V5.5zM7 6v7h10V6H7zM2.5 16.5h19a.5.5 0 01.5.5 2 2 0 01-2 2H4a2 2 0 01-2-2 .5.5 0 01.5-.5z"/>
+                          <svg
+                            viewBox="0 0 24 24"
+                            width="20"
+                            height="20"
+                            fill="currentColor"
+                            aria-hidden="true"
+                          >
+                            <path
+                              d="M5 5.5A1.5 1.5 0 016.5 4h11A1.5 1.5 0 0119 5.5V15H5V5.5zM7 6v7h10V6H7zM2.5 16.5h19a.5.5 0 01.5.5 2 2 0 01-2 2H4a2 2 0 01-2-2 .5.5 0 01.5-.5z"
+                            />
                           </svg>
-                          <span class="cw-status-tile__dot" [class.cw-status-tile__dot--break]="onBreak()"></span>
+                          <span
+                            class="cw-status-tile__dot"
+                            [class.cw-status-tile__dot--break]="onBreak()"
+                          ></span>
                         </div>
                         <div class="cw-status-tile__info">
-                          <p class="cw-status-tile__state">{{ onBreak() ? 'On break' : 'Clocked in' }}</p>
+                          <p class="cw-status-tile__state">
+                            {{ onBreak() ? 'On break' : 'Clocked in' }}
+                          </p>
                           <p class="cw-status-tile__meta">Started at 8:58 AM</p>
                         </div>
                         <div class="cw-status-tile__duration">
@@ -385,8 +667,17 @@
 
                       <div class="cw-status-tile cw-status-tile--amber">
                         <div class="cw-status-tile__avatar">
-                          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-                            <circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2" stroke-linecap="round"/>
+                          <svg
+                            viewBox="0 0 24 24"
+                            width="20"
+                            height="20"
+                            fill="none"
+                            stroke="currentColor"
+                            stroke-width="2"
+                            aria-hidden="true"
+                          >
+                            <circle cx="12" cy="12" r="9" />
+                            <path d="M12 7v5l3 2" stroke-linecap="round" />
                           </svg>
                         </div>
                         <div class="cw-status-tile__info">
@@ -401,10 +692,16 @@
                     <div class="cw-activity-box">
                       <div class="cw-activity-box__head">
                         <span class="cw-activity-box__title">
-                          <svg viewBox="0 0 24 24" width="15" height="15" fill="currentColor" aria-hidden="true">
-                            <rect x="4" y="13" width="4" height="7" rx="1" opacity="0.5"/>
-                            <rect x="10" y="9" width="4" height="11" rx="1" opacity="0.75"/>
-                            <rect x="16" y="4" width="4" height="16" rx="1"/>
+                          <svg
+                            viewBox="0 0 24 24"
+                            width="15"
+                            height="15"
+                            fill="currentColor"
+                            aria-hidden="true"
+                          >
+                            <rect x="4" y="13" width="4" height="7" rx="1" opacity="0.5" />
+                            <rect x="10" y="9" width="4" height="11" rx="1" opacity="0.75" />
+                            <rect x="16" y="4" width="4" height="16" rx="1" />
                           </svg>
                           Today's Activity
                         </span>
@@ -420,11 +717,25 @@
                         <span class="cw-shift-now-pin" style="left: 68%">2:40 PM</span>
                         <span class="cw-shift-now-line" style="left: 68%" aria-hidden="true"></span>
                         <div class="cw-shift-bar">
-                          <span class="cw-shift-seg cw-shift-seg--work" style="left: 0%; width: 42%"></span>
-                          <span class="cw-shift-seg cw-shift-seg--break" style="left: 42%; width: 7%"></span>
-                          <span class="cw-shift-seg cw-shift-seg--work" style="left: 49%; width: 19%"></span>
+                          <span
+                            class="cw-shift-seg cw-shift-seg--work"
+                            style="left: 0%; width: 42%"
+                          ></span>
+                          <span
+                            class="cw-shift-seg cw-shift-seg--break"
+                            style="left: 42%; width: 7%"
+                          ></span>
+                          <span
+                            class="cw-shift-seg cw-shift-seg--work"
+                            style="left: 49%; width: 19%"
+                          ></span>
                         </div>
-                        <span class="cw-shift-now-dot" [class.cw-shift-now-dot--break]="onBreak()" style="left: 68%" aria-hidden="true"></span>
+                        <span
+                          class="cw-shift-now-dot"
+                          [class.cw-shift-now-dot--break]="onBreak()"
+                          style="left: 68%"
+                          aria-hidden="true"
+                        ></span>
 
                         <div class="cw-shift-ticks" aria-hidden="true">
                           <span>9 AM</span>
@@ -443,28 +754,79 @@
                     <section class="cw-qa-card">
                       <h3 class="cw-qa-card__title">Quick Actions</h3>
                       <div class="cw-qa-list">
-                        <button type="button" class="cw-qa-btn cw-qa-btn--emerald" (click)="toggleBreak()">
+                        <button
+                          type="button"
+                          class="cw-qa-btn cw-qa-btn--emerald"
+                          (click)="toggleBreak()"
+                        >
                           <span class="cw-qa-icon">
-                            <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                              <path d="M18 8h1a4 4 0 010 8h-1M2 8h16v9a4 4 0 01-4 4H6a4 4 0 01-4-4V8zM6 1v3M10 1v3M14 1v3"/>
+                            <svg
+                              viewBox="0 0 24 24"
+                              width="15"
+                              height="15"
+                              fill="none"
+                              stroke="currentColor"
+                              stroke-width="1.8"
+                              stroke-linecap="round"
+                              stroke-linejoin="round"
+                              aria-hidden="true"
+                            >
+                              <path
+                                d="M18 8h1a4 4 0 010 8h-1M2 8h16v9a4 4 0 01-4 4H6a4 4 0 01-4-4V8zM6 1v3M10 1v3M14 1v3"
+                              />
                             </svg>
                           </span>
-                          <span class="cw-qa-label">{{ onBreak() ? 'End Break' : 'Start Break' }}</span>
+                          <span class="cw-qa-label">{{
+                            onBreak() ? 'End Break' : 'Start Break'
+                          }}</span>
                         </button>
 
-                        <button type="button" class="cw-qa-btn cw-qa-btn--blue" (click)="selectModule('org')">
+                        <button
+                          type="button"
+                          class="cw-qa-btn cw-qa-btn--blue"
+                          (click)="selectModule('org')"
+                        >
                           <span class="cw-qa-icon">
-                            <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                              <path d="M17 20h5v-2a3 3 0 00-5.36-1.86M17 20H7m10 0v-2c0-.66-.13-1.28-.36-1.86M7 20H2v-2a3 3 0 015.36-1.86M7 20v-2c0-.66.13-1.28.36-1.86m0 0a5 5 0 019.28 0M15 7a3 3 0 11-6 0 3 3 0 016 0z"/>
+                            <svg
+                              viewBox="0 0 24 24"
+                              width="15"
+                              height="15"
+                              fill="none"
+                              stroke="currentColor"
+                              stroke-width="1.8"
+                              stroke-linecap="round"
+                              stroke-linejoin="round"
+                              aria-hidden="true"
+                            >
+                              <path
+                                d="M17 20h5v-2a3 3 0 00-5.36-1.86M17 20H7m10 0v-2c0-.66-.13-1.28-.36-1.86M7 20H2v-2a3 3 0 015.36-1.86M7 20v-2c0-.66.13-1.28.36-1.86m0 0a5 5 0 019.28 0M15 7a3 3 0 11-6 0 3 3 0 016 0z"
+                              />
                             </svg>
                           </span>
                           <span class="cw-qa-label">My Team</span>
                         </button>
 
-                        <button type="button" class="cw-qa-btn cw-qa-btn--slate" (click)="selectModule('settings')">
+                        <button
+                          type="button"
+                          class="cw-qa-btn cw-qa-btn--slate"
+                          (click)="selectModule('settings')"
+                        >
                           <span class="cw-qa-icon">
-                            <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                              <circle cx="12" cy="12" r="3"/><path d="M10.3 4.3c.4-1.7 3-1.7 3.4 0a1.7 1.7 0 002.6 1.1c1.5-.9 3.3.8 2.4 2.4a1.7 1.7 0 001 2.5c1.8.5 1.8 3 0 3.5a1.7 1.7 0 00-1 2.6c.9 1.5-.9 3.3-2.4 2.4a1.7 1.7 0 00-2.6 1c-.4 1.8-3 1.8-3.4 0a1.7 1.7 0 00-2.6-1c-1.5.9-3.3-.9-2.4-2.4a1.7 1.7 0 00-1-2.6c-1.8-.4-1.8-3 0-3.4a1.7 1.7 0 001-2.6c-.9-1.5.9-3.3 2.4-2.4a1.7 1.7 0 002.6-1.1z"/>
+                            <svg
+                              viewBox="0 0 24 24"
+                              width="15"
+                              height="15"
+                              fill="none"
+                              stroke="currentColor"
+                              stroke-width="1.8"
+                              stroke-linecap="round"
+                              stroke-linejoin="round"
+                              aria-hidden="true"
+                            >
+                              <circle cx="12" cy="12" r="3" />
+                              <path
+                                d="M10.3 4.3c.4-1.7 3-1.7 3.4 0a1.7 1.7 0 002.6 1.1c1.5-.9 3.3.8 2.4 2.4a1.7 1.7 0 001 2.5c1.8.5 1.8 3 0 3.5a1.7 1.7 0 00-1 2.6c.9 1.5-.9 3.3-2.4 2.4a1.7 1.7 0 00-2.6 1c-.4 1.8-3 1.8-3.4 0a1.7 1.7 0 00-2.6-1c-1.5.9-3.3-.9-2.4-2.4a1.7 1.7 0 00-1-2.6c-1.8-.4-1.8-3 0-3.4a1.7 1.7 0 001-2.6c-.9-1.5.9-3.3 2.4-2.4a1.7 1.7 0 002.6-1.1z"
+                              />
                             </svg>
                           </span>
                           <span class="cw-qa-label">Settings</span>
@@ -517,18 +879,54 @@
                         <ul class="cw-ac-list">
                           @for (item of filteredApprovals(); track item.key) {
                             <li class="cw-ac-row">
-                              <span class="cw-ac-avatar" [style.background]="item.avatarBg">{{ item.initials }}</span>
+                              <span class="cw-ac-avatar" [style.background]="item.avatarBg">{{
+                                item.initials
+                              }}</span>
                               <div class="cw-ac-row__text">
                                 <span class="cw-ac-row__title">{{ item.title }}</span>
                                 <span class="cw-ac-row__sub">{{ item.subject }}</span>
                               </div>
                               <span class="cw-ac-row__age">{{ item.age }}</span>
                               <div class="cw-ac-row__btns">
-                                <button type="button" class="cw-ac-btn cw-ac-btn--approve" title="Approve" (click)="resolveApproval(item.key)">
-                                  <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 5 5 9-10"/></svg>
+                                <button
+                                  type="button"
+                                  class="cw-ac-btn cw-ac-btn--approve"
+                                  title="Approve"
+                                  (click)="resolveApproval(item.key)"
+                                >
+                                  <svg
+                                    viewBox="0 0 24 24"
+                                    width="12"
+                                    height="12"
+                                    fill="none"
+                                    stroke="currentColor"
+                                    stroke-width="2.8"
+                                    stroke-linecap="round"
+                                    stroke-linejoin="round"
+                                    aria-hidden="true"
+                                  >
+                                    <path d="m5 12 5 5 9-10" />
+                                  </svg>
                                 </button>
-                                <button type="button" class="cw-ac-btn cw-ac-btn--reject" title="Reject" (click)="resolveApproval(item.key)">
-                                  <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>
+                                <button
+                                  type="button"
+                                  class="cw-ac-btn cw-ac-btn--reject"
+                                  title="Reject"
+                                  (click)="resolveApproval(item.key)"
+                                >
+                                  <svg
+                                    viewBox="0 0 24 24"
+                                    width="12"
+                                    height="12"
+                                    fill="none"
+                                    stroke="currentColor"
+                                    stroke-width="2.6"
+                                    stroke-linecap="round"
+                                    stroke-linejoin="round"
+                                    aria-hidden="true"
+                                  >
+                                    <path d="M18 6 6 18M6 6l12 12" />
+                                  </svg>
                                 </button>
                               </div>
                             </li>
@@ -551,10 +949,44 @@
                     <div class="cw-ta-hero">
                       <div class="cw-ta-donut">
                         <svg viewBox="0 0 42 42" class="cw-ta-donut__svg" aria-hidden="true">
-                          <circle cx="21" cy="21" r="15.9155" fill="none" stroke="#f4f4f5" stroke-width="6"/>
-                          <circle cx="21" cy="21" r="15.9155" fill="none" stroke="#16a34a" stroke-width="6" stroke-dasharray="88 12" stroke-dashoffset="25"/>
-                          <circle cx="21" cy="21" r="15.9155" fill="none" stroke="#f59e0b" stroke-width="6" stroke-dasharray="6 94" stroke-dashoffset="-63"/>
-                          <circle cx="21" cy="21" r="15.9155" fill="none" stroke="#3b82f6" stroke-width="6" stroke-dasharray="4 96" stroke-dashoffset="-69"/>
+                          <circle
+                            cx="21"
+                            cy="21"
+                            r="15.9155"
+                            fill="none"
+                            stroke="#f4f4f5"
+                            stroke-width="6"
+                          />
+                          <circle
+                            cx="21"
+                            cy="21"
+                            r="15.9155"
+                            fill="none"
+                            stroke="#16a34a"
+                            stroke-width="6"
+                            stroke-dasharray="88 12"
+                            stroke-dashoffset="25"
+                          />
+                          <circle
+                            cx="21"
+                            cy="21"
+                            r="15.9155"
+                            fill="none"
+                            stroke="#f59e0b"
+                            stroke-width="6"
+                            stroke-dasharray="6 94"
+                            stroke-dashoffset="-63"
+                          />
+                          <circle
+                            cx="21"
+                            cy="21"
+                            r="15.9155"
+                            fill="none"
+                            stroke="#3b82f6"
+                            stroke-width="6"
+                            stroke-dasharray="4 96"
+                            stroke-dashoffset="-69"
+                          />
                         </svg>
                         <div class="cw-ta-donut__center">
                           <span class="cw-ta-donut__val">45</span>
@@ -597,21 +1029,35 @@
                       </div>
                       <button type="button" class="cw-pill-link" (click)="selectModule('work')">
                         <span>View all tasks</span>
-                        <svg viewBox="0 0 24 24" width="11" height="11" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path d="M14 5l7 7m0 0l-7 7m7-7H3"/></svg>
+                        <svg
+                          viewBox="0 0 24 24"
+                          width="11"
+                          height="11"
+                          fill="none"
+                          stroke="currentColor"
+                          stroke-width="2.5"
+                          aria-hidden="true"
+                        >
+                          <path d="M14 5l7 7m0 0l-7 7m7-7H3" />
+                        </svg>
                       </button>
                     </header>
 
                     <div class="cw-task-list">
                       <button type="button" class="cw-task-row" (click)="selectModule('work')">
                         <div class="cw-task-row__info">
-                          <p class="cw-task-row__title">Finalize Q4 multi-entity seat allocations</p>
+                          <p class="cw-task-row__title">
+                            Finalize Q4 multi-entity seat allocations
+                          </p>
                           <p class="cw-task-row__proj">HRMS Platform v3.4</p>
                         </div>
                         <span class="cw-due-badge cw-due-badge--danger">Nov 9</span>
                       </button>
                       <button type="button" class="cw-task-row" (click)="selectModule('work')">
                         <div class="cw-task-row__info">
-                          <p class="cw-task-row__title">Verify department idle-threshold overrides</p>
+                          <p class="cw-task-row__title">
+                            Verify department idle-threshold overrides
+                          </p>
                           <p class="cw-task-row__proj">WorkPulse Compliance</p>
                         </div>
                         <span class="cw-due-badge cw-due-badge--warn">Nov 12</span>
@@ -631,8 +1077,16 @@
                     <header class="cw-widget-card__head">
                       <div class="cw-widget-card__title-group">
                         <span class="cw-proj-badge-icon" aria-hidden="true">
-                          <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8">
-                            <path d="M12 3l9 4.5-9 4.5-9-4.5L12 3z"/><path d="M3 12l9 4.5 9-4.5M3 16.5L12 21l9-4.5"/>
+                          <svg
+                            viewBox="0 0 24 24"
+                            width="15"
+                            height="15"
+                            fill="none"
+                            stroke="currentColor"
+                            stroke-width="1.8"
+                          >
+                            <path d="M12 3l9 4.5-9 4.5-9-4.5L12 3z" />
+                            <path d="M3 12l9 4.5 9-4.5M3 16.5L12 21l9-4.5" />
                           </svg>
                         </span>
                         <h3 class="cw-widget-card__title">Active projects</h3>
@@ -640,7 +1094,17 @@
                       </div>
                       <button type="button" class="cw-pill-link" (click)="selectModule('work')">
                         <span>View All</span>
-                        <svg viewBox="0 0 24 24" width="11" height="11" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path d="M14 5l7 7m0 0l-7 7m7-7H3"/></svg>
+                        <svg
+                          viewBox="0 0 24 24"
+                          width="11"
+                          height="11"
+                          fill="none"
+                          stroke="currentColor"
+                          stroke-width="2.5"
+                          aria-hidden="true"
+                        >
+                          <path d="M14 5l7 7m0 0l-7 7m7-7H3" />
+                        </svg>
                       </button>
                     </header>
 
@@ -653,7 +1117,9 @@
                         </div>
                         <div class="cw-proj-row__prog">
                           <span>78%</span>
-                          <div class="cw-prog-track"><div class="cw-prog-fill" style="width: 78%; background: #2563eb"></div></div>
+                          <div class="cw-prog-track">
+                            <div class="cw-prog-fill" style="width: 78%; background: #2563eb"></div>
+                          </div>
                         </div>
                       </button>
 
@@ -665,7 +1131,9 @@
                         </div>
                         <div class="cw-proj-row__prog">
                           <span>92%</span>
-                          <div class="cw-prog-track"><div class="cw-prog-fill" style="width: 92%; background: #7c3aed"></div></div>
+                          <div class="cw-prog-track">
+                            <div class="cw-prog-fill" style="width: 92%; background: #7c3aed"></div>
+                          </div>
                         </div>
                       </button>
 
@@ -677,7 +1145,9 @@
                         </div>
                         <div class="cw-proj-row__prog">
                           <span>64%</span>
-                          <div class="cw-prog-track"><div class="cw-prog-fill" style="width: 64%; background: #059669"></div></div>
+                          <div class="cw-prog-track">
+                            <div class="cw-prog-fill" style="width: 64%; background: #059669"></div>
+                          </div>
                         </div>
                       </button>
                     </div>
@@ -694,8 +1164,17 @@
                 <header class="cw-dm-header">
                   <div class="cw-breadcrumb">
                     <span class="cw-breadcrumb__icon" aria-hidden="true">
-                      <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2">
-                        <rect width="16" height="20" x="4" y="2" rx="2"/><path d="M9 22v-4h6v4"/><path d="M8 6h.01M16 6h.01M12 6h.01M12 10h.01M12 14h.01"/>
+                      <svg
+                        viewBox="0 0 24 24"
+                        width="15"
+                        height="15"
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-width="2"
+                      >
+                        <rect width="16" height="20" x="4" y="2" rx="2" />
+                        <path d="M9 22v-4h6v4" />
+                        <path d="M8 6h.01M16 6h.01M12 6h.01M12 10h.01M12 14h.01" />
                       </svg>
                     </span>
                     <span class="cw-breadcrumb__parent">Organization</span>
@@ -711,7 +1190,17 @@
                         [class.cw-view-toggle__btn--active]="orgViewMode() === 'tree'"
                         (click)="setOrgViewMode('tree')"
                       >
-                        <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+                        <svg
+                          viewBox="0 0 24 24"
+                          width="13"
+                          height="13"
+                          fill="none"
+                          stroke="currentColor"
+                          stroke-width="2"
+                          aria-hidden="true"
+                        >
+                          <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
+                        </svg>
                         <span>Tree</span>
                       </button>
                       <button
@@ -720,18 +1209,54 @@
                         [class.cw-view-toggle__btn--active]="orgViewMode() === 'list'"
                         (click)="setOrgViewMode('list')"
                       >
-                        <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg>
+                        <svg
+                          viewBox="0 0 24 24"
+                          width="13"
+                          height="13"
+                          fill="none"
+                          stroke="currentColor"
+                          stroke-width="2"
+                          aria-hidden="true"
+                        >
+                          <line x1="8" y1="6" x2="21" y2="6" />
+                          <line x1="8" y1="12" x2="21" y2="12" />
+                          <line x1="8" y1="18" x2="21" y2="18" />
+                          <line x1="3" y1="6" x2="3.01" y2="6" />
+                          <line x1="3" y1="12" x2="3.01" y2="12" />
+                          <line x1="3" y1="18" x2="3.01" y2="18" />
+                        </svg>
                         <span>List</span>
                       </button>
                     </div>
 
                     <button type="button" class="cw-dm-filter-btn">
-                      <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"/></svg>
+                      <svg
+                        viewBox="0 0 24 24"
+                        width="13"
+                        height="13"
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-width="2"
+                        aria-hidden="true"
+                      >
+                        <polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3" />
+                      </svg>
                       <span>Filter</span>
                     </button>
 
                     <button type="button" class="cw-dm-primary-btn">
-                      <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+                      <svg
+                        viewBox="0 0 24 24"
+                        width="14"
+                        height="14"
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-width="2.5"
+                        aria-hidden="true"
+                      >
+                        <line x1="12" y1="5" x2="12" y2="19" />
+                        <line x1="5" y1="12" x2="19" y2="12" />
+                      </svg>
                       <span>Create department</span>
                     </button>
                   </div>
@@ -741,8 +1266,24 @@
                   <!-- Root Company Card (.dm-company-root-card) -->
                   <div class="cw-dm-root-card">
                     <div class="cw-dm-company-icon">
-                      <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                        <path d="M6 22V4a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v18Z"/><path d="M6 12H4a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2h2"/><path d="M18 9h2a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-2"/><path d="M10 6h4"/><path d="M10 10h4"/><path d="M10 14h4"/><path d="M10 18h4"/>
+                      <svg
+                        viewBox="0 0 24 24"
+                        width="18"
+                        height="18"
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-width="2"
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                        aria-hidden="true"
+                      >
+                        <path d="M6 22V4a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v18Z" />
+                        <path d="M6 12H4a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2h2" />
+                        <path d="M18 9h2a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-2" />
+                        <path d="M10 6h4" />
+                        <path d="M10 10h4" />
+                        <path d="M10 14h4" />
+                        <path d="M10 18h4" />
                       </svg>
                     </div>
                     <span class="cw-dm-company-name">CROWNUS Technologies</span>
@@ -757,7 +1298,11 @@
                             <button
                               type="button"
                               class="cw-dtn-expand"
-                              [attr.aria-label]="expandedDepts()[dept.id] ? 'Collapse ' + dept.name : 'Expand ' + dept.name"
+                              [attr.aria-label]="
+                                expandedDepts()[dept.id]
+                                  ? 'Collapse ' + dept.name
+                                  : 'Expand ' + dept.name
+                              "
                               (click)="toggleDeptExpand(dept.id)"
                             >
                               <svg
@@ -769,10 +1314,12 @@
                                 stroke-width="2"
                                 stroke-linecap="round"
                                 stroke-linejoin="round"
-                                [style.transform]="expandedDepts()[dept.id] ? 'rotate(90deg)' : 'rotate(0deg)'"
+                                [style.transform]="
+                                  expandedDepts()[dept.id] ? 'rotate(90deg)' : 'rotate(0deg)'
+                                "
                                 aria-hidden="true"
                               >
-                                <path d="m9 18 6-6-6-6"/>
+                                <path d="m9 18 6-6-6-6" />
                               </svg>
                             </button>
                           } @else {
@@ -780,8 +1327,21 @@
                           }
 
                           <div class="cw-dtn-badge">
-                            <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                              <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/>
+                            <svg
+                              viewBox="0 0 24 24"
+                              width="15"
+                              height="15"
+                              fill="none"
+                              stroke="currentColor"
+                              stroke-width="2"
+                              stroke-linecap="round"
+                              stroke-linejoin="round"
+                              aria-hidden="true"
+                            >
+                              <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
+                              <circle cx="9" cy="7" r="4" />
+                              <path d="M22 21v-2a4 4 0 0 0-3-3.87" />
+                              <path d="M16 3.13a4 4 0 0 1 0 7.75" />
                             </svg>
                           </div>
 
@@ -793,7 +1353,8 @@
 
                         <div class="cw-dtn-meta">
                           <span class="cw-dtn-head-pos">
-                            <span class="cw-dtn-head-lbl">Head position:</span> {{ dept.headPosition }}
+                            <span class="cw-dtn-head-lbl">Head position:</span>
+                            {{ dept.headPosition }}
                           </span>
                           <span class="cw-dtn-counts">
                             {{ dept.positions }} positions &bull; {{ dept.employees }} employees
@@ -821,7 +1382,9 @@
                         @for (dept of departments; track dept.id) {
                           <tr>
                             <td class="cw-dm-td-name">{{ dept.name }}</td>
-                            <td><span class="cw-dtn-code">{{ dept.code }}</span></td>
+                            <td>
+                              <span class="cw-dtn-code">{{ dept.code }}</span>
+                            </td>
                             <td>{{ dept.parentName }}</td>
                             <td>{{ dept.headPosition }}</td>
                             <td>{{ dept.positions }}</td>
@@ -844,8 +1407,16 @@
                 <header class="cw-dm-header">
                   <div class="cw-breadcrumb">
                     <span class="cw-breadcrumb__icon" aria-hidden="true">
-                      <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2">
-                        <rect width="20" height="14" x="2" y="7" rx="2"/><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/>
+                      <svg
+                        viewBox="0 0 24 24"
+                        width="15"
+                        height="15"
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-width="2"
+                      >
+                        <rect width="20" height="14" x="2" y="7" rx="2" />
+                        <path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16" />
                       </svg>
                     </span>
                     <span class="cw-breadcrumb__parent">Work</span>
@@ -856,12 +1427,25 @@
 
                   <div class="cw-dm-controls">
                     <div class="cw-view-toggle">
-                      <button type="button" class="cw-view-toggle__btn cw-view-toggle__btn--active">Board</button>
+                      <button type="button" class="cw-view-toggle__btn cw-view-toggle__btn--active">
+                        Board
+                      </button>
                       <button type="button" class="cw-view-toggle__btn">Milestones</button>
                       <button type="button" class="cw-view-toggle__btn">Members (12)</button>
                     </div>
                     <button type="button" class="cw-dm-primary-btn">
-                      <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+                      <svg
+                        viewBox="0 0 24 24"
+                        width="14"
+                        height="14"
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-width="2.5"
+                        aria-hidden="true"
+                      >
+                        <line x1="12" y1="5" x2="12" y2="19" />
+                        <line x1="5" y1="12" x2="19" y2="12" />
+                      </svg>
                       <span>New task</span>
                     </button>
                   </div>
@@ -879,10 +1463,16 @@
                         <span class="cw-board-card__dept">Operations &amp; Delivery</span>
                         <span class="cw-due-badge cw-due-badge--warn">High</span>
                       </div>
-                      <h4 class="cw-board-card__title">Configure geofence radius for Frankfurt entity</h4>
+                      <h4 class="cw-board-card__title">
+                        Configure geofence radius for Frankfurt entity
+                      </h4>
                       <div class="cw-board-card__foot">
                         <span class="cw-board-card__hrs">0h / 6h logged</span>
-                        <span class="cw-ac-avatar" style="background: #2563eb; width: 22px; height: 22px; font-size: 9px">ER</span>
+                        <span
+                          class="cw-ac-avatar"
+                          style="background: #2563eb; width: 22px; height: 22px; font-size: 9px"
+                          >ER</span
+                        >
                       </div>
                     </article>
                     <article class="cw-board-card">
@@ -890,10 +1480,16 @@
                         <span class="cw-board-card__dept">Human Resources</span>
                         <span class="cw-count-chip">Medium</span>
                       </div>
-                      <h4 class="cw-board-card__title">Update onboarding checklist templates for Q1</h4>
+                      <h4 class="cw-board-card__title">
+                        Update onboarding checklist templates for Q1
+                      </h4>
                       <div class="cw-board-card__foot">
                         <span class="cw-board-card__hrs">2h / 8h logged</span>
-                        <span class="cw-ac-avatar" style="background: #7c3aed; width: 22px; height: 22px; font-size: 9px">MV</span>
+                        <span
+                          class="cw-ac-avatar"
+                          style="background: #7c3aed; width: 22px; height: 22px; font-size: 9px"
+                          >MV</span
+                        >
                       </div>
                     </article>
                   </div>
@@ -909,10 +1505,16 @@
                         <span class="cw-board-card__dept">Platform Reliability</span>
                         <span class="cw-due-badge cw-due-badge--danger">Urgent</span>
                       </div>
-                      <h4 class="cw-board-card__title">Implement customizable FLIP dashboard grid</h4>
+                      <h4 class="cw-board-card__title">
+                        Implement customizable FLIP dashboard grid
+                      </h4>
                       <div class="cw-board-card__foot">
                         <span class="cw-board-card__hrs">14h / 16h logged</span>
-                        <span class="cw-ac-avatar" style="background: #059669; width: 22px; height: 22px; font-size: 9px">DK</span>
+                        <span
+                          class="cw-ac-avatar"
+                          style="background: #059669; width: 22px; height: 22px; font-size: 9px"
+                          >DK</span
+                        >
                       </div>
                     </article>
                     <article class="cw-board-card">
@@ -920,10 +1522,16 @@
                         <span class="cw-board-card__dept">Finance &amp; Legal</span>
                         <span class="cw-due-badge cw-due-badge--warn">High</span>
                       </div>
-                      <h4 class="cw-board-card__title">Audit RBAC permission scopes across 4 subsidiaries</h4>
+                      <h4 class="cw-board-card__title">
+                        Audit RBAC permission scopes across 4 subsidiaries
+                      </h4>
                       <div class="cw-board-card__foot">
                         <span class="cw-board-card__hrs">9h / 12h logged</span>
-                        <span class="cw-ac-avatar" style="background: #e11d48; width: 22px; height: 22px; font-size: 9px">CC</span>
+                        <span
+                          class="cw-ac-avatar"
+                          style="background: #e11d48; width: 22px; height: 22px; font-size: 9px"
+                          >CC</span
+                        >
                       </div>
                     </article>
                   </div>
@@ -939,10 +1547,16 @@
                         <span class="cw-board-card__dept">Platform Reliability</span>
                         <span class="cw-status-active">Verified</span>
                       </div>
-                      <h4 class="cw-board-card__title">Ship Today at a Glance live shift timeline bar</h4>
+                      <h4 class="cw-board-card__title">
+                        Ship Today at a Glance live shift timeline bar
+                      </h4>
                       <div class="cw-board-card__foot">
                         <span class="cw-board-card__hrs">12h / 12h logged</span>
-                        <span class="cw-ac-avatar" style="background: #2563eb; width: 22px; height: 22px; font-size: 9px">AR</span>
+                        <span
+                          class="cw-ac-avatar"
+                          style="background: #2563eb; width: 22px; height: 22px; font-size: 9px"
+                          >AR</span
+                        >
                       </div>
                     </article>
                     <article class="cw-board-card">
@@ -950,10 +1564,16 @@
                         <span class="cw-board-card__dept">Operations &amp; Delivery</span>
                         <span class="cw-status-active">Verified</span>
                       </div>
-                      <h4 class="cw-board-card__title">Enforce SHA-256 privacy hashing on agent telemetry</h4>
+                      <h4 class="cw-board-card__title">
+                        Enforce SHA-256 privacy hashing on agent telemetry
+                      </h4>
                       <div class="cw-board-card__foot">
                         <span class="cw-board-card__hrs">8h / 8h logged</span>
-                        <span class="cw-ac-avatar" style="background: #059669; width: 22px; height: 22px; font-size: 9px">DK</span>
+                        <span
+                          class="cw-ac-avatar"
+                          style="background: #059669; width: 22px; height: 22px; font-size: 9px"
+                          >DK</span
+                        >
                       </div>
                     </article>
                   </div>
@@ -969,8 +1589,18 @@
                 <header class="cw-dm-header">
                   <div class="cw-breadcrumb">
                     <span class="cw-breadcrumb__icon" aria-hidden="true">
-                      <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2">
-                        <circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4"/>
+                      <svg
+                        viewBox="0 0 24 24"
+                        width="15"
+                        height="15"
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-width="2"
+                      >
+                        <circle cx="12" cy="12" r="3" />
+                        <path
+                          d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4"
+                        />
                       </svg>
                     </span>
                     <span class="cw-breadcrumb__parent">Settings</span>
@@ -979,8 +1609,17 @@
                   </div>
 
                   <button type="button" class="cw-dm-primary-btn">
-                    <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
-                      <path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/>
+                    <svg
+                      viewBox="0 0 24 24"
+                      width="14"
+                      height="14"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="2.2"
+                      aria-hidden="true"
+                    >
+                      <path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z" />
+                      <polyline points="17 21 17 13 7 13 7 21" />
                     </svg>
                     <span>Save defaults</span>
                   </button>
@@ -989,13 +1628,25 @@
                 <section class="cw-mon-section">
                   <div class="cw-mon-section__head">
                     <div class="cw-dtn-badge">
-                      <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-                        <circle cx="12" cy="12" r="3"/><path d="M12 2v3m0 14v3M2 12h3m14 0h3"/>
+                      <svg
+                        viewBox="0 0 24 24"
+                        width="16"
+                        height="16"
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-width="2"
+                        aria-hidden="true"
+                      >
+                        <circle cx="12" cy="12" r="3" />
+                        <path d="M12 2v3m0 14v3M2 12h3m14 0h3" />
                       </svg>
                     </div>
                     <div>
                       <h3 class="cw-mon-section__title">Company default</h3>
-                      <p class="cw-mon-section__sub">These settings apply unless a department, position, or role has its own rule.</p>
+                      <p class="cw-mon-section__sub">
+                        These settings apply unless a department, position, or role has its own
+                        rule.
+                      </p>
                     </div>
                   </div>
 
@@ -1007,15 +1658,27 @@
                       (click)="toggleMonitoringFlag('workLocationVerification')"
                     >
                       <div class="cw-feature-card__icon">
-                        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-                          <path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/>
+                        <svg
+                          viewBox="0 0 24 24"
+                          width="18"
+                          height="18"
+                          fill="none"
+                          stroke="currentColor"
+                          stroke-width="2"
+                          aria-hidden="true"
+                        >
+                          <path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z" />
+                          <circle cx="12" cy="10" r="3" />
                         </svg>
                       </div>
                       <div class="cw-feature-card__body">
                         <strong>Location tracking</strong>
                         <small>Apply during the allowed attendance or work-time window.</small>
                       </div>
-                      <span class="cw-switch" [class.cw-switch--on]="monitoringFlags().workLocationVerification">
+                      <span
+                        class="cw-switch"
+                        [class.cw-switch--on]="monitoringFlags().workLocationVerification"
+                      >
                         <span class="cw-switch__thumb"></span>
                       </span>
                     </button>
@@ -1027,15 +1690,29 @@
                       (click)="toggleMonitoringFlag('activityMonitoring')"
                     >
                       <div class="cw-feature-card__icon">
-                        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-                          <rect width="20" height="16" x="2" y="4" rx="2"/><path d="M6 8h.01M10 8h.01M14 8h.01M18 8h.01M8 12h.01M12 12h.01M16 12h.01M7 16h10"/>
+                        <svg
+                          viewBox="0 0 24 24"
+                          width="18"
+                          height="18"
+                          fill="none"
+                          stroke="currentColor"
+                          stroke-width="2"
+                          aria-hidden="true"
+                        >
+                          <rect width="20" height="16" x="2" y="4" rx="2" />
+                          <path
+                            d="M6 8h.01M10 8h.01M14 8h.01M18 8h.01M8 12h.01M12 12h.01M16 12h.01M7 16h10"
+                          />
                         </svg>
                       </div>
                       <div class="cw-feature-card__body">
                         <strong>Keyboard and mouse activity</strong>
                         <small>Counts activity events; does not capture typed keys.</small>
                       </div>
-                      <span class="cw-switch" [class.cw-switch--on]="monitoringFlags().activityMonitoring">
+                      <span
+                        class="cw-switch"
+                        [class.cw-switch--on]="monitoringFlags().activityMonitoring"
+                      >
                         <span class="cw-switch__thumb"></span>
                       </span>
                     </button>
@@ -1047,15 +1724,29 @@
                       (click)="toggleMonitoringFlag('applicationTracking')"
                     >
                       <div class="cw-feature-card__icon">
-                        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-                          <rect width="20" height="16" x="2" y="4" rx="2"/><path d="M6 8h.01M9 8h.01M12 8h.01M2 12h20"/>
+                        <svg
+                          viewBox="0 0 24 24"
+                          width="18"
+                          height="18"
+                          fill="none"
+                          stroke="currentColor"
+                          stroke-width="2"
+                          aria-hidden="true"
+                        >
+                          <rect width="20" height="16" x="2" y="4" rx="2" />
+                          <path d="M6 8h.01M9 8h.01M12 8h.01M2 12h20" />
                         </svg>
                       </div>
                       <div class="cw-feature-card__body">
                         <strong>Application usage</strong>
-                        <small>Records application activity using the existing agent contract.</small>
+                        <small
+                          >Records application activity using the existing agent contract.</small
+                        >
                       </div>
-                      <span class="cw-switch" [class.cw-switch--on]="monitoringFlags().applicationTracking">
+                      <span
+                        class="cw-switch"
+                        [class.cw-switch--on]="monitoringFlags().applicationTracking"
+                      >
                         <span class="cw-switch__thumb"></span>
                       </span>
                     </button>
@@ -1067,15 +1758,32 @@
                       (click)="toggleMonitoringFlag('screenshotCapture')"
                     >
                       <div class="cw-feature-card__icon">
-                        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-                          <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/>
+                        <svg
+                          viewBox="0 0 24 24"
+                          width="18"
+                          height="18"
+                          fill="none"
+                          stroke="currentColor"
+                          stroke-width="2"
+                          aria-hidden="true"
+                        >
+                          <path
+                            d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"
+                          />
+                          <circle cx="12" cy="13" r="4" />
                         </svg>
                       </div>
                       <div class="cw-feature-card__body">
                         <strong>Screenshot capture</strong>
-                        <small>Permits the existing authorized capture flows; it is not random capture.</small>
+                        <small
+                          >Permits the existing authorized capture flows; it is not random
+                          capture.</small
+                        >
                       </div>
-                      <span class="cw-switch" [class.cw-switch--on]="monitoringFlags().screenshotCapture">
+                      <span
+                        class="cw-switch"
+                        [class.cw-switch--on]="monitoringFlags().screenshotCapture"
+                      >
                         <span class="cw-switch__thumb"></span>
                       </span>
                     </button>
@@ -1085,7 +1793,9 @@
                     <div class="cw-threshold-card">
                       <div>
                         <strong>Activity check threshold</strong>
-                        <small>Minutes of no keyboard/mouse activity before the activity check.</small>
+                        <small
+                          >Minutes of no keyboard/mouse activity before the activity check.</small
+                        >
                       </div>
                       <div class="cw-threshold-pill">10 minutes</div>
                     </div>

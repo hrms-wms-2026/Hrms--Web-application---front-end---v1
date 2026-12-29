@@ -6,7 +6,7 @@ import { formatEventTime, formatHours } from '../../utils/employee-overview.util
 const KIND_LABELS: Record<EmployeeUpcomingKind, string> = {
   calendar: 'Calendar event',
   leave: 'Approved leave',
-  release: 'Release'
+  release: 'Release',
 };
 
 /**
@@ -21,16 +21,30 @@ const KIND_LABELS: Record<EmployeeUpcomingKind, string> = {
     <app-modal [open]="item() !== null" [title]="item()?.title ?? ''" (closed)="closed.emit()">
       @if (item(); as it) {
         <div class="space-y-4 text-sm" data-testid="upcoming-detail">
-          <span class="inline-flex rounded-full px-2.5 py-0.5 text-xs font-semibold" [class]="kindClass(it.kind)" data-testid="upcoming-detail-kind">
+          <span
+            class="inline-flex rounded-full px-2.5 py-0.5 text-xs font-semibold"
+            [class]="kindClass(it.kind)"
+            data-testid="upcoming-detail-kind"
+          >
             {{ kindLabel(it.kind) }}
           </span>
 
           <dl class="grid grid-cols-[7rem_minmax(0,1fr)] gap-x-4 gap-y-3">
             <dt class="text-[var(--color-text-secondary)]">Date</dt>
-            <dd class="font-medium text-[var(--color-text-primary)]" data-testid="upcoming-detail-date">{{ dateLine() }}</dd>
+            <dd
+              class="font-medium text-[var(--color-text-primary)]"
+              data-testid="upcoming-detail-date"
+            >
+              {{ dateLine() }}
+            </dd>
 
             <dt class="text-[var(--color-text-secondary)]">Time</dt>
-            <dd class="font-medium text-[var(--color-text-primary)]" data-testid="upcoming-detail-time">{{ timeLine() }}</dd>
+            <dd
+              class="font-medium text-[var(--color-text-primary)]"
+              data-testid="upcoming-detail-time"
+            >
+              {{ timeLine() }}
+            </dd>
 
             @if (it.kind === 'calendar') {
               @if (it.detail) {
@@ -39,7 +53,16 @@ const KIND_LABELS: Record<EmployeeUpcomingKind, string> = {
               }
               @if (safeMeetingLink(); as link) {
                 <dt class="text-[var(--color-text-secondary)]">Meeting link</dt>
-                <dd><a class="break-all font-semibold text-[var(--color-accent)] hover:underline" [href]="link" target="_blank" rel="noopener noreferrer" data-testid="upcoming-detail-link">Join meeting</a></dd>
+                <dd>
+                  <a
+                    class="break-all font-semibold text-[var(--color-accent)] hover:underline"
+                    [href]="link"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    data-testid="upcoming-detail-link"
+                    >Join meeting</a
+                  >
+                </dd>
               }
               @if (it.organizerName) {
                 <dt class="text-[var(--color-text-secondary)]">Organizer</dt>
@@ -50,7 +73,11 @@ const KIND_LABELS: Record<EmployeeUpcomingKind, string> = {
                 <dd>
                   <ul class="flex flex-wrap gap-1.5" data-testid="upcoming-detail-participants">
                     @for (name of it.participants; track $index) {
-                      <li class="rounded-full bg-[var(--color-surface-secondary)] px-2.5 py-0.5 text-xs font-medium text-[var(--color-text-primary)]">{{ name }}</li>
+                      <li
+                        class="rounded-full bg-[var(--color-surface-secondary)] px-2.5 py-0.5 text-xs font-medium text-[var(--color-text-primary)]"
+                      >
+                        {{ name }}
+                      </li>
                     }
                   </ul>
                 </dd>
@@ -61,7 +88,9 @@ const KIND_LABELS: Record<EmployeeUpcomingKind, string> = {
               <dd class="font-medium text-[var(--color-success-text)]">Approved</dd>
               @if (it.hours !== null && it.hours !== undefined) {
                 <dt class="text-[var(--color-text-secondary)]">Duration</dt>
-                <dd class="text-[var(--color-text-primary)]" data-testid="upcoming-detail-hours">{{ hours(it.hours) }}</dd>
+                <dd class="text-[var(--color-text-primary)]" data-testid="upcoming-detail-hours">
+                  {{ hours(it.hours) }}
+                </dd>
               }
             }
             @if (it.kind === 'release' && it.detail) {
@@ -72,15 +101,24 @@ const KIND_LABELS: Record<EmployeeUpcomingKind, string> = {
 
           @if (it.kind === 'calendar' && it.description) {
             <div class="border-t border-[var(--color-border)] pt-3">
-              <p class="mb-1 text-xs font-semibold uppercase tracking-wide text-[var(--color-text-secondary)]">Description</p>
-              <p class="whitespace-pre-line text-[var(--color-text-primary)]" data-testid="upcoming-detail-description">{{ it.description }}</p>
+              <p
+                class="mb-1 text-xs font-semibold uppercase tracking-wide text-[var(--color-text-secondary)]"
+              >
+                Description
+              </p>
+              <p
+                class="whitespace-pre-line text-[var(--color-text-primary)]"
+                data-testid="upcoming-detail-description"
+              >
+                {{ it.description }}
+              </p>
             </div>
           }
         </div>
       }
     </app-modal>
   `,
-  changeDetection: ChangeDetectionStrategy.OnPush
+  changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class UpcomingItemDetailComponent {
   readonly item = input<EmployeeUpcomingItem | null>(null);
@@ -119,10 +157,20 @@ export class UpcomingItemDetailComponent {
   }
 
   kindClass(kind: EmployeeUpcomingKind): string {
-    return kind === 'leave' ? 'bg-[var(--color-success-subtle)] text-[var(--color-success-text)]' : kind === 'release' ? 'bg-[var(--color-cat-violet-subtle)] text-[var(--color-cat-violet)]' : 'bg-[var(--color-accent-subtle)] text-[var(--color-accent)]';
+    return kind === 'leave'
+      ? 'bg-[var(--color-success-subtle)] text-[var(--color-success-text)]'
+      : kind === 'release'
+        ? 'bg-[var(--color-cat-violet-subtle)] text-[var(--color-cat-violet)]'
+        : 'bg-[var(--color-accent-subtle)] text-[var(--color-accent)]';
   }
 }
 
 function longDate(iso: string, timeZone?: string): string {
-  return new Date(iso).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric', timeZone });
+  return new Date(iso).toLocaleDateString('en-US', {
+    weekday: 'short',
+    month: 'short',
+    day: 'numeric',
+    year: 'numeric',
+    timeZone,
+  });
 }

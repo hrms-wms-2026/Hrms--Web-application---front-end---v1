@@ -2,18 +2,33 @@
   <article class="lpd">
     <header class="lpd-head">
       <div>
-        <p class="lpd-type"><i [style.background]="p.leaveTypeColor" aria-hidden="true"></i>{{ p.leaveTypeName }} · v{{ p.current.versionNumber }}
-          <span class="lpd-status" [class.lpd-status--off]="!p.isActive">{{ p.isActive ? 'Active' : 'Turned off' }}</span>
+        <p class="lpd-type">
+          <i [style.background]="p.leaveTypeColor" aria-hidden="true"></i>{{ p.leaveTypeName }} ·
+          v{{ p.current.versionNumber }}
+          <span class="lpd-status" [class.lpd-status--off]="!p.isActive">{{
+            p.isActive ? 'Active' : 'Turned off'
+          }}</span>
         </p>
         <h2>{{ p.name }}</h2>
-        @if (p.description) { <p class="lpd-muted">{{ p.description }}</p> }
+        @if (p.description) {
+          <p class="lpd-muted">{{ p.description }}</p>
+        }
       </div>
       @if (canManage) {
         <div class="lpd-actions">
           @if (p.isActive) {
-            <button type="button" data-testid="edit-policy" class="lpd-btn lpd-btn--primary" (click)="edit.emit()">Edit</button>
+            <button
+              type="button"
+              data-testid="edit-policy"
+              class="lpd-btn lpd-btn--primary"
+              (click)="edit.emit()"
+            >
+              Edit
+            </button>
           }
-          <button type="button" class="lpd-btn" (click)="setActive.emit(!p.isActive)">{{ p.isActive ? 'Turn off' : 'Turn on' }}</button>
+          <button type="button" class="lpd-btn" (click)="setActive.emit(!p.isActive)">
+            {{ p.isActive ? 'Turn off' : 'Turn on' }}
+          </button>
         </div>
       }
     </header>
@@ -45,7 +60,9 @@
             }
           </ul>
         } @else {
-          <p class="lpd-muted">Not assigned to anyone yet, so nobody gets this leave until you assign it.</p>
+          <p class="lpd-muted">
+            Not assigned to anyone yet, so nobody gets this leave until you assign it.
+          </p>
         }
       </section>
     </div>
@@ -57,11 +74,24 @@
           <li data-testid="policy-version">
             <strong>v{{ v.versionNumber }}</strong>
             <span>From {{ date(v.effectiveFrom) }}</span>
-            @if (v.isFuture) { <span class="lpd-tag">Scheduled</span> }
-            @if (v.isCurrent) { <span class="lpd-tag lpd-tag--on">In force</span> }
-            <span class="lpd-muted">{{ v.createdByName || 'System' }} · {{ date(v.createdAt) }}</span>
+            @if (v.isFuture) {
+              <span class="lpd-tag">Scheduled</span>
+            }
+            @if (v.isCurrent) {
+              <span class="lpd-tag lpd-tag--on">In force</span>
+            }
+            <span class="lpd-muted"
+              >{{ v.createdByName || 'System' }} · {{ date(v.createdAt) }}</span
+            >
             @if (canManage && v.isFuture) {
-              <button type="button" data-testid="cancel-version" class="lpd-link" (click)="deleteVersion.emit(v.id)">Cancel change</button>
+              <button
+                type="button"
+                data-testid="cancel-version"
+                class="lpd-link"
+                (click)="deleteVersion.emit(v.id)"
+              >
+                Cancel change
+              </button>
             }
           </li>
         }

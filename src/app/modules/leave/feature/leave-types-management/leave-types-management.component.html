@@ -1,6 +1,12 @@
 <section class="to-page">
   <header class="to-header">
-    <app-breadcrumb-header class="to-breadcrumb" parentLabel="Settings" middleLabel="Time Off" currentLabel="Leave Types" icon="settings" />
+    <app-breadcrumb-header
+      class="to-breadcrumb"
+      parentLabel="Settings"
+      middleLabel="Time Off"
+      currentLabel="Leave Types"
+      icon="settings"
+    />
     <h1 class="to-sr-only">Leave Types</h1>
     <div class="to-header-actions">
       @if (hasManageAccess()) {
@@ -18,7 +24,10 @@
     <app-error-state [message]="store.loadError()!" [retryable]="true" (retry)="store.load()" />
   } @else if (store.items().length === 0) {
     <div class="to-empty">
-      <app-empty-state title="No leave types yet" description="Create the first kind of leave, then give it a policy so employees can request it.">
+      <app-empty-state
+        title="No leave types yet"
+        description="Create the first kind of leave, then give it a policy so employees can request it."
+      >
         @if (hasManageAccess()) {
           <app-button (click)="openCreateModal()">+ New leave type</app-button>
         }
@@ -26,15 +35,36 @@
     </div>
   } @else {
     <div class="to-table-card">
-      <app-leave-type-list-table [leaveTypes]="store.items()" [canManage]="hasManageAccess()" (editLeaveType)="openEditModal($event)" (deactivateLeaveType)="onDeactivateRequest($event)" (viewPolicies)="viewPolicies($event)" (addPolicy)="addPolicy($event)" />
+      <app-leave-type-list-table
+        [leaveTypes]="store.items()"
+        [canManage]="hasManageAccess()"
+        (editLeaveType)="openEditModal($event)"
+        (deactivateLeaveType)="onDeactivateRequest($event)"
+        (viewPolicies)="viewPolicies($event)"
+        (addPolicy)="addPolicy($event)"
+      />
     </div>
   }
 </section>
-@if (formModalOpen()) { <app-leave-type-form-modal [leaveType]="editingType()" [loading]="store.saving()" (save)="onSave($event)" [serverError]="store.actionApiError()" (cancelled)="closeFormModal()" /> }
-<app-modal [open]="pendingDeactivateType() !== null" [title]="'Deactivate ' + (pendingDeactivateType()?.name ?? '') + '?'" (closed)="cancelDeactivate()">
+@if (formModalOpen()) {
+  <app-leave-type-form-modal
+    [leaveType]="editingType()"
+    [loading]="store.saving()"
+    (save)="onSave($event)"
+    [serverError]="store.actionApiError()"
+    (cancelled)="closeFormModal()"
+  />
+}
+<app-modal
+  [open]="pendingDeactivateType() !== null"
+  [title]="'Deactivate ' + (pendingDeactivateType()?.name ?? '') + '?'"
+  (closed)="cancelDeactivate()"
+>
   <p>Pending requests that use this type will be cancelled.</p>
   <div class="to-modal-actions">
     <app-button variant="secondary" (click)="cancelDeactivate()">Keep active</app-button>
-    <app-button [loading]="store.saving()" (click)="onConfirmDeactivate()">Deactivate anyway</app-button>
+    <app-button [loading]="store.saving()" (click)="onConfirmDeactivate()"
+      >Deactivate anyway</app-button
+    >
   </div>
 </app-modal>

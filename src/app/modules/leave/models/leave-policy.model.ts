@@ -126,23 +126,23 @@ export const LEAVE_POLICY_APPROVAL_MODE_OPTIONS = [
   { value: 'any_one', label: 'Any one approver' },
   { value: 'all_must_approve', label: 'All approvers' },
   { value: 'in_order', label: 'Approvers in order' },
-  { value: 'none', label: 'No approval needed' }
+  { value: 'none', label: 'No approval needed' },
 ] as const;
 
 export const LEAVE_AMOUNT_PERIOD_OPTIONS = [
   { value: 'month', label: 'month' },
-  { value: 'year', label: 'year' }
+  { value: 'year', label: 'year' },
 ] as const;
 
 export const LEAVE_ELIGIBILITY_OPTIONS = [
   { value: 'immediately', label: 'Right away' },
   { value: 'after_probation', label: 'After probation' },
-  { value: 'after_months', label: 'After a number of months' }
+  { value: 'after_months', label: 'After a number of months' },
 ] as const;
 
 export const LEAVE_POLICY_SOURCE_LABELS: Readonly<Record<LeavePolicyTargetKind, string>> = {
   employee: 'Employee',
   position: 'Position',
   department: 'Department',
-  legal_entity: 'Company'
+  legal_entity: 'Company',
 };

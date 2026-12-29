@@ -53,7 +53,7 @@ const TAG: Record<string, string> = {
   'work.task_edit': 'Task edit',
   'work.objective_change': 'Objective',
   'work.status_template_change': 'Status template',
-  'work.overdue_task': 'Overdue'
+  'work.overdue_task': 'Overdue',
 };
 
 function ageLabel(iso: string, now: Date): string {
@@ -72,7 +72,7 @@ export function buildActionInbox(
   actionItems: TeamActionItemsResponse | null,
   ledProgress: LedWorkProgressResponse | null,
   now: Date = new Date(),
-  callerEmployeeId: string | null = null
+  callerEmployeeId: string | null = null,
 ): InboxItem[] {
   const items: InboxItem[] = [];
 
@@ -94,7 +94,7 @@ export function buildActionInbox(
         ageLabel: ageLabel(item.createdAt, now),
         exceptionStatus: item.exceptionStatus,
         link: item.link,
-        overdueTask: null
+        overdueTask: null,
       });
     }
   }
@@ -115,7 +115,11 @@ export function buildActionInbox(
       ageLabel: `${task.daysOverdue}d late`,
       exceptionStatus: null,
       link: null,
-      overdueTask: { projectId: task.projectId, objectiveId: task.objectiveId, taskId: task.taskId }
+      overdueTask: {
+        projectId: task.projectId,
+        objectiveId: task.objectiveId,
+        taskId: task.taskId,
+      },
     });
   }
 
@@ -126,16 +130,23 @@ export function buildActionInbox(
 export function inboxCounts(
   actionItems: TeamActionItemsResponse | null,
   ledProgress: LedWorkProgressResponse | null,
-  inbox: readonly InboxItem[]
+  inbox: readonly InboxItem[],
 ): InboxCounts {
   const ok = (actionItems?.sources ?? []).filter((source) => source.status === 'ok');
-  const approval = ok.filter((s) => !isExceptionSource(s.sourceKey)).reduce((sum, s) => sum + s.pendingCount, 0);
-  const exception = ok.filter((s) => isExceptionSource(s.sourceKey)).reduce((sum, s) => sum + s.pendingCount, 0);
+  const approval = ok
+    .filter((s) => !isExceptionSource(s.sourceKey))
+    .reduce((sum, s) => sum + s.pendingCount, 0);
+  const exception = ok
+    .filter((s) => isExceptionSource(s.sourceKey))
+    .reduce((sum, s) => sum + s.pendingCount, 0);
   // The backend total includes the caller's own overdue tasks; the inbox leaves those out, so count
   // the rows when every overdue task was returned, and the total otherwise.
   const overdueRows = inbox.filter((item) => item.kind === 'overdue').length;
-  const allOverdueReturned = !ledProgress || ledProgress.overdueTasks.length >= ledProgress.overdueTotal;
-  const overdue = allOverdueReturned ? overdueRows : Math.max(overdueRows, ledProgress!.overdueTotal);
+  const allOverdueReturned =
+    !ledProgress || ledProgress.overdueTasks.length >= ledProgress.overdueTotal;
+  const overdue = allOverdueReturned
+    ? overdueRows
+    : Math.max(overdueRows, ledProgress!.overdueTotal);
   return { all: approval + exception + overdue, approval, exception, overdue };
 }
 
@@ -146,18 +157,20 @@ export function filterInbox(items: readonly InboxItem[], filter: InboxFilter): I
 const AGE_CLASS = {
   late: 'text-[var(--color-widget-maroon)] font-semibold',
   soon: 'text-[var(--color-widget-shade-1)] font-semibold',
-  fresh: 'text-[var(--color-text-muted)]'
+  fresh: 'text-[var(--color-text-muted)]',
 } as const;
 
 /** 5d+ (and any overdue task) maroon, 3d+ bold shade 1. Full class strings for Tailwind JIT. */
 export function inboxAgeClass(item: InboxItem): string {
-  if (item.kind === 'overdue' || item.exceptionStatus === 'Escalated' || item.ageDays >= 5) return AGE_CLASS.late;
+  if (item.kind === 'overdue' || item.exceptionStatus === 'Escalated' || item.ageDays >= 5)
+    return AGE_CLASS.late;
   if (item.ageDays >= 3) return AGE_CLASS.soon;
   return AGE_CLASS.fresh;
 }
 
 /** The small icon on the avatar's corner that says what kind of request the row is. */
-export type InboxBadge = 'leave' | 'attendance' | 'location' | 'device' | 'alert' | 'task' | 'objective' | 'overdue';
+export type InboxBadge =
+  'leave' | 'attendance' | 'location' | 'device' | 'alert' | 'task' | 'objective' | 'overdue';
 
 const BADGE: Record<string, InboxBadge | undefined> = {
   'leave.approval': 'leave',
@@ -171,7 +184,7 @@ const BADGE: Record<string, InboxBadge | undefined> = {
   'work.task_edit': 'task',
   'work.objective_change': 'objective',
   'work.status_template_change': 'task',
-  'work.overdue_task': 'overdue'
+  'work.overdue_task': 'overdue',
 };
 
 export function inboxBadge(item: InboxItem): InboxBadge {

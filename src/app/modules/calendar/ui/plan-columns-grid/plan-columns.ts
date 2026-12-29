@@ -1,4 +1,7 @@
-import { PlannerPersonDay, TeamPlannerMember } from '../../../work/planner/models/team-planner.models';
+import {
+  PlannerPersonDay,
+  TeamPlannerMember,
+} from '../../../work/planner/models/team-planner.models';
 import { LoadBand, dayLoad, formatHours, loadBand } from '../../utils/team-load';
 
 /** One thing on a column (team planner, 2026-11-03). Times are instants; the grid places them in the viewer's zone. */
@@ -31,21 +34,38 @@ const PRIVATE_TITLE = 'Private meeting';
 
 /** Blocks, meetings that still happen, and leave, in that order. */
 export function planItemsOf(day: PlannerPersonDay): PlanItem[] {
-  const blocks: PlanItem[] = day.blocks.map((b) => ({ key: `b:${b.id}`, kind: 'block', label: b.taskTitle, startIso: b.startAt, endIso: b.endAt }));
-  const meetings: PlanItem[] = day.meetings.filter((m) => !m.cancelled).map((m) => {
-    const busy = m.isPrivate && m.title === PRIVATE_TITLE;
-    return { key: `m:${m.taskId}`, kind: busy ? 'busy' : 'meeting', label: busy ? 'Busy' : m.title, startIso: m.startAt, endIso: m.endAt };
-  });
+  const blocks: PlanItem[] = day.blocks.map((b) => ({
+    key: `b:${b.id}`,
+    kind: 'block',
+    label: b.taskTitle,
+    startIso: b.startAt,
+    endIso: b.endAt,
+  }));
+  const meetings: PlanItem[] = day.meetings
+    .filter((m) => !m.cancelled)
+    .map((m) => {
+      const busy = m.isPrivate && m.title === PRIVATE_TITLE;
+      return {
+        key: `m:${m.taskId}`,
+        kind: busy ? 'busy' : 'meeting',
+        label: busy ? 'Busy' : m.title,
+        startIso: m.startAt,
+        endIso: m.endAt,
+      };
+    });
   const leaves: PlanItem[] = day.leaves.map((l, i) => ({
     key: `l:${i}:${l.startAt}`,
     kind: l.status === 'approved' ? 'leave' : l.status === 'pending' ? 'leavePending' : 'busy',
     label: l.status === 'approved' ? 'Leave' : l.status === 'pending' ? 'Leave (pending)' : 'Busy',
-    startIso: l.startAt, endIso: l.endAt,
+    startIso: l.startAt,
+    endIso: l.endAt,
   }));
   return [...blocks, ...meetings, ...leaves];
 }
 
-function loadOf(day: PlannerPersonDay | undefined): Pick<PlanColumn, 'loadLabel' | 'band' | 'loadPct'> {
+function loadOf(
+  day: PlannerPersonDay | undefined,
+): Pick<PlanColumn, 'loadLabel' | 'band' | 'loadPct'> {
   const load = day ? dayLoad(day) : 0;
   const capacity = day?.capacityMinutes ?? 0;
   const hours = (m: number) => (m > 0 ? formatHours(m) : '0h');
@@ -61,23 +81,48 @@ function zoneLabel(timezone: string): string {
 }
 
 /** A member's column for <date> on the team day. */
-export function memberColumn(member: TeamPlannerMember, date: string, viewerZone: string): PlanColumn {
+export function memberColumn(
+  member: TeamPlannerMember,
+  date: string,
+  viewerZone: string,
+): PlanColumn {
   const day = member.days.find((d) => d.date === date) ?? member.days[0];
-  const subtitle = [
-    member.directReportCount > 0 ? `Lead · ${member.directReportCount} report${member.directReportCount === 1 ? '' : 's'}` : null,
-    member.timezone !== viewerZone ? zoneLabel(member.timezone) : null,
-  ].filter((s): s is string => !!s).join(' · ') || null;
+  const subtitle =
+    [
+      member.directReportCount > 0
+        ? `Lead · ${member.directReportCount} report${member.directReportCount === 1 ? '' : 's'}`
+        : null,
+      member.timezone !== viewerZone ? zoneLabel(member.timezone) : null,
+    ]
+      .filter((s): s is string => !!s)
+      .join(' · ') || null;
   return {
-    key: member.employeeId, date, title: member.name, subtitle, ...loadOf(day),
-    items: day ? planItemsOf(day) : [], workStartIso: day?.workStartAt ?? null, workEndIso: day?.workEndAt ?? null,
+    key: member.employeeId,
+    date,
+    title: member.name,
+    subtitle,
+    ...loadOf(day),
+    items: day ? planItemsOf(day) : [],
+    workStartIso: day?.workStartAt ?? null,
+    workEndIso: day?.workEndAt ?? null,
   };
 }
 
 /** One day of a person's week ("Mon 2"). */
 export function personDayColumn(day: PlannerPersonDay): PlanColumn {
-  const label = new Date(`${day.date}T00:00:00Z`).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', timeZone: 'UTC' });
+  const label = new Date(`${day.date}T00:00:00Z`).toLocaleDateString('en-GB', {
+    weekday: 'short',
+    day: 'numeric',
+    timeZone: 'UTC',
+  });
   return {
-    key: day.date, date: day.date, title: label, subtitle: null, ...loadOf(day),
-    items: planItemsOf(day), workStartIso: day.workStartAt, workEndIso: day.workEndAt,
+    key: day.date,
+    date: day.date,
+    title: label,
+    subtitle: null,
+    ...loadOf(day),
+    items: planItemsOf(day),
+    workStartIso: day.workStartAt,
+    workEndIso: day.workEndAt,
   };
 }

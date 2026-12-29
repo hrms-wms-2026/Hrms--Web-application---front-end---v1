@@ -10,11 +10,32 @@ describe('OverviewUpcomingWidgetComponent', () => {
     from: '2026-09-30',
     to: '2026-10-14',
     items: [
-      { kind: 'release', title: 'v2.0', start: '2026-10-01T00:00:00+00:00', end: null, isAllDay: true, detail: 'Website' },
-      { kind: 'calendar', title: 'Team meeting', start: '2026-10-03T09:00:00+00:00', end: '2026-10-03T10:00:00+00:00', isAllDay: false, detail: 'Room 4' },
-      { kind: 'leave', title: 'Annual leave', start: '2026-10-06T00:00:00+00:00', end: '2026-10-08T23:59:59+00:00', isAllDay: true, detail: 'Approved' }
+      {
+        kind: 'release',
+        title: 'v2.0',
+        start: '2026-10-01T00:00:00+00:00',
+        end: null,
+        isAllDay: true,
+        detail: 'Website',
+      },
+      {
+        kind: 'calendar',
+        title: 'Team meeting',
+        start: '2026-10-03T09:00:00+00:00',
+        end: '2026-10-03T10:00:00+00:00',
+        isAllDay: false,
+        detail: 'Room 4',
+      },
+      {
+        kind: 'leave',
+        title: 'Annual leave',
+        start: '2026-10-06T00:00:00+00:00',
+        end: '2026-10-08T23:59:59+00:00',
+        isAllDay: true,
+        detail: 'Approved',
+      },
     ],
-    total: 3
+    total: 3,
   };
 
   const more: EmployeeUpcomingResponse = {
@@ -22,19 +43,35 @@ describe('OverviewUpcomingWidgetComponent', () => {
     total: 5,
     items: [
       ...response.items,
-      { kind: 'calendar', title: 'Retro', start: '2026-10-09T09:00:00+00:00', end: '2026-10-09T10:00:00+00:00', isAllDay: false, detail: null },
-      { kind: 'calendar', title: 'Planning', start: '2026-10-10T09:00:00+00:00', end: '2026-10-10T10:00:00+00:00', isAllDay: false, detail: null }
-    ]
+      {
+        kind: 'calendar',
+        title: 'Retro',
+        start: '2026-10-09T09:00:00+00:00',
+        end: '2026-10-09T10:00:00+00:00',
+        isAllDay: false,
+        detail: null,
+      },
+      {
+        kind: 'calendar',
+        title: 'Planning',
+        start: '2026-10-10T09:00:00+00:00',
+        end: '2026-10-10T10:00:00+00:00',
+        isAllDay: false,
+        detail: null,
+      },
+    ],
   };
 
   /** Preview call (limit 4) returns the first three and the total; the full call returns everything. */
   const previewThenFull = () =>
-    vi.fn((_id: string, _days: number, limit: number) => of(limit === 4 ? { ...more, items: more.items.slice(0, 4) } : more));
+    vi.fn((_id: string, _days: number, limit: number) =>
+      of(limit === 4 ? { ...more, items: more.items.slice(0, 4) } : more),
+    );
 
   function setup(getOverviewUpcoming: ReturnType<typeof vi.fn>) {
     TestBed.configureTestingModule({
       imports: [OverviewUpcomingWidgetComponent],
-      providers: [{ provide: PeopleApiService, useValue: { getOverviewUpcoming } }]
+      providers: [{ provide: PeopleApiService, useValue: { getOverviewUpcoming } }],
     });
     const fixture = TestBed.createComponent(OverviewUpcomingWidgetComponent);
     fixture.componentRef.setInput('employeeId', 'emp-1');
@@ -122,7 +159,9 @@ describe('OverviewUpcomingWidgetComponent', () => {
     fixture.detectChanges();
 
     expect(el.querySelector('[data-testid="upcoming-toggle"]')).toBeNull();
-    expect(el.querySelector('[data-testid="popout-panel"]')!.classList.contains('popout-panel--open')).toBe(false);
+    expect(
+      el.querySelector('[data-testid="popout-panel"]')!.classList.contains('popout-panel--open'),
+    ).toBe(false);
     expect(get).toHaveBeenCalledTimes(1);
   });
 
@@ -130,12 +169,16 @@ describe('OverviewUpcomingWidgetComponent', () => {
     const get = previewThenFull();
     const { fixture, el } = setup(get);
     expect(el.querySelectorAll('[data-testid="upcoming-item"]')).toHaveLength(4);
-    expect(el.querySelector('[data-testid="upcoming-toggle"]')!.textContent).toContain('View all (5)');
+    expect(el.querySelector('[data-testid="upcoming-toggle"]')!.textContent).toContain(
+      'View all (5)',
+    );
 
     (el.querySelector('[data-testid="upcoming-card"]') as HTMLElement).click();
     fixture.detectChanges();
 
-    expect(el.querySelector('[data-testid="popout-panel"]')!.classList.contains('popout-panel--open')).toBe(true);
+    expect(
+      el.querySelector('[data-testid="popout-panel"]')!.classList.contains('popout-panel--open'),
+    ).toBe(true);
     expect(get).toHaveBeenLastCalledWith('emp-1', 14, 50);
     expect(el.querySelectorAll('[data-testid="upcoming-item"]')).toHaveLength(5);
 
@@ -156,7 +199,9 @@ describe('OverviewUpcomingWidgetComponent', () => {
     (el.querySelectorAll('[data-testid="upcoming-item"]')[0] as HTMLButtonElement).click();
     fixture.detectChanges();
 
-    expect(el.querySelector('[data-testid="popout-panel"]')!.classList.contains('popout-panel--open')).toBe(false);
+    expect(
+      el.querySelector('[data-testid="popout-panel"]')!.classList.contains('popout-panel--open'),
+    ).toBe(false);
     expect(el.querySelector('[data-testid="upcoming-detail"]')).toBeTruthy();
     expect(get).toHaveBeenCalledTimes(1);
   });
@@ -165,17 +210,23 @@ describe('OverviewUpcomingWidgetComponent', () => {
     const { el } = setup(vi.fn().mockReturnValue(of(more)));
 
     expect(el.querySelectorAll('[data-testid="upcoming-item"]')).toHaveLength(4);
-    expect(el.querySelector('[data-testid="upcoming-toggle"]')!.textContent).toContain('View all (5)');
+    expect(el.querySelector('[data-testid="upcoming-toggle"]')!.textContent).toContain(
+      'View all (5)',
+    );
   });
 
   it('shows the empty state when nothing is coming up', () => {
     const { el } = setup(vi.fn().mockReturnValue(of({ ...response, items: [], total: 0 })));
 
-    expect(el.querySelector('[data-testid="widget-empty"]')!.textContent).toContain('Nothing coming up');
+    expect(el.querySelector('[data-testid="widget-empty"]')!.textContent).toContain(
+      'Nothing coming up',
+    );
   });
 
   it('shows the no-access state on 403', () => {
-    const { el } = setup(vi.fn().mockReturnValue(throwError(() => new HttpErrorResponse({ status: 403 }))));
+    const { el } = setup(
+      vi.fn().mockReturnValue(throwError(() => new HttpErrorResponse({ status: 403 }))),
+    );
 
     expect(el.querySelector('[data-testid="widget-forbidden"]')).toBeTruthy();
   });

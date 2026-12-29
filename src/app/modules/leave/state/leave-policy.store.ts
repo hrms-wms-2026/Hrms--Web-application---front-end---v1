@@ -11,7 +11,7 @@ import {
   LeavePolicyConflictError,
   LeavePolicyDetail,
   LeavePolicyListItem,
-  UpdateLeavePolicyDetailsRequest
+  UpdateLeavePolicyDetailsRequest,
 } from '../models/leave-policy.model';
 
 interface LeavePolicyState {
@@ -38,11 +38,22 @@ export interface LeavePolicyEdit {
 export const LeavePolicyStore = signalStore(
   { providedIn: 'root' },
   withState<LeavePolicyState>({
-    items: [], selectedPolicy: null, loading: false, loadError: null, saving: false, actionError: null, conflicts: []
+    items: [],
+    selectedPolicy: null,
+    loading: false,
+    loadError: null,
+    saving: false,
+    actionError: null,
+    conflicts: [],
   }),
-  withComputed(({ items }) => ({ activeItems: computed(() => items().filter((policy) => policy.isActive)) })),
+  withComputed(({ items }) => ({
+    activeItems: computed(() => items().filter((policy) => policy.isActive)),
+  })),
   withMethods((store, api = inject(LeavePolicyApiService)) => {
-    async function run(work: () => Promise<void>, fallback: string): Promise<LeavePolicySaveOutcome> {
+    async function run(
+      work: () => Promise<void>,
+      fallback: string,
+    ): Promise<LeavePolicySaveOutcome> {
       patchState(store, { saving: true, actionError: null, conflicts: [] });
       try {
         await work();
@@ -64,16 +75,25 @@ export const LeavePolicyStore = signalStore(
         const items = await firstValueFrom(api.list(includeInactive));
         patchState(store, { items, loading: false });
       } catch (err) {
-        patchState(store, { loading: false, loadError: toSafeErrorMessage(err, 'Failed to load leave policies.') });
+        patchState(store, {
+          loading: false,
+          loadError: toSafeErrorMessage(err, 'Failed to load leave policies.'),
+        });
       }
     }
 
     async function loadPolicy(policyId: string): Promise<void> {
       patchState(store, { loading: true, loadError: null });
       try {
-        patchState(store, { selectedPolicy: await firstValueFrom(api.get(policyId)), loading: false });
+        patchState(store, {
+          selectedPolicy: await firstValueFrom(api.get(policyId)),
+          loading: false,
+        });
       } catch (err) {
-        patchState(store, { loading: false, loadError: toSafeErrorMessage(err, 'Failed to load leave policy.') });
+        patchState(store, {
+          loading: false,
+          loadError: toSafeErrorMessage(err, 'Failed to load leave policy.'),
+        });
       }
     }
 
@@ -81,14 +101,18 @@ export const LeavePolicyStore = signalStore(
       loadPolicies,
       loadPolicy,
       async create(payload: CreateLeavePolicyRequest): Promise<LeavePolicySaveOutcome> {
-        const outcome = await run(async () => { await firstValueFrom(api.create(payload)); }, 'Failed to create leave policy.');
+        const outcome = await run(async () => {
+          await firstValueFrom(api.create(payload));
+        }, 'Failed to create leave policy.');
         if (outcome === 'saved') await loadPolicies();
         return outcome;
       },
       async saveEdit(policyId: string, edit: LeavePolicyEdit): Promise<LeavePolicySaveOutcome> {
         const outcome = await run(async () => {
           if (edit.assignments)
-            await firstValueFrom(api.setAssignments(policyId, edit.assignments, edit.replaceConflicts));
+            await firstValueFrom(
+              api.setAssignments(policyId, edit.assignments, edit.replaceConflicts),
+            );
           if (edit.details) await firstValueFrom(api.updateDetails(policyId, edit.details));
           if (edit.version) await firstValueFrom(api.addVersion(policyId, edit.version));
         }, 'Failed to save leave policy.');
@@ -98,23 +122,29 @@ export const LeavePolicyStore = signalStore(
         return outcome;
       },
       async deleteVersion(policyId: string, versionId: string): Promise<LeavePolicySaveOutcome> {
-        const outcome = await run(async () => { await firstValueFrom(api.deleteVersion(policyId, versionId)); }, 'Failed to cancel the scheduled change.');
+        const outcome = await run(async () => {
+          await firstValueFrom(api.deleteVersion(policyId, versionId));
+        }, 'Failed to cancel the scheduled change.');
         if (outcome === 'saved') await Promise.all([loadPolicies(), loadPolicy(policyId)]);
         return outcome;
       },
       async setActive(policyId: string, isActive: boolean): Promise<LeavePolicySaveOutcome> {
-        const outcome = await run(async () => { await firstValueFrom(api.setActive(policyId, isActive)); }, 'Failed to update the policy.');
+        const outcome = await run(async () => {
+          await firstValueFrom(api.setActive(policyId, isActive));
+        }, 'Failed to update the policy.');
         if (outcome === 'saved') await loadPolicies();
         return outcome;
       },
       async clone(policyId: string, name: string): Promise<LeavePolicySaveOutcome> {
-        const outcome = await run(async () => { await firstValueFrom(api.clone(policyId, name)); }, 'Failed to copy the policy.');
+        const outcome = await run(async () => {
+          await firstValueFrom(api.clone(policyId, name));
+        }, 'Failed to copy the policy.');
         if (outcome === 'saved') await loadPolicies();
         return outcome;
       },
       clearConflicts(): void {
         patchState(store, { conflicts: [] });
-      }
+      },
     };
-  })
+  }),
 );

@@ -1,5 +1,13 @@
 /** Quiet Operations Desk: HR's home for entitlement bookkeeping and the organization-wide balance ledger. */
-import { ChangeDetectionStrategy, Component, ElementRef, computed, inject, signal, viewChild } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  ElementRef,
+  computed,
+  inject,
+  signal,
+  viewChild,
+} from '@angular/core';
 import { BreadcrumbHeaderComponent } from '../../../../shared/ui/breadcrumb-header/breadcrumb-header.component';
 import { LoaderComponent } from '../../../../shared/ui/loader/loader.component';
 import { KpiTile, KpiTilesComponent } from '../../../../shared/ui/kpi-tiles/kpi-tiles.component';
@@ -18,8 +26,18 @@ import { LeaveEntitlementStore } from '../../state/leave-entitlement.store';
 import { LeaveBalanceStore } from '../../state/leave-balance.store';
 import { LeaveTypeStore } from '../../state/leave-type.store';
 import { LeaveRequestStore } from '../../state/leave-request.store';
-import { AdjustEntitlementRequest, CreateManualEntitlementRequest, GenerateEntitlementsRequest, LeaveEntitlementResponse, RecalculateEntitlementRequest } from '../../models/leave-entitlement.model';
-import { LeaveUploadedDocument, SubmitLeaveRequestOnBehalfRequest, SubmitLeaveRequestRequest } from '../../models/leave-request.model';
+import {
+  AdjustEntitlementRequest,
+  CreateManualEntitlementRequest,
+  GenerateEntitlementsRequest,
+  LeaveEntitlementResponse,
+  RecalculateEntitlementRequest,
+} from '../../models/leave-entitlement.model';
+import {
+  LeaveUploadedDocument,
+  SubmitLeaveRequestOnBehalfRequest,
+  SubmitLeaveRequestRequest,
+} from '../../models/leave-request.model';
 import { LeaveEntitlementListTableComponent } from '../../ui/leave-entitlement-list-table/leave-entitlement-list-table.component';
 import { LeaveEntitlementGenerateModalComponent } from '../../ui/leave-entitlement-generate-modal/leave-entitlement-generate-modal.component';
 import { LeaveEntitlementManualFormModalComponent } from '../../ui/leave-entitlement-manual-form-modal/leave-entitlement-manual-form-modal.component';
@@ -30,10 +48,25 @@ import { TimeOffSettingsTabsComponent } from '../../ui/time-off-settings-tabs/ti
 @Component({
   selector: 'app-entitlements-management',
   standalone: true,
-  imports: [CommonModule, TimeOffSettingsTabsComponent, BreadcrumbHeaderComponent, LoaderComponent, KpiTilesComponent, ButtonComponent, EmptyStateComponent, ErrorStateComponent, SelectComponent, LeaveEntitlementListTableComponent, LeaveEntitlementGenerateModalComponent, LeaveEntitlementManualFormModalComponent, LeaveEntitlementAdjustModalComponent, NewLeaveRequestWizardComponent],
+  imports: [
+    CommonModule,
+    TimeOffSettingsTabsComponent,
+    BreadcrumbHeaderComponent,
+    LoaderComponent,
+    KpiTilesComponent,
+    ButtonComponent,
+    EmptyStateComponent,
+    ErrorStateComponent,
+    SelectComponent,
+    LeaveEntitlementListTableComponent,
+    LeaveEntitlementGenerateModalComponent,
+    LeaveEntitlementManualFormModalComponent,
+    LeaveEntitlementAdjustModalComponent,
+    NewLeaveRequestWizardComponent,
+  ],
   templateUrl: './entitlements-management.component.html',
   styleUrls: ['../../ui/time-off-chrome.css', './entitlements-management.component.css'],
-  changeDetection: ChangeDetectionStrategy.OnPush
+  changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class EntitlementsManagementComponent {
   private readonly notificationService = inject(NotificationService);
@@ -56,14 +89,26 @@ export class EntitlementsManagementComponent {
   readonly uploadedDocuments = signal<LeaveUploadedDocument[]>([]);
   readonly yearOptions: SelectOption[] = yearOptions();
   readonly selectedYear = computed(() => String(this.entitlementStore.year()));
-  readonly entitlementSummary = computed(() => summarizeEntitlements(this.entitlementStore.items()));
+  readonly entitlementSummary = computed(() =>
+    summarizeEntitlements(this.entitlementStore.items()),
+  );
   readonly entitlementKpiTiles = computed<readonly KpiTile[]>(() => {
     const s = this.entitlementSummary();
     return [
       { label: 'Employees', value: s.employees, icon: 'users' },
       { label: 'Lines', value: s.lines, icon: 'clipboard-list' },
-      { label: 'Remaining hours', value: this.formatHours(s.remaining), icon: 'check-circle', tone: 'success' },
-      { label: 'Over-utilized', value: s.overUtilized, icon: 'alert-triangle', tone: s.overUtilized > 0 ? 'danger' : 'neutral' }
+      {
+        label: 'Remaining hours',
+        value: this.formatHours(s.remaining),
+        icon: 'check-circle',
+        tone: 'success',
+      },
+      {
+        label: 'Over-utilized',
+        value: s.overUtilized,
+        icon: 'alert-triangle',
+        tone: s.overUtilized > 0 ? 'danger' : 'neutral',
+      },
     ];
   });
 
@@ -86,7 +131,10 @@ export class EntitlementsManagementComponent {
   }
 
   onSearchChange(search: string): void {
-    this.entitlementStore.setFilters({ ...this.entitlementStore.filters(), search: search || undefined });
+    this.entitlementStore.setFilters({
+      ...this.entitlementStore.filters(),
+      search: search || undefined,
+    });
   }
 
   toggleSearch(): void {
@@ -120,8 +168,13 @@ export class EntitlementsManagementComponent {
     URL.revokeObjectURL(url);
   }
 
-  openGenerateModal(): void { this.generateModalOpen.set(true); }
-  closeGenerateModal(): void { this.generateModalOpen.set(false); this.entitlementStore.clearGenerationPreview(); }
+  openGenerateModal(): void {
+    this.generateModalOpen.set(true);
+  }
+  closeGenerateModal(): void {
+    this.generateModalOpen.set(false);
+    this.entitlementStore.clearGenerationPreview();
+  }
 
   async onPreviewGenerate(payload: { year: number; legalEntityId: string | null }): Promise<void> {
     await this.entitlementStore.previewGenerate(payload);
@@ -134,15 +187,21 @@ export class EntitlementsManagementComponent {
     }
   }
 
-  openManualModal(): void { this.manualModalOpen.set(true); }
-  closeManualModal(): void { this.manualModalOpen.set(false); }
+  openManualModal(): void {
+    this.manualModalOpen.set(true);
+  }
+  closeManualModal(): void {
+    this.manualModalOpen.set(false);
+  }
 
   async onSaveManual(payload: CreateManualEntitlementRequest): Promise<void> {
     if (await this.entitlementStore.createManual(payload)) {
       this.notificationService.success('Manual entitlement created.');
       this.closeManualModal();
     } else {
-      this.notificationService.error(this.entitlementStore.actionError() ?? 'Failed to create manual entitlement.');
+      this.notificationService.error(
+        this.entitlementStore.actionError() ?? 'Failed to create manual entitlement.',
+      );
     }
   }
 
@@ -166,26 +225,38 @@ export class EntitlementsManagementComponent {
     } else if (outcome === 'confirm') {
       this.adjustNeedsConfirmation.set(true);
     } else {
-      this.notificationService.error(this.entitlementStore.actionError() ?? 'Failed to adjust entitlement.');
+      this.notificationService.error(
+        this.entitlementStore.actionError() ?? 'Failed to adjust entitlement.',
+      );
     }
   }
 
   async onRecalculate(value: LeaveEntitlementResponse): Promise<void> {
-    const outcome = await this.entitlementStore.recalculate(value.id, { confirmNegativeRemaining: false });
+    const outcome = await this.entitlementStore.recalculate(value.id, {
+      confirmNegativeRemaining: false,
+    });
     if (outcome === 'success') {
       this.notificationService.success('Entitlement recalculated.');
     } else if (outcome === 'confirm') {
-      const proceed = window.confirm('This recalculation would leave a negative remaining balance. Continue anyway?');
+      const proceed = window.confirm(
+        'This recalculation would leave a negative remaining balance. Continue anyway?',
+      );
       if (proceed) {
-        const forced = await this.entitlementStore.recalculate(value.id, { confirmNegativeRemaining: true } satisfies RecalculateEntitlementRequest);
+        const forced = await this.entitlementStore.recalculate(value.id, {
+          confirmNegativeRemaining: true,
+        } satisfies RecalculateEntitlementRequest);
         if (forced === 'success') {
           this.notificationService.success('Entitlement recalculated.');
         } else {
-          this.notificationService.error(this.entitlementStore.actionError() ?? 'Failed to recalculate entitlement.');
+          this.notificationService.error(
+            this.entitlementStore.actionError() ?? 'Failed to recalculate entitlement.',
+          );
         }
       }
     } else {
-      this.notificationService.error(this.entitlementStore.actionError() ?? 'Failed to recalculate entitlement.');
+      this.notificationService.error(
+        this.entitlementStore.actionError() ?? 'Failed to recalculate entitlement.',
+      );
     }
   }
 
@@ -193,7 +264,11 @@ export class EntitlementsManagementComponent {
     this.requestWizardOpen.set(true);
     void this.balanceStore.loadWorkWindow();
   }
-  closeRequestWizard(): void { this.requestWizardOpen.set(false); this.uploadedDocuments.set([]); this.requestStore.clearPreview(); }
+  closeRequestWizard(): void {
+    this.requestWizardOpen.set(false);
+    this.uploadedDocuments.set([]);
+    this.requestStore.clearPreview();
+  }
   async onDocumentSelected(file: File): Promise<void> {
     const uploaded = await this.requestStore.uploadDocument(file);
     if (uploaded) this.uploadedDocuments.update((docs) => [...docs, uploaded]);
@@ -201,22 +276,33 @@ export class EntitlementsManagementComponent {
   onDocumentRemoved(id: string): void {
     this.uploadedDocuments.update((docs) => docs.filter((doc) => doc.id !== id));
   }
-  onRequestPreview(payload: SubmitLeaveRequestRequest): void { void this.requestStore.preview(payload); }
+  onRequestPreview(payload: SubmitLeaveRequestRequest): void {
+    void this.requestStore.preview(payload);
+  }
 
-  async onRequestSubmit(payload: SubmitLeaveRequestRequest | SubmitLeaveRequestOnBehalfRequest): Promise<void> {
-    const result = await this.requestStore.submitOnBehalf(payload as SubmitLeaveRequestOnBehalfRequest);
+  async onRequestSubmit(
+    payload: SubmitLeaveRequestRequest | SubmitLeaveRequestOnBehalfRequest,
+  ): Promise<void> {
+    const result = await this.requestStore.submitOnBehalf(
+      payload as SubmitLeaveRequestOnBehalfRequest,
+    );
     if (result) {
       this.notificationService.success('Leave request submitted on behalf of the employee.');
       this.closeRequestWizard();
     } else {
-      this.notificationService.error(this.requestStore.submitError() ?? 'Failed to submit the request.');
+      this.notificationService.error(
+        this.requestStore.submitError() ?? 'Failed to submit the request.',
+      );
     }
   }
 }
 
 function yearOptions(): SelectOption[] {
   const current = new Date().getFullYear();
-  return [current - 1, current, current + 1].map((year) => ({ value: String(year), label: String(year) }));
+  return [current - 1, current, current + 1].map((year) => ({
+    value: String(year),
+    label: String(year),
+  }));
 }
 
 function summarizeEntitlements(items: readonly LeaveEntitlementResponse[]): {
@@ -230,6 +316,6 @@ function summarizeEntitlements(items: readonly LeaveEntitlementResponse[]): {
     lines: items.length,
     employees: employees.size,
     remaining: items.reduce((sum, item) => sum + item.remainingHours, 0),
-    overUtilized: items.filter((item) => item.isOverUtilized || item.remainingHours < 0).length
+    overUtilized: items.filter((item) => item.isOverUtilized || item.remainingHours < 0).length,
   };
 }

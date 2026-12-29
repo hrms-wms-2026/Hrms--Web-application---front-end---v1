@@ -1,7 +1,7 @@
 import {
   EmployeeAttendanceOverviewResponse,
   EmployeeSignal,
-  EmployeeWorkOverviewResponse
+  EmployeeWorkOverviewResponse,
 } from '../models/employee-overview.model';
 
 export type KpiTone = 'critical' | 'warning' | 'info' | 'baseline';
@@ -30,24 +30,27 @@ const SIGNAL_TITLES: Record<string, string> = {
   pending_approvals: 'Pending approvals',
   off_schedule_work: 'Off-schedule work',
   idle_activity_alerts: 'Idle alerts',
-  monitoring_exceptions: 'Monitoring exceptions'
+  monitoring_exceptions: 'Monitoring exceptions',
 };
 
 const BASELINE_READERS: Record<
   string,
-  (attendance: EmployeeAttendanceOverviewResponse | null, work: EmployeeWorkOverviewResponse | null) => number | null
+  (
+    attendance: EmployeeAttendanceOverviewResponse | null,
+    work: EmployeeWorkOverviewResponse | null,
+  ) => number | null
 > = {
   days_attended: (attendance) => attendance?.present ?? null,
   tasks_completed: (_attendance, work) => work?.completed ?? null,
-  on_time_delivery: (_attendance, work) => (work ? work.onTimeRatePercent ?? 0 : null),
-  leave_days: (attendance) => attendance?.leaveDays ?? null
+  on_time_delivery: (_attendance, work) => (work ? (work.onTimeRatePercent ?? 0) : null),
+  leave_days: (attendance) => attendance?.leaveDays ?? null,
 };
 
 export function kpiValue(
   key: string,
   signals: readonly EmployeeSignal[] | null,
   attendance: EmployeeAttendanceOverviewResponse | null,
-  work: EmployeeWorkOverviewResponse | null
+  work: EmployeeWorkOverviewResponse | null,
 ): number | null {
   const baseline = BASELINE_READERS[key];
   if (baseline) return baseline(attendance, work);
@@ -58,7 +61,7 @@ export function kpiValue(
 export function buildKpiCards(
   signals: readonly EmployeeSignal[],
   attendance: EmployeeAttendanceOverviewResponse | null,
-  work: EmployeeWorkOverviewResponse | null
+  work: EmployeeWorkOverviewResponse | null,
 ): readonly KpiCard[] {
   const fromSignal = (signal: EmployeeSignal): KpiCard => ({
     key: signal.key,
@@ -68,7 +71,7 @@ export function buildKpiCards(
     denominator: signal.unit === 'minutes' ? null : signal.denominator,
     suffix: signal.unit === 'minutes' ? 'min' : signal.unit === 'percent' ? '%' : '',
     detail: signal.detail,
-    polarity: 'lower-better'
+    polarity: 'lower-better',
   });
 
   const baselines: KpiCard[] = [
@@ -83,7 +86,7 @@ export function buildKpiCards(
         attendance && attendance.workingDays > 0
           ? `${Math.round((attendance.present / attendance.workingDays) * 100)}% of working days`
           : 'No working days yet',
-      polarity: 'higher-better'
+      polarity: 'higher-better',
     },
     {
       key: 'tasks_completed',
@@ -93,7 +96,7 @@ export function buildKpiCards(
       denominator: work?.assigned ?? 0,
       suffix: '',
       detail: `${work?.completionRatePercent ?? 0}% completion rate`,
-      polarity: 'higher-better'
+      polarity: 'higher-better',
     },
     {
       key: 'on_time_delivery',
@@ -103,7 +106,7 @@ export function buildKpiCards(
       denominator: null,
       suffix: '%',
       detail: 'Completed by due date',
-      polarity: 'higher-better'
+      polarity: 'higher-better',
     },
     {
       key: 'leave_days',
@@ -113,8 +116,8 @@ export function buildKpiCards(
       denominator: null,
       suffix: '',
       detail: 'Approved time off this month',
-      polarity: 'lower-better'
-    }
+      polarity: 'lower-better',
+    },
   ];
 
   return [...signals.slice(0, 4).map(fromSignal), ...baselines].slice(0, 4);

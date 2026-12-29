@@ -27,8 +27,14 @@ import { TeamScheduleWeekStore } from '../../state/team-schedule-week.store';
 import { TeamScheduleStore } from '../../state/team-schedule.store';
 import { PlannedActualDayChartComponent } from '../../ui/planned-actual-day-chart/planned-actual-day-chart.component';
 import { PlannedActualWeekChartComponent } from '../../ui/planned-actual-week-chart/planned-actual-week-chart.component';
-import { DASHBOARD_DONUT_PX, donutValueFontPx } from '../../../../shared/ui/charts/utils/dashboard-donut.util';
-import { DashboardDonutComponent, DashboardDonutSlice } from '../../../../shared/ui/charts/dashboard-donut/dashboard-donut.component';
+import {
+  DASHBOARD_DONUT_PX,
+  donutValueFontPx,
+} from '../../../../shared/ui/charts/utils/dashboard-donut.util';
+import {
+  DashboardDonutComponent,
+  DashboardDonutSlice,
+} from '../../../../shared/ui/charts/dashboard-donut/dashboard-donut.component';
 import { DonutKeyComponent } from '../../../../shared/ui/charts/dashboard-donut/donut-key.component';
 import { DashboardSummaryStripComponent } from '../../ui/dashboard-summary-strip/dashboard-summary-strip.component';
 import { DashboardSummaryRowComponent } from '../../ui/dashboard-summary-row/dashboard-summary-row.component';
@@ -162,7 +168,11 @@ export class TeamScheduleCardComponent implements OnInit {
     // The popup can browse other weeks through the same store; the cards keep the current week.
     const current = this.weekStore.weekStart() === null;
     const week = current ? this.weekStore.data() : this.currentWeek();
-    return teamScheduleSummaryCards(data, week, current && !this.weekStore.data() && !!this.weekStore.error());
+    return teamScheduleSummaryCards(
+      data,
+      week,
+      current && !this.weekStore.data() && !!this.weekStore.error(),
+    );
   });
   /** Timeline head: two summary cards of what the card is not already showing, in the status chips' place (empty:
    * the chips). The head is taller than a cards row, so nothing else moves. The lines show each person's status and
@@ -170,11 +180,17 @@ export class TeamScheduleCardComponent implements OnInit {
   protected readonly headCards = computed(() => {
     const plan = this.plan();
     if (this.drawn() !== 'timeline' || !plan.head) return [];
-    const shown = new Set(['ts-needs-plan', 'ts-now', ...(plan.weekChart ? ['ts-plan-actual'] : [])]);
+    const shown = new Set([
+      'ts-needs-plan',
+      'ts-now',
+      ...(plan.weekChart ? ['ts-plan-actual'] : []),
+    ]);
     return pickSummaryCards(this.summaryCards(), shown, 2) ?? [];
   });
   /** A plain boolean for the week effect, so it re-runs only when this changes. */
-  private readonly weekInHead = computed(() => this.headCards().some((c) => c.id === 'ts-coverage' || c.id === 'ts-plan-actual'));
+  private readonly weekInHead = computed(() =>
+    this.headCards().some((c) => c.id === 'ts-coverage' || c.id === 'ts-plan-actual'),
+  );
   /** The last current-week payload, kept while the popup shows another week. */
   private readonly currentWeek = signal<TeamScheduleWeekResponse | null>(null);
 
@@ -210,15 +226,30 @@ export class TeamScheduleCardComponent implements OnInit {
     const s = this.store.data()?.summary;
     if (!s) return [];
     return [
-      { key: 'completed', label: 'Completed', count: s.tasksCompleted, color: SCHEDULE_COLORS.completed },
-      { key: 'inProgress', label: 'In progress', count: s.tasksInProgress, color: SCHEDULE_COLORS.inProgress },
+      {
+        key: 'completed',
+        label: 'Completed',
+        count: s.tasksCompleted,
+        color: SCHEDULE_COLORS.completed,
+      },
+      {
+        key: 'inProgress',
+        label: 'In progress',
+        count: s.tasksInProgress,
+        color: SCHEDULE_COLORS.inProgress,
+      },
       { key: 'pending', label: 'Pending', count: s.tasksPending, color: SCHEDULE_COLORS.pending },
       { key: 'meetings', label: 'Meetings', count: s.meetings, color: SCHEDULE_COLORS.meeting },
     ];
   });
   /** The donut and its key: today's items by status, each with its share of all of them. */
   protected readonly donutSlices = computed<DashboardDonutSlice[]>(() =>
-    this.legend().map((row) => ({ key: row.key, label: row.label, value: row.count, color: row.color })),
+    this.legend().map((row) => ({
+      key: row.key,
+      label: row.label,
+      value: row.count,
+      color: row.color,
+    })),
   );
   /** The slice the donut lights (hovered there or on a key row). */
   protected readonly hovered = signal<string | null>(null);
@@ -227,7 +258,10 @@ export class TeamScheduleCardComponent implements OnInit {
     return s ? totalItems(s) : 0;
   });
   protected readonly donutLabel = computed(
-    () => `${this.totalItems()} items today: ${this.legend().map((r) => `${r.count} ${r.label.toLowerCase()}`).join(', ')}`,
+    () =>
+      `${this.totalItems()} items today: ${this.legend()
+        .map((r) => `${r.count} ${r.label.toLowerCase()}`)
+        .join(', ')}`,
   );
   /** Over capacity, not planned, on leave: counted over everyone, not only the rows shown. */
   protected readonly flags = computed(() => scheduleFlags(this.members()));
@@ -300,7 +334,9 @@ export class TeamScheduleCardComponent implements OnInit {
   );
   protected readonly weekDays = computed(() => {
     const week = this.weekStore.data();
-    return week ? toWeekChartDays(week, this.store.today() ?? this.store.data()?.date ?? null) : null;
+    return week
+      ? toWeekChartDays(week, this.store.today() ?? this.store.data()?.date ?? null)
+      : null;
   });
 
   constructor() {
@@ -310,7 +346,10 @@ export class TeamScheduleCardComponent implements OnInit {
     });
     // The week costs a request, so it loads only once the card first reaches the maximum size.
     effect(() => {
-      const wanted = this.plan().weekChart || (this.drawn() === 'mini' && this.shownCards() > 0) || this.weekInHead();
+      const wanted =
+        this.plan().weekChart ||
+        (this.drawn() === 'mini' && this.shownCards() > 0) ||
+        this.weekInHead();
       if (!wanted || this.weekRequested) return;
       this.weekRequested = true;
       untracked(() => this.weekStore.load(null));
@@ -384,7 +423,6 @@ export class TeamScheduleCardComponent implements OnInit {
     return state ? PRESENCE_COLORS[state] : null;
   }
 
-
   protected position(startIso: string, endIso: string): { left: number; width: number } | null {
     return spanPosition(startIso, endIso, this.span());
   }
@@ -415,7 +453,9 @@ export class TeamScheduleCardComponent implements OnInit {
 
   /** Planner off: clocked time against the work window for the bar (capped); null without a window. */
   protected clockedShare(member: TeamScheduleMember): number | null {
-    return member.expectedMinutes ? Math.min(100, (member.clockedMinutes * 100) / member.expectedMinutes) : null;
+    return member.expectedMinutes
+      ? Math.min(100, (member.clockedMinutes * 100) / member.expectedMinutes)
+      : null;
   }
 
   protected clockedText(member: TeamScheduleMember): string {
@@ -450,7 +490,6 @@ export class TeamScheduleCardComponent implements OnInit {
   retryWeek(): void {
     this.weekStore.load(null);
   }
-
 
   closeDetail(): void {
     this.detailOpen.set(false);

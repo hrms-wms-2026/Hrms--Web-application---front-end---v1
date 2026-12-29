@@ -1,7 +1,15 @@
 /** Employment tab card: the leave policy each leave type resolves to for this employee and where it
  * comes from (Employee / Position / Department / Company). Users with leave:manage or leave:create
  * can give the employee their own policy for a type, or reset to the inherited one. */
-import { ChangeDetectionStrategy, Component, computed, effect, inject, input, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  effect,
+  inject,
+  input,
+  signal,
+} from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import { PermissionService } from '../../../../core/auth/state/permission.service';
 import { NotificationService } from '../../../../core/services/notification.service';
@@ -12,7 +20,11 @@ import { ModalComponent } from '../../../../shared/ui/modal/modal.component';
 import { SelectComponent, SelectOption } from '../../../../shared/ui/select/select.component';
 import { EmployeeLeavePolicyApiService } from '../../../leave/data-access/employee-leave-policy-api.service';
 import { LeavePolicyApiService } from '../../../leave/data-access/leave-policy-api.service';
-import { EmployeeLeavePolicyRow, LEAVE_POLICY_SOURCE_LABELS, LeavePolicyListItem } from '../../../leave/models/leave-policy.model';
+import {
+  EmployeeLeavePolicyRow,
+  LEAVE_POLICY_SOURCE_LABELS,
+  LeavePolicyListItem,
+} from '../../../leave/models/leave-policy.model';
 import { formatAmount } from '../../../leave/utils/leave-amount';
 
 @Component({
@@ -20,7 +32,7 @@ import { formatAmount } from '../../../leave/utils/leave-amount';
   standalone: true,
   imports: [ButtonComponent, ConfirmModalComponent, ModalComponent, SelectComponent],
   templateUrl: './employee-leave-policies.component.html',
-  changeDetection: ChangeDetectionStrategy.OnPush
+  changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class EmployeeLeavePoliciesComponent {
   private readonly api = inject(EmployeeLeavePolicyApiService);
@@ -33,7 +45,9 @@ export class EmployeeLeavePoliciesComponent {
   readonly rows = signal<readonly EmployeeLeavePolicyRow[]>([]);
   readonly loading = signal(false);
   readonly loadError = signal('');
-  readonly canChange = computed(() => this.permissions.hasAnyPermission(['leave:manage', 'leave:create']));
+  readonly canChange = computed(() =>
+    this.permissions.hasAnyPermission(['leave:manage', 'leave:create']),
+  );
 
   readonly changeRow = signal<EmployeeLeavePolicyRow | null>(null);
   readonly selectedPolicyId = signal('');
@@ -48,7 +62,10 @@ export class EmployeeLeavePoliciesComponent {
     if (!row) return [];
     return this.policies()
       .filter((p) => p.isActive && p.leaveTypeId === row.leaveTypeId)
-      .map((p) => ({ value: p.id, label: `${p.name} — ${formatAmount(p.amountHours, p.amountPeriod)}` }));
+      .map((p) => ({
+        value: p.id,
+        label: `${p.name} — ${formatAmount(p.amountHours, p.amountPeriod)}`,
+      }));
   });
 
   constructor() {
@@ -63,7 +80,9 @@ export class EmployeeLeavePoliciesComponent {
   }
 
   amount(row: EmployeeLeavePolicyRow): string {
-    return row.amountHours != null && row.amountPeriod ? formatAmount(row.amountHours, row.amountPeriod) : '';
+    return row.amountHours != null && row.amountPeriod
+      ? formatAmount(row.amountHours, row.amountPeriod)
+      : '';
   }
 
   async load(id = this.employeeId()): Promise<void> {
@@ -74,7 +93,8 @@ export class EmployeeLeavePoliciesComponent {
       const rows = await firstValueFrom(this.api.list(id));
       if (seq === this.loadSeq) this.rows.set(rows);
     } catch (err) {
-      if (seq === this.loadSeq) this.loadError.set(toSafeErrorMessage(err, 'Could not load leave policies.'));
+      if (seq === this.loadSeq)
+        this.loadError.set(toSafeErrorMessage(err, 'Could not load leave policies.'));
     } finally {
       if (seq === this.loadSeq) this.loading.set(false);
     }
@@ -91,13 +111,18 @@ export class EmployeeLeavePoliciesComponent {
     }
   }
 
-  closeChange(): void { this.changeRow.set(null); }
+  closeChange(): void {
+    this.changeRow.set(null);
+  }
 
   async saveChange(): Promise<void> {
     const row = this.changeRow();
     const policyId = this.selectedPolicyId();
     if (!row || !policyId) return;
-    if (policyId === row.policyId) { this.closeChange(); return; }
+    if (policyId === row.policyId) {
+      this.closeChange();
+      return;
+    }
     this.saving.set(true);
     try {
       await firstValueFrom(this.api.set(this.employeeId(), row.leaveTypeId, policyId));
@@ -111,8 +136,12 @@ export class EmployeeLeavePoliciesComponent {
     }
   }
 
-  askReset(row: EmployeeLeavePolicyRow): void { this.resetRow.set(row); }
-  cancelReset(): void { this.resetRow.set(null); }
+  askReset(row: EmployeeLeavePolicyRow): void {
+    this.resetRow.set(row);
+  }
+  cancelReset(): void {
+    this.resetRow.set(null);
+  }
 
   async confirmReset(): Promise<void> {
     const row = this.resetRow();

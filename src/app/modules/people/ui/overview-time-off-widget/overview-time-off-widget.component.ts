@@ -12,14 +12,29 @@ interface BalanceTone {
 
 /** Cycled per balance so neighbouring leave types never share a colour. */
 const TONES: readonly BalanceTone[] = [
-  { tile: 'bg-[var(--color-success-subtle)] text-[var(--color-success-text)]', bar: 'bg-[var(--color-success)]' },
-  { tile: 'bg-[var(--color-accent-subtle)] text-[var(--color-accent)]', bar: 'bg-[var(--color-accent)]' },
-  { tile: 'bg-[var(--color-cat-violet-subtle)] text-[var(--color-cat-violet)]', bar: 'bg-[var(--color-cat-violet)]' },
-  { tile: 'bg-[var(--color-warning-subtle)] text-[var(--color-warning-text)]', bar: 'bg-[var(--color-warning)]' },
+  {
+    tile: 'bg-[var(--color-success-subtle)] text-[var(--color-success-text)]',
+    bar: 'bg-[var(--color-success)]',
+  },
+  {
+    tile: 'bg-[var(--color-accent-subtle)] text-[var(--color-accent)]',
+    bar: 'bg-[var(--color-accent)]',
+  },
+  {
+    tile: 'bg-[var(--color-cat-violet-subtle)] text-[var(--color-cat-violet)]',
+    bar: 'bg-[var(--color-cat-violet)]',
+  },
+  {
+    tile: 'bg-[var(--color-warning-subtle)] text-[var(--color-warning-text)]',
+    bar: 'bg-[var(--color-warning)]',
+  },
   { tile: 'bg-cyan-50 text-cyan-600', bar: 'bg-cyan-500' },
-  { tile: 'bg-pink-50 text-pink-600', bar: 'bg-pink-500' }
+  { tile: 'bg-pink-50 text-pink-600', bar: 'bg-pink-500' },
 ];
-const OVERDRAWN: BalanceTone = { tile: 'bg-[var(--color-danger-subtle)] text-[var(--color-danger-text)]', bar: 'bg-[var(--color-danger)]' };
+const OVERDRAWN: BalanceTone = {
+  tile: 'bg-[var(--color-danger-subtle)] text-[var(--color-danger-text)]',
+  bar: 'bg-[var(--color-danger)]',
+};
 
 /**
  * Year-based remaining balance per leave type: intentionally independent of the month period, so
@@ -59,23 +74,51 @@ const OVERDRAWN: BalanceTone = { tile: 'bg-[var(--color-danger-subtle)] text-[va
         <div class="grid gap-3 sm:grid-cols-3">
           @for (b of displayedBalances(d.balances); track b.leaveTypeId; let idx = $index) {
             @let tone = toneFor(b, idx);
-            <div class="rounded-xl border border-[var(--color-border)] bg-[var(--color-surface-secondary)]/60 p-3.5" data-testid="balance-row">
+            <div
+              class="rounded-xl border border-[var(--color-border)] bg-[var(--color-surface-secondary)]/60 p-3.5"
+              data-testid="balance-row"
+            >
               <div class="flex items-center gap-3">
-                <span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg" [class]="tone.tile" aria-hidden="true">
-                  <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <span
+                  class="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg"
+                  [class]="tone.tile"
+                  aria-hidden="true"
+                >
+                  <svg
+                    class="h-5 w-5"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                  >
                     <rect x="3.5" y="5" width="17" height="15.5" rx="2"></rect>
-                    <path d="M16 3v4M8 3v4M3.5 10h17M8 14h.01M12 14h.01M16 14h.01M8 17h.01M12 17h.01"></path>
+                    <path
+                      d="M16 3v4M8 3v4M3.5 10h17M8 14h.01M12 14h.01M16 14h.01M8 17h.01M12 17h.01"
+                    ></path>
                   </svg>
                 </span>
                 <div class="min-w-0">
-                  <p class="truncate text-xs font-semibold text-[var(--color-text-primary)]" [title]="b.leaveTypeName">{{ b.leaveTypeName }}</p>
+                  <p
+                    class="truncate text-xs font-semibold text-[var(--color-text-primary)]"
+                    [title]="b.leaveTypeName"
+                  >
+                    {{ b.leaveTypeName }}
+                  </p>
                   <p class="mt-0.5 whitespace-nowrap">
                     @if (b.isNegative) {
-                      <span class="text-lg font-bold text-[var(--color-danger-text)]">{{ hours(-b.remainingHours) }} overdrawn</span>
+                      <span class="text-lg font-bold text-[var(--color-danger-text)]"
+                        >{{ hours(-b.remainingHours) }} overdrawn</span
+                      >
                     } @else {
-                      <span class="text-lg font-bold text-[var(--color-text-primary)]">{{ hours(b.remainingHours) }}</span>
+                      <span class="text-lg font-bold text-[var(--color-text-primary)]">{{
+                        hours(b.remainingHours)
+                      }}</span>
                     }
-                    <span class="text-xs text-[var(--color-text-muted)]"> / {{ hours(b.entitledHours) }}</span>
+                    <span class="text-xs text-[var(--color-text-muted)]">
+                      / {{ hours(b.entitledHours) }}</span
+                    >
                   </p>
                 </div>
               </div>
@@ -87,7 +130,11 @@ const OVERDRAWN: BalanceTone = { tile: 'bg-[var(--color-danger-subtle)] text-[va
                 [attr.aria-valuenow]="remainingPercent(b)"
                 [attr.aria-label]="b.leaveTypeName + ' remaining'"
               >
-                <div class="h-full rounded-full transition-all duration-500" [class]="tone.bar" [style.width.%]="remainingPercent(b)"></div>
+                <div
+                  class="h-full rounded-full transition-all duration-500"
+                  [class]="tone.bar"
+                  [style.width.%]="remainingPercent(b)"
+                ></div>
               </div>
             </div>
           }
@@ -95,7 +142,7 @@ const OVERDRAWN: BalanceTone = { tile: 'bg-[var(--color-danger-subtle)] text-[va
       }
     </app-widget-card>
   `,
-  changeDetection: ChangeDetectionStrategy.OnPush
+  changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class OverviewTimeOffWidgetComponent {
   private readonly api = inject(PeopleApiService);
@@ -104,12 +151,14 @@ export class OverviewTimeOffWidgetComponent {
   readonly showAll = signal(false);
 
   readonly loader = createWidgetLoader(() => this.api.getOverviewTimeOff(this.employeeId()), {
-    isEmpty: (v) => v.balances.length === 0
+    isEmpty: (v) => v.balances.length === 0,
   });
 
   hours = formatHours;
 
-  displayedBalances(balances: readonly EmployeeTimeOffBalance[]): readonly EmployeeTimeOffBalance[] {
+  displayedBalances(
+    balances: readonly EmployeeTimeOffBalance[],
+  ): readonly EmployeeTimeOffBalance[] {
     return this.showAll() ? balances : balances.slice(0, 3);
   }
 

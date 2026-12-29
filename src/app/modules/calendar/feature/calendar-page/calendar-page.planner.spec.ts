@@ -1,7 +1,11 @@
 import { provideHttpClient } from '@angular/common/http';
 import { NavigationStateService } from '../../../../layouts/main-layout/nav/navigation-state.service';
 import { openSelect, selectDisplayText } from '../../../../shared/ui/select/select.testing';
-import { HttpTestingController, TestRequest, provideHttpClientTesting } from '@angular/common/http/testing';
+import {
+  HttpTestingController,
+  TestRequest,
+  provideHttpClientTesting,
+} from '@angular/common/http/testing';
 import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
@@ -10,8 +14,16 @@ import { vi } from 'vitest';
 import { environment } from '../../../../../environments/environment';
 import { NotificationService } from '../../../../core/services/notification.service';
 import { PermissionService } from '../../../../core/auth/state/permission.service';
-import { PlannerFocusResponse, PlannerRangeBlockView, PlannerRangeDay, PlannerWorkWindow } from '../../../work/planner/models/planner.models';
-import { PlannerAvailability, PlannerAvailabilityService } from '../../../work/planner/state/planner-availability.service';
+import {
+  PlannerFocusResponse,
+  PlannerRangeBlockView,
+  PlannerRangeDay,
+  PlannerWorkWindow,
+} from '../../../work/planner/models/planner.models';
+import {
+  PlannerAvailability,
+  PlannerAvailabilityService,
+} from '../../../work/planner/state/planner-availability.service';
 import { CalendarEventResponse } from '../../models/calendar-event.model';
 import { CalendarEventStore } from '../../state/calendar-event.store';
 import { WorkItemPlanFlow } from '../../state/work-item-plan-flow.service';
@@ -26,19 +38,31 @@ import { CalendarPageComponent, weekMonthLabel } from './calendar-page.component
 
 const base = `${environment.apiUrl}/planner`;
 const weekday: PlannerWorkWindow = {
-  workStart: '09:00:00', workEnd: '17:00:00', breakMinutes: 60, breakStart: '12:30:00', isWorkingDay: true, workingMinutes: 420,
+  workStart: '09:00:00',
+  workEnd: '17:00:00',
+  breakMinutes: 60,
+  breakStart: '12:30:00',
+  isWorkingDay: true,
+  workingMinutes: 420,
 };
 const focus: PlannerFocusResponse = {
-  today: '2026-11-02', weekEnd: '2026-11-08',
+  today: '2026-11-02',
+  weekEnd: '2026-11-08',
   groups: [
-    { reason: 'overdue', count: 2, items: [] }, { reason: 'due_today', count: 0, items: [] },
-    { reason: 'due_this_week', count: 1, items: [] }, { reason: 'backlog', count: 0, items: [] },
+    { reason: 'overdue', count: 2, items: [] },
+    { reason: 'due_today', count: 0, items: [] },
+    { reason: 'due_this_week', count: 1, items: [] },
+    { reason: 'backlog', count: 0, items: [] },
   ],
 };
 
 function datesBetween(from: string, to: string): string[] {
   const out: string[] = [];
-  for (let d = new Date(`${from}T00:00:00Z`); d <= new Date(`${to}T00:00:00Z`); d.setUTCDate(d.getUTCDate() + 1)) {
+  for (
+    let d = new Date(`${from}T00:00:00Z`);
+    d <= new Date(`${to}T00:00:00Z`);
+    d.setUTCDate(d.getUTCDate() + 1)
+  ) {
     out.push(d.toISOString().slice(0, 10));
   }
   return out;
@@ -48,8 +72,15 @@ const isWeekend = (date: string) => [0, 6].includes(new Date(`${date}T00:00:00Z`
 
 function block(id: string, date: string, from: string, to: string): PlannerRangeBlockView {
   return {
-    id, taskId: `t-${id}`, projectId: 'p1', taskTitle: `Task ${id}`, startAt: `${date}T${from}:00Z`, endAt: `${date}T${to}:00Z`,
-    plannedMinutes: (Date.parse(`${date}T${to}:00Z`) - Date.parse(`${date}T${from}:00Z`)) / 60000, actualMinutes: 0, stillAssigned: true,
+    id,
+    taskId: `t-${id}`,
+    projectId: 'p1',
+    taskTitle: `Task ${id}`,
+    startAt: `${date}T${from}:00Z`,
+    endAt: `${date}T${to}:00Z`,
+    plannedMinutes: (Date.parse(`${date}T${to}:00Z`) - Date.parse(`${date}T${from}:00Z`)) / 60000,
+    actualMinutes: 0,
+    stillAssigned: true,
   };
 }
 
@@ -63,25 +94,53 @@ describe('CalendarPageComponent planner layer', () => {
   let rangeZone = 'UTC';
   let rangeReads = 0;
   const projectError = signal<string | null>(null);
-  const projects = { loadProject: vi.fn(async () => undefined), loadMyMilestones: vi.fn(async () => undefined), projectError };
+  const projects = {
+    loadProject: vi.fn(async () => undefined),
+    loadMyMilestones: vi.fn(async () => undefined),
+    projectError,
+  };
 
   function fakeStore() {
     return {
-      events, saving: signal(false), conflicts: signal([]), checkingConflicts: signal(false), eligibleNominees: signal([]),
-      hasTeamsCapableConnection: signal(false), hasZoomCapableConnection: signal(false), meetingActionSaving: signal(false),
-      myTimezone: signal('UTC'), loadError: signal<string | null>(null), actionError: signal<string | null>(null),
-      loadEvents: vi.fn(), loadMyTimezone: vi.fn(), loadMeetingConnectionStatus: vi.fn(), clearConflicts: vi.fn(),
+      events,
+      saving: signal(false),
+      conflicts: signal([]),
+      checkingConflicts: signal(false),
+      eligibleNominees: signal([]),
+      hasTeamsCapableConnection: signal(false),
+      hasZoomCapableConnection: signal(false),
+      meetingActionSaving: signal(false),
+      myTimezone: signal('UTC'),
+      loadError: signal<string | null>(null),
+      actionError: signal<string | null>(null),
+      loadEvents: vi.fn(),
+      loadMyTimezone: vi.fn(),
+      loadMeetingConnectionStatus: vi.fn(),
+      clearConflicts: vi.fn(),
       clearEligibleNominees: vi.fn(),
     };
   }
 
   function answerRange(req: TestRequest): void {
     rangeReads++;
-    const days: PlannerRangeDay[] = datesBetween(req.request.params.get('from')!, req.request.params.get('to')!).map((date) => {
-      const window = { ...weekday, isWorkingDay: !isWeekend(date), workingMinutes: isWeekend(date) ? 0 : 420 };
+    const days: PlannerRangeDay[] = datesBetween(
+      req.request.params.get('from')!,
+      req.request.params.get('to')!,
+    ).map((date) => {
+      const window = {
+        ...weekday,
+        isWorkingDay: !isWeekend(date),
+        workingMinutes: isWeekend(date) ? 0 : 420,
+      };
       const blocks = blocksFor(date);
-      return { date, editable: true, workWindow: window, blocks, blockMinutes: blocks.reduce((s, b) => s + b.plannedMinutes, 0),
-        workingMinutes: window.workingMinutes };
+      return {
+        date,
+        editable: true,
+        workWindow: window,
+        blocks,
+        blockMinutes: blocks.reduce((s, b) => s + b.plannedMinutes, 0),
+        workingMinutes: window.workingMinutes,
+      };
     });
     req.flush({ timezone: rangeZone, today: days[0].date, days });
   }
@@ -92,10 +151,20 @@ describe('CalendarPageComponent planner layer', () => {
       await new Promise((resolve) => setTimeout(resolve));
       http.match((r) => r.url === `${base}/me/range`).forEach(answerRange);
       http.match(`${base}/me/focus`).forEach((r) => r.flush(focus));
-      http.match((r) => r.url === `${base}/me`).forEach((r) => r.flush({
-        date: r.request.params.get('date'), timezone: 'UTC', editable: true, blocks: [], meetings: [], dueTasks: [],
-        totals: { plannedMinutes: 0, actualMinutes: 45 }, attendanceMinutes: 120,
-      }));
+      http
+        .match((r) => r.url === `${base}/me`)
+        .forEach((r) =>
+          r.flush({
+            date: r.request.params.get('date'),
+            timezone: 'UTC',
+            editable: true,
+            blocks: [],
+            meetings: [],
+            dueTasks: [],
+            totals: { plannedMinutes: 0, actualMinutes: 45 },
+            attendanceMinutes: 120,
+          }),
+        );
       fixture.detectChanges();
     }
   }
@@ -112,16 +181,41 @@ describe('CalendarPageComponent planner layer', () => {
     blocksFor = () => [];
     rangeZone = 'UTC';
     Object.values(notify).forEach((f) => f.mockClear());
-    try { localStorage.clear(); } catch { /* storage may be unavailable */ }
+    try {
+      localStorage.clear();
+    } catch {
+      /* storage may be unavailable */
+    }
     TestBed.configureTestingModule({
       providers: [
-        provideRouter([]), provideHttpClient(), provideHttpClientTesting(),
+        provideRouter([]),
+        provideHttpClient(),
+        provideHttpClientTesting(),
         { provide: CalendarEventStore, useValue: fakeStore() },
-        { provide: PlannerAvailabilityService, useValue: { state, markAvailable: vi.fn(), probe: vi.fn() } },
+        {
+          provide: PlannerAvailabilityService,
+          useValue: { state, markAvailable: vi.fn(), probe: vi.fn() },
+        },
         { provide: NotificationService, useValue: notify },
         { provide: ProjectDetailStore, useValue: projects },
-        { provide: PermissionService, useValue: { hasModule: () => true, hasAnyModule: () => true, hasPermission: () => true, hasAnyPermission: () => true } },
-        { provide: MyTeamCapabilitiesStore, useValue: { capabilities: teamCaps, loaded: signal(true), loading: signal(false), loadCapabilities } },
+        {
+          provide: PermissionService,
+          useValue: {
+            hasModule: () => true,
+            hasAnyModule: () => true,
+            hasPermission: () => true,
+            hasAnyPermission: () => true,
+          },
+        },
+        {
+          provide: MyTeamCapabilitiesStore,
+          useValue: {
+            capabilities: teamCaps,
+            loaded: signal(true),
+            loading: signal(false),
+            loadCapabilities,
+          },
+        },
       ],
     });
     projectError.set(null);
@@ -140,13 +234,34 @@ describe('CalendarPageComponent planner layer', () => {
     rangeZone = 'UTC';
     TestBed.configureTestingModule({
       providers: [
-        provideRouter([{ path: '**', children: [] }]), provideHttpClient(), provideHttpClientTesting(),
+        provideRouter([{ path: '**', children: [] }]),
+        provideHttpClient(),
+        provideHttpClientTesting(),
         { provide: CalendarEventStore, useValue: fakeStore() },
-        { provide: PlannerAvailabilityService, useValue: { state, markAvailable: vi.fn(), probe: vi.fn() } },
+        {
+          provide: PlannerAvailabilityService,
+          useValue: { state, markAvailable: vi.fn(), probe: vi.fn() },
+        },
         { provide: NotificationService, useValue: notify },
         { provide: ProjectDetailStore, useValue: projects },
-        { provide: PermissionService, useValue: { hasModule: () => true, hasAnyModule: () => true, hasPermission: () => true, hasAnyPermission: () => true } },
-        { provide: MyTeamCapabilitiesStore, useValue: { capabilities: teamCaps, loaded: signal(true), loading: signal(false), loadCapabilities } },
+        {
+          provide: PermissionService,
+          useValue: {
+            hasModule: () => true,
+            hasAnyModule: () => true,
+            hasPermission: () => true,
+            hasAnyPermission: () => true,
+          },
+        },
+        {
+          provide: MyTeamCapabilitiesStore,
+          useValue: {
+            capabilities: teamCaps,
+            loaded: signal(true),
+            loading: signal(false),
+            loadCapabilities,
+          },
+        },
       ],
     });
     http = TestBed.inject(HttpTestingController);
@@ -155,7 +270,8 @@ describe('CalendarPageComponent planner layer', () => {
     fixture.detectChanges();
   }
 
-  const q = (testId: string): HTMLElement | null => fixture.nativeElement.querySelector(`[data-testid="${testId}"]`);
+  const q = (testId: string): HTMLElement | null =>
+    fixture.nativeElement.querySelector(`[data-testid="${testId}"]`);
 
   it('opens a planned task over the planner, so closing it stays on the planner', async () => {
     setup();
@@ -177,12 +293,16 @@ describe('CalendarPageComponent planner layer', () => {
     setup();
     await settle();
     const navigate = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
-    projects.loadProject.mockImplementationOnce(async () => { projectError.set('no access'); });
+    projects.loadProject.mockImplementationOnce(async () => {
+      projectError.set('no access');
+    });
 
     await fixture.componentInstance.openTask('p1', 't1');
 
     expect(fixture.componentInstance.openedTask()).toBeNull();
-    expect(navigate).toHaveBeenCalledWith(['/work', 'p1', 'board'], { queryParams: { taskId: 't1' } });
+    expect(navigate).toHaveBeenCalledWith(['/work', 'p1', 'board'], {
+      queryParams: { taskId: 't1' },
+    });
   });
 
   it('is the plain calendar while the planner is off', async () => {
@@ -214,7 +334,8 @@ describe('CalendarPageComponent planner layer', () => {
       setup();
       fixture.componentInstance.setView('week');
       await settle();
-      const calendar = () => document.querySelector('[role="dialog"][aria-label="Go to date"]') as HTMLElement | null;
+      const calendar = () =>
+        document.querySelector('[role="dialog"][aria-label="Go to date"]') as HTMLElement | null;
       expect(calendar()).toBeNull();
 
       q('planner-period-button')!.click();
@@ -226,8 +347,9 @@ describe('CalendarPageComponent planner layer', () => {
       // Nor the Today / Tomorrow / Next wk row: the toolbar has its own Today.
       expect(calendar()!.querySelector('.dp-quick-row')).toBeNull();
 
-      const day12 = Array.from(calendar()!.querySelectorAll<HTMLButtonElement>('.dp-day-btn:not(.dp-day-btn--outside)'))
-        .find((b) => b.textContent!.trim() === '12')!;
+      const day12 = Array.from(
+        calendar()!.querySelectorAll<HTMLButtonElement>('.dp-day-btn:not(.dp-day-btn--outside)'),
+      ).find((b) => b.textContent!.trim() === '12')!;
       day12.click();
       fixture.detectChanges();
 
@@ -267,10 +389,16 @@ describe('CalendarPageComponent planner layer', () => {
   describe('Task list placement', () => {
     const nav = () => TestBed.inject(NavigationStateService);
     const original = window.matchMedia;
-    afterEach(() => { window.matchMedia = original; });
+    afterEach(() => {
+      window.matchMedia = original;
+    });
 
     it('goes in the shared sub-sidebar on a wide screen, leaves it for My team, and clears it with the page', async () => {
-      window.matchMedia = vi.fn(() => ({ matches: true, addEventListener: vi.fn(), removeEventListener: vi.fn() })) as unknown as typeof window.matchMedia;
+      window.matchMedia = vi.fn(() => ({
+        matches: true,
+        addEventListener: vi.fn(),
+        removeEventListener: vi.fn(),
+      })) as unknown as typeof window.matchMedia;
       setup(true, true);
       await settle();
 
@@ -294,7 +422,11 @@ describe('CalendarPageComponent planner layer', () => {
     });
 
     it('stays on the page where the layout has no sub-sidebar', async () => {
-      window.matchMedia = vi.fn(() => ({ matches: false, addEventListener: vi.fn(), removeEventListener: vi.fn() })) as unknown as typeof window.matchMedia;
+      window.matchMedia = vi.fn(() => ({
+        matches: false,
+        addEventListener: vi.fn(),
+        removeEventListener: vi.fn(),
+      })) as unknown as typeof window.matchMedia;
       setup();
       await settle();
 
@@ -307,15 +439,19 @@ describe('CalendarPageComponent planner layer', () => {
     setup();
     fixture.componentInstance.setView('week');
     await settle();
-    const week = () => fixture.debugElement.query(By.directive(CalendarWeekViewComponent)).componentInstance as CalendarWeekViewComponent;
-    const grid = () => fixture.debugElement.query((de) => de.name === 'app-calendar-hour-grid').componentInstance;
+    const week = () =>
+      fixture.debugElement.query(By.directive(CalendarWeekViewComponent))
+        .componentInstance as CalendarWeekViewComponent;
+    const grid = () =>
+      fixture.debugElement.query((de) => de.name === 'app-calendar-hour-grid').componentInstance;
 
     expect(grid().days().length).toBe(5);
     expect(selectDisplayText(q('calendar-view-select')!)).toBe('Work week');
     const options = openSelect(q('calendar-view-select')!, () => fixture.detectChanges());
     expect(options.map((o) => o.textContent!.trim())).toEqual(['Month', 'Work week', 'Day']);
 
-    const toggle = () => document.querySelector<HTMLElement>('[data-testid="planner-show-weekend"]')!;
+    const toggle = () =>
+      document.querySelector<HTMLElement>('[data-testid="planner-show-weekend"]')!;
     expect(toggle().textContent!.trim()).toBe('Show weekend');
     expect(toggle().getAttribute('role')).toBe('switch');
     expect(toggle().getAttribute('aria-checked')).toBe('false');
@@ -333,13 +469,20 @@ describe('CalendarPageComponent planner layer', () => {
     setup();
     fixture.componentInstance.setView('day');
     const date = fixture.componentInstance.dayDate();
-    blocksFor = (d) => (d === date ? [block('a', d, '09:00', '16:00'), block('b', d, '16:00', '17:00')] : []);
+    blocksFor = (d) =>
+      d === date ? [block('a', d, '09:00', '16:00'), block('b', d, '16:00', '17:00')] : [];
     await settle();
 
-    fixture.componentInstance.onBlockMoveAfter({ block: block('b', date, '16:00', '17:00'), date, afterMinute: 1000 });
+    fixture.componentInstance.onBlockMoveAfter({
+      block: block('b', date, '16:00', '17:00'),
+      date,
+      afterMinute: 1000,
+    });
 
     const [y, m, d] = date.split('-').map(Number);
-    const label = new Date(y, m - 1, d).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' }).replace(',', '');
+    const label = new Date(y, m - 1, d)
+      .toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' })
+      .replace(',', '');
     expect(notify.warning).toHaveBeenCalledWith(`No free time left on ${label} for this block`);
     http.expectNone((r) => r.url.includes('/me/blocks'));
   });
@@ -347,13 +490,25 @@ describe('CalendarPageComponent planner layer', () => {
   it('Month view sums each day into a chip', async () => {
     setup();
     const today = fixture.componentInstance.dayDate();
-    events.set([{ id: 'm1', title: 'Sync', startDate: `${today}T13:00:00Z`, endDate: `${today}T14:00:00Z`, isAllDay: false,
-      itemKind: 'meeting', participants: null } as CalendarEventResponse]);
-    blocksFor = (d) => (d === today ? [block('a', d, '09:00', '10:00'), block('b', d, '10:00', '10:30')] : []);
+    events.set([
+      {
+        id: 'm1',
+        title: 'Sync',
+        startDate: `${today}T13:00:00Z`,
+        endDate: `${today}T14:00:00Z`,
+        isAllDay: false,
+        itemKind: 'meeting',
+        participants: null,
+      } as CalendarEventResponse,
+    ]);
+    blocksFor = (d) =>
+      d === today ? [block('a', d, '09:00', '10:00'), block('b', d, '10:00', '10:30')] : [];
     fixture.componentInstance.setView('month');
     await settle();
 
-    const chip = fixture.nativeElement.querySelector(`[data-date="${today}"] [data-testid="planner-month-summary"]`) as HTMLElement;
+    const chip = fixture.nativeElement.querySelector(
+      `[data-date="${today}"] [data-testid="planner-month-summary"]`,
+    ) as HTMLElement;
     expect(chip.textContent!.replace(/\s+/g, ' ').trim()).toBe('2 tasks · 1 meeting · 2h 30m');
   });
 
@@ -362,18 +517,40 @@ describe('CalendarPageComponent planner layer', () => {
     fixture.componentInstance.setView('day');
     const date = fixture.componentInstance.dayDate();
     await new Promise((resolve) => setTimeout(resolve));
-    http.match((r) => r.url === `${base}/me/range`).forEach((req) => req.flush({
-      timezone: 'Asia/Colombo', today: date,
-      days: [{ date, editable: true, workWindow: null, blocks: [], blockMinutes: 0, workingMinutes: 0 }],
-    }));
+    http
+      .match((r) => r.url === `${base}/me/range`)
+      .forEach((req) =>
+        req.flush({
+          timezone: 'Asia/Colombo',
+          today: date,
+          days: [
+            {
+              date,
+              editable: true,
+              workWindow: null,
+              blocks: [],
+              blockMinutes: 0,
+              workingMinutes: 0,
+            },
+          ],
+        }),
+      );
     http.match(`${base}/me/focus`).forEach((r) => r.flush(focus));
     await new Promise((resolve) => setTimeout(resolve));
 
-    fixture.componentInstance.onBlockCreate({ taskId: 't1', date, startMinutes: 600, endMinutes: 660 });
+    fixture.componentInstance.onBlockCreate({
+      taskId: 't1',
+      date,
+      startMinutes: 600,
+      endMinutes: 660,
+    });
 
     const post = http.expectOne(`${base}/me/blocks`);
-    expect(post.request.body).toEqual({ taskId: 't1', startAt: new Date(`${date}T10:00:00+05:30`).toISOString(),
-      endAt: new Date(`${date}T11:00:00+05:30`).toISOString() });
+    expect(post.request.body).toEqual({
+      taskId: 't1',
+      startAt: new Date(`${date}T10:00:00+05:30`).toISOString(),
+      endAt: new Date(`${date}T11:00:00+05:30`).toISOString(),
+    });
     post.flush(null);
     await settle();
   });
@@ -392,8 +569,16 @@ describe('CalendarPageComponent planner layer', () => {
     fixture.detectChanges();
     const second = fixture.componentInstance.dayDate();
     const reads = http.match((r) => r.url === `${base}/me`);
-    const day = (date: string, actual: number) => ({ date, timezone: 'UTC', editable: true, blocks: [], meetings: [], dueTasks: [],
-      totals: { plannedMinutes: 0, actualMinutes: actual }, attendanceMinutes: 0 });
+    const day = (date: string, actual: number) => ({
+      date,
+      timezone: 'UTC',
+      editable: true,
+      blocks: [],
+      meetings: [],
+      dueTasks: [],
+      totals: { plannedMinutes: 0, actualMinutes: actual },
+      attendanceMinutes: 0,
+    });
     reads.find((r) => r.request.params.get('date') === second)!.flush(day(second, 30));
     await new Promise((resolve) => setTimeout(resolve));
     // A late answer for the day shown before.
@@ -415,7 +600,11 @@ describe('CalendarPageComponent planner layer', () => {
 
       expect(q('create-popover-panel')).not.toBeNull();
       expect(fixture.componentInstance.formOpen()).toBe(false);
-      expect(fixture.componentInstance.createSlot()).toMatchObject({ date: editableDate(), startMinutes: 540, endMinutes: 600 });
+      expect(fixture.componentInstance.createSlot()).toMatchObject({
+        date: editableDate(),
+        startMinutes: 540,
+        endMinutes: 600,
+      });
     });
 
     it('slot click when the planner is off opens the popover, with no Work item tab', async () => {
@@ -430,7 +619,7 @@ describe('CalendarPageComponent planner layer', () => {
       expect(fixture.componentInstance.createTabs()).not.toContain('workItem');
     });
 
-    it('New event late at night opens the popover at the day\'s last hour', async () => {
+    it("New event late at night opens the popover at the day's last hour", async () => {
       vi.useFakeTimers({ toFake: ['Date'] });
       vi.setSystemTime(new Date('2026-11-04T23:40:00Z'));
       try {
@@ -439,7 +628,11 @@ describe('CalendarPageComponent planner layer', () => {
 
         fixture.componentInstance.onNewEvent();
 
-        expect(fixture.componentInstance.createSlot()).toMatchObject({ date: '2026-11-04', startMinutes: 1380, endMinutes: 1440 });
+        expect(fixture.componentInstance.createSlot()).toMatchObject({
+          date: '2026-11-04',
+          startMinutes: 1380,
+          endMinutes: 1440,
+        });
       } finally {
         vi.useRealTimers();
       }
@@ -452,7 +645,11 @@ describe('CalendarPageComponent planner layer', () => {
       await settle();
       const before = rangeReads;
 
-      fixture.componentInstance.onSlotRange({ date: editableDate(), startMinutes: 600, endMinutes: 660 });
+      fixture.componentInstance.onSlotRange({
+        date: editableDate(),
+        startMinutes: 600,
+        endMinutes: 660,
+      });
       fixture.detectChanges();
       await settle();
       await settle();
@@ -465,9 +662,16 @@ describe('CalendarPageComponent planner layer', () => {
       setup();
       await settle();
 
-      fixture.componentInstance.onSlotRange({ date: editableDate(), startMinutes: 600, endMinutes: 690 });
+      fixture.componentInstance.onSlotRange({
+        date: editableDate(),
+        startMinutes: 600,
+        endMinutes: 690,
+      });
 
-      expect(fixture.componentInstance.createSlot()).toMatchObject({ startMinutes: 600, endMinutes: 690 });
+      expect(fixture.componentInstance.createSlot()).toMatchObject({
+        startMinutes: 600,
+        endMinutes: 690,
+      });
     });
 
     it('uses the planner zone for the slot', async () => {
@@ -475,7 +679,11 @@ describe('CalendarPageComponent planner layer', () => {
       rangeZone = 'Asia/Colombo';
       await settle();
 
-      fixture.componentInstance.onSlotRange({ date: editableDate(), startMinutes: 540, endMinutes: 660 });
+      fixture.componentInstance.onSlotRange({
+        date: editableDate(),
+        startMinutes: 540,
+        endMinutes: 660,
+      });
 
       const slot = fixture.componentInstance.createSlot()!;
       expect(Date.parse(slot.startIso)).toBe(Date.parse(`${editableDate()}T09:00:00+05:30`));
@@ -491,7 +699,11 @@ describe('CalendarPageComponent planner layer', () => {
 
         fixture.componentInstance.onNewEvent();
 
-        expect(fixture.componentInstance.createSlot()).toMatchObject({ date: '2026-11-04', startMinutes: 630, endMinutes: 690 });
+        expect(fixture.componentInstance.createSlot()).toMatchObject({
+          date: '2026-11-04',
+          startMinutes: 630,
+          endMinutes: 690,
+        });
       } finally {
         vi.useRealTimers();
       }
@@ -508,9 +720,25 @@ describe('CalendarPageComponent planner layer', () => {
     });
 
     describe('Work item More options (full form)', () => {
-      const slotOf = (date: string) => ({ date, startMinutes: 540, endMinutes: 660, startIso: `${date}T09:00:00.000Z`, endIso: `${date}T11:00:00.000Z` });
-      const draftOf = (date: string) => ({ description: null, title: 'Fix login bug', projectId: 'p1', objectiveId: 'o1', categoryId: 'c2',
-        priority: 'high' as const, estimatedHours: 8, dueDate: null, slot: slotOf(date), continuation: [] });
+      const slotOf = (date: string) => ({
+        date,
+        startMinutes: 540,
+        endMinutes: 660,
+        startIso: `${date}T09:00:00.000Z`,
+        endIso: `${date}T11:00:00.000Z`,
+      });
+      const draftOf = (date: string) => ({
+        description: null,
+        title: 'Fix login bug',
+        projectId: 'p1',
+        objectiveId: 'o1',
+        categoryId: 'c2',
+        priority: 'high' as const,
+        estimatedHours: 8,
+        dueDate: null,
+        slot: slotOf(date),
+        continuation: [],
+      });
       const flow = () => fixture.debugElement.injector.get(WorkItemPlanFlow);
 
       it('More options loads the project, then opens the form with projectId, prefillModuleId and prefill', async () => {
@@ -522,8 +750,17 @@ describe('CalendarPageComponent planner layer', () => {
 
         expect(projects.loadProject).toHaveBeenCalledWith('p1');
         expect(fixture.componentInstance.createSlot()).toBeNull();
-        expect(fixture.componentInstance.workItemForm()).toMatchObject({ projectId: 'p1', objectiveId: 'o1',
-          prefill: { title: 'Fix login bug', categoryId: 'c2', priority: 'high', estimatedHours: 8, dueDate: null } });
+        expect(fixture.componentInstance.workItemForm()).toMatchObject({
+          projectId: 'p1',
+          objectiveId: 'o1',
+          prefill: {
+            title: 'Fix login bug',
+            categoryId: 'c2',
+            priority: 'high',
+            estimatedHours: 8,
+            dueDate: null,
+          },
+        });
       });
 
       it('created(id) plans that id at the slot, once', async () => {
@@ -539,7 +776,7 @@ describe('CalendarPageComponent planner layer', () => {
         expect(plan).toHaveBeenCalledWith('t-new', '', slotOf(editableDate()), []);
       });
 
-      it('created(\'\') (sent for approval) plans nothing', async () => {
+      it("created('') (sent for approval) plans nothing", async () => {
         setup();
         await settle();
         await fixture.componentInstance.onWorkItemMoreOptions(draftOf(editableDate()));
@@ -557,10 +794,17 @@ describe('CalendarPageComponent planner layer', () => {
 
         const planned = fixture.componentInstance.onWorkItemFormCreated('t-new');
         await new Promise((resolve) => setTimeout(resolve));
-        http.expectOne(`${base}/me/blocks`).flush({ code: 'planner_task_not_plannable' }, { status: 400, statusText: 'Bad Request' });
+        http
+          .expectOne(`${base}/me/blocks`)
+          .flush(
+            { code: 'planner_task_not_plannable' },
+            { status: 400, statusText: 'Bad Request' },
+          );
         await planned;
 
-        expect(notify.warning).toHaveBeenCalledWith('Created, not planned: assigned to someone else');
+        expect(notify.warning).toHaveBeenCalledWith(
+          'Created, not planned: assigned to someone else',
+        );
       });
 
       // Follow-up 4: one message, and a way to plan it after all.
@@ -573,12 +817,19 @@ describe('CalendarPageComponent planner layer', () => {
 
         const planned = fixture.componentInstance.onWorkItemFormCreated('t-new');
         await new Promise((resolve) => setTimeout(resolve));
-        http.expectOne(`${base}/me/blocks`).flush({ code: 'planner_block_overlap' }, { status: 409, statusText: 'Conflict' });
+        http
+          .expectOne(`${base}/me/blocks`)
+          .flush({ code: 'planner_block_overlap' }, { status: 409, statusText: 'Conflict' });
         await planned;
 
         expect(notify.error).not.toHaveBeenCalled();
         expect(notify.warning).toHaveBeenCalledTimes(1);
-        expect(fixture.componentInstance.pickerItem()).toMatchObject({ taskId: 't-new', projectId: 'p1', title: 'Fix login bug', estimatedMinutes: 480 });
+        expect(fixture.componentInstance.pickerItem()).toMatchObject({
+          taskId: 't-new',
+          projectId: 'p1',
+          title: 'Fix login bug',
+          estimatedMinutes: 480,
+        });
       });
 
       it('More options without a project asks for one and keeps the popover', async () => {
@@ -586,7 +837,10 @@ describe('CalendarPageComponent planner layer', () => {
         await settle();
         fixture.componentInstance.onSlotClick({ date: editableDate(), hour: 9 });
 
-        await fixture.componentInstance.onWorkItemMoreOptions({ ...draftOf(editableDate()), projectId: null });
+        await fixture.componentInstance.onWorkItemMoreOptions({
+          ...draftOf(editableDate()),
+          projectId: null,
+        });
 
         expect(notify.warning).toHaveBeenCalledWith('Choose a project first.');
         expect(fixture.componentInstance.createSlot()).not.toBeNull();
@@ -600,16 +854,26 @@ describe('CalendarPageComponent planner layer', () => {
       const date = editableDate();
       fixture.componentInstance.onSlotClick({ date, hour: 9 });
 
-      const opened = fixture.componentInstance.onTimeOffMoreOptions({ leaveTypeId: 'sick', startIso: `${date}T09:00:00.000Z`,
-        endIso: `${date}T11:00:00.000Z`, reason: 'Doctor' });
+      const opened = fixture.componentInstance.onTimeOffMoreOptions({
+        leaveTypeId: 'sick',
+        startIso: `${date}T09:00:00.000Z`,
+        endIso: `${date}T11:00:00.000Z`,
+        reason: 'Doctor',
+      });
       expect(fixture.componentInstance.createSlot()).toBeNull();
       await new Promise((resolve) => setTimeout(resolve));
-      http.expectOne(`${environment.apiUrl}/leave/balances/work-window`)
+      http
+        .expectOne(`${environment.apiUrl}/leave/balances/work-window`)
         .flush({ timezone: 'UTC', workStartTime: '09:00', workEndTime: '17:00' });
       await opened;
 
       expect(fixture.componentInstance.leaveWizard()).toEqual({
-        leaveTypeId: 'sick', startDate: date, startTime: '09:00', endDate: date, endTime: '11:00', reason: 'Doctor',
+        leaveTypeId: 'sick',
+        startDate: date,
+        startTime: '09:00',
+        endDate: date,
+        endTime: '11:00',
+        reason: 'Doctor',
       });
     });
 
@@ -620,14 +884,23 @@ describe('CalendarPageComponent planner layer', () => {
       const date = editableDate();
       fixture.componentInstance.onSlotClick({ date, hour: 9 });
 
-      const opened = fixture.componentInstance.onTimeOffMoreOptions({ leaveTypeId: 'sick', startIso: `${date}T09:00:00.000Z`,
-        endIso: `${date}T11:00:00.000Z`, reason: null });
+      const opened = fixture.componentInstance.onTimeOffMoreOptions({
+        leaveTypeId: 'sick',
+        startIso: `${date}T09:00:00.000Z`,
+        endIso: `${date}T11:00:00.000Z`,
+        reason: null,
+      });
       await new Promise((resolve) => setTimeout(resolve));
-      http.expectOne(`${environment.apiUrl}/leave/balances/work-window`)
+      http
+        .expectOne(`${environment.apiUrl}/leave/balances/work-window`)
         .flush({ timezone: 'Asia/Colombo', workStartTime: '09:00', workEndTime: '17:00' });
       await opened;
 
-      expect(fixture.componentInstance.leaveWizard()).toMatchObject({ startDate: date, startTime: '14:30', endTime: '16:30' });
+      expect(fixture.componentInstance.leaveWizard()).toMatchObject({
+        startDate: date,
+        startTime: '14:30',
+        endTime: '16:30',
+      });
     });
 
     it('a Time off submit closes the popover and says it was sent', async () => {
@@ -644,7 +917,8 @@ describe('CalendarPageComponent planner layer', () => {
     it('loads my leave for the visible range, and again after a Time off submit', async () => {
       setup();
       await settle();
-      const leaveReads = () => http.match((r) => r.url === `${environment.apiUrl}/leave/requests/my`);
+      const leaveReads = () =>
+        http.match((r) => r.url === `${environment.apiUrl}/leave/requests/my`);
 
       const first = leaveReads();
       expect(first.length).toBeGreaterThan(0);
@@ -657,7 +931,9 @@ describe('CalendarPageComponent planner layer', () => {
     });
 
     // Review fixes (2026-11-03 final review).
-    const popover = () => fixture.debugElement.query(By.directive(PlannerCreatePopoverComponent)).componentInstance as PlannerCreatePopoverComponent;
+    const popover = () =>
+      fixture.debugElement.query(By.directive(PlannerCreatePopoverComponent))
+        .componentInstance as PlannerCreatePopoverComponent;
     const tab = async (name: string) => {
       q(`create-tab-${name}`)!.click();
       fixture.detectChanges();
@@ -681,7 +957,8 @@ describe('CalendarPageComponent planner layer', () => {
 
       await tab('meeting');
 
-      const form = fixture.debugElement.query(By.directive(MeetingFormModalComponent)).componentInstance as MeetingFormModalComponent;
+      const form = fixture.debugElement.query(By.directive(MeetingFormModalComponent))
+        .componentInstance as MeetingFormModalComponent;
       expect(form.form.controls.timezone.value).toBe('Pacific/Auckland');
       expect(form.form.controls.isAllDay.value).toBe(true);
     });
@@ -705,7 +982,8 @@ describe('CalendarPageComponent planner layer', () => {
       fixture.componentInstance.onSlotClick({ date: editableDate(), hour: 9 });
       fixture.detectChanges();
       await tab('meeting');
-      const form = fixture.debugElement.query(By.directive(MeetingFormModalComponent)).componentInstance as MeetingFormModalComponent;
+      const form = fixture.debugElement.query(By.directive(MeetingFormModalComponent))
+        .componentInstance as MeetingFormModalComponent;
       form.form.controls.title.setValue('Sprint review');
 
       await tab('event');
@@ -761,7 +1039,10 @@ describe('CalendarPageComponent planner layer', () => {
     it('switching to My team renders the team planner and closes the create popover', async () => {
       setup(true, true);
       await settle();
-      fixture.componentInstance.onSlotClick({ date: fixture.componentInstance.editableDateList()[0], hour: 9 });
+      fixture.componentInstance.onSlotClick({
+        date: fixture.componentInstance.editableDateList()[0],
+        hour: 9,
+      });
       fixture.detectChanges();
 
       q('planner-scope-team')!.click();
@@ -786,7 +1067,7 @@ describe('CalendarPageComponent planner layer', () => {
       expect([range.get('from'), range.get('to')]).toEqual(['2026-11-02', '2026-11-08']);
     });
 
-    it('?person=e1 opens that person\'s plan', async () => {
+    it("?person=e1 opens that person's plan", async () => {
       await setupAt('/?scope=team&date=2026-11-05&person=e1');
       await settle();
       expect(http.match((r) => r.url === `${base}/employees/e1/range`).length).toBe(1);

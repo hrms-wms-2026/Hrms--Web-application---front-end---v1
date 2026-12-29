@@ -7,7 +7,12 @@ import { TeamScheduleResponse } from '../../models/team-schedule.model';
 import { TeamScheduleWeekStore } from '../../state/team-schedule-week.store';
 import { TeamScheduleStore } from '../../state/team-schedule.store';
 import { FakeResizeObserver, stubResizeObserver } from '../../utils/host-size.testing';
-import { at, scheduleMember, scheduleResponse, weekResponse } from '../../utils/team-schedule.testing';
+import {
+  at,
+  scheduleMember,
+  scheduleResponse,
+  weekResponse,
+} from '../../utils/team-schedule.testing';
 import { TeamScheduleCardComponent } from './team-schedule-card.component';
 
 const planned = scheduleMember({
@@ -125,7 +130,7 @@ describe('TeamScheduleCardComponent', () => {
 
     expect(getTeamDay).toHaveBeenCalledWith(null);
     expect(getTeamWeek).not.toHaveBeenCalled();
-    expect(el.textContent).toContain("My team schedule today");
+    expect(el.textContent).toContain('My team schedule today');
   });
 
   it('shows "No one reports to you" when there are no members', async () => {
@@ -139,7 +144,10 @@ describe('TeamScheduleCardComponent', () => {
   });
 
   /** Reports the 2-row strip's size for a widget host width (the strip fills the body: host minus 32px). */
-  function stripResize(fixture: ComponentFixture<TeamScheduleCardComponent>, hostWidth: number): void {
+  function stripResize(
+    fixture: ComponentFixture<TeamScheduleCardComponent>,
+    hostWidth: number,
+  ): void {
     FakeResizeObserver.instances.at(-1)!.trigger(hostWidth - 32, 150);
     fixture.detectChanges();
   }
@@ -172,7 +180,28 @@ describe('TeamScheduleCardComponent', () => {
   it('browsing to another week in the popup leaves the coverage card on the current week', async () => {
     const { el, fixture, getTeamWeek } = await setup(response(), { width: 1812, height: 204 });
     getTeamWeek.mockImplementation((start: string | null) =>
-      of(start ? weekResponse({ weekStart: start, totals: { plannedMinutes: 60, clockedMinutes: 0, scheduledMinutes: 6, unscheduledMinutes: 0, coveragePercent: 10 } }) : weekResponse({ totals: { plannedMinutes: 600, clockedMinutes: 0, scheduledMinutes: 480, unscheduledMinutes: 0, coveragePercent: 80 } })),
+      of(
+        start
+          ? weekResponse({
+              weekStart: start,
+              totals: {
+                plannedMinutes: 60,
+                clockedMinutes: 0,
+                scheduledMinutes: 6,
+                unscheduledMinutes: 0,
+                coveragePercent: 10,
+              },
+            })
+          : weekResponse({
+              totals: {
+                plannedMinutes: 600,
+                clockedMinutes: 0,
+                scheduledMinutes: 480,
+                unscheduledMinutes: 0,
+                coveragePercent: 80,
+              },
+            }),
+      ),
     );
     stripResize(fixture, 1812);
     expect(el.textContent).toContain('80%');
@@ -245,7 +274,9 @@ describe('TeamScheduleCardComponent', () => {
     expect(all(el, 'tsc-block').length).toBe(2);
     expect(all(el, 'tsc-unscheduled-seg').length).toBe(1);
     expect(el.querySelectorAll('.tsc-block--conflict').length).toBe(2);
-    expect(all(el, 'tsc-block').map((b) => b.getAttribute('title'))).toContain('Private meeting · Finished');
+    expect(all(el, 'tsc-block').map((b) => b.getAttribute('title'))).toContain(
+      'Private meeting · Finished',
+    );
     expect(all(el, 'tsc-block-label').map((l) => l.textContent!.trim())).toContain('Write report');
     expect(q(el, 'tsc-legend')).toBeTruthy();
     expect(q(el, 'tsc-view-all')!.textContent).toContain('View all 2 members');
@@ -257,8 +288,24 @@ describe('TeamScheduleCardComponent', () => {
         {
           ...planned,
           items: [
-            { kind: 'task', taskId: 't1', title: 'Long', start: at(9), end: at(12), status: 'pending', isPrivate: false },
-            { kind: 'meeting', taskId: 'm1', title: 'Quick', start: at(13), end: at(13, 15), status: 'upcoming', isPrivate: false },
+            {
+              kind: 'task',
+              taskId: 't1',
+              title: 'Long',
+              start: at(9),
+              end: at(12),
+              status: 'pending',
+              isPrivate: false,
+            },
+            {
+              kind: 'meeting',
+              taskId: 'm1',
+              title: 'Quick',
+              start: at(13),
+              end: at(13, 15),
+              status: 'upcoming',
+              isPrivate: false,
+            },
           ],
           conflicts: [],
         },
@@ -272,8 +319,19 @@ describe('TeamScheduleCardComponent', () => {
   });
 
   it('on the timeline a person without a plan gets a Not planned badge, and one on leave a leave strip', async () => {
-    const away = { ...planned, employeeId: 'c', displayName: 'Cy', presenceStatus: 'on_leave', notRankedReason: 'on_leave' as const, items: [], conflicts: [] };
-    const { el } = await setup(response({ members: [planned, noPlan, away] }), { width: 900, height: 636 });
+    const away = {
+      ...planned,
+      employeeId: 'c',
+      displayName: 'Cy',
+      presenceStatus: 'on_leave',
+      notRankedReason: 'on_leave' as const,
+      items: [],
+      conflicts: [],
+    };
+    const { el } = await setup(response({ members: [planned, noPlan, away] }), {
+      width: 900,
+      height: 636,
+    });
     expect(all(el, 'tsc-badge-not-planned').length).toBe(1);
     expect(all(el, 'tsc-badge-leave').length).toBe(1);
     expect(all(el, 'tsc-leave-bar').length).toBe(1);
@@ -284,7 +342,9 @@ describe('TeamScheduleCardComponent', () => {
     await fixture.whenStable();
     fixture.detectChanges();
     const head = q(el, 'tsc-head')!;
-    const titles = [...head.querySelectorAll('[data-testid="summary-title"]')].map((t) => t.textContent?.trim());
+    const titles = [...head.querySelectorAll('[data-testid="summary-title"]')].map((t) =>
+      t.textContent?.trim(),
+    );
     // The lines already show each person's status and Not planned badge, so those cards are left out.
     expect(titles).toEqual(['Coverage', 'Planned vs actual']);
     expect(head.querySelector('[data-testid="tsc-chip"]')).toBeNull();
@@ -340,13 +400,19 @@ describe('TeamScheduleCardComponent', () => {
 
   it('no scroll container inside the card', async () => {
     const many = response({
-      members: Array.from({ length: 40 }, (_, i) => ({ ...noPlan, employeeId: `e${i}`, displayName: `P${i}` })),
+      members: Array.from({ length: 40 }, (_, i) => ({
+        ...noPlan,
+        employeeId: `e${i}`,
+        displayName: `P${i}`,
+      })),
     });
     const { el } = await setup(many, { width: 900, height: 636 });
 
     const scrollers = [...el.querySelectorAll<HTMLElement>('*')].filter((node) => {
       const style = getComputedStyle(node);
-      return ['auto', 'scroll'].includes(style.overflowY) || ['auto', 'scroll'].includes(style.overflow);
+      return (
+        ['auto', 'scroll'].includes(style.overflowY) || ['auto', 'scroll'].includes(style.overflow)
+      );
     });
     expect(scrollers).toEqual([]);
     expect(getComputedStyle(q(el, 'tsc-layout')!).overflow).toBe('hidden');

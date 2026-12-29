@@ -3,7 +3,10 @@ import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { of, throwError } from 'rxjs';
 import { PeopleApiService } from '../../data-access/people-api.service';
-import { EmployeeAttendanceDayDetail, EmployeeAttendanceOverviewResponse } from '../../models/employee-overview.model';
+import {
+  EmployeeAttendanceDayDetail,
+  EmployeeAttendanceOverviewResponse,
+} from '../../models/employee-overview.model';
 import { EmployeePeriodStore } from '../../state/employee-period.store';
 import { OverviewAttendanceWidgetComponent } from './overview-attendance-widget.component';
 
@@ -21,33 +24,75 @@ describe('OverviewAttendanceWidgetComponent', () => {
       { date: '2026-09-02', status: 'late' },
       { date: '2026-09-03', status: 'missing_clock_out' },
       { date: '2026-09-04', status: 'leave' },
-      { date: '2026-09-05', status: 'off' }
-    ]
+      { date: '2026-09-05', status: 'off' },
+    ],
   };
 
-  const detail = (date: string, over: Partial<EmployeeAttendanceDayDetail> = {}): EmployeeAttendanceDayDetail => ({
-    date, status: 'present', expectedWorkingDay: true, holidayName: null, scheduledStart: '09:00', scheduledEnd: '17:30',
-    clockInAt: date + 'T03:30:00Z', clockOutAt: date + 'T12:00:00Z', clockInLocal: '09:00', clockOutLocal: '17:30',
-    workedMinutes: 480, requiredWorkMinutes: 480, breakMinutes: 30, lateMinutes: 0, earlyLeaveMinutes: 0,
-    shortHours: false, overBreakMinutes: 0, workMode: 'Onsite', ...over
+  const detail = (
+    date: string,
+    over: Partial<EmployeeAttendanceDayDetail> = {},
+  ): EmployeeAttendanceDayDetail => ({
+    date,
+    status: 'present',
+    expectedWorkingDay: true,
+    holidayName: null,
+    scheduledStart: '09:00',
+    scheduledEnd: '17:30',
+    clockInAt: date + 'T03:30:00Z',
+    clockOutAt: date + 'T12:00:00Z',
+    clockInLocal: '09:00',
+    clockOutLocal: '17:30',
+    workedMinutes: 480,
+    requiredWorkMinutes: 480,
+    breakMinutes: 30,
+    lateMinutes: 0,
+    earlyLeaveMinutes: 0,
+    shortHours: false,
+    overBreakMinutes: 0,
+    workMode: 'Onsite',
+    ...over,
   });
   const dayList = {
-    from: '2026-09-01', to: '2026-09-30', timezone: 'Asia/Colombo',
+    from: '2026-09-01',
+    to: '2026-09-30',
+    timezone: 'Asia/Colombo',
     days: [
-      detail('2026-09-04', { status: 'leave', clockInAt: null, clockOutAt: null, clockInLocal: null, clockOutLocal: null, workedMinutes: 0, breakMinutes: 0 }),
-      detail('2026-09-02', { status: 'late', clockInLocal: '09:45', lateMinutes: 45, shortHours: true, workedMinutes: 300 }),
-      detail('2026-09-01')
-    ]
+      detail('2026-09-04', {
+        status: 'leave',
+        clockInAt: null,
+        clockOutAt: null,
+        clockInLocal: null,
+        clockOutLocal: null,
+        workedMinutes: 0,
+        breakMinutes: 0,
+      }),
+      detail('2026-09-02', {
+        status: 'late',
+        clockInLocal: '09:45',
+        lateMinutes: 45,
+        shortHours: true,
+        workedMinutes: 300,
+      }),
+      detail('2026-09-01'),
+    ],
   };
-  const isOpen = (el: HTMLElement) => el.querySelector('[data-testid="popout-panel"]')!.classList.contains('popout-panel--open');
+  const isOpen = (el: HTMLElement) =>
+    el.querySelector('[data-testid="popout-panel"]')!.classList.contains('popout-panel--open');
 
   function setup(
     getOverviewAttendance: ReturnType<typeof vi.fn>,
-    getOverviewAttendanceDays: ReturnType<typeof vi.fn> = vi.fn().mockReturnValue(of(dayList))
+    getOverviewAttendanceDays: ReturnType<typeof vi.fn> = vi.fn().mockReturnValue(of(dayList)),
   ) {
     TestBed.configureTestingModule({
       imports: [OverviewAttendanceWidgetComponent],
-      providers: [provideRouter([]), { provide: PeopleApiService, useValue: { getOverviewAttendance, getOverviewAttendanceDays } }, EmployeePeriodStore]
+      providers: [
+        provideRouter([]),
+        {
+          provide: PeopleApiService,
+          useValue: { getOverviewAttendance, getOverviewAttendanceDays },
+        },
+        EmployeePeriodStore,
+      ],
     });
     const store = TestBed.inject(EmployeePeriodStore);
     store.setMonth('2026-09');
@@ -62,7 +107,9 @@ describe('OverviewAttendanceWidgetComponent', () => {
     const { el } = setup(vi.fn().mockReturnValue(of(response)), getDays);
 
     expect(getDays).not.toHaveBeenCalled();
-    expect(el.querySelector('[data-testid="attendance-toggle"]')!.textContent).toContain('View each day');
+    expect(el.querySelector('[data-testid="attendance-toggle"]')!.textContent).toContain(
+      'View each day',
+    );
   });
 
   it('pops out on a card click with every day, newest first, and its times, hours and flags', () => {
@@ -77,10 +124,18 @@ describe('OverviewAttendanceWidgetComponent', () => {
     const rows = el.querySelectorAll('[data-testid="attendance-day"]');
     expect(rows).toHaveLength(3);
     expect(rows[0].textContent).toContain('On approved leave');
-    expect(rows[1].querySelector('[data-testid="attendance-day-times"]')!.textContent).toContain('09:45 → 17:30');
-    expect(rows[1].querySelector('[data-testid="attendance-day-hours"]')!.textContent).toContain('Worked 5h');
-    expect(rows[1].querySelector('[data-testid="attendance-day-flags"]')!.textContent).toContain('45m late');
-    expect(rows[1].querySelector('[data-testid="attendance-day-flags"]')!.textContent).toContain('Short hours');
+    expect(rows[1].querySelector('[data-testid="attendance-day-times"]')!.textContent).toContain(
+      '09:45 → 17:30',
+    );
+    expect(rows[1].querySelector('[data-testid="attendance-day-hours"]')!.textContent).toContain(
+      'Worked 5h',
+    );
+    expect(rows[1].querySelector('[data-testid="attendance-day-flags"]')!.textContent).toContain(
+      '45m late',
+    );
+    expect(rows[1].querySelector('[data-testid="attendance-day-flags"]')!.textContent).toContain(
+      'Short hours',
+    );
   });
 
   it('emits the clicked day with the employee timezone, keeps the list open, and reuses it when reopened', () => {
@@ -143,7 +198,7 @@ describe('OverviewAttendanceWidgetComponent', () => {
       { date: '2026-09-25', status: 'missing_clock_out' as const },
       { date: '2026-09-26', status: 'off' as const },
       { date: '2026-09-27', status: 'off' as const },
-      { date: '2026-09-28', status: 'present' as const }
+      { date: '2026-09-28', status: 'present' as const },
     ];
     const { el } = setup(vi.fn().mockReturnValue(of({ ...response, days })));
     const items = Array.from(el.querySelectorAll('[data-testid="recent-day"]'));
@@ -153,7 +208,7 @@ describe('OverviewAttendanceWidgetComponent', () => {
       '2026-09-23 · On leave',
       '2026-09-24 · Absent',
       '2026-09-25 · Present',
-      '2026-09-28 · Present'
+      '2026-09-28 · Present',
     ]);
     expect(items[0].textContent).toContain('Tue');
     expect(items[0].textContent).toContain('22');
@@ -161,7 +216,13 @@ describe('OverviewAttendanceWidgetComponent', () => {
   });
 
   it('leaves out future days from the recent days and hides the row when none have happened yet', () => {
-    const { el } = setup(vi.fn().mockReturnValue(of({ ...response, days: [{ date: '2999-01-04', status: 'none' as const }] })));
+    const { el } = setup(
+      vi
+        .fn()
+        .mockReturnValue(
+          of({ ...response, days: [{ date: '2999-01-04', status: 'none' as const }] }),
+        ),
+    );
 
     expect(el.querySelector('[data-testid="recent-days"]')).toBeNull();
   });
@@ -176,13 +237,15 @@ describe('OverviewAttendanceWidgetComponent', () => {
   it('filters off and none entries from a full-month day strip', () => {
     const activeDays = Array.from({ length: 8 }, (_, index) => ({
       date: `2026-09-${String(index + 1).padStart(2, '0')}`,
-      status: 'present' as const
+      status: 'present' as const,
     }));
     const inactiveDays = Array.from({ length: 22 }, (_, index) => ({
       date: `2026-09-${String(index + 9).padStart(2, '0')}`,
-      status: index % 2 === 0 ? 'off' as const : 'none' as const
+      status: index % 2 === 0 ? ('off' as const) : ('none' as const),
     }));
-    const { el } = setup(vi.fn().mockReturnValue(of({ ...response, days: [...activeDays, ...inactiveDays] })));
+    const { el } = setup(
+      vi.fn().mockReturnValue(of({ ...response, days: [...activeDays, ...inactiveDays] })),
+    );
 
     expect(el.querySelectorAll('[data-testid="day-bar"]')).toHaveLength(8);
   });
@@ -200,13 +263,17 @@ describe('OverviewAttendanceWidgetComponent', () => {
 
   it('shows a bad late delta against the picked compare month', () => {
     const compare = { ...response, from: '2026-08-01', to: '2026-08-31', late: 1 };
-    const get = vi.fn((_id: string, from: string) => of(from === '2026-08-01' ? compare : response));
+    const get = vi.fn((_id: string, from: string) =>
+      of(from === '2026-08-01' ? compare : response),
+    );
     const { fixture, store, el } = setup(get);
 
     store.setCompareMonth('2026-08');
     fixture.detectChanges();
 
-    const delta = el.querySelector('[data-testid="stat-late"] + app-delta-badge [data-testid="delta"]')!;
+    const delta = el.querySelector(
+      '[data-testid="stat-late"] + app-delta-badge [data-testid="delta"]',
+    )!;
     expect(delta.textContent).toContain('▲ +1');
     expect(delta.classList.contains('delta--bad')).toBe(true);
     expect(delta.getAttribute('aria-label')).toContain('Aug 2026');
@@ -219,7 +286,9 @@ describe('OverviewAttendanceWidgetComponent', () => {
   });
 
   it('shows the no-access state on 403 and an error state with retry on other failures', () => {
-    const forbidden = setup(vi.fn().mockReturnValue(throwError(() => new HttpErrorResponse({ status: 403 }))));
+    const forbidden = setup(
+      vi.fn().mockReturnValue(throwError(() => new HttpErrorResponse({ status: 403 }))),
+    );
     expect(forbidden.el.querySelector('[data-testid="widget-forbidden"]')).toBeTruthy();
 
     TestBed.resetTestingModule();

@@ -1,14 +1,29 @@
 <section class="to-page">
   <header class="to-header">
-    <app-breadcrumb-header class="to-breadcrumb" parentLabel="Settings" middleLabel="Time Off" currentLabel="Entitlements" icon="settings" />
+    <app-breadcrumb-header
+      class="to-breadcrumb"
+      parentLabel="Settings"
+      middleLabel="Time Off"
+      currentLabel="Entitlements"
+      icon="settings"
+    />
     <h1 class="to-sr-only">Entitlements</h1>
     <div class="to-header-actions">
       <div class="ent-search-container">
         @if (searchExpanded()) {
           <div class="ent-search-expandable ui-field ui-field--sm">
-            <span class="ui-field__addon" aria-hidden="true"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-              <circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>
-            </svg></span>
+            <span class="ui-field__addon" aria-hidden="true"
+              ><svg
+                width="15"
+                height="15"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+              >
+                <circle cx="11" cy="11" r="8" />
+                <line x1="21" y1="21" x2="16.65" y2="16.65" /></svg
+            ></span>
             <input
               #entSearchInput
               type="text"
@@ -19,7 +34,17 @@
               [value]="entitlementStore.filters().search ?? ''"
               (input)="onSearchChange($any($event.target).value)"
             />
-            <span class="ui-field__trailing"><button type="button" class="ui-field__icon-btn" (click)="toggleSearch()" title="Close search" aria-label="Close search">&times;</button></span>
+            <span class="ui-field__trailing"
+              ><button
+                type="button"
+                class="ui-field__icon-btn"
+                (click)="toggleSearch()"
+                title="Close search"
+                aria-label="Close search"
+              >
+                &times;
+              </button></span
+            >
           </div>
         } @else {
           <button
@@ -31,15 +56,35 @@
             title="Search entitlements"
             aria-label="Search entitlements"
           >
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-              <circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>
+            <svg
+              width="15"
+              height="15"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+            >
+              <circle cx="11" cy="11" r="8" />
+              <line x1="21" y1="21" x2="16.65" y2="16.65" />
             </svg>
           </button>
         }
       </div>
-      <app-select size="sm" ariaLabel="Year" [searchable]="false" [options]="yearOptions" [value]="selectedYear()" (valueChange)="onYearChange($event)" />
+      <app-select
+        size="sm"
+        ariaLabel="Year"
+        [searchable]="false"
+        [options]="yearOptions"
+        [value]="selectedYear()"
+        (valueChange)="onYearChange($event)"
+      />
       @if (canManage()) {
-        <app-button variant="secondary" data-testid="new-request-on-behalf-button" (click)="openRequestWizard()">+ New Request</app-button>
+        <app-button
+          variant="secondary"
+          data-testid="new-request-on-behalf-button"
+          (click)="openRequestWizard()"
+          >+ New Request</app-button
+        >
         <app-button variant="secondary" (click)="openManualModal()">+ Manual</app-button>
         <app-button (click)="openGenerateModal()">Generate</app-button>
       }
@@ -50,32 +95,73 @@
   @if (entitlementStore.loading()) {
     <div class="to-loading"><app-loader /></div>
   } @else if (entitlementStore.loadError()) {
-    <app-error-state [message]="entitlementStore.loadError()!" [retryable]="true" (retry)="entitlementStore.load()" />
+    <app-error-state
+      [message]="entitlementStore.loadError()!"
+      [retryable]="true"
+      (retry)="entitlementStore.load()"
+    />
   } @else if (entitlementStore.items().length === 0) {
     <div class="to-empty">
-      <app-empty-state title="No entitlements for {{ selectedYear() }}" description="Generate from each employee’s active leave policy, or add a manual line for an exception.">
+      <app-empty-state
+        title="No entitlements for {{ selectedYear() }}"
+        description="Generate from each employee’s active leave policy, or add a manual line for an exception."
+      >
         @if (canManage()) {
           <app-button (click)="openGenerateModal()">Generate entitlements</app-button>
-          <app-button variant="secondary" (click)="openManualModal()">+ Manual entitlement</app-button>
+          <app-button variant="secondary" (click)="openManualModal()"
+            >+ Manual entitlement</app-button
+          >
         }
       </app-empty-state>
     </div>
   } @else {
     <app-kpi-tiles ariaLabel="Entitlement totals" [tiles]="entitlementKpiTiles()" />
     <div class="to-table-card">
-      <app-leave-entitlement-list-table [entitlements]="entitlementStore.items()" [canManage]="canManage()" (adjustEntitlement)="openAdjustModal($event)" (recalculateEntitlement)="onRecalculate($event)" />
+      <app-leave-entitlement-list-table
+        [entitlements]="entitlementStore.items()"
+        [canManage]="canManage()"
+        (adjustEntitlement)="openAdjustModal($event)"
+        (recalculateEntitlement)="onRecalculate($event)"
+      />
     </div>
   }
 </section>
 
 @if (generateModalOpen()) {
-  <app-leave-entitlement-generate-modal [open]="true" [year]="entitlementStore.year()" [legalEntities]="legalEntities()" [previewResult]="entitlementStore.generationPreview()" [generating]="entitlementStore.generating()" [generationError]="entitlementStore.generationError()" (preview)="onPreviewGenerate($event)" (confirmGenerate)="onConfirmGenerate($event)" (exportRequested)="onExportGeneratePreview($event)" (closed)="closeGenerateModal()" />
+  <app-leave-entitlement-generate-modal
+    [open]="true"
+    [year]="entitlementStore.year()"
+    [legalEntities]="legalEntities()"
+    [previewResult]="entitlementStore.generationPreview()"
+    [generating]="entitlementStore.generating()"
+    [generationError]="entitlementStore.generationError()"
+    (preview)="onPreviewGenerate($event)"
+    (confirmGenerate)="onConfirmGenerate($event)"
+    (exportRequested)="onExportGeneratePreview($event)"
+    (closed)="closeGenerateModal()"
+  />
 }
 @if (manualModalOpen()) {
-  <app-leave-entitlement-manual-form-modal [open]="true" [year]="entitlementStore.year()" [leaveTypes]="leaveTypeStore.items()" [saving]="entitlementStore.saving()" [actionError]="entitlementStore.actionError()" (save)="onSaveManual($event)" (closed)="closeManualModal()" />
+  <app-leave-entitlement-manual-form-modal
+    [open]="true"
+    [year]="entitlementStore.year()"
+    [leaveTypes]="leaveTypeStore.items()"
+    [saving]="entitlementStore.saving()"
+    [actionError]="entitlementStore.actionError()"
+    (save)="onSaveManual($event)"
+    (closed)="closeManualModal()"
+  />
 }
 @if (adjustTarget(); as target) {
-  <app-leave-entitlement-adjust-modal [open]="true" [entitlement]="target" [needsConfirmation]="adjustNeedsConfirmation()" [saving]="entitlementStore.saving()" [actionError]="entitlementStore.actionError()" (save)="onSaveAdjust($event)" (closed)="closeAdjustModal()" />
+  <app-leave-entitlement-adjust-modal
+    [open]="true"
+    [entitlement]="target"
+    [needsConfirmation]="adjustNeedsConfirmation()"
+    [saving]="entitlementStore.saving()"
+    [actionError]="entitlementStore.actionError()"
+    (save)="onSaveAdjust($event)"
+    (closed)="closeAdjustModal()"
+  />
 }
 @if (requestWizardOpen()) {
   <app-new-leave-request-wizard

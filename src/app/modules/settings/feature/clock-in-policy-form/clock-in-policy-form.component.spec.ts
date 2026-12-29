@@ -14,11 +14,11 @@ import { environment } from '../../../../../environments/environment';
 import { LegalEntityStore } from '../../../organization/state/legal-entity.store';
 import {
   ClockInPolicyListItemResponse,
-  ClockInPolicyResponse
+  ClockInPolicyResponse,
 } from '../../models/clock-in-policy.model';
 import {
   CLOCK_IN_POLICY_COMPANY_WIDE_CONFLICT,
-  ClockInPolicyStore
+  ClockInPolicyStore,
 } from '../../state/clock-in-policy.store';
 import { WorkModeStore } from '../../state/work-mode.store';
 import { WorkModeListComponent } from '../work-mode-list/work-mode-list.component';
@@ -54,7 +54,7 @@ describe('ClockInPolicyFormComponent', () => {
     isActive: true,
     lateDeductionRuleCount: 1,
     createdAt: '2026-08-21T00:00:00Z',
-    updatedAt: '2026-08-21T00:00:00Z'
+    updatedAt: '2026-08-21T00:00:00Z',
   };
 
   const detail: ClockInPolicyResponse = {
@@ -67,12 +67,12 @@ describe('ClockInPolicyFormComponent', () => {
     correctionRequiresApproval: true,
     notificationRecipientResolver: 'management_coverage_owner',
     lateDeductionRules: [
-      { id: 'r1', lateArrivalMinute: 15, multiplier: 0.5, timeOffTypeId: 'tot-1', isActive: true }
+      { id: 'r1', lateArrivalMinute: 15, multiplier: 0.5, timeOffTypeId: 'tot-1', isActive: true },
     ],
     isActive: true,
     createdById: 'user-1',
     createdAt: '2026-08-21T00:00:00Z',
-    updatedAt: '2026-08-21T00:00:00Z'
+    updatedAt: '2026-08-21T00:00:00Z',
   };
 
   const listUrl = `${environment.apiUrl}/attendance/legal-entities/le-1/clock-in-policies?includeInactive=false`;
@@ -95,12 +95,12 @@ describe('ClockInPolicyFormComponent', () => {
     const permissions = options?.permissions ?? ['attendance:write', 'attendance:read'];
     const modules = options?.modules ?? ['time_attendance'];
     const selectedCompany = signal(
-      options?.company === undefined ? { id: 'le-1', name: 'Acme' } : options.company
+      options?.company === undefined ? { id: 'le-1', name: 'Acme' } : options.company,
     );
 
     notifications = {
       success: vi.fn(),
-      error: vi.fn()
+      error: vi.fn(),
     };
 
     // WorkModeListComponent is embedded directly (not lazy) and injects the
@@ -117,7 +117,7 @@ describe('ClockInPolicyFormComponent', () => {
       load: vi.fn(),
       create: vi.fn(),
       update: vi.fn(),
-      deactivate: vi.fn()
+      deactivate: vi.fn(),
     };
 
     TestBed.resetTestingModule();
@@ -130,22 +130,25 @@ describe('ClockInPolicyFormComponent', () => {
         provideHttpClientTesting(),
         provideRouter([]),
         { provide: WorkModeStore, useValue: workModeStoreStub },
-        { provide: LeaveTypeApiService, useValue: { list: vi.fn(() => of(options?.leaveTypes ?? [])) } },
+        {
+          provide: LeaveTypeApiService,
+          useValue: { list: vi.fn(() => of(options?.leaveTypes ?? [])) },
+        },
         {
           provide: LegalEntityStore,
-          useValue: { selectedLegalEntity: selectedCompany }
+          useValue: { selectedLegalEntity: selectedCompany },
         },
         {
           provide: NotificationService,
-          useValue: notifications
-        }
-      ]
+          useValue: notifications,
+        },
+      ],
     }).compileComponents();
 
     permissionService = TestBed.inject(PermissionService);
     httpMock = TestBed.inject(HttpTestingController);
     vi.spyOn(permissionService, 'hasPermission').mockImplementation((p: string) =>
-      permissions.includes(p)
+      permissions.includes(p),
     );
     vi.spyOn(permissionService, 'hasModule').mockImplementation((m: string) => modules.includes(m));
 
@@ -155,8 +158,8 @@ describe('ClockInPolicyFormComponent', () => {
       fixture.componentInstance.timeOffTypeOptions.set(
         options.timeOffTypes ?? [
           { value: 'tot-1', label: 'Annual Leave' },
-          { value: 'tot-2', label: 'Sick Leave' }
-        ]
+          { value: 'tot-2', label: 'Sick Leave' },
+        ],
       );
     }
     fixture.detectChanges();
@@ -168,7 +171,7 @@ describe('ClockInPolicyFormComponent', () => {
   }
 
   async function flushEmptyCompanyWide(
-    fixture: ComponentFixture<ClockInPolicyFormComponent>
+    fixture: ComponentFixture<ClockInPolicyFormComponent>,
   ): Promise<void> {
     let req = httpMock.match(listUrl)[0];
     for (let i = 0; i < 30 && !req; i++) {
@@ -186,7 +189,7 @@ describe('ClockInPolicyFormComponent', () => {
   }
 
   async function flushExistingCompanyWide(
-    fixture: ComponentFixture<ClockInPolicyFormComponent>
+    fixture: ComponentFixture<ClockInPolicyFormComponent>,
   ): Promise<void> {
     let listReq = httpMock.match(listUrl)[0];
     for (let i = 0; i < 30 && !listReq; i++) {
@@ -238,7 +241,7 @@ describe('ClockInPolicyFormComponent', () => {
       'Department',
       'Position',
       'Attendance corrections',
-      'Source rule'
+      'Source rule',
     ]) {
       expect(text).not.toContain(label);
     }
@@ -266,7 +269,7 @@ describe('ClockInPolicyFormComponent', () => {
     await flushEmptyCompanyWide(fixture);
     const text = pageText(fixture);
     expect(text).not.toContain(
-      'Late deduction setup will be added after Time Off types are available.'
+      'Late deduction setup will be added after Time Off types are available.',
     );
   });
 
@@ -275,9 +278,9 @@ describe('ClockInPolicyFormComponent', () => {
     const fixture = await setup();
     await flushEmptyCompanyWide(fixture);
     const el = fixture.nativeElement as HTMLElement;
-    expect(el.querySelector('[data-testid="late-deduction-disabled-message"]')?.textContent).toContain(
-      LATE_DEDUCTION_RULES_DISABLED_MESSAGE
-    );
+    expect(
+      el.querySelector('[data-testid="late-deduction-disabled-message"]')?.textContent,
+    ).toContain(LATE_DEDUCTION_RULES_DISABLED_MESSAGE);
     expect(el.querySelector('[data-testid="add-late-rule"]')).toBeNull();
     expect(el.querySelector('[data-testid="late-deduction-rules-editor"]')).toBeNull();
   });
@@ -317,7 +320,7 @@ describe('ClockInPolicyFormComponent', () => {
       'Require location verification',
       'Allowed radius in meters',
       'Show inactive policies',
-      'Late deduction setup will be added after Time Off types are available.'
+      'Late deduction setup will be added after Time Off types are available.',
     ];
     for (const label of forbidden) {
       expect(text).not.toContain(label);
@@ -344,7 +347,7 @@ describe('ClockInPolicyFormComponent', () => {
       type: 'full_company',
       departmentIds: [],
       positionIds: [],
-      employeeIds: []
+      employeeIds: [],
     });
     expect(req.request.body.isActive).toBe(true);
     expect(req.request.body.correctionRequiresApproval).toBe(true);
@@ -373,7 +376,7 @@ describe('ClockInPolicyFormComponent', () => {
     expect(req.request.body.scope.type).toBe('full_company');
     expect(req.request.body.isActive).toBe(true);
     expect(req.request.body.lateDeductionRules).toEqual([
-      { lateArrivalMinute: 15, multiplier: 0.5, timeOffTypeId: 'tot-1' }
+      { lateArrivalMinute: 15, multiplier: 0.5, timeOffTypeId: 'tot-1' },
     ]);
     req.flush(detail);
     await submit;
@@ -416,7 +419,7 @@ describe('ClockInPolicyFormComponent', () => {
     component.patchLateRule(0, {
       lateArrivalMinutes: '0',
       deductionAmount: '-2',
-      timeOffTypeId: 'tot-1'
+      timeOffTypeId: 'tot-1',
     });
     await component.onSubmit();
     fixture.detectChanges();
@@ -434,12 +437,12 @@ describe('ClockInPolicyFormComponent', () => {
     component.patchLateRule(0, {
       lateArrivalMinutes: '10',
       deductionAmount: '1',
-      timeOffTypeId: 'tot-1'
+      timeOffTypeId: 'tot-1',
     });
     component.patchLateRule(1, {
       lateArrivalMinutes: '10',
       deductionAmount: '2',
-      timeOffTypeId: 'tot-2'
+      timeOffTypeId: 'tot-2',
     });
     await component.onSubmit();
     fixture.detectChanges();
@@ -457,18 +460,18 @@ describe('ClockInPolicyFormComponent', () => {
     component.patchLateRule(0, {
       lateArrivalMinutes: '30',
       deductionAmount: '1',
-      timeOffTypeId: 'tot-2'
+      timeOffTypeId: 'tot-2',
     });
     component.patchLateRule(1, {
       lateArrivalMinutes: '5',
       deductionAmount: '0.5',
-      timeOffTypeId: 'tot-1'
+      timeOffTypeId: 'tot-1',
     });
     const submit = component.onSubmit();
     const req = httpMock.expectOne(createUrl);
     expect(req.request.body.lateDeductionRules).toEqual([
       { lateArrivalMinute: 5, multiplier: 0.5, timeOffTypeId: 'tot-1' },
-      { lateArrivalMinute: 30, multiplier: 1, timeOffTypeId: 'tot-2' }
+      { lateArrivalMinute: 30, multiplier: 1, timeOffTypeId: 'tot-2' },
     ]);
     expect(req.request.body.scope.type).toBe('full_company');
     req.flush(detail);
@@ -480,8 +483,8 @@ describe('ClockInPolicyFormComponent', () => {
       lateRulesEditable: true,
       timeOffTypes: [
         { value: 'tot-1', label: 'Annual Leave' },
-        { value: 'tot-2', label: 'Sick Leave' }
-      ]
+        { value: 'tot-2', label: 'Sick Leave' },
+      ],
     });
     await flushEmptyCompanyWide(fixture);
     const component = fixture.componentInstance;
@@ -489,7 +492,9 @@ describe('ClockInPolicyFormComponent', () => {
     fixture.detectChanges();
     const options = fixture.debugElement
       .queryAll(By.directive(SelectComponent))
-      .flatMap((select) => (select.componentInstance as SelectComponent).options().map((o) => o.label));
+      .flatMap((select) =>
+        (select.componentInstance as SelectComponent).options().map((o) => o.label),
+      );
     expect(options).toContain('Annual Leave');
     expect(options).toContain('Sick Leave');
     expect(options).not.toContain('Casual Leave');
@@ -505,10 +510,7 @@ describe('ClockInPolicyFormComponent', () => {
     if (!listReq) {
       listReq = httpMock.expectOne(listUrl);
     }
-    listReq.flush([
-      listItem,
-      { ...listItem, id: 'policy-2', name: 'Other company policy' }
-    ]);
+    listReq.flush([listItem, { ...listItem, id: 'policy-2', name: 'Other company policy' }]);
     await Promise.resolve();
     await fixture.whenStable();
     fixture.detectChanges();
@@ -516,17 +518,18 @@ describe('ClockInPolicyFormComponent', () => {
     expect(pageText(fixture)).toContain(CLOCK_IN_POLICY_COMPANY_WIDE_CONFLICT);
     expect(fixture.nativeElement.querySelector('[data-testid="clock-in-policy-form"]')).toBeNull();
     expect(fixture.nativeElement.querySelector('[data-testid="save-policy"]')).toBeNull();
-    expect(fixture.nativeElement.querySelector('[data-testid="multiple-policies-error"]')).toBeTruthy();
+    expect(
+      fixture.nativeElement.querySelector('[data-testid="multiple-policies-error"]'),
+    ).toBeTruthy();
   });
 
   it('failed save shows sanitized friendly notification', async () => {
     const fixture = await setup();
     await flushEmptyCompanyWide(fixture);
     const submit = fixture.componentInstance.onSubmit();
-    httpMock.expectOne(createUrl).flush(
-      { detail: 'RAW_BACKEND_CODE' },
-      { status: 500, statusText: 'Server Error' }
-    );
+    httpMock
+      .expectOne(createUrl)
+      .flush({ detail: 'RAW_BACKEND_CODE' }, { status: 500, statusText: 'Server Error' });
     await submit;
     fixture.detectChanges();
     expect(notifications.error).toHaveBeenCalledWith('Could not save clock-in policy. Try again.');
@@ -561,15 +564,19 @@ describe('ClockInPolicyFormComponent', () => {
     const fixture = await setup({
       leaveTypes: [
         { id: 'al', name: 'Annual Leave', isActive: true },
-        { id: 'old', name: 'Retired Leave', isActive: false }
-      ]
+        { id: 'old', name: 'Retired Leave', isActive: false },
+      ],
     });
     await flushEmptyCompanyWide(fixture);
     const component = fixture.componentInstance;
 
     expect(component.lateRulesEditable()).toBe(true);
     expect(component.timeOffTypeOptions()).toEqual([{ value: 'al', label: 'Annual Leave' }]);
-    expect((fixture.nativeElement as HTMLElement).querySelector('[data-testid="late-deduction-rules-editor"]')).toBeTruthy();
+    expect(
+      (fixture.nativeElement as HTMLElement).querySelector(
+        '[data-testid="late-deduction-rules-editor"]',
+      ),
+    ).toBeTruthy();
   });
 
   it('describes the rules as late arrival and early leave deductions', async () => {
@@ -599,14 +606,14 @@ describe('ClockInPolicyFormComponent', () => {
     component.patchRuleDraft({
       lateArrivalMinutes: '15',
       deductionAmount: '0.5',
-      timeOffTypeId: 'tot-1'
+      timeOffTypeId: 'tot-1',
     });
     const confirmPromise = component.confirmRuleModal();
 
     const req = httpMock.expectOne(createUrl);
     expect(req.request.method).toBe('POST');
     expect(req.request.body.lateDeductionRules).toEqual([
-      { lateArrivalMinute: 15, multiplier: 0.5, timeOffTypeId: 'tot-1' }
+      { lateArrivalMinute: 15, multiplier: 0.5, timeOffTypeId: 'tot-1' },
     ]);
     req.flush(detail);
     await confirmPromise;

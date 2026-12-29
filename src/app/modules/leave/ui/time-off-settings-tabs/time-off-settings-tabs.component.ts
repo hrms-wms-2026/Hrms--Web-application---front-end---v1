@@ -15,7 +15,7 @@ export const TIME_OFF_SETTINGS_TABS: readonly TimeOffSettingsTab[] = [
   { path: 'entitlements', label: 'Entitlements', permissions: ['leave:read', 'leave:manage'] },
   { path: 'holidays', label: 'Holidays', permissions: ['leave:manage'] },
   { path: 'blackouts', label: 'Blackout days', permissions: ['leave:manage'] },
-  { path: 'requests', label: 'All Requests', permissions: ['leave:read'] }
+  { path: 'requests', label: 'All Requests', permissions: ['leave:read'] },
 ];
 
 @Component({
@@ -25,15 +25,31 @@ export const TIME_OFF_SETTINGS_TABS: readonly TimeOffSettingsTab[] = [
   template: `
     <nav class="to-tabs tost" aria-label="Time Off settings">
       @for (tab of tabs(); track tab.path) {
-        <a class="to-tab" [routerLink]="['/settings/time-off', tab.path]" routerLinkActive="to-tab--active" ariaCurrentWhenActive="page">{{ tab.label }}</a>
+        <a
+          class="to-tab"
+          [routerLink]="['/settings/time-off', tab.path]"
+          routerLinkActive="to-tab--active"
+          ariaCurrentWhenActive="page"
+          >{{ tab.label }}</a
+        >
       }
     </nav>
   `,
   styleUrls: ['../time-off-chrome.css'],
-  styles: [`.tost .to-tab { text-decoration: none; display: inline-flex; align-items: center; }`],
-  changeDetection: ChangeDetectionStrategy.OnPush
+  styles: [
+    `
+      .tost .to-tab {
+        text-decoration: none;
+        display: inline-flex;
+        align-items: center;
+      }
+    `,
+  ],
+  changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class TimeOffSettingsTabsComponent {
   private readonly permissions = inject(PermissionService);
-  readonly tabs = computed(() => TIME_OFF_SETTINGS_TABS.filter((tab) => this.permissions.hasAnyPermission(tab.permissions)));
+  readonly tabs = computed(() =>
+    TIME_OFF_SETTINGS_TABS.filter((tab) => this.permissions.hasAnyPermission(tab.permissions)),
+  );
 }

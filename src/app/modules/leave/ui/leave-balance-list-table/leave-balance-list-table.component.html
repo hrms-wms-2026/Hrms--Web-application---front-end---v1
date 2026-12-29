@@ -1,15 +1,45 @@
 <!-- Quiet Operations Desk: precise number columns make leave positions easy to audit. -->
-<app-data-table [columns]="columns" [rows]="balances" [trackBy]="trackBalance" [rowTestId]="rowTestId" caption="Leave balances">
-  <ng-template appDataTableCell="employee" let-balance><strong>{{ balance.employeeName }}</strong><span class="lbt-muted">{{ balance.employeeNumber }}</span></ng-template>
-  <ng-template appDataTableCell="department" let-balance>{{ balance.departmentName ?? '—' }}</ng-template>
-  <ng-template appDataTableCell="legalEntity" let-balance>{{ balance.legalEntityName ?? '—' }}</ng-template>
-  <ng-template appDataTableCell="leaveType" let-balance><strong>{{ balance.leaveTypeName }}</strong><span class="lbt-muted">{{ balance.leaveTypeCode }}</span></ng-template>
-  <ng-template appDataTableCell="entitled" let-balance>{{ balance.entitledHours.toFixed(2) }}</ng-template>
-  <ng-template appDataTableCell="carried" let-balance>{{ balance.carriedForwardHours.toFixed(2) }}</ng-template>
+<app-data-table
+  [columns]="columns"
+  [rows]="balances"
+  [trackBy]="trackBalance"
+  [rowTestId]="rowTestId"
+  caption="Leave balances"
+>
+  <ng-template appDataTableCell="employee" let-balance
+    ><strong>{{ balance.employeeName }}</strong
+    ><span class="lbt-muted">{{ balance.employeeNumber }}</span></ng-template
+  >
+  <ng-template appDataTableCell="department" let-balance>{{
+    balance.departmentName ?? '—'
+  }}</ng-template>
+  <ng-template appDataTableCell="legalEntity" let-balance>{{
+    balance.legalEntityName ?? '—'
+  }}</ng-template>
+  <ng-template appDataTableCell="leaveType" let-balance
+    ><strong>{{ balance.leaveTypeName }}</strong
+    ><span class="lbt-muted">{{ balance.leaveTypeCode }}</span></ng-template
+  >
+  <ng-template appDataTableCell="entitled" let-balance>{{
+    balance.entitledHours.toFixed(2)
+  }}</ng-template>
+  <ng-template appDataTableCell="carried" let-balance>{{
+    balance.carriedForwardHours.toFixed(2)
+  }}</ng-template>
   <ng-template appDataTableCell="used" let-balance>{{ balance.usedHours.toFixed(2) }}</ng-template>
-  <ng-template appDataTableCell="pending" let-balance>{{ balance.pendingHours.toFixed(2) }}</ng-template>
+  <ng-template appDataTableCell="pending" let-balance>{{
+    balance.pendingHours.toFixed(2)
+  }}</ng-template>
   <ng-template appDataTableCell="remaining" let-balance>
-    @if (balance.isNegative) { <span data-testid="balance-remaining-negative" class="lbt-negative">{{ balance.remainingHours.toFixed(2) }}</span> } @else { <span data-testid="balance-remaining">{{ balance.remainingHours.toFixed(2) }}</span> }
+    @if (balance.isNegative) {
+      <span data-testid="balance-remaining-negative" class="lbt-negative">{{
+        balance.remainingHours.toFixed(2)
+      }}</span>
+    } @else {
+      <span data-testid="balance-remaining">{{ balance.remainingHours.toFixed(2) }}</span>
+    }
   </ng-template>
-  <ng-template appDataTableCell="expires" let-balance>{{ balance.carryForwardExpiresOn ?? '—' }}</ng-template>
+  <ng-template appDataTableCell="expires" let-balance>{{
+    balance.carryForwardExpiresOn ?? '—'
+  }}</ng-template>
 </app-data-table>
