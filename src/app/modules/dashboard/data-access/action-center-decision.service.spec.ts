@@ -6,7 +6,11 @@ import { LocationChangeRequestApiService } from '../../attendance/data-access/lo
 import { TimeTrackingApiService } from '../../attendance/data-access/time-tracking-api.service';
 import { LeaveApprovalApiService } from '../../leave/data-access/leave-approval-api.service';
 import { WorkApprovalsApiService } from '../../work/data-access/work-approvals-api.service';
-import { ActionCenterDecisionService, canDecideInline, rejectReasonRequired } from './action-center-decision.service';
+import {
+  ActionCenterDecisionService,
+  canDecideInline,
+  rejectReasonRequired,
+} from './action-center-decision.service';
 
 describe('ActionCenterDecisionService', () => {
   const ok = () => vi.fn(() => of({}));
@@ -17,10 +21,15 @@ describe('ActionCenterDecisionService', () => {
   function setup(): ActionCenterDecisionService {
     apis = {
       leave: { approve: ok(), reject: ok() },
-      time: { approveCorrection: ok(), rejectCorrection: ok(), approveWorkAreaChangeRequest: ok(), rejectWorkAreaChangeRequest: ok() },
+      time: {
+        approveCorrection: ok(),
+        rejectCorrection: ok(),
+        approveWorkAreaChangeRequest: ok(),
+        rejectWorkAreaChangeRequest: ok(),
+      },
       device: { approve: ok(), reject: ok() },
       location: { approve: ok(), reject: ok() },
-      work: { approveWorkApproval: ok(), rejectWorkApproval: ok() }
+      work: { approveWorkApproval: ok(), rejectWorkApproval: ok() },
     };
     TestBed.configureTestingModule({
       providers: [
@@ -28,8 +37,8 @@ describe('ActionCenterDecisionService', () => {
         { provide: TimeTrackingApiService, useValue: apis['time'] },
         { provide: DeviceChangeRequestApiService, useValue: apis['device'] },
         { provide: LocationChangeRequestApiService, useValue: apis['location'] },
-        { provide: WorkApprovalsApiService, useValue: apis['work'] }
-      ]
+        { provide: WorkApprovalsApiService, useValue: apis['work'] },
+      ],
     });
     return TestBed.inject(ActionCenterDecisionService);
   }
@@ -47,7 +56,9 @@ describe('ActionCenterDecisionService', () => {
 
     expect(apis['leave']['approve']).toHaveBeenCalledWith('l1', { comment: null });
     expect(apis['leave']['reject']).toHaveBeenCalledWith('l1', { reason: 'Busy week' });
-    expect(apis['time']['rejectCorrection']).toHaveBeenCalledWith('c1', { reviewComment: 'Wrong time' });
+    expect(apis['time']['rejectCorrection']).toHaveBeenCalledWith('c1', {
+      reviewComment: 'Wrong time',
+    });
     expect(apis['time']['approveWorkAreaChangeRequest']).toHaveBeenCalledWith('w1', 'ok');
     expect(apis['location']['reject']).toHaveBeenCalledWith('p1', 'No');
     expect(apis['device']['approve']).toHaveBeenCalledWith('d1', null);

@@ -1,4 +1,7 @@
-import { EmployeeDetailAddress, EmployeeListAttendanceSummaryResponse } from '../models/employee.model';
+import {
+  EmployeeDetailAddress,
+  EmployeeListAttendanceSummaryResponse,
+} from '../models/employee.model';
 import { getInitials } from '../../../shared/utils/avatar.utils';
 
 /** Anything carrying an attendance summary - list rows and the full employee detail read alike. */
@@ -13,11 +16,14 @@ export function avatarInitials(name: string): string {
 export function isOverBreak(employee: HasAttendanceSummary): boolean {
   const summary = employee.attendanceSummary;
   if (!summary) return false;
-  return summary.isOverBreakAllowance === true
-    || summary.attendanceStatus === 'over_break'
-    || summary.attentionType === 'over_break'
-    || summary.attendanceStatusLabel?.toLowerCase().includes('over break') === true
-    || (summary.attentionLabel?.toLowerCase().includes('break') === true && summary.attentionLabel?.toLowerCase().includes('exceed') === true);
+  return (
+    summary.isOverBreakAllowance === true ||
+    summary.attendanceStatus === 'over_break' ||
+    summary.attentionType === 'over_break' ||
+    summary.attendanceStatusLabel?.toLowerCase().includes('over break') === true ||
+    (summary.attentionLabel?.toLowerCase().includes('break') === true &&
+      summary.attentionLabel?.toLowerCase().includes('exceed') === true)
+  );
 }
 
 export function attendanceWarningLabel(employee: HasAttendanceSummary): string | null {
@@ -27,7 +33,9 @@ export function attendanceWarningLabel(employee: HasAttendanceSummary): string |
     return 'Over break';
   }
   if (summary.showNotClockedInWarning !== true) return null;
-  return summary.warningLabel?.trim() || summary.attentionLabel?.trim() || 'Still has not clocked in';
+  return (
+    summary.warningLabel?.trim() || summary.attentionLabel?.trim() || 'Still has not clocked in'
+  );
 }
 
 export function attendanceSeverityClass(employee: HasAttendanceSummary): string {
@@ -61,10 +69,17 @@ export function attendanceStatusLabel(employee: HasAttendanceSummary): string | 
 export function breakOverageLabel(employee: HasAttendanceSummary): string | null {
   const summary = employee.attendanceSummary;
   const overageMinutes = summary?.breakOverageMinutes;
-  if (!summary || (summary.isOverBreakAllowance !== true && !(typeof overageMinutes === 'number' && overageMinutes > 0))) {
+  if (
+    !summary ||
+    (summary.isOverBreakAllowance !== true &&
+      !(typeof overageMinutes === 'number' && overageMinutes > 0))
+  ) {
     return null;
   }
-  if (summary.attentionLabel?.toLowerCase().includes('break') && summary.attentionLabel.toLowerCase().includes('exceed')) {
+  if (
+    summary.attentionLabel?.toLowerCase().includes('break') &&
+    summary.attentionLabel.toLowerCase().includes('exceed')
+  ) {
     return null;
   }
   if (typeof overageMinutes !== 'number' || overageMinutes <= 0) return null;
@@ -90,7 +105,9 @@ export function formatTenure(hireDate: string | null | undefined, now: Date = ne
   return yearPart || monthPart || 'New Joiner';
 }
 
-export function primaryLocationLabel(addresses: readonly EmployeeDetailAddress[] | undefined): string {
+export function primaryLocationLabel(
+  addresses: readonly EmployeeDetailAddress[] | undefined,
+): string {
   if (!addresses || addresses.length === 0) return 'Not specified';
   const primary = addresses.find((a) => a.isPrimary) || addresses[0];
   if (!primary || !primary.addressJson) return 'Not specified';

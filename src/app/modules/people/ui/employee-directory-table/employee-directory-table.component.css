@@ -4,12 +4,35 @@
 }
 
 /* Table shell (card rows, header, sort, checkbox column) comes from shared app-data-table; only cell content is styled here. */
-.edt__menu { display: inline-flex; }
-.edt__menu-btn { display: inline-flex; padding: 4px; border: 0; border-radius: 6px; background: transparent; color: var(--color-text-secondary); cursor: pointer; }
-.edt__menu-btn:hover { background: var(--color-surface-secondary); color: var(--color-text-primary); }
-.edt__menu-btn svg { width: 16px; height: 16px; fill: currentColor; }
-.edt__name { font-weight: 600; }
-.edt__manager { display: inline-flex; align-items: center; gap: 8px; }
+.edt__menu {
+  display: inline-flex;
+}
+.edt__menu-btn {
+  display: inline-flex;
+  padding: 4px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--color-text-secondary);
+  cursor: pointer;
+}
+.edt__menu-btn:hover {
+  background: var(--color-surface-secondary);
+  color: var(--color-text-primary);
+}
+.edt__menu-btn svg {
+  width: 16px;
+  height: 16px;
+  fill: currentColor;
+}
+.edt__name {
+  font-weight: 600;
+}
+.edt__manager {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
 
 /* Employee identity cell - carried over from the retired employee-table component. */
 .emp-identity {
@@ -74,7 +97,8 @@
   border-radius: 0.35rem;
   border: 1px solid color-mix(in srgb, var(--color-danger) 25%, transparent);
   /* Tint layered on the card colour: the status tints are translucent and a tooltip must stay opaque. */
-  background: linear-gradient(var(--color-danger-subtle), var(--color-danger-subtle)), var(--color-surface);
+  background:
+    linear-gradient(var(--color-danger-subtle), var(--color-danger-subtle)), var(--color-surface);
   color: var(--color-danger-text);
   font-size: 0.6875rem;
   font-weight: 600;
@@ -84,11 +108,14 @@
   opacity: 0;
   pointer-events: none;
   transform: translate(-50%, -0.2rem);
-  transition: opacity 120ms ease, transform 120ms ease;
+  transition:
+    opacity 120ms ease,
+    transform 120ms ease;
 }
 .emp-avatar-wrapper--caution .emp-attendance-warning-tooltip {
   border-color: color-mix(in srgb, var(--color-warning) 35%, transparent);
-  background: linear-gradient(var(--color-warning-subtle), var(--color-warning-subtle)), var(--color-surface);
+  background:
+    linear-gradient(var(--color-warning-subtle), var(--color-warning-subtle)), var(--color-surface);
   color: var(--color-warning-text);
   box-shadow: 0 4px 12px color-mix(in srgb, var(--color-warning) 25%, transparent);
 }

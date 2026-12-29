@@ -9,7 +9,10 @@ describe('RequestsListComponent', () => {
   let httpMock: HttpTestingController;
 
   beforeEach(async () => {
-    await TestBed.configureTestingModule({ imports: [RequestsListComponent], providers: [provideHttpClient(), provideHttpClientTesting()] }).compileComponents();
+    await TestBed.configureTestingModule({
+      imports: [RequestsListComponent],
+      providers: [provideHttpClient(), provideHttpClientTesting()],
+    }).compileComponents();
     httpMock = TestBed.inject(HttpTestingController);
     fixture = TestBed.createComponent(RequestsListComponent);
   });
@@ -36,9 +39,25 @@ describe('RequestsListComponent', () => {
     httpMock.expectOne((r) => r.url === `${environment.apiUrl}/leave/types`).flush([]);
     fixture.componentInstance.onRowClicked('req-1');
     httpMock.expectOne(`${environment.apiUrl}/leave/requests/req-1/detail`).flush({
-      requestId: 'req-1', employeeId: 'emp-1', employeeName: 'Anu Raman', leaveTypeId: 'type-1', leaveTypeName: 'Annual Leave', leaveTypeCode: 'ANNUAL',
-      startAt: '2026-09-10', endAt: '2026-09-12', totalHours: 3, paidHours: 3, unpaidHours: 0, status: 'pending', reason: null,
-      approvers: [], submissionConflictSnapshotJson: null, currentWarnings: [], remainingHours: 17, canDecide: false, canChangeDecision: false
+      requestId: 'req-1',
+      employeeId: 'emp-1',
+      employeeName: 'Anu Raman',
+      leaveTypeId: 'type-1',
+      leaveTypeName: 'Annual Leave',
+      leaveTypeCode: 'ANNUAL',
+      startAt: '2026-09-10',
+      endAt: '2026-09-12',
+      totalHours: 3,
+      paidHours: 3,
+      unpaidHours: 0,
+      status: 'pending',
+      reason: null,
+      approvers: [],
+      submissionConflictSnapshotJson: null,
+      currentWarnings: [],
+      remainingHours: 17,
+      canDecide: false,
+      canChangeDecision: false,
     });
     await fixture.whenStable();
     expect(fixture.componentInstance.store.detail()?.requestId).toBe('req-1');

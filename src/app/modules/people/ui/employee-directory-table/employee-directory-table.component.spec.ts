@@ -7,10 +7,25 @@ import { MenuItem } from '../../../../shared/ui/dropdown-menu/dropdown-menu.comp
 import { EmployeeDirectoryTableComponent } from './employee-directory-table.component';
 import { EmployeeDirectoryStore } from '../../../work/state/employee-directory.store';
 
-const emp = (id: string, overrides: Partial<EmployeeListItemResponse> = {}): EmployeeListItemResponse => ({
-  id, employeeNumber: `N-${id}`, fullName: `Person ${id}`, email: `${id}@x.com`, departmentId: null, departmentName: 'Dept',
-  positionId: null, positionName: 'Pos', legalEntityId: 'le', legalEntityName: 'Co', employmentTypeLabel: 'Full-time',
-  status: 'active', reportingManagerId: null, reportingManagerName: 'Boss', ...overrides
+const emp = (
+  id: string,
+  overrides: Partial<EmployeeListItemResponse> = {},
+): EmployeeListItemResponse => ({
+  id,
+  employeeNumber: `N-${id}`,
+  fullName: `Person ${id}`,
+  email: `${id}@x.com`,
+  departmentId: null,
+  departmentName: 'Dept',
+  positionId: null,
+  positionName: 'Pos',
+  legalEntityId: 'le',
+  legalEntityName: 'Co',
+  employmentTypeLabel: 'Full-time',
+  status: 'active',
+  reportingManagerId: null,
+  reportingManagerName: 'Boss',
+  ...overrides,
 });
 
 @Component({
@@ -18,54 +33,97 @@ const emp = (id: string, overrides: Partial<EmployeeListItemResponse> = {}): Emp
   imports: [EmployeeDirectoryTableComponent],
   template: `
     <app-employee-directory-table
-      [employees]="employees()" [columns]="columns()" [sortBy]="'department'" [sortDir]="'asc'"
-      [selectedIds]="selected()" [rowMenuItems]="menu"
-      (sortChanged)="sorts.push($event)" (selectionChanged)="toggles.push($event)"
-      (selectAllChanged)="selectAlls.push($event)" (rowAction)="actions.push($event)" />
-  `
+      [employees]="employees()"
+      [columns]="columns()"
+      [sortBy]="'department'"
+      [sortDir]="'asc'"
+      [selectedIds]="selected()"
+      [rowMenuItems]="menu"
+      (sortChanged)="sorts.push($event)"
+      (selectionChanged)="toggles.push($event)"
+      (selectAllChanged)="selectAlls.push($event)"
+      (rowAction)="actions.push($event)"
+    />
+  `,
 })
 class HostComponent {
-  employees = signal<readonly EmployeeListItemResponse[]>([emp('a'), emp('b', { reportingManagerName: null })]);
-  columns = signal<readonly EmployeeColumnDef[]>(EMPLOYEE_COLUMNS.filter((c) => ['employee', 'department', 'reportingManager', 'email'].includes(c.key)));
+  employees = signal<readonly EmployeeListItemResponse[]>([
+    emp('a'),
+    emp('b', { reportingManagerName: null }),
+  ]);
+  columns = signal<readonly EmployeeColumnDef[]>(
+    EMPLOYEE_COLUMNS.filter((c) =>
+      ['employee', 'department', 'reportingManager', 'email'].includes(c.key),
+    ),
+  );
   selected = signal<ReadonlySet<string>>(new Set());
-  menu = (e: EmployeeListItemResponse): MenuItem[] => (e.id === 'a' ? [{ id: 'promote', label: 'Promote' }] : []);
-  sorts: unknown[] = []; toggles: unknown[] = []; selectAlls: unknown[] = []; actions: { employee: EmployeeListItemResponse; actionId: string }[] = [];
+  menu = (e: EmployeeListItemResponse): MenuItem[] =>
+    e.id === 'a' ? [{ id: 'promote', label: 'Promote' }] : [];
+  sorts: unknown[] = [];
+  toggles: unknown[] = [];
+  selectAlls: unknown[] = [];
+  actions: { employee: EmployeeListItemResponse; actionId: string }[] = [];
 }
 
 async function setup() {
-  const cached = new Map<string, { id: string; name: string; initials: string; avatarUrl: string | null }>();
+  const cached = new Map<
+    string,
+    { id: string; name: string; initials: string; avatarUrl: string | null }
+  >();
   const directory = {
     get: vi.fn((id: string) => cached.get(id)),
-    seed: vi.fn((identities: readonly { id: string; name: string; avatarFileId: string | null }[]) => {
-      identities.forEach((identity) => cached.set(identity.id, {
-        id: identity.id,
-        name: identity.name,
-        initials: identity.name.slice(0, 2).toUpperCase(),
-        avatarUrl: identity.avatarFileId ? `https://api.test/files/${identity.avatarFileId}` : null
-      }));
-    }),
+    seed: vi.fn(
+      (identities: readonly { id: string; name: string; avatarFileId: string | null }[]) => {
+        identities.forEach((identity) =>
+          cached.set(identity.id, {
+            id: identity.id,
+            name: identity.name,
+            initials: identity.name.slice(0, 2).toUpperCase(),
+            avatarUrl: identity.avatarFileId
+              ? `https://api.test/files/${identity.avatarFileId}`
+              : null,
+          }),
+        );
+      },
+    ),
     ensureLoaded: vi.fn(async (ids: readonly string[]) => {
-      ids.forEach((id) => cached.set(id, { id, name: 'Boss', initials: 'BO', avatarUrl: `https://api.test/identity/${id}` }));
-    })
+      ids.forEach((id) =>
+        cached.set(id, {
+          id,
+          name: 'Boss',
+          initials: 'BO',
+          avatarUrl: `https://api.test/identity/${id}`,
+        }),
+      );
+    }),
   };
   await TestBed.configureTestingModule({
     imports: [HostComponent],
     providers: [
       { provide: Router, useValue: { navigate: vi.fn() } },
-      { provide: EmployeeDirectoryStore, useValue: directory }
-    ]
+      { provide: EmployeeDirectoryStore, useValue: directory },
+    ],
   }).compileComponents();
   const fixture = TestBed.createComponent(HostComponent);
   fixture.detectChanges();
   const el = fixture.nativeElement as HTMLElement;
   const q = (id: string) => el.querySelector(`[data-testid="${id}"]`) as HTMLElement | null;
-  return { fixture, el, q, host: fixture.componentInstance, directory, router: TestBed.inject(Router) as unknown as { navigate: ReturnType<typeof vi.fn> } };
+  return {
+    fixture,
+    el,
+    q,
+    host: fixture.componentInstance,
+    directory,
+    router: TestBed.inject(Router) as unknown as { navigate: ReturnType<typeof vi.fn> },
+  };
 }
 
 describe('EmployeeDirectoryTableComponent', () => {
   it('renders only the given columns, in order, plus select and menu columns', async () => {
     const { el } = await setup();
-    const headers = Array.from(el.querySelectorAll('thead th')).map((th) => th.textContent!.trim()).filter(Boolean);
+    const headers = Array.from(el.querySelectorAll('thead th'))
+      .map((th) => th.textContent!.trim())
+      .filter(Boolean);
     expect(headers).toEqual(['Employee', 'Department', 'Reporting Manager', 'Email', 'Actions']);
   });
 
@@ -76,7 +134,9 @@ describe('EmployeeDirectoryTableComponent', () => {
 
   it('marks the active sort column and emits the direction chosen from the header menu', async () => {
     const { fixture, q, host } = await setup();
-    expect(q('employee-sort-department')!.closest('th')!.getAttribute('aria-sort')).toBe('ascending');
+    expect(q('employee-sort-department')!.closest('th')!.getAttribute('aria-sort')).toBe(
+      'ascending',
+    );
     const choose = (column: string, dir: 'asc' | 'desc') => {
       q('employee-sort-' + column)!.click();
       fixture.detectChanges();
@@ -85,7 +145,10 @@ describe('EmployeeDirectoryTableComponent', () => {
     };
     choose('department', 'desc');
     choose('employee', 'asc');
-    expect(host.sorts).toEqual([{ sortBy: 'department', sortDir: 'desc' }, { sortBy: 'name', sortDir: 'asc' }]);
+    expect(host.sorts).toEqual([
+      { sortBy: 'department', sortDir: 'desc' },
+      { sortBy: 'name', sortDir: 'asc' },
+    ]);
   });
 
   it('email column is not sortable', async () => {
@@ -108,9 +171,13 @@ describe('EmployeeDirectoryTableComponent', () => {
     const { q, router } = await setup();
     const trigger = q('employee-row-menu-a')!.querySelector('button')!;
     trigger.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
-    q('employee-select-a')!.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+    q('employee-select-a')!.dispatchEvent(
+      new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }),
+    );
     expect(router.navigate).not.toHaveBeenCalled();
-    q('employee-row-a')!.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+    q('employee-row-a')!.dispatchEvent(
+      new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }),
+    );
     expect(router.navigate).toHaveBeenCalledWith(['/people/employees', 'a']);
   });
 
@@ -145,7 +212,10 @@ describe('EmployeeDirectoryTableComponent', () => {
 
   it('shows the green dot only for employees who are online, not for every active account', async () => {
     const { fixture, q, host } = await setup();
-    host.employees.set([emp('on', { status: 'active', isOnline: true }), emp('off', { status: 'active', isOnline: false })]);
+    host.employees.set([
+      emp('on', { status: 'active', isOnline: true }),
+      emp('off', { status: 'active', isOnline: false }),
+    ]);
     fixture.detectChanges();
 
     expect(q('employee-row-on')!.querySelector('[data-testid="employee-online-dot"]')).toBeTruthy();
@@ -163,9 +233,9 @@ describe('EmployeeDirectoryTableComponent', () => {
           workDate: '2026-09-28',
           timezone: 'Asia/Colombo',
           scheduledStartTime: '09:00',
-          warningLabel: 'Still has not clocked in'
-        }
-      })
+          warningLabel: 'Still has not clocked in',
+        },
+      }),
     ]);
     fixture.detectChanges();
 
@@ -174,7 +244,9 @@ describe('EmployeeDirectoryTableComponent', () => {
     expect(warningAvatar.getAttribute('aria-label')).toBe('Still has not clocked in');
     expect(warningAvatar.getAttribute('role')).toBe('img');
     expect(warningAvatar.getAttribute('tabindex')).toBe('0');
-    expect(el.querySelector('.emp-attendance-warning-tooltip')?.textContent).toContain('Still has not clocked in');
+    expect(el.querySelector('.emp-attendance-warning-tooltip')?.textContent).toContain(
+      'Still has not clocked in',
+    );
   });
 
   it('rings the avatar for open alerts, shows the count on hover, and opens them in the Inbox without opening the profile', async () => {
@@ -183,29 +255,45 @@ describe('EmployeeDirectoryTableComponent', () => {
     host.employees.set([
       emp('al', {
         attendanceSummary: {
-          showNotClockedInWarning: false, shouldHaveClockedIn: true, hasClockedInToday: true, workDate: '2026-09-28',
-          timezone: 'Asia/Colombo', scheduledStartTime: '09:00', warningLabel: null, openAlertCount: 21
-        }
+          showNotClockedInWarning: false,
+          shouldHaveClockedIn: true,
+          hasClockedInToday: true,
+          workDate: '2026-09-28',
+          timezone: 'Asia/Colombo',
+          scheduledStartTime: '09:00',
+          warningLabel: null,
+          openAlertCount: 21,
+        },
       }),
       emp('none', {
         attendanceSummary: {
-          showNotClockedInWarning: false, shouldHaveClockedIn: true, hasClockedInToday: true, workDate: '2026-09-28',
-          timezone: 'Asia/Colombo', scheduledStartTime: '09:00', warningLabel: null, openAlertCount: 0
-        }
-      })
+          showNotClockedInWarning: false,
+          shouldHaveClockedIn: true,
+          hasClockedInToday: true,
+          workDate: '2026-09-28',
+          timezone: 'Asia/Colombo',
+          scheduledStartTime: '09:00',
+          warningLabel: null,
+          openAlertCount: 0,
+        },
+      }),
     ]);
     fixture.detectChanges();
 
     const chips = el.querySelectorAll('[data-testid="employee-open-alerts"]');
     expect(chips).toHaveLength(1);
     expect(chips[0].classList).toContain('emp-avatar-wrapper--caution');
-    expect(chips[0].querySelector('.emp-attendance-warning-tooltip')?.textContent).toContain('21 open alerts');
+    expect(chips[0].querySelector('.emp-attendance-warning-tooltip')?.textContent).toContain(
+      '21 open alerts',
+    );
     expect(chips[0].getAttribute('aria-label')).toContain('21 open alerts');
     expect(el.querySelector('.emp-open-alerts')).toBeNull();
     (chips[0] as HTMLElement).click();
 
     expect(router.navigate).toHaveBeenCalledTimes(1);
-    expect(router.navigate).toHaveBeenCalledWith(['/inbox'], { queryParams: { tab: 'alerts', employee: 'al' } });
+    expect(router.navigate).toHaveBeenCalledWith(['/inbox'], {
+      queryParams: { tab: 'alerts', employee: 'al' },
+    });
   });
 
   it('shows a warning-severity attention label as a yellow avatar tooltip instead of an inline pill', async () => {
@@ -221,9 +309,9 @@ describe('EmployeeDirectoryTableComponent', () => {
           scheduledStartTime: '09:00',
           warningLabel: null,
           attentionLabel: 'Clocked in without completing the checklist',
-          attentionSeverity: 'warning'
-        }
-      })
+          attentionSeverity: 'warning',
+        },
+      }),
     ]);
     fixture.detectChanges();
 
@@ -231,7 +319,9 @@ describe('EmployeeDirectoryTableComponent', () => {
     expect(avatar).not.toBeNull();
     expect(el.querySelector('.emp-avatar-wrapper--warning')).toBeNull();
     expect(avatar.getAttribute('aria-label')).toBe('Clocked in without completing the checklist');
-    expect(el.querySelector('.emp-attendance-warning-tooltip')?.textContent).toContain('Clocked in without completing the checklist');
+    expect(el.querySelector('.emp-attendance-warning-tooltip')?.textContent).toContain(
+      'Clocked in without completing the checklist',
+    );
     expect(el.querySelector('.emp-attention-indicator')).toBeNull();
   });
 
@@ -247,8 +337,8 @@ describe('EmployeeDirectoryTableComponent', () => {
       emp('photo', {
         avatarFileId: 'employee-avatar',
         reportingManagerId: 'manager-1',
-        reportingManagerName: 'Manager One'
-      })
+        reportingManagerName: 'Manager One',
+      }),
     ]);
     fixture.detectChanges();
     await fixture.whenStable();
