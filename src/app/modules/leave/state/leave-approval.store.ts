@@ -10,9 +10,12 @@ import {
   LeaveApprovalDetailResponse,
   LeaveRequestAllListFilter,
   LeaveRequestAllListItemResponse,
-  RejectLeaveRequestRequest
+  RejectLeaveRequestRequest,
 } from '../models/leave-approval.model';
-import { CancelLeaveRequestRequest, CancelLeaveRequestResponse } from '../models/leave-request.model';
+import {
+  CancelLeaveRequestRequest,
+  CancelLeaveRequestResponse,
+} from '../models/leave-request.model';
 
 export interface LeaveApprovalState {
   readonly all: readonly LeaveRequestAllListItemResponse[];
@@ -41,7 +44,7 @@ const initialState: LeaveApprovalState = {
   deciding: false,
   decideError: null,
   cancelling: false,
-  cancelDialogError: null
+  cancelDialogError: null,
 };
 
 export const LeaveApprovalStore = signalStore(
@@ -58,7 +61,10 @@ export const LeaveApprovalStore = signalStore(
         const all = await firstValueFrom(api.listAll(store.allFilter()));
         patchState(store, { all, allLoading: false });
       } catch (err) {
-        patchState(store, { allLoading: false, allError: toSafeErrorMessage(err, 'Failed to load requests.') });
+        patchState(store, {
+          allLoading: false,
+          allError: toSafeErrorMessage(err, 'Failed to load requests.'),
+        });
       }
     },
     /** Reloads the table and the open request after someone else changed one, without the loading state. */
@@ -69,8 +75,10 @@ export const LeaveApprovalStore = signalStore(
       const [all, detail] = await Promise.all([
         firstValueFrom(api.listAll(filter)).catch(() => null),
         open
-          ? firstValueFrom(source === 'ledger' ? api.getLedgerDetail(open) : api.getDetail(open)).catch(() => null)
-          : null
+          ? firstValueFrom(
+              source === 'ledger' ? api.getLedgerDetail(open) : api.getDetail(open),
+            ).catch(() => null)
+          : null,
       ]);
       // A filter picked meanwhile loads its own rows; these belong to the old one.
       if (all && store.allFilter() === filter) patchState(store, { all });
@@ -79,27 +87,41 @@ export const LeaveApprovalStore = signalStore(
     async loadDetail(requestId: string, source: 'approval' | 'ledger' = 'approval'): Promise<void> {
       patchState(store, { detailLoading: true, detailError: null, detailSource: source });
       try {
-        const detail = await firstValueFrom(source === 'ledger' ? api.getLedgerDetail(requestId) : api.getDetail(requestId));
+        const detail = await firstValueFrom(
+          source === 'ledger' ? api.getLedgerDetail(requestId) : api.getDetail(requestId),
+        );
         patchState(store, { detail, detailLoading: false });
       } catch (err) {
-        patchState(store, { detailLoading: false, detailError: toSafeErrorMessage(err, 'Failed to load this request.') });
+        patchState(store, {
+          detailLoading: false,
+          detailError: toSafeErrorMessage(err, 'Failed to load this request.'),
+        });
       }
     },
     clearDetail(): void {
       patchState(store, { detail: null, detailError: null });
     },
-    async approve(requestId: string, payload: ApproveLeaveRequestRequest): Promise<LeaveApprovalDecisionResponse | null> {
+    async approve(
+      requestId: string,
+      payload: ApproveLeaveRequestRequest,
+    ): Promise<LeaveApprovalDecisionResponse | null> {
       return this.decide(() => api.approve(requestId, payload), requestId);
     },
-    async reject(requestId: string, payload: RejectLeaveRequestRequest): Promise<LeaveApprovalDecisionResponse | null> {
+    async reject(
+      requestId: string,
+      payload: RejectLeaveRequestRequest,
+    ): Promise<LeaveApprovalDecisionResponse | null> {
       return this.decide(() => api.reject(requestId, payload), requestId);
     },
-    async changeDecision(requestId: string, payload: ChangeLeaveDecisionRequest): Promise<LeaveApprovalDecisionResponse | null> {
+    async changeDecision(
+      requestId: string,
+      payload: ChangeLeaveDecisionRequest,
+    ): Promise<LeaveApprovalDecisionResponse | null> {
       return this.decide(() => api.changeDecision(requestId, payload), requestId);
     },
     async decide(
       call: () => ReturnType<LeaveApprovalApiService['approve']>,
-      requestId: string
+      requestId: string,
     ): Promise<LeaveApprovalDecisionResponse | null> {
       patchState(store, { deciding: true, decideError: null });
       try {
@@ -110,11 +132,17 @@ export const LeaveApprovalStore = signalStore(
         if (source === 'ledger') await this.loadAll();
         return result;
       } catch (err) {
-        patchState(store, { deciding: false, decideError: toSafeErrorMessage(err, 'Failed to record your decision.') });
+        patchState(store, {
+          deciding: false,
+          decideError: toSafeErrorMessage(err, 'Failed to record your decision.'),
+        });
         return null;
       }
     },
-    async cancel(requestId: string, payload: CancelLeaveRequestRequest): Promise<CancelLeaveRequestResponse | null> {
+    async cancel(
+      requestId: string,
+      payload: CancelLeaveRequestRequest,
+    ): Promise<CancelLeaveRequestResponse | null> {
       patchState(store, { cancelling: true, cancelDialogError: null });
       try {
         const result = await firstValueFrom(api.cancel(requestId, payload));
@@ -122,9 +150,12 @@ export const LeaveApprovalStore = signalStore(
         await this.loadAll();
         return result;
       } catch (err) {
-        patchState(store, { cancelling: false, cancelDialogError: toSafeErrorMessage(err, 'Failed to cancel this request.') });
+        patchState(store, {
+          cancelling: false,
+          cancelDialogError: toSafeErrorMessage(err, 'Failed to cancel this request.'),
+        });
         return null;
       }
-    }
-  }))
+    },
+  })),
 );

@@ -221,10 +221,7 @@ export class LeavePolicyFormWizardComponent {
         before && !options.some((o) => o.value === value) ? [{ value, label: before.name }] : [];
       return {
         value,
-        options: [
-          ...options.filter((o) => o.value === value || !picked.includes(o.value)),
-          ...own,
-        ],
+        options: [...options.filter((o) => o.value === value || !picked.includes(o.value)), ...own],
         warning:
           before && !before.canApprove
             ? `${before.name} can no longer approve time off, so HR approves instead. Choose someone else.`
@@ -345,9 +342,7 @@ export class LeavePolicyFormWizardComponent {
     this.approvers.update((list) => (list.length < this.maxApprovers ? [...list, ''] : list));
   }
   removeApprover(index: number): void {
-    this.approvers.update((list) =>
-      list.length > 1 ? list.filter((_, i) => i !== index) : list,
-    );
+    this.approvers.update((list) => (list.length > 1 ? list.filter((_, i) => i !== index) : list));
   }
   moveApproverUp(index: number): void {
     this.approvers.update((list) =>

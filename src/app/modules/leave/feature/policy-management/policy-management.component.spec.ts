@@ -14,28 +14,55 @@ import { PolicyManagementComponent } from './policy-management.component';
 
 describe('PolicyManagementComponent', () => {
   const departmentList = vi.fn(() => of({ items: [{ id: 'd1', name: 'Sales' }] }));
-  const maya = { employeeId: 'e-maya', name: 'Maya Silva', positionName: 'HR Manager', avatarFileId: null };
+  const maya = {
+    employeeId: 'e-maya',
+    name: 'Maya Silva',
+    positionName: 'HR Manager',
+    avatarFileId: null,
+  };
   function setup(query: Record<string, string> = {}) {
     const policy = {
-      items: signal([]), selectedPolicy: signal(null), loading: signal(false), loadError: signal(null),
-      saving: signal(false), actionError: signal(null), conflicts: signal([]),
-      loadPolicies: vi.fn(async () => {}), loadPolicy: vi.fn(async () => {}), create: vi.fn(async () => 'saved'),
-      saveEdit: vi.fn(async () => 'saved'), deleteVersion: vi.fn(async () => 'saved'), setActive: vi.fn(async () => 'saved'),
-      clone: vi.fn(async () => 'saved'), clearConflicts: vi.fn()
+      items: signal([]),
+      selectedPolicy: signal(null),
+      loading: signal(false),
+      loadError: signal(null),
+      saving: signal(false),
+      actionError: signal(null),
+      conflicts: signal([]),
+      loadPolicies: vi.fn(async () => {}),
+      loadPolicy: vi.fn(async () => {}),
+      create: vi.fn(async () => 'saved'),
+      saveEdit: vi.fn(async () => 'saved'),
+      deleteVersion: vi.fn(async () => 'saved'),
+      setActive: vi.fn(async () => 'saved'),
+      clone: vi.fn(async () => 'saved'),
+      clearConflicts: vi.fn(),
     };
     TestBed.configureTestingModule({
       providers: [
         provideRouter([]),
-        { provide: ActivatedRoute, useValue: { snapshot: { queryParamMap: convertToParamMap(query) } } },
-        { provide: PermissionService, useValue: { hasPermission: () => true, hasAnyPermission: () => true } },
+        {
+          provide: ActivatedRoute,
+          useValue: { snapshot: { queryParamMap: convertToParamMap(query) } },
+        },
+        {
+          provide: PermissionService,
+          useValue: { hasPermission: () => true, hasAnyPermission: () => true },
+        },
         { provide: NotificationService, useValue: { error: vi.fn(), success: vi.fn() } },
-        { provide: LegalEntityApiService, useValue: { getLegalEntities: () => of([{ id: 'le1', name: 'Dapi Technologies' }]) } },
+        {
+          provide: LegalEntityApiService,
+          useValue: { getLegalEntities: () => of([{ id: 'le1', name: 'Dapi Technologies' }]) },
+        },
         { provide: DepartmentApiService, useValue: { listFlat: departmentList } },
-        { provide: PositionApiService, useValue: { listFlat: () => of({ items: [{ id: 'p1', name: 'Developer' }] }) } },
+        {
+          provide: PositionApiService,
+          useValue: { listFlat: () => of({ items: [{ id: 'p1', name: 'Developer' }] }) },
+        },
         { provide: LeavePolicyApiService, useValue: { approverOptions: () => of([maya]) } },
         { provide: LeavePolicyStore, useValue: policy },
-        { provide: LeaveTypeStore, useValue: { items: signal([]), load: async () => {} } }
-      ]
+        { provide: LeaveTypeStore, useValue: { items: signal([]), load: async () => {} } },
+      ],
     });
     vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
     const fixture = TestBed.createComponent(PolicyManagementComponent);
@@ -46,9 +73,15 @@ describe('PolicyManagementComponent', () => {
   it('loads companies, departments and positions for the wizard', async () => {
     const { fixture } = setup();
     await new Promise((resolve) => setTimeout(resolve, 0));
-    expect(fixture.componentInstance.legalEntities()).toEqual([{ id: 'le1', name: 'Dapi Technologies' }]);
-    expect(fixture.componentInstance.departmentOptions()).toEqual([{ value: 'd1', label: 'Sales' }]);
-    expect(fixture.componentInstance.positionOptions()).toEqual([{ value: 'p1', label: 'Developer' }]);
+    expect(fixture.componentInstance.legalEntities()).toEqual([
+      { id: 'le1', name: 'Dapi Technologies' },
+    ]);
+    expect(fixture.componentInstance.departmentOptions()).toEqual([
+      { value: 'd1', label: 'Sales' },
+    ]);
+    expect(fixture.componentInstance.positionOptions()).toEqual([
+      { value: 'p1', label: 'Developer' },
+    ]);
     expect(fixture.componentInstance.approverOptions()).toEqual([maya]);
     // The org list endpoints reject page sizes above 100.
     expect(departmentList).toHaveBeenCalledWith('le1', { page: 1, pageSize: 100 });
@@ -57,7 +90,10 @@ describe('PolicyManagementComponent', () => {
   it('closes the wizard without saving when an edit changed nothing', async () => {
     const { fixture, policy } = setup();
     fixture.componentInstance.openEdit();
-    await fixture.componentInstance.onSaveEdit({ policyId: 'p1', edit: { details: null, version: null, assignments: null, replaceConflicts: false } });
+    await fixture.componentInstance.onSaveEdit({
+      policyId: 'p1',
+      edit: { details: null, version: null, assignments: null, replaceConflicts: false },
+    });
     expect(policy.saveEdit).not.toHaveBeenCalled();
     expect(fixture.componentInstance.wizardMode()).toBeNull();
   });
@@ -66,7 +102,14 @@ describe('PolicyManagementComponent', () => {
     const { fixture, policy } = setup();
     policy.create.mockResolvedValueOnce('conflicts');
     fixture.componentInstance.openCreate();
-    await fixture.componentInstance.onCreate({ leaveTypeId: 't', name: 'x', description: null, rules: {} as never, assignments: [], replaceConflicts: false });
+    await fixture.componentInstance.onCreate({
+      leaveTypeId: 't',
+      name: 'x',
+      description: null,
+      rules: {} as never,
+      assignments: [],
+      replaceConflicts: false,
+    });
     expect(fixture.componentInstance.wizardMode()).toBe('create');
   });
 
@@ -86,7 +129,7 @@ describe('PolicyManagementComponent', () => {
     const { fixture, policy } = setup({ type: 'lt1', new: '1' });
     policy.items.set([
       { id: 'a', name: 'Annual', leaveTypeId: 'lt1', leaveTypeName: 'Annual Leave' },
-      { id: 'b', name: 'Sick', leaveTypeId: 'lt2', leaveTypeName: 'Sick Leave' }
+      { id: 'b', name: 'Sick', leaveTypeId: 'lt2', leaveTypeName: 'Sick Leave' },
     ] as never);
     const page = fixture.componentInstance;
     expect(page.visiblePolicies().map((p) => p.id)).toEqual(['a']);
