@@ -48,6 +48,7 @@ import {
   NewGroupChoice,
   NewGroupDialogComponent,
 } from '../../ui/new-group-dialog/new-group-dialog.component';
+import { InformOthersDialogComponent } from '../../../leave/ui/inform-others-dialog/inform-others-dialog.component';
 import {
   ForwardDialogComponent,
   ForwardTargets,
@@ -100,6 +101,9 @@ export function faceEvidenceFor(
  * URLs: /inbox/direct/direct/:pairId and /inbox/group/group/:id open a chat; /inbox/:source/:kind/:id of a request or
  * alert (bell, links) opens the chat it is worked on in, with that case selected (?case=).
  */
+/** The approved request's "Inform others" button (LeaveInboxActions.InformOthers). */
+const INFORM_OTHERS = 'inform_others';
+
 @Component({
   selector: 'app-inbox-page',
   standalone: true,
@@ -115,6 +119,7 @@ export function faceEvidenceFor(
     PersonCasesViewComponent,
     ForwardDialogComponent,
     TabsComponent,
+    InformOthersDialogComponent,
   ],
   // The open chat: shared by the conversation panel and the details. The open person's history: the details panel.
   providers: [ConversationStore, InboxPersonCasesStore],
@@ -417,6 +422,12 @@ export function faceEvidenceFor(
       [error]="forwardError()"
       (send)="forward($event)"
       (closed)="forwarding.set(null)"
+    />
+    <app-inform-others-dialog
+      [requestId]="informTarget()?.requestId ?? null"
+      [afterApproval]="informTarget()?.afterApproval ?? false"
+      (sent)="onInformed()"
+      (closed)="informTarget.set(null)"
     />
     <app-approval-delegate-modal [open]="delegateOpen()" (closed)="chats.setDelegateOpen(false)" />
   `,
@@ -801,6 +812,10 @@ export class InboxPageComponent implements OnInit {
     people: PeoplePickerOption[];
   } | null>(null);
   protected readonly groupBusy = signal(false);
+  /** The approved time off to tell others about, and whether the popup came by itself after approving it. */
+  protected readonly informTarget = signal<{ requestId: string; afterApproval: boolean } | null>(
+    null,
+  );
   protected readonly groupError = signal<string | null>(null);
   /** The case card or chat message being forwarded (the picker is open). */
   protected readonly forwarding = signal<
@@ -1222,7 +1237,11 @@ export class InboxPageComponent implements OnInit {
 
   protected onCardAction(event: InboxCardAction): void {
     const ref = this.selectedCase();
-    if (ref) void this.runAction(ref, event.key, event.body);
+    if (!ref) return;
+    // Telling people is not a decision: it has its own popup and endpoint.
+    if (event.key === INFORM_OTHERS)
+      this.informTarget.set({ requestId: ref.id, afterApproval: false });
+    else void this.runAction(ref, event.key, event.body);
   }
 
   private async runAction(
@@ -1235,9 +1254,22 @@ export class InboxPageComponent implements OnInit {
       this.notifications.success('Done');
       this.caseVersion.update((v) => v + 1);
       void this.chats.load();
+      // The server offers it only once every approval step is done.
+      const detail = this.store.detail();
+      if (
+        (key === 'approve' || key === 'change_decision') &&
+        sameRef(detail?.item, ref) &&
+        detail?.item.availableActions.some((a) => a.key === INFORM_OTHERS)
+      )
+        this.informTarget.set({ requestId: ref.id, afterApproval: true });
     } else {
       this.notifications.error(this.store.actionError() ?? 'The action failed.');
     }
+  }
+
+  /** The details then show who was told. */
+  protected onInformed(): void {
+    void this.store.refresh();
   }
 
   protected openTarget(target: InboxTargetDto): void {

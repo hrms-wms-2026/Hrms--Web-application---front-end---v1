@@ -63,4 +63,29 @@ describe('RequestsListComponent', () => {
     expect(fixture.componentInstance.store.detail()?.requestId).toBe('req-1');
     expect(fixture.componentInstance.canDecide()).toBe(false);
   });
+
+  const decision = (canInformOthers: boolean) =>
+    ({
+      requestId: 'req-1',
+      status: canInformOthers ? 'approved' : 'pending',
+      canInformOthers,
+    }) as never;
+
+  it.each([true, false])(
+    'after approving, asks to let others know only when the approval is final (%s)',
+    async (final) => {
+      fixture.detectChanges();
+      httpMock.expectOne((r) => r.url === `${environment.apiUrl}/leave/requests/all`).flush([]);
+      httpMock.expectOne((r) => r.url === `${environment.apiUrl}/leave/types`).flush([]);
+      const page = fixture.componentInstance;
+      vi.spyOn(page.store, 'detail').mockReturnValue({ requestId: 'req-1' } as never);
+      vi.spyOn(page.store, 'approve').mockResolvedValue(decision(final));
+
+      await page.onDecision({ kind: 'approve', comment: null });
+
+      expect(page.informTarget()).toEqual(
+        final ? { requestId: 'req-1', afterApproval: true } : null,
+      );
+    },
+  );
 });

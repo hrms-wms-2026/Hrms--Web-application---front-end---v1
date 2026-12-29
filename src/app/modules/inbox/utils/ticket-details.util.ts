@@ -158,6 +158,8 @@ function leaveSections(detail: InboxItemDetailDto): TicketSections {
     const [verb, ...rest] = decided.split(' on ');
     rows.push({ key: 'decided_on', label: `${verb} on`, value: rest.join(' on '), icon: 'clock' });
   }
+  const told = detail.facts?.find((f) => f.label === 'People told');
+  if (told) rows.push({ key: 'people_told', label: told.label, value: told.value, icon: 'info' });
   const reason = row('reason')?.after;
   return {
     title: 'Request details',

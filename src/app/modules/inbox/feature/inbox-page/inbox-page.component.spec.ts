@@ -200,6 +200,31 @@ describe('InboxPageComponent', () => {
     });
   });
 
+  it.each([
+    [true, 'approve', { requestId: 'l1', afterApproval: true }],
+    [false, 'approve', null],
+    [true, 'escalate', null],
+  ])(
+    'asks to let others know only after the final approval (offered: %s, action: %s)',
+    async (offered, key, expected) => {
+      const { fixture } = await render();
+      const ref = { source: 'leave', kind: 'request', id: 'l1' };
+      const page = fixture.componentInstance as unknown as {
+        store: Record<'runAction' | 'detail', () => unknown>;
+        runAction(target: typeof ref, action: string, body: object): Promise<void>;
+        informTarget(): unknown;
+      };
+      vi.spyOn(page.store, 'runAction').mockResolvedValue(true);
+      vi.spyOn(page.store, 'detail').mockReturnValue({
+        item: { ...ref, availableActions: offered ? [{ key: 'inform_others' }] : [] },
+      });
+
+      await page.runAction(ref, key, {});
+
+      expect(page.informTarget()).toEqual(expected);
+    },
+  );
+
   it('names the open chat in the breadcrumb; History (from the info panel) replaces the chat until "Back to chats"', async () => {
     const { fixture, el } = await render();
     expect(el.querySelector('app-breadcrumb-header')!.textContent).not.toContain('Person c1');

@@ -60,7 +60,14 @@
   [loading]="store.detailLoading()"
   [loadError]="store.detailError()"
   (decisionRequested)="onDecision($event)"
+  (informRequested)="onInformRequested($event)"
   (closed)="closeDetail()"
+/>
+
+<app-inform-others-dialog
+  [requestId]="informTarget()?.requestId ?? null"
+  [afterApproval]="informTarget()?.afterApproval ?? false"
+  (closed)="informTarget.set(null)"
 />
 
 <app-leave-cancel-confirm-dialog

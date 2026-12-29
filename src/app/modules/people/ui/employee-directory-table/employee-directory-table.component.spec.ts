@@ -325,6 +325,38 @@ describe('EmployeeDirectoryTableComponent', () => {
     expect(el.querySelector('.emp-attention-indicator')).toBeNull();
   });
 
+  it('shows someone on time off with a calm blue ring, not a warning', async () => {
+    const { fixture, el, host } = await setup();
+    host.employees.set([emp('away', { attendanceSummary: null, timeOffUntil: '2099-01-07' })]);
+    fixture.detectChanges();
+
+    const avatar = el.querySelector('.emp-avatar-wrapper--time-off') as HTMLElement;
+    expect(avatar.getAttribute('aria-label')).toBe('On time off until 7 Jan 2099');
+    expect(avatar.querySelector('[role="tooltip"]')?.textContent).toBe(
+      'On time off until 7 Jan 2099',
+    );
+    expect(
+      el.querySelector('.emp-avatar-wrapper--warning, .emp-avatar-wrapper--caution'),
+    ).toBeNull();
+  });
+
+  it('keeps the alert colour and adds the time off to its text', async () => {
+    const { fixture, el, host } = await setup();
+    host.employees.set([
+      emp('both', {
+        timeOffUntil: '2099-01-07',
+        attendanceSummary: { openAlertCount: 2 } as EmployeeListItemResponse['attendanceSummary'],
+      }),
+    ]);
+    fixture.detectChanges();
+
+    const avatar = el.querySelector('.emp-avatar-wrapper--caution') as HTMLElement;
+    expect(avatar.querySelector('[role="tooltip"]')?.textContent).toBe(
+      'On time off until 7 Jan 2099 · 2 open alerts',
+    );
+    expect(el.querySelector('.emp-avatar-wrapper--time-off')).toBeNull();
+  });
+
   it('does not render warning ring or tooltip when employee is not in warning state', async () => {
     const { el } = await setup();
     expect(el.querySelector('.emp-avatar-wrapper--warning')).toBeNull();

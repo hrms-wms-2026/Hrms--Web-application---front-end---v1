@@ -4,9 +4,15 @@ import { DeviceChangeRequestApiService } from '../../attendance/data-access/devi
 import { LocationChangeRequestApiService } from '../../attendance/data-access/location-change-request-api.service';
 import { TimeTrackingApiService } from '../../attendance/data-access/time-tracking-api.service';
 import { LeaveApprovalApiService } from '../../leave/data-access/leave-approval-api.service';
+import { LeaveApprovalDecisionResponse } from '../../leave/models/leave-approval.model';
 import { WorkApprovalsApiService } from '../../work/data-access/work-approvals-api.service';
 
 export type ApprovalDecision = 'approve' | 'reject';
+
+export interface ApprovalOutcome {
+  /** Time off that is now approved for good: ask whether to let others know. */
+  canInformOthers: boolean;
+}
 
 /** Sources whose reject needs a reason on their own approval page - the inbox asks for one too. */
 const REASON_REQUIRED_ON_REJECT = new Set([
@@ -56,9 +62,15 @@ export class ActionCenterDecisionService {
     entityId: string,
     decision: ApprovalDecision,
     comment: string | null,
-  ): Promise<void> {
+  ): Promise<ApprovalOutcome> {
     return firstValueFrom(
-      this.request(sourceKey, entityId, decision, comment).pipe(map(() => undefined)),
+      this.request(sourceKey, entityId, decision, comment).pipe(
+        map((response) => ({
+          canInformOthers:
+            sourceKey === 'leave.approval' &&
+            (response as LeaveApprovalDecisionResponse | null)?.canInformOthers === true,
+        })),
+      ),
     );
   }
 

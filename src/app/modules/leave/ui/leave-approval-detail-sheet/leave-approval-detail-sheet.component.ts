@@ -57,6 +57,7 @@ export class LeaveApprovalDetailSheetComponent {
   @Input() loading = false;
   @Input() loadError: string | null = null;
   @Output() decisionRequested = new EventEmitter<LeaveApprovalDecisionRequest>();
+  @Output() informRequested = new EventEmitter<string>();
   @Output() closed = new EventEmitter<void>();
 
   readonly activeAction = signal<ActionPanel>(null);

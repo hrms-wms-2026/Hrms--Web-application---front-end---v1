@@ -29,6 +29,7 @@ import {
   LeaveApprovalDetailSheetComponent,
 } from '../../ui/leave-approval-detail-sheet/leave-approval-detail-sheet.component';
 
+import { InformOthersDialogComponent } from '../../ui/inform-others-dialog/inform-others-dialog.component';
 import { TimeOffSettingsTabsComponent } from '../../ui/time-off-settings-tabs/time-off-settings-tabs.component';
 @Component({
   selector: 'app-requests-list',
@@ -45,6 +46,7 @@ import { TimeOffSettingsTabsComponent } from '../../ui/time-off-settings-tabs/ti
     LeaveCancelConfirmDialogComponent,
     LeaveRequestAllTableComponent,
     LeaveApprovalDetailSheetComponent,
+    InformOthersDialogComponent,
   ],
   templateUrl: './requests-list.component.html',
   styleUrls: ['../../ui/time-off-chrome.css', './requests-list.component.css'],
@@ -138,6 +140,14 @@ export class RequestsListComponent {
     });
   }
 
+  /** The approved request to tell others about, and whether the popup came by itself after approving it. */
+  readonly informTarget = signal<{ requestId: string; afterApproval: boolean } | null>(null);
+
+  onInformRequested(requestId: string): void {
+    this.closeDetail();
+    this.informTarget.set({ requestId, afterApproval: false });
+  }
+
   onRowClicked(requestId: string): void {
     this.detailOpen.set(true);
     void this.store.loadDetail(requestId, 'ledger');
@@ -171,6 +181,7 @@ export class RequestsListComponent {
     if (result) {
       this.notificationService.success(decisionMessage(event));
       this.closeDetail();
+      if (result.canInformOthers) this.informTarget.set({ requestId, afterApproval: true });
     } else {
       this.notificationService.error(this.store.decideError() ?? 'Failed to record your decision.');
     }

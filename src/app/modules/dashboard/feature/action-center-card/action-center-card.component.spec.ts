@@ -1,10 +1,11 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { Router } from '@angular/router';
-import { Observable, of, Subject, throwError } from 'rxjs';
+import { NEVER, Observable, of, Subject, throwError } from 'rxjs';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { AuthStore } from '../../../../core/auth/state/auth.store';
 import { NotificationService } from '../../../../core/services/notification.service';
+import { LeaveApprovalApiService } from '../../../leave/data-access/leave-approval-api.service';
 import { ActionCenterDecisionService } from '../../data-access/action-center-decision.service';
 import { MyTeamActionItemsApiService } from '../../data-access/my-team-action-items-api.service';
 import { MyTeamDeepLinkService } from '../../data-access/my-team-deep-link.service';
@@ -113,6 +114,7 @@ describe('ActionCenterCardComponent', () => {
   let navigate: ReturnType<typeof vi.fn>;
   let deepLinkNavigate: ReturnType<typeof vi.fn>;
   let decide: ReturnType<typeof vi.fn>;
+  const getInformOptions = vi.fn(() => NEVER);
   let notify: { success: ReturnType<typeof vi.fn>; error: ReturnType<typeof vi.fn> };
 
   afterEach(() => {
@@ -136,6 +138,7 @@ describe('ActionCenterCardComponent', () => {
       { provide: Router, useValue: { navigate } },
       { provide: MyTeamDeepLinkService, useValue: { navigate: deepLinkNavigate } },
       { provide: ActionCenterDecisionService, useValue: { decide } },
+      { provide: LeaveApprovalApiService, useValue: { getInformOptions } },
       { provide: NotificationService, useValue: notify },
       { provide: AuthStore, useValue: { employeeId: () => null } },
       ...(initialReady
@@ -149,7 +152,7 @@ describe('ActionCenterCardComponent', () => {
       caps?: MyTeamCapabilitiesResponse;
       actionItems?: TeamActionItemsResponse | 'error' | Observable<TeamActionItemsResponse>;
       ledProgress?: LedWorkProgressResponse;
-      decideImpl?: () => Promise<void>;
+      decideImpl?: () => Promise<{ canInformOthers: boolean }>;
       initialReady?: DashboardWidgetInitialReadyRef;
     } = {},
   ): Promise<{
@@ -159,7 +162,8 @@ describe('ActionCenterCardComponent', () => {
   }> {
     navigate = vi.fn();
     deepLinkNavigate = vi.fn();
-    decide = vi.fn(options.decideImpl ?? (() => Promise.resolve()));
+    getInformOptions.mockClear();
+    decide = vi.fn(options.decideImpl ?? (() => Promise.resolve({ canInformOthers: false })));
     notify = { success: vi.fn(), error: vi.fn() };
     const actionItemsResult = options.actionItems ?? { legalEntityId: 'le-1', sources: [] };
     const getActionItems = vi.fn(() => {
@@ -535,6 +539,27 @@ describe('ActionCenterCardComponent', () => {
       expect(notify.error).toHaveBeenCalledWith('Already decided by Ravi.');
       expect(tags(el)).toContain('Objective');
     });
+
+    it.each([true, false])(
+      'after approving time off, asks to let others know only when that is allowed (%s)',
+      async (canInformOthers) => {
+        const { fixture, el } = await setup({
+          caps: capabilities({ canReviewPeopleApprovals: true }),
+          actionItems: {
+            legalEntityId: 'le-1',
+            sources: [source({ pendingCount: 1, topItems: [item('leave.approval', 'l1', 2)] })],
+          },
+          decideImpl: () => Promise.resolve({ canInformOthers }),
+        });
+        click(fixture, el, '[data-testid="action-center-approve"]');
+        click(fixture, el, '[data-testid="action-center-decision-confirm"]');
+        await fixture.whenStable();
+        fixture.detectChanges();
+
+        expect(decide).toHaveBeenCalledWith('leave.approval', 'l1', 'approve', null);
+        expect(getInformOptions.mock.calls).toEqual(canInformOthers ? [['l1']] : []);
+      },
+    );
 
     it('cancels without deciding', async () => {
       const { fixture, el } = await setup({

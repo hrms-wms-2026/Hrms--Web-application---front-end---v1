@@ -3,6 +3,9 @@ import { Observable } from 'rxjs';
 import { ApiClient } from '../../../shared/data-access/api-client';
 import {
   ApproveLeaveRequestRequest,
+  InformOthersRequest,
+  InformPersonResponse,
+  TimeOffInformOptionsResponse,
   ChangeLeaveDecisionRequest,
   LeaveApprovalDecisionResponse,
   LeaveApprovalDetailResponse,
@@ -72,6 +75,23 @@ export class LeaveApprovalApiService {
       `/leave/requests/${requestId}/change-decision`,
       payload,
     );
+  }
+
+  getInformOptions(requestId: string): Observable<TimeOffInformOptionsResponse> {
+    return this.api.get<TimeOffInformOptionsResponse>(`/leave/requests/${requestId}/inform-others`);
+  }
+
+  /** Tells the picked people that this person is away (never why). */
+  informOthers(requestId: string, payload: InformOthersRequest): Observable<{ toldCount: number }> {
+    return this.api.post<{ toldCount: number }>(
+      `/leave/requests/${requestId}/inform-others`,
+      payload,
+    );
+  }
+
+  /** Active people of the caller's company, the same search the chats use. */
+  searchPeople(search: string): Observable<InformPersonResponse[]> {
+    return this.api.get<InformPersonResponse[]>('/conversations/people', { params: { search } });
   }
 
   cancel(

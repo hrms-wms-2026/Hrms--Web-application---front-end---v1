@@ -1,0 +1,87 @@
+<app-modal
+  [open]="options() !== null"
+  title="Let others know?"
+  [subtitle]="subtitle()"
+  icon="users"
+  size="md"
+  (closed)="close()"
+>
+  @if (options(); as o) {
+    <div class="iod" data-testid="inform-others-dialog">
+      @if (groups().length > 0) {
+        <div class="iod__groups" role="group" aria-label="Who to tell">
+          @for (group of groups(); track group.key) {
+            <label class="iod__group">
+              <input
+                type="checkbox"
+                [checked]="chosenGroups().includes(group.key)"
+                [attr.data-testid]="'inform-group-' + group.key"
+                (change)="toggleGroup(group.key)"
+              />
+              <span class="iod__group-text">
+                <strong>{{ group.label }}</strong>
+                <small [title]="group.names">{{ group.names }}</small>
+              </span>
+            </label>
+          }
+        </div>
+      }
+
+      <div class="iod__field">
+        <span>People</span>
+        <app-people-picker
+          [options]="people()"
+          [selectedIds]="chosenPeople()"
+          placeholder="Search people…"
+          (searchChange)="search($event)"
+          (toggled)="togglePerson($event)"
+        />
+      </div>
+
+      <label class="iod__field">
+        <span>Note (optional)</span>
+        <textarea
+          class="ui-input"
+          rows="2"
+          data-testid="inform-note"
+          placeholder="e.g. Ask Priya while they are away"
+          [attr.maxlength]="noteMax"
+          [value]="note()"
+          (input)="note.set($any($event.target).value)"
+        ></textarea>
+        <app-char-counter [length]="note().length" [max]="noteMax" />
+      </label>
+
+      <div class="iod__preview" data-testid="inform-preview">
+        <span>They will see</span>
+        <p>
+          {{ o.message }}
+          @if (note().trim()) {
+            <br />Note from you: {{ note().trim() }}
+          }
+        </p>
+        <small>The type of time off and the reason are not included.</small>
+      </div>
+
+      @if (o.alreadyTold.length > 0) {
+        <p class="iod__told" data-testid="inform-already-told">Already told: {{ toldNames() }}</p>
+      }
+      @if (error()) {
+        <p class="iod__error" role="alert">{{ error() }}</p>
+      }
+
+      <div class="iod__actions">
+        <app-button variant="secondary" [disabled]="busy()" (pressed)="close()">{{
+          afterApproval() ? 'Skip' : 'Cancel'
+        }}</app-button>
+        <app-button
+          data-testid="inform-send"
+          [disabled]="recipients().length === 0"
+          [loading]="busy()"
+          (pressed)="send()"
+          >{{ sendLabel() }}</app-button
+        >
+      </div>
+    </div>
+  }
+</app-modal>

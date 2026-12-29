@@ -35,6 +35,7 @@
         class="emp-avatar-wrapper"
         [class.emp-avatar-wrapper--warning]="issue?.tone === 'critical'"
         [class.emp-avatar-wrapper--caution]="issue?.tone === 'warning'"
+        [class.emp-avatar-wrapper--time-off]="issue?.tone === 'info'"
         [class.emp-avatar-wrapper--alerts]="!!issue?.alertCount"
         [attr.role]="issue?.alertCount ? 'button' : issue ? 'img' : null"
         [attr.tabindex]="issue ? 0 : null"

@@ -66,6 +66,22 @@ describe('ActionCenterDecisionService', () => {
     expect(apis['work']['rejectWorkApproval']).toHaveBeenCalledWith('t1', undefined);
   });
 
+  it('reports that others can be informed only for time off that is approved for good', async () => {
+    const service = setup();
+    apis['leave']['approve'].mockReturnValueOnce(of({ canInformOthers: true }));
+    apis['work']['approveWorkApproval'].mockReturnValueOnce(of({ canInformOthers: true }));
+
+    expect(await service.decide('leave.approval', 'l1', 'approve', null)).toEqual({
+      canInformOthers: true,
+    });
+    expect(await service.decide('leave.approval', 'l2', 'approve', null)).toEqual({
+      canInformOthers: false,
+    });
+    expect(await service.decide('work.objective_change', 'o1', 'approve', null)).toEqual({
+      canInformOthers: false,
+    });
+  });
+
   it('knows which approvals can be decided inline and which need a reject reason', () => {
     expect(canDecideInline('work.objective_change')).toBe(true);
     expect(canDecideInline('monitoring.exception')).toBe(false);

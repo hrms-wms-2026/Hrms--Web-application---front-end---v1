@@ -129,3 +129,17 @@ export function primaryLocationLabel(
   }
   return 'Not specified';
 }
+
+/** "On time off until 7 Jan" (with the year when it is not this one), or null when they are not away. */
+export function timeOffLabel(until: string | null | undefined, now = new Date()): string | null {
+  if (!until) return null;
+  const [year, month, day] = until.slice(0, 10).split('-').map(Number);
+  const last = new Date(year, month - 1, day);
+  if (last.toDateString() === now.toDateString()) return 'On time off today';
+  const date = last.toLocaleDateString('en-GB', {
+    day: 'numeric',
+    month: 'short',
+    ...(year === now.getFullYear() ? {} : { year: 'numeric' }),
+  });
+  return `On time off until ${date}`;
+}

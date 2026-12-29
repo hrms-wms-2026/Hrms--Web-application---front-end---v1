@@ -387,3 +387,9 @@
     }
   </section>
 </app-popout-panel>
+
+<app-inform-others-dialog
+  [requestId]="informRequestId()"
+  [afterApproval]="true"
+  (closed)="informRequestId.set(null)"
+/>

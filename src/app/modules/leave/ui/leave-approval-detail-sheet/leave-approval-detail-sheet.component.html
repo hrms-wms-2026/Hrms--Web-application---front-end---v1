@@ -197,6 +197,21 @@
           </div>
         }
 
+        @if (detail.canInformOthers && activeAction() === null) {
+          <div class="lad-actions">
+            <div class="lad-buttons">
+              <button
+                type="button"
+                data-testid="action-inform"
+                class="lad-secondary"
+                (click)="informRequested.emit(detail.requestId)"
+              >
+                Inform others
+              </button>
+            </div>
+          </div>
+        }
+
         @if (canApprove) {
           <div class="lad-actions">
             @if (activeAction() === null) {

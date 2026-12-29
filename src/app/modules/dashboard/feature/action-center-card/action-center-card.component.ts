@@ -25,6 +25,7 @@ import {
   canDecideInline,
   rejectReasonRequired,
 } from '../../data-access/action-center-decision.service';
+import { InformOthersDialogComponent } from '../../../leave/ui/inform-others-dialog/inform-others-dialog.component';
 import { MyTeamDeepLinkService } from '../../data-access/my-team-deep-link.service';
 import { EmployeeDirectoryStore } from '../../../work/state/employee-directory.store';
 import { MyTeamActionItemsStore } from '../../state/my-team-action-items.store';
@@ -80,6 +81,7 @@ interface DecisionForm {
     ErrorStateComponent,
     PopoutPanelComponent,
     PopoutHeaderActionsComponent,
+    InformOthersDialogComponent,
   ],
   templateUrl: './action-center-card.component.html',
   styleUrl: './action-center-card.component.css',
@@ -93,6 +95,8 @@ export class ActionCenterCardComponent implements OnInit {
   private readonly deepLink = inject(MyTeamDeepLinkService);
   private readonly authStore = inject(AuthStore);
   private readonly decisions = inject(ActionCenterDecisionService);
+  /** Time off just approved for good: ask whether to let others know. */
+  protected readonly informRequestId = signal<string | null>(null);
   private readonly notifications = inject(NotificationService);
   private readonly destroyRef = inject(DestroyRef);
   protected readonly directory = inject(EmployeeDirectoryStore);
@@ -282,12 +286,18 @@ export class ActionCenterCardComponent implements OnInit {
     this.busyKey.set(item.key);
     this.setRowError(item.key, null);
     try {
-      await this.decisions.decide(item.sourceKey, item.entityId, form.mode, text || null);
+      const outcome = await this.decisions.decide(
+        item.sourceKey,
+        item.entityId,
+        form.mode,
+        text || null,
+      );
       this.form.set(null);
       this.decidedKeys.update((keys) => new Set([...keys, item.key]));
       this.notifications.success(
         `${item.tag} request ${form.mode === 'approve' ? 'approved' : 'rejected'}.`,
       );
+      if (outcome.canInformOthers) this.informRequestId.set(item.entityId);
     } catch (err) {
       const message = decisionErrorMessage(err);
       this.setRowError(item.key, message);

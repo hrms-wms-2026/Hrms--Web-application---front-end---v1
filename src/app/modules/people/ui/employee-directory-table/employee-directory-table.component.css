@@ -56,12 +56,21 @@
   box-shadow: 0 0 0 2px var(--color-warning);
   z-index: 1;
 }
+/* On time off: information, not a problem. */
+.emp-avatar-wrapper--time-off {
+  border-radius: 50%;
+  box-shadow: 0 0 0 2px var(--color-info);
+  z-index: 1;
+}
 .emp-avatar-wrapper--warning:hover,
 .emp-avatar-wrapper--warning:focus,
 .emp-avatar-wrapper--warning:focus-visible,
 .emp-avatar-wrapper--caution:hover,
 .emp-avatar-wrapper--caution:focus,
-.emp-avatar-wrapper--caution:focus-visible {
+.emp-avatar-wrapper--caution:focus-visible,
+.emp-avatar-wrapper--time-off:hover,
+.emp-avatar-wrapper--time-off:focus,
+.emp-avatar-wrapper--time-off:focus-visible {
   z-index: 30;
 }
 .emp-avatar-wrapper--warning:focus-visible {
@@ -70,6 +79,10 @@
 }
 .emp-avatar-wrapper--caution:focus-visible {
   outline: 2px solid var(--color-warning-text);
+  outline-offset: 3px;
+}
+.emp-avatar-wrapper--time-off:focus-visible {
+  outline: 2px solid var(--color-info);
   outline-offset: 3px;
 }
 .emp-avatar {
@@ -119,10 +132,18 @@
   color: var(--color-warning-text);
   box-shadow: 0 4px 12px color-mix(in srgb, var(--color-warning) 25%, transparent);
 }
+.emp-avatar-wrapper--time-off .emp-attendance-warning-tooltip {
+  border-color: color-mix(in srgb, var(--color-info) 35%, transparent);
+  background: color-mix(in srgb, var(--color-info) 10%, var(--color-surface));
+  color: color-mix(in srgb, var(--color-info) 55%, var(--color-text-primary));
+  box-shadow: 0 4px 12px color-mix(in srgb, var(--color-info) 25%, transparent);
+}
 .emp-avatar-wrapper--warning:hover .emp-attendance-warning-tooltip,
 .emp-avatar-wrapper--warning:focus .emp-attendance-warning-tooltip,
 .emp-avatar-wrapper--caution:hover .emp-attendance-warning-tooltip,
-.emp-avatar-wrapper--caution:focus .emp-attendance-warning-tooltip {
+.emp-avatar-wrapper--caution:focus .emp-attendance-warning-tooltip,
+.emp-avatar-wrapper--time-off:hover .emp-attendance-warning-tooltip,
+.emp-avatar-wrapper--time-off:focus .emp-attendance-warning-tooltip {
   opacity: 1;
   transform: translate(-50%, 0);
 }
