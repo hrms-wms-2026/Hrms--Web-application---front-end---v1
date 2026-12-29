@@ -77,7 +77,7 @@ export const LeavePolicyStore = signalStore(
       } catch (err) {
         patchState(store, {
           loading: false,
-          loadError: toSafeErrorMessage(err, 'Failed to load leave policies.'),
+          loadError: toSafeErrorMessage(err, 'Failed to load time off policies.'),
         });
       }
     }
@@ -92,7 +92,7 @@ export const LeavePolicyStore = signalStore(
       } catch (err) {
         patchState(store, {
           loading: false,
-          loadError: toSafeErrorMessage(err, 'Failed to load leave policy.'),
+          loadError: toSafeErrorMessage(err, 'Failed to load time off policy.'),
         });
       }
     }
@@ -103,7 +103,7 @@ export const LeavePolicyStore = signalStore(
       async create(payload: CreateLeavePolicyRequest): Promise<LeavePolicySaveOutcome> {
         const outcome = await run(async () => {
           await firstValueFrom(api.create(payload));
-        }, 'Failed to create leave policy.');
+        }, 'Failed to create time off policy.');
         if (outcome === 'saved') await loadPolicies();
         return outcome;
       },
@@ -115,7 +115,7 @@ export const LeavePolicyStore = signalStore(
             );
           if (edit.details) await firstValueFrom(api.updateDetails(policyId, edit.details));
           if (edit.version) await firstValueFrom(api.addVersion(policyId, edit.version));
-        }, 'Failed to save leave policy.');
+        }, 'Failed to save time off policy.');
         // A failure part-way (e.g. the version is rejected after assignments were saved) still
         // reloads, so the screen shows what was saved. A conflict stops before anything is written.
         if (outcome !== 'conflicts') await Promise.all([loadPolicies(), loadPolicy(policyId)]);

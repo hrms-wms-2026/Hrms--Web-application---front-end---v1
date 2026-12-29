@@ -4,10 +4,10 @@
       class="to-breadcrumb"
       parentLabel="Settings"
       middleLabel="Time Off"
-      currentLabel="Leave Policies"
+      currentLabel="Time Off Policies"
       icon="settings"
     />
-    <h1 class="to-sr-only">Leave Policies</h1>
+    <h1 class="to-sr-only">Time Off Policies</h1>
     @if (hasManageAccess()) {
       <div class="to-header-actions">
         <app-button (click)="openCreate()">+ New policy</app-button>
@@ -26,8 +26,8 @@
   } @else if (!policyStore.items().length) {
     <div class="to-empty">
       <app-empty-state
-        title="No leave policies yet"
-        description="Create a policy for a leave type and assign it to the company, departments or positions."
+        title="No time off policies yet"
+        description="Create a policy for a time off type and assign it to the company, departments or positions."
       >
         @if (hasManageAccess()) {
           <app-button (click)="openCreate()">+ New policy</app-button>
@@ -38,8 +38,12 @@
     @if (leaveTypeFilter()) {
       <div class="to-toolbar">
         <span class="lpm-filter-chip">
-          Leave type: <strong>{{ leaveTypeFilterName() }}</strong>
-          <button type="button" (click)="clearLeaveTypeFilter()" aria-label="Show all leave types">
+          Time off type: <strong>{{ leaveTypeFilterName() }}</strong>
+          <button
+            type="button"
+            (click)="clearLeaveTypeFilter()"
+            aria-label="Show all time off types"
+          >
             ×
           </button>
         </span>
@@ -51,7 +55,7 @@
         <div class="to-empty">
           <app-empty-state
             [title]="'No ' + leaveTypeFilterName() + ' policies yet'"
-            description="Create a policy so employees can request this leave."
+            description="Create a policy so employees can request this time off."
           >
             <app-button (click)="openCreate()">+ Add policy</app-button>
           </app-empty-state>
@@ -85,7 +89,7 @@
 }
 
 <!-- Clicking a policy row opens its details in a popup, so the table keeps its full width. -->
-<app-modal [open]="detailOpen()" size="xl" title="Leave policy" (closed)="closeDetail()">
+<app-modal [open]="detailOpen()" size="xl" title="Time off policy" (closed)="closeDetail()">
   @if (viewedPolicy()) {
     <app-leave-policy-detail-panel
       class="lpm-detail"
@@ -100,7 +104,7 @@
   }
 </app-modal>
 
-<app-modal [open]="cloneSource() !== null" title="Copy leave policy" (closed)="closeClone()">
+<app-modal [open]="cloneSource() !== null" title="Copy time off policy" (closed)="closeClone()">
   <p class="to-subtitle">
     Copies the rules in force today into a new {{ cloneSource()?.leaveTypeName }} policy. The copy
     is not assigned to anyone.

@@ -36,7 +36,7 @@ const LEGEND: readonly { band: LoadBand; label: string }[] = [
   { band: 'mid', label: '50–89%' },
   { band: 'full', label: 'Full' },
   { band: 'over', label: 'Over capacity' },
-  { band: 'leave', label: 'Leave' },
+  { band: 'leave', label: 'Time off' },
 ];
 
 /**
@@ -361,7 +361,7 @@ export class TeamWeekHeatmapComponent {
         capacity += cap;
         const band = loadBand(minutes, cap, day?.onLeave ?? false);
         const { bg, fg } = LOAD_BAND_COLORS[band];
-        if (band === 'leave') return { date, label: 'Leave', sub: '', bg, fg };
+        if (band === 'leave') return { date, label: 'Time off', sub: '', bg, fg };
         // A working day with no capacity left (leave seen as busy) is unavailable, not unplanned.
         if (band === 'none')
           return {

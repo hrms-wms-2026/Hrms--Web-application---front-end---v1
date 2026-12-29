@@ -280,7 +280,7 @@ export class DeviceChangeRendererComponent {
               class="rnd__value"
               data-testid="alert-converted-leave"
               [routerLink]="['/inbox', 'leave', 'request', leaveId]"
-              >Leave request</a
+              >Time off request</a
             >
           </div>
         }

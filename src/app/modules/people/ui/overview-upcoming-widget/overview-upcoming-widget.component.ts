@@ -31,7 +31,7 @@ export const UPCOMING_FULL_LIMIT = 50;
 
 const KIND_LABELS: Record<EmployeeUpcomingKind, string> = {
   calendar: 'Calendar event',
-  leave: 'Approved leave',
+  leave: 'Approved time off',
   release: 'Release',
 };
 

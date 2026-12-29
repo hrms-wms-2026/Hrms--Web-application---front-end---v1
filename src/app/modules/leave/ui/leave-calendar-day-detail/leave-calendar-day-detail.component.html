@@ -15,11 +15,11 @@
           data-testid="request-leave-from-day"
           (click)="requestLeave.emit(day.date)"
         >
-          Request leave
+          Request time off
         </button>
       }
       @if (day.absences.length === 0) {
-        <p class="lcd-muted">No one is on leave this day.</p>
+        <p class="lcd-muted">No one is on time off this day.</p>
       } @else {
         <ul class="lcd-list">
           @for (absence of day.absences; track absence.requestId) {

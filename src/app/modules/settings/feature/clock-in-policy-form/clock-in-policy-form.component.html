@@ -46,10 +46,10 @@
       <div class="cipf-section-header">
         <div class="cipf-section-header__text">
           <h2 id="cipf-late-heading" class="cipf-section-title">
-            Late arrival &amp; early leave deductions
+            Late arrival &amp; early clock-out deductions
           </h2>
           <p class="cipf-section-desc">
-            Charge leave for the minutes missed when someone clocks in late or clocks out early.
+            Charge time off for the minutes missed when someone clocks in late or clocks out early.
             Below the first row nothing is charged; a reviewer can excuse any charge.
           </p>
         </div>
@@ -145,7 +145,7 @@
   <app-modal
     [open]="ruleModalOpen()"
     [title]="editingRuleIndex() !== null ? 'Edit deduction rule' : 'Add deduction rule'"
-    subtitle="Charge leave for the minutes missed when someone clocks in late or clocks out early."
+    subtitle="Charge time off for the minutes missed when someone clocks in late or clocks out early."
     icon="clock"
     size="lg"
     (closed)="closeRuleModal()"

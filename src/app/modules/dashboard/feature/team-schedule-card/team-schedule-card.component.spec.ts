@@ -228,14 +228,14 @@ describe('TeamScheduleCardComponent', () => {
     expect(fixture.componentInstance.detailSection()).toBe('status');
   });
 
-  it('the chips count over capacity and on leave over everyone', async () => {
+  it('the chips count over capacity and on time off over everyone', async () => {
     const busy = { ...planned, plannedTaskMinutes: 540, expectedMinutes: 480 };
     const away = { ...noPlan, presenceStatus: 'on_leave', notRankedReason: 'on_leave' as const };
     const { el } = await setup(response({ members: [busy, away] }), { width: 300, height: 636 });
     expect(all(el, 'tsc-chip').map((c) => c.textContent!.trim())).toEqual([
       '1 over capacity',
       '0 not planned',
-      '1 on leave',
+      '1 on time off',
     ]);
   });
 
@@ -318,7 +318,7 @@ describe('TeamScheduleCardComponent', () => {
     expect(blocks[1].querySelector('[data-testid="tsc-block-label"]')).toBeNull();
   });
 
-  it('on the timeline a person without a plan gets a Not planned badge, and one on leave a leave strip', async () => {
+  it('on the timeline a person without a plan gets a Not planned badge, and one on time off a time off strip', async () => {
     const away = {
       ...planned,
       employeeId: 'c',

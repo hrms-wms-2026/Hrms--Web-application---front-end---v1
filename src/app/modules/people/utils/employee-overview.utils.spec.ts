@@ -67,7 +67,7 @@ describe('employee-overview.utils', () => {
     expect(attendanceDayLabel('present')).toBe('Present');
     expect(attendanceDayLabel('late')).toBe('Late');
     expect(attendanceDayLabel('missing_clock_out')).toBe('Missing clock-out');
-    expect(attendanceDayLabel('leave')).toBe('On leave');
+    expect(attendanceDayLabel('leave')).toBe('On time off');
     expect(attendanceDayLabel('off')).toBe('Day off');
     expect(attendanceDayLabel('absent')).toBe('Absent');
     expect(attendanceDayLabel('none')).toBe('Upcoming');
@@ -206,7 +206,7 @@ describe('upcomingDateBlock', () => {
     ).toBe('All day');
   });
 
-  it('shows the range for multi-day leave', () => {
+  it('shows the range for multi-day time off', () => {
     expect(
       upcomingDateBlock(
         item({

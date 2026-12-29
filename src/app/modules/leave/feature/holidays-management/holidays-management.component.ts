@@ -111,8 +111,8 @@ const shortFormat = new Intl.DateTimeFormat('en-GB', {
             <div>
               <p class="hm-banner__title">No {{ year() }} holidays have been added</p>
               <p class="hm-banner__text">
-                Holiday dates currently count toward leave hours. Add your company holidays to
-                exclude them from leave calculations.
+                Holiday dates currently count toward time off hours. Add your company holidays to
+                exclude them from time off calculations.
               </p>
             </div>
           </div>
@@ -154,7 +154,8 @@ const shortFormat = new Intl.DateTimeFormat('en-GB', {
             <h2 class="hm-empty-card__title">No holidays yet</h2>
             <p class="hm-empty-card__text">
               Add your company holidays (e.g., Poya, Thai Pongal, Christmas).<br />These dates do
-              not reduce employee leave hours and will be shown on the team availability calendar.
+              not reduce employee time off hours and will be shown on the team availability
+              calendar.
             </p>
             <app-button data-testid="empty-add-holiday" (click)="openAdd()"
               >+ Add holiday</app-button
@@ -206,7 +207,7 @@ const shortFormat = new Intl.DateTimeFormat('en-GB', {
     <app-modal
       [open]="addOpen()"
       title="Add a holiday"
-      subtitle="Company-wide day off. It won't count against anyone's leave."
+      subtitle="Company-wide day off. It won't count against anyone's time off."
       (closed)="closeAdd()"
     >
       <div class="hm-form">

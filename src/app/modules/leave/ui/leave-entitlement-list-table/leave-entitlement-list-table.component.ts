@@ -20,7 +20,7 @@ export class LeaveEntitlementListTableComponent {
     { key: 'employee', label: 'Employee' },
     {
       key: 'leaveType',
-      label: 'Leave type',
+      label: 'Time off type',
       filterValue: (e: LeaveEntitlementResponse) => e.leaveTypeName,
     },
     {

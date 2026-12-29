@@ -731,7 +731,7 @@ export class EmployeeDetailComponent {
     if (status === 'on_break' || label.includes('break')) {
       return 'bg-sky-50 text-sky-800';
     }
-    if (status === 'on_leave' || label.includes('leave')) {
+    if (status === 'on_leave' || label.includes('time off') || label.includes('leave')) {
       return 'bg-[var(--color-cat-violet-subtle)] text-[var(--color-cat-violet)]';
     }
     if (
@@ -770,7 +770,7 @@ export class EmployeeDetailComponent {
     if (status === 'on_break' || label.includes('break')) {
       return 'bg-sky-500';
     }
-    if (status === 'on_leave' || label.includes('leave')) {
+    if (status === 'on_leave' || label.includes('time off') || label.includes('leave')) {
       return 'bg-[var(--color-cat-violet)]';
     }
     if (

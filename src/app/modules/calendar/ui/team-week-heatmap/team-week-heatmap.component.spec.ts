@@ -44,9 +44,9 @@ describe('TeamWeekHeatmap (team planner, approved heatmap)', () => {
     expect(all('heat-cell')[1].style.background).toContain('rgb(194, 65, 12)'); // 9h of 8h → over
   });
 
-  it('leave cell says Leave; zero shows — and not planned', () => {
+  it('time off cell says Time off; zero shows — and not planned', () => {
     const { all } = setup();
-    expect(all('heat-cell')[2].textContent).toContain('Leave');
+    expect(all('heat-cell')[2].textContent).toContain('Time off');
     const zero = all('heat-cell')[3];
     expect([
       zero.querySelector('strong')!.textContent!.trim(),

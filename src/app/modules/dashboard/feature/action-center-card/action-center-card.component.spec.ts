@@ -285,11 +285,11 @@ describe('ActionCenterCardComponent', () => {
         actionItems: MIXED,
         ledProgress: MIXED_PROGRESS,
       });
-      expect(tags(el)).toEqual(['Overdue', 'Objective', 'Task creation', 'Leave']);
+      expect(tags(el)).toEqual(['Overdue', 'Objective', 'Task creation', 'Time off']);
       expect(rows(el)[0]).toContain('7d late');
       expect(rows(el)[1]).toContain('6d ago');
       click(fixture, el, '[data-testid="action-center-show-more"]');
-      expect(tags(el)).toEqual(['Overdue', 'Objective', 'Task creation', 'Leave', 'Alert']);
+      expect(tags(el)).toEqual(['Overdue', 'Objective', 'Task creation', 'Time off', 'Alert']);
     });
 
     it('counts each filter from the real pending totals, and shows each type separately', async () => {
@@ -304,7 +304,7 @@ describe('ActionCenterCardComponent', () => {
       expect(chipText(el, 'overdue')).toBe('Overdue 1');
 
       click(fixture, el, '[data-testid="action-center-filter-approval"]');
-      expect(tags(el)).toEqual(['Objective', 'Task creation', 'Leave']);
+      expect(tags(el)).toEqual(['Objective', 'Task creation', 'Time off']);
       click(fixture, el, '[data-testid="action-center-filter-overdue"]');
       expect(tags(el)).toEqual(['Overdue']);
       expect(

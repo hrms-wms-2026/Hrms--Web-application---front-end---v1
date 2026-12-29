@@ -177,7 +177,7 @@ describe('teamScheduleSummaryCards', () => {
     expect(r.empty).toBe('Everyone has a plan');
   });
 
-  it('counts who is working, in a meeting, on a break, on leave or not planned right now', () => {
+  it('counts who is working, in a meeting, on a break, on time off or not planned right now', () => {
     const meeting = {
       kind: 'meeting' as const,
       taskId: 'm',
@@ -201,7 +201,7 @@ describe('teamScheduleSummaryCards', () => {
       ['Working', 1],
       ['In meeting', 1],
       ['On break', 1],
-      ['On leave', 1],
+      ['On time off', 1],
       ['Not in', 1],
     ]);
   });

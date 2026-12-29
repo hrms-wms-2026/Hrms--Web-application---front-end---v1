@@ -291,7 +291,7 @@ describe('InboxItemCardComponent', () => {
     );
   });
 
-  it('shows a leave as Request details with the employee note, and no approval note', () => {
+  it('shows a time off as Request details with the employee note, and no approval note', () => {
     const { el } = render(
       detail(
         {
@@ -316,7 +316,7 @@ describe('InboxItemCardComponent', () => {
           changeSet: [
             {
               field: 'leave_type',
-              label: 'Leave type',
+              label: 'Time off type',
               before: null,
               after: 'Annual Leave',
               kind: 'text',
@@ -377,7 +377,7 @@ describe('InboxItemCardComponent', () => {
     const rows = Array.from(el.querySelectorAll('[data-testid="inbox-card-detail-row"] dt')).map(
       (r) => r.textContent!.trim(),
     );
-    expect(rows).toEqual(['Leave type', 'Date', 'Duration', 'Requested on', 'Approved on']);
+    expect(rows).toEqual(['Time off type', 'Date', 'Duration', 'Requested on', 'Approved on']);
     expect(el.querySelector('[data-testid="inbox-card-details"]')!.textContent).toContain(
       '8 hours',
     );

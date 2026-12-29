@@ -134,7 +134,7 @@ function leaveSections(detail: InboxItemDetailDto): TicketSections {
   const rows: TicketRow[] = [];
   const type = row('leave_type');
   if (type?.after)
-    rows.push({ key: 'leave_type', label: 'Leave type', value: type.after, icon: 'tag' });
+    rows.push({ key: 'leave_type', label: 'Time off type', value: type.after, icon: 'tag' });
   if (from) {
     const first = formatDate(from, DATE);
     const last = to ? formatDate(to, DATE) : first;

@@ -45,7 +45,7 @@ const BLOCK_LEGEND: readonly {
 }[] = [
   { type: 'working', label: 'Working', dotClass: 'bg-[var(--color-widget-shade-1)]' },
   { type: 'break', label: 'Break', dotClass: 'bg-[var(--color-widget-shade-3)]' },
-  { type: 'leave', label: 'Leave', dotClass: 'bg-[var(--color-widget-shade-2)]' },
+  { type: 'leave', label: 'Time off', dotClass: 'bg-[var(--color-widget-shade-2)]' },
   { type: 'upcoming', label: 'Upcoming', dotClass: 'bg-[var(--color-border)]' },
 ];
 

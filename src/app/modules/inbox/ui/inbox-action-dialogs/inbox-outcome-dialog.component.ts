@@ -16,7 +16,7 @@ export const CONVERT_TO_LEAVE = 'convert_to_leave';
 const OUTCOME_LABELS: Record<string, string | undefined> = {
   excused: 'No issue - clear it',
   confirmed: 'Real issue - keep on record',
-  [CONVERT_TO_LEAVE]: 'Count it as leave',
+  [CONVERT_TO_LEAVE]: 'Count it as time off',
   approve: 'Approve',
   reject: 'Reject',
 };
@@ -25,7 +25,7 @@ const OUTCOME_HINTS: Record<string, string | undefined> = {
     'There was a valid reason (e.g. a camera or lighting problem, an agreed absence). It will not count against the employee.',
   confirmed:
     "The problem is real. The case is closed, but it stays on the employee's record and counts against them.",
-  [CONVERT_TO_LEAVE]: 'Records an approved leave for the day instead.',
+  [CONVERT_TO_LEAVE]: 'Records approved time off for the day instead.',
   approve: 'The request is approved again.',
   reject: 'The request is rejected; a reason is required.',
 };
@@ -64,8 +64,8 @@ const OUTCOME_HINTS: Record<string, string | undefined> = {
         @if (outcome() === convert) {
           <app-select
             data-testid="inbox-outcome-leave-type"
-            label="Leave type"
-            placeholder="Choose a leave type"
+            label="Time off type"
+            placeholder="Choose a time off type"
             [options]="leaveTypes()"
             [value]="leaveTypeId() ?? ''"
             (valueChange)="leaveTypeId.set($event || null)"

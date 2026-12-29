@@ -153,7 +153,7 @@ export class EntitlementsManagementComponent {
   async onExportGeneratePreview(payload: GenerateEntitlementsRequest): Promise<void> {
     try {
       const blob = await firstValueFrom(this.entitlementApi.exportGeneratePreview(payload));
-      this.downloadBlob(blob, `leave-entitlement-generate-preview-${payload.year}.csv`);
+      this.downloadBlob(blob, `time-off-entitlement-generate-preview-${payload.year}.csv`);
     } catch {
       this.notificationService.error('Failed to export the generation preview.');
     }
@@ -287,7 +287,7 @@ export class EntitlementsManagementComponent {
       payload as SubmitLeaveRequestOnBehalfRequest,
     );
     if (result) {
-      this.notificationService.success('Leave request submitted on behalf of the employee.');
+      this.notificationService.success('Time off request submitted on behalf of the employee.');
       this.closeRequestWizard();
     } else {
       this.notificationService.error(

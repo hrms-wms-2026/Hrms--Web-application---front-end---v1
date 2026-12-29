@@ -107,7 +107,7 @@ describe("Today's team schedule format", () => {
     expect(isOverCapacity(unknown)).toBe(false);
   });
 
-  it('flags count over capacity, not planned and on leave; leave beats not planned', () => {
+  it('flags count over capacity, not planned and on time off; time off beats not planned', () => {
     const task: TeamScheduleItem = {
       kind: 'task',
       taskId: 't',
@@ -134,7 +134,7 @@ describe("Today's team schedule format", () => {
     expect(scheduleFlagChips(flags).map((c) => c.text)).toEqual([
       '1 over capacity',
       '1 not planned',
-      '1 on leave',
+      '1 on time off',
     ]);
   });
 
@@ -146,7 +146,7 @@ describe("Today's team schedule format", () => {
     expect(percentText(null)).toBe('—');
     expect(percentText(0)).toBe('0%');
     expect(notRankedText('planner_off')).toBe('Planner is off');
-    expect(notRankedText('on_leave')).toBe('On leave');
+    expect(notRankedText('on_leave')).toBe('On time off');
     expect(notRankedText('none')).toBe('');
   });
 

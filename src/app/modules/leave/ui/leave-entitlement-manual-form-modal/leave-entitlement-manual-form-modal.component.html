@@ -12,10 +12,10 @@
       (closed)="pickerOpen.set(false)"
     />
     <div class="emm-field">
-      <span>Leave type</span
+      <span>Time off type</span
       ><app-select
-        ariaLabel="Leave type"
-        placeholder="Select a leave type"
+        ariaLabel="Time off type"
+        placeholder="Select a time off type"
         [options]="leaveTypeOptions"
         [value]="leaveTypeId() ?? ''"
         (valueChange)="leaveTypeId.set($event || null)"

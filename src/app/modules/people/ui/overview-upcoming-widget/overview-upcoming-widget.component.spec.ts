@@ -97,7 +97,7 @@ describe('OverviewUpcomingWidgetComponent', () => {
     expect(tile.textContent).toContain('OCT');
     expect(tile.textContent).toContain('1');
     expect(rows[0].getAttribute('title')).toBe('Release');
-    expect(rows[2].getAttribute('title')).toBe('Approved leave');
+    expect(rows[2].getAttribute('title')).toBe('Approved time off');
   });
 
   it('shows the start time for timed events', () => {

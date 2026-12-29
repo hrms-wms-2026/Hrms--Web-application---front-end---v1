@@ -48,7 +48,7 @@ export const LEAVE_ROUTES: Routes = [
             (m) => m.MyLeaveRequestsComponent,
           ),
         canActivate: [permissionGuard],
-        data: { title: 'Leave Requests', permissions: ['leave:read-own'] },
+        data: { title: 'Time Off Requests', permissions: ['leave:read-own'] },
       },
       {
         path: 'leave-types',
@@ -57,7 +57,7 @@ export const LEAVE_ROUTES: Routes = [
             (m) => m.MyLeaveTypesComponent,
           ),
         canActivate: [permissionGuard],
-        data: { title: 'All my leave types', permissions: ['leave:read-own'] },
+        data: { title: 'All my time off types', permissions: ['leave:read-own'] },
       },
       { path: 'team-approvals', redirectTo: teamApprovalsRedirect },
       { path: 'team', redirectTo: '' },

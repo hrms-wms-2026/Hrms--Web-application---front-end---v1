@@ -126,9 +126,9 @@ describe('TimeOffTabComponent', () => {
     expect(q('time-off-preview')!.textContent).not.toContain('manager');
   });
 
-  it('lists active leave types with remaining hours', () => {
+  it('lists active time off types with remaining hours', () => {
     const { q, openTypes } = setup();
-    expect(q('time-off-type')!.textContent).toContain('Choose a leave type');
+    expect(q('time-off-type')!.textContent).toContain('Choose a time off type');
     expect(openTypes().map((o) => o.textContent!.trim())).toEqual([
       'Annual – 64 hours remaining',
       'Sick',

@@ -123,7 +123,7 @@ describe('OverviewAttendanceWidgetComponent', () => {
     expect(getDays).toHaveBeenCalledWith('emp-1', '2026-09-01', '2026-09-30');
     const rows = el.querySelectorAll('[data-testid="attendance-day"]');
     expect(rows).toHaveLength(3);
-    expect(rows[0].textContent).toContain('On approved leave');
+    expect(rows[0].textContent).toContain('On approved time off');
     expect(rows[1].querySelector('[data-testid="attendance-day-times"]')!.textContent).toContain(
       '09:45 → 17:30',
     );
@@ -164,14 +164,14 @@ describe('OverviewAttendanceWidgetComponent', () => {
     expect(getOverviewAttendance).toHaveBeenCalledWith('emp-1', '2026-09-01', '2026-09-30');
   });
 
-  it('shows the present, late and leave counts but no missing clock-out count', () => {
+  it('shows the present, late and time off counts but no missing clock-out count', () => {
     const { el } = setup(vi.fn().mockReturnValue(of(response)));
     const stats = el.querySelector('[data-testid="attendance-stats"]')!.textContent!;
 
     expect(stats).toContain('17');
     expect(stats).toContain('Present');
     expect(stats).toContain('Late');
-    expect(stats).toContain('Leave');
+    expect(stats).toContain('Time off');
     expect(stats).not.toContain('Missing clock-out');
     expect(el.querySelector('[data-testid="stat-missing"]')).toBeNull();
   });
@@ -205,7 +205,7 @@ describe('OverviewAttendanceWidgetComponent', () => {
 
     expect(items.map((i) => i.getAttribute('title'))).toEqual([
       '2026-09-22 · Late',
-      '2026-09-23 · On leave',
+      '2026-09-23 · On time off',
       '2026-09-24 · Absent',
       '2026-09-25 · Present',
       '2026-09-28 · Present',

@@ -68,7 +68,7 @@ export class NewLeaveRequestHostComponent {
   async onSubmitRequested(payload: SubmitLeaveRequestRequest): Promise<void> {
     const result = await this.requestStore.submit(payload);
     if (!result) return;
-    this.notificationService.success('Leave request sent.');
+    this.notificationService.success('Time off request sent.');
     void this.balanceStore.loadMy(this.balanceStore.year());
     void this.requestStore.loadMine();
     this.submitted.emit();

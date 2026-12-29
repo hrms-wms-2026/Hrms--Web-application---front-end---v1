@@ -51,7 +51,7 @@ const OVERDRAWN: BalanceTone = {
       title="Time Off Balance"
       [state]="loader.state()"
       errorMessage="Could not load time off."
-      emptyMessage="No leave entitlements for this year."
+      emptyMessage="No time off entitlements for this year."
       (retry)="loader.reload()"
     >
       @if (loader.data(); as d) {

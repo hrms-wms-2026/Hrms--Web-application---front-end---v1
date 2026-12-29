@@ -267,8 +267,8 @@ const ROW_ICONS: Record<TicketRowIcon, string> = {
           [leaveTypes]="leaveTypes()"
           [leaveHint]="
             leaveTypes().length > 0
-              ? 'The balance, notice and other leave rules are checked when the leave is created; it is approved straight away.'
-              : 'This employee has no leave type to convert to this year.'
+              ? 'The balance, notice and other time off rules are checked when the time off is created; it is approved straight away.'
+              : 'This employee has no time off type to convert to this year.'
           "
           (confirmed)="onOutcomeConfirmed($event)"
           (closed)="dialog.set(null)"

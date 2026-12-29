@@ -94,7 +94,7 @@ export class EmployeeLeavePoliciesComponent {
       if (seq === this.loadSeq) this.rows.set(rows);
     } catch (err) {
       if (seq === this.loadSeq)
-        this.loadError.set(toSafeErrorMessage(err, 'Could not load leave policies.'));
+        this.loadError.set(toSafeErrorMessage(err, 'Could not load time off policies.'));
     } finally {
       if (seq === this.loadSeq) this.loading.set(false);
     }
@@ -107,7 +107,7 @@ export class EmployeeLeavePoliciesComponent {
     try {
       this.policies.set(await firstValueFrom(this.policyApi.list(false)));
     } catch (err) {
-      this.notifications.error(toSafeErrorMessage(err, 'Could not load leave policies.'));
+      this.notifications.error(toSafeErrorMessage(err, 'Could not load time off policies.'));
     }
   }
 

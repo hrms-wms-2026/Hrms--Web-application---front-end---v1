@@ -38,7 +38,7 @@ export class LeaveBalanceListTableComponent {
         : []),
       {
         key: 'leaveType',
-        label: 'Leave type',
+        label: 'Time off type',
         filterValue: (b: LeaveBalanceResponse) => b.leaveTypeName,
       },
       { key: 'entitled', label: 'Entitled hours' },

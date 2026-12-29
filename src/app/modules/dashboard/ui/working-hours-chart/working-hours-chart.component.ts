@@ -83,12 +83,12 @@ export class WorkingHoursChartComponent {
       ],
       badge:
         showLeave && d.onLeaveCount > 0
-          ? { text: String(d.onLeaveCount), title: `${d.onLeaveCount} on leave` }
+          ? { text: String(d.onLeaveCount), title: `${d.onLeaveCount} on time off` }
           : undefined,
       tooltip:
         `${barWeekday(d.date)} ${d.date}: ${minutesText(d.workedMinutes)} worked, ${minutesText(d.breakMinutes)} break` +
         `, ${d.peopleWithRecord} clocked in` +
-        (d.onLeaveCount > 0 ? `, ${d.onLeaveCount} on leave` : ''),
+        (d.onLeaveCount > 0 ? `, ${d.onLeaveCount} on time off` : ''),
     }));
   });
 

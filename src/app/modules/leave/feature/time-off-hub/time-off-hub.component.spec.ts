@@ -128,14 +128,12 @@ describe('TimeOffHubComponent', () => {
   ): Promise<void> {
     http.expectOne((r) => r.url === `${api}/leave/types`).flush(types);
     http.expectOne((r) => r.url === `${api}/leave/balances/my`).flush(balances);
-    http
-      .expectOne(`${api}/leave/balances/work-window`)
-      .flush({
-        workStartTime: '09:00',
-        workEndTime: '18:00',
-        breakDurationMinutes: 60,
-        timezone: 'UTC',
-      });
+    http.expectOne(`${api}/leave/balances/work-window`).flush({
+      workStartTime: '09:00',
+      workEndTime: '18:00',
+      breakDurationMinutes: 60,
+      timezone: 'UTC',
+    });
     http.expectOne((r) => r.url === `${api}/leave/requests/my`).flush(requests);
     await fixture.whenStable();
     fixture.detectChanges();
@@ -229,25 +227,23 @@ describe('TimeOffHubComponent', () => {
 
   it('shows requests waiting on an approver in Upcoming Time Off, linking to the Inbox', async () => {
     setUp(['leave:read-own', 'leave:approve'], true);
-    http
-      .expectOne(`${api}/leave/requests/pending-approvals`)
-      .flush([
-        {
-          requestId: 'req-9',
-          employeeId: 'e2',
-          employeeName: 'Suthan Nadarajah',
-          leaveTypeId: 'sl',
-          leaveTypeName: 'Sick Leave',
-          leaveTypeCode: 'SL',
-          startAt: '2099-11-12T09:00:00Z',
-          endAt: '2099-11-13T18:00:00Z',
-          totalHours: 16,
-          paidHours: 16,
-          unpaidHours: 0,
-          status: 'pending',
-          submittedAt: '2026-10-28T00:00:00Z',
-        },
-      ]);
+    http.expectOne(`${api}/leave/requests/pending-approvals`).flush([
+      {
+        requestId: 'req-9',
+        employeeId: 'e2',
+        employeeName: 'Suthan Nadarajah',
+        leaveTypeId: 'sl',
+        leaveTypeName: 'Sick Leave',
+        leaveTypeCode: 'SL',
+        startAt: '2099-11-12T09:00:00Z',
+        endAt: '2099-11-13T18:00:00Z',
+        totalHours: 16,
+        paidHours: 16,
+        unpaidHours: 0,
+        status: 'pending',
+        submittedAt: '2026-10-28T00:00:00Z',
+      },
+    ]);
     await flushEmployeeLoads([leaveType('al', 'Annual Leave')], [], []);
 
     const row = el().querySelector('[data-testid="upcoming-row"]') as HTMLAnchorElement;
@@ -291,11 +287,11 @@ describe('TimeOffHubComponent', () => {
     expect(footer.getAttribute('href')).toBe('/inbox/leave/request/soon');
   });
 
-  it('gives a leave manager Create Leave Type in Quick Actions, and no New Request there', async () => {
+  it('gives a time off manager Create Time Off Type in Quick Actions, and no New Request there', async () => {
     setUp(['leave:read-own', 'leave:manage']);
     await flushEmployeeLoads([leaveType('al', 'Annual Leave')], [], []);
     const actions = el().querySelector('[data-testid="hub-quick-actions"]') as HTMLElement;
-    expect(actions.textContent).toContain('Create Leave Type');
+    expect(actions.textContent).toContain('Create Time Off Type');
     expect(actions.textContent).not.toContain('New Request');
     expect(
       el().querySelector('[data-testid="quick-create-leave-type"]')?.getAttribute('href'),
@@ -303,7 +299,7 @@ describe('TimeOffHubComponent', () => {
     expect(el().querySelector('[data-testid="hub-upcoming"]')).toBeNull();
   });
 
-  it('puts Quick Actions beside Recent Requests for a leave manager with nobody under them', async () => {
+  it('puts Quick Actions beside Recent Requests for a time off manager with nobody under them', async () => {
     setUp(['leave:read-own', 'leave:manage', 'leave:approve', 'leave:read-team']);
     await flushEmployeeLoads([leaveType('al', 'Annual Leave')], [], []);
     expect(el().querySelector('[data-testid="hub-quick-actions"]')).not.toBeNull();
@@ -325,7 +321,7 @@ describe('TimeOffHubComponent', () => {
     expect(el().querySelector('[data-testid="hub-quick-actions"]')).toBeNull();
   });
 
-  it('walks an admin through setup when there are no leave types', async () => {
+  it('walks an admin through setup when there are no time off types', async () => {
     setUp(['leave:manage']);
     http.expectOne((r) => r.url === `${api}/leave/types`).flush([]);
     await fixture.whenStable();
@@ -341,7 +337,7 @@ describe('TimeOffHubComponent', () => {
     expect(el().querySelector('[data-testid="new-request-button"]')).toBeNull();
   });
 
-  it('shows the setup steps, not the hub, to an admin who also requests leave', async () => {
+  it('shows the setup steps, not the hub, to an admin who also requests time off', async () => {
     setUp(['leave:read-own', 'leave:manage']);
     await flushEmployeeLoads([], [], []);
     expect(el().querySelector('[data-testid="time-off-setup"]')).not.toBeNull();
@@ -444,7 +440,7 @@ describe('TimeOffHubComponent', () => {
     row('leave').dispatchEvent(new Event('mouseenter'));
     fixture.detectChanges();
     expect(donut.querySelector('[data-testid="donut-hover"]')?.textContent).toContain(
-      'On leave · 12%',
+      'On time off · 12%',
     );
   });
 });

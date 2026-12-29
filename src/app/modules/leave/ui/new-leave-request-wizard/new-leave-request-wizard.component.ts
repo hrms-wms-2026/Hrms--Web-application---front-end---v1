@@ -363,8 +363,8 @@ export class NewLeaveRequestWizardComponent implements OnChanges, OnInit {
   dateRangeHint(): string | null {
     const d = this.draft();
     if (this.workWindowMissing()) return null;
-    if (!d.startDate) return 'Choose the date your leave starts.';
-    if (!d.endDate) return 'Choose the date your leave ends.';
+    if (!d.startDate) return 'Choose the date your time off starts.';
+    if (!d.endDate) return 'Choose the date your time off ends.';
     const rangeError = dateRange(d.startDate, d.endDate);
     if (rangeError) return validationMessage(rangeError, 'Dates');
     const payload = this.toSubmitPayload();

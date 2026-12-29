@@ -5,7 +5,7 @@ const HEADER = [
   'Employee number',
   'Department',
   'Legal entity',
-  'Leave type',
+  'Time off type',
   'Code',
   'Year',
   'Entitled hours',

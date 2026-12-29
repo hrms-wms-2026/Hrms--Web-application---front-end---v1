@@ -104,7 +104,7 @@ export interface LeavePolicyAssignmentConflict extends LeavePolicyAssignmentTarg
  * policy for the same leave type. Resend with replaceConflicts = true after the user confirms. */
 export class LeavePolicyConflictError extends Error {
   constructor(readonly conflicts: readonly LeavePolicyAssignmentConflict[]) {
-    super('Some targets already have a policy for this leave type.');
+    super('Some targets already have a policy for this time off type.');
   }
 }
 

@@ -5,7 +5,7 @@ import { formatEventTime, formatHours } from '../../utils/employee-overview.util
 
 const KIND_LABELS: Record<EmployeeUpcomingKind, string> = {
   calendar: 'Calendar event',
-  leave: 'Approved leave',
+  leave: 'Approved time off',
   release: 'Release',
 };
 

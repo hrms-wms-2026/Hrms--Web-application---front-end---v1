@@ -58,7 +58,7 @@ const EXTRA_KEYWORDS: Record<string, string | undefined> = {
   home: 'dashboard my work start',
   inbox: 'messages chats requests approvals',
   calendar: 'planner schedule events meetings',
-  'time-off': 'leave holiday vacation absence pto',
+  'time-off': 'leaves leave holiday vacation absence pto',
   'time-attendance': 'clock in clock out timesheet hours',
   'people-employees': 'staff people team directory',
   'settings-roles': 'permissions access',

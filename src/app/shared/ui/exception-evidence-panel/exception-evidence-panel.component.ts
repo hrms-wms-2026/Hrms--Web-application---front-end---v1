@@ -26,8 +26,8 @@ const ATTENDANCE_STATUS_LABELS: Record<string, string | undefined> = {
   off_day: 'Day off',
   non_working_day: 'Non-working day',
   worked_on_non_working_day: 'Worked on a non-working day',
-  on_time_off: 'On leave',
-  worked_during_time_off: 'Worked while on leave',
+  on_time_off: 'On time off',
+  worked_during_time_off: 'Worked while on time off',
   no_schedule: 'No work schedule',
   policy_not_configured: 'No attendance policy',
 };

@@ -67,7 +67,7 @@ const WEEK = {
   })),
 };
 
-describe('TeamStatusCardComponent (Working / Break / Leave)', () => {
+describe('TeamStatusCardComponent (Working / Break / Time off)', () => {
   afterEach(() => {
     TestBed.resetTestingModule();
     vi.useRealTimers();
@@ -118,11 +118,11 @@ describe('TeamStatusCardComponent (Working / Break / Leave)', () => {
     ...el.querySelectorAll(`[data-testid="${testId}"]`),
   ];
 
-  it('loads on init and is titled Working / Break / Leave', async () => {
+  it('loads on init and is titled Working / Break / Time off', async () => {
     const { el, getTeamToday } = await setup();
 
     expect(getTeamToday).toHaveBeenCalledOnce();
-    expect(el.textContent).toContain('My team working / break / leave');
+    expect(el.textContent).toContain('My team working / break / time off');
   });
 
   it('shows the error state when loading fails', async () => {
@@ -149,7 +149,7 @@ describe('TeamStatusCardComponent (Working / Break / Leave)', () => {
     expect(text(el, 'wbl-count-leave')).toContain('8h');
   });
 
-  it('a masked leave adds no leave hours', async () => {
+  it('a masked time off adds no time off hours', async () => {
     const { el } = await setup(
       presenceResponse([
         presenceMember('absent', { leaveMinutes: 0 }),
@@ -190,7 +190,7 @@ describe('TeamStatusCardComponent (Working / Break / Leave)', () => {
     expect(bob.querySelector('[data-segment="break"]')).not.toBeNull();
     const cat = rows.find((r) => r.querySelector('.wbl-name')!.textContent!.trim() === 'Cat')!;
     expect(cat.querySelector('[data-testid="wbl-hours-total"]')!.textContent!.trim()).toBe(
-      'Leave 8h',
+      'Time off 8h',
     );
   });
 
@@ -202,7 +202,7 @@ describe('TeamStatusCardComponent (Working / Break / Leave)', () => {
     );
     expect(text(el, 'wbl-tile-working')).toContain('1');
     expect(text(el, 'wbl-tile-working')).toContain('17%');
-    expect(text(el, 'wbl-tile-leave')).toContain('On leave');
+    expect(text(el, 'wbl-tile-leave')).toContain('On time off');
     const names = all(el, 'wbl-row').map((r) => r.querySelector('.wbl-name')!.textContent!.trim());
     expect(names.slice(0, 3)).toEqual(['Ada', 'Bob', 'Cat']);
     expect(has(el, 'wbl-table')).toBe(false);
@@ -223,7 +223,7 @@ describe('TeamStatusCardComponent (Working / Break / Leave)', () => {
     ).toBe('—');
   });
 
-  it('a masked leave (absent) is never counted under Leave', async () => {
+  it('a masked time off (absent) is never counted under Time off', async () => {
     const { el } = await setup(
       presenceResponse([presenceMember('absent'), presenceMember('working')]),
       {

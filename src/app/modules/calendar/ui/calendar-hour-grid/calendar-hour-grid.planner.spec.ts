@@ -145,7 +145,7 @@ describe('CalendarHourGridComponent planner layer', () => {
     );
   });
 
-  it('draws "Pending leave" outlined and "Leave" solid, with different labels', () => {
+  it('draws "Pending time off" outlined and "Time off" solid, with different labels', () => {
     fixture.componentRef.setInput('leaves', [
       {
         id: 'l1',
@@ -165,11 +165,11 @@ describe('CalendarHourGridComponent planner layer', () => {
     render({});
 
     const [pending, approved] = qa('[data-testid="planner-leave"]');
-    expect(pending.textContent!.trim()).toBe('Pending leave');
+    expect(pending.textContent!.trim()).toBe('Pending time off');
     expect(pending.classList.contains('planner-leave--pending')).toBe(true);
     expect(pending.style.top).toBe(`${(540 / 1440) * 100}%`);
     expect(pending.style.height).toBe(`${(120 / 1440) * 100}%`);
-    expect(approved.textContent!.trim()).toBe('Leave');
+    expect(approved.textContent!.trim()).toBe('Time off');
     expect(approved.classList.contains('planner-leave--pending')).toBe(false);
   });
 

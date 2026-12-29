@@ -35,7 +35,7 @@ export interface TeamMemberRow {
 const MEMBER_PREVIEW = 6;
 const STATUS_LABEL: Record<TeamMemberRow['status'], string> = {
   available: 'Available',
-  'on-leave': 'On leave',
+  'on-leave': 'On time off',
   pending: 'Pending',
 };
 

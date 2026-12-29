@@ -23,7 +23,7 @@ const TIME: Intl.DateTimeFormatOptions = { hour: 'numeric', minute: '2-digit' };
   template: `
     <div class="lrs" data-testid="leave-request-summary">
       <div class="lrs__head">
-        <span class="lrs__type">{{ value('leave_type') || 'Leave' }}</span>
+        <span class="lrs__type">{{ value('leave_type') || 'Time off' }}</span>
         @if (editable() && !editing()) {
           <button
             type="button"

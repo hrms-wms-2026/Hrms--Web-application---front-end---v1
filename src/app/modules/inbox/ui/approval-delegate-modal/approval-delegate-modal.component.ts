@@ -37,7 +37,7 @@ function errorText(err: unknown, fallback: string): string {
   template: `
     <app-modal [open]="open()" title="Delegate my approvals" (closed)="closed.emit()">
       <div class="adm">
-        <p class="adm__help">While you are away, this person can approve leave in your queue.</p>
+        <p class="adm__help">While you are away, this person can approve time off in your queue.</p>
         @if (delegates().length > 0) {
           <ul class="adm__list">
             @for (row of delegates(); track row.id) {

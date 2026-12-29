@@ -97,7 +97,7 @@ export class LeavePolicyDetailPanelComponent {
           {
             label: 'Allowance',
             value: formatAmount(version.amountHours, version.amountPeriod),
-            note: `Each employee gets ${formatHours(version.amountHours)} of leave every ${version.amountPeriod}.`,
+            note: `Each employee gets ${formatHours(version.amountHours)} of time off every ${version.amountPeriod}.`,
           },
           {
             label: 'Unused hours',
@@ -120,8 +120,8 @@ export class LeavePolicyDetailPanelComponent {
             value: eligibility,
             note:
               version.eligibleFrom === 'immediately'
-                ? 'New starters can book this leave from day one.'
-                : `New starters can book this leave ${eligibility.toLowerCase()}.`,
+                ? 'New starters can book this time off from day one.'
+                : `New starters can book this time off ${eligibility.toLowerCase()}.`,
           },
         ],
       },
@@ -178,7 +178,7 @@ export class LeavePolicyDetailPanelComponent {
         title: 'Blackout dates',
         rules: version.blackouts.map((b) => ({
           label: `${this.date(b.startDate)} – ${this.date(b.endDate)}`,
-          value: 'No leave',
+          value: 'No time off',
           note: b.reason || 'Requests that touch these dates are blocked.',
         })),
       });
@@ -198,7 +198,7 @@ export class LeavePolicyDetailPanelComponent {
       case 'any_one':
         return "One approval from any of the employee's approvers is enough.";
       case 'all_must_approve':
-        return 'Every approver has to approve before the leave is confirmed.';
+        return 'Every approver has to approve before the time off is confirmed.';
       case 'in_order':
         return 'Approvers approve one after another, in order.';
       case 'none':

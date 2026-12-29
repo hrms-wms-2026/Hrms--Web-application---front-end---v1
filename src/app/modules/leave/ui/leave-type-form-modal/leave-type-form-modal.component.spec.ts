@@ -19,11 +19,11 @@ describe('LeaveTypeFormModalComponent', () => {
     expect(text).toContain('Choose a colour from the list or the custom picker.');
   });
 
-  it('asks only for the kind of leave, with no amounts', () => {
+  it('asks only for the kind of time off, with no amounts', () => {
     const fixture = TestBed.createComponent(LeaveTypeFormModalComponent);
     fixture.detectChanges();
     const text = (fixture.nativeElement.textContent as string).toLowerCase();
-    expect(text).toContain('create leave type');
+    expect(text).toContain('create time off type');
     expect(text).toContain('colour');
     for (const removed of [
       'category',
@@ -144,14 +144,14 @@ describe('LeaveTypeFormModalComponent', () => {
       })();
       fixture.componentRef.setInput(
         'serverError',
-        badRequest({ Code: ['Leave type code is already used.'] }),
+        badRequest({ Code: ['Time off type code is already used.'] }),
       );
       fixture.detectChanges();
       expect(fixture.componentInstance.form.controls.code.errors?.['server']).toEqual({
-        message: 'Leave type code is already used.',
+        message: 'Time off type code is already used.',
       });
       expect((fixture.nativeElement as HTMLElement).textContent).toContain(
-        'Leave type code is already used.',
+        'Time off type code is already used.',
       );
     });
 

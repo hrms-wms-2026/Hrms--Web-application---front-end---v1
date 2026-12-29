@@ -1,7 +1,7 @@
 <app-widget-card
   class="group block h-full"
   data-testid="team-status-card"
-  title="My team working / break / leave"
+  title="My team working / break / time off"
   [nowrapTitle]="true"
   [state]="widgetState()"
   errorMessage="Couldn't load who is working."
@@ -136,7 +136,7 @@
                       ' worked, ' +
                       minutes(r.break) +
                       ' break' +
-                      (r.leave > 0 ? ', ' + minutes(r.leave) + ' leave' : '')
+                      (r.leave > 0 ? ', ' + minutes(r.leave) + ' time off' : '')
                     "
                   >
                     <app-avatar

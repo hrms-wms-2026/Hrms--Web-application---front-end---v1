@@ -138,7 +138,7 @@ describe('teamAttendanceSummaryCards', () => {
     expect(d.rows[2].tone).toBe('var(--color-widget-shade-2)');
   });
 
-  it('ranks people with late, absent or leave days, naming each count', () => {
+  it('ranks people with late, absent or time off days, naming each count', () => {
     const rows = [
       row('b', 'Bob', ['absent', 'leave', 'leave']),
       row('a', 'Ann', ['late', 'late', 'present']),
@@ -149,7 +149,7 @@ describe('teamAttendanceSummaryCards', () => {
       'rank',
     );
     expect(r.rows.map((x) => x.name)).toEqual(['Bob', 'Ann']);
-    expect(r.rows[0].chips.map((c) => c.text)).toEqual(['1 absent', '2 leave']);
+    expect(r.rows[0].chips.map((c) => c.text)).toEqual(['1 absent', '2 time off']);
     expect(r.rows[1].chips.map((c) => c.text)).toEqual(['2 late']);
     expect(r.empty).toBe('No one needs attention');
   });
@@ -165,12 +165,12 @@ describe('teamAttendanceSummaryCards', () => {
     ).toBe('error');
   });
 
-  it("lists who is on leave today with today's leave count", () => {
+  it("lists who is on time off today with today's time off count", () => {
     const p = body(byId(teamAttendanceSummaryCards(summary(), ready), 'att-leave'), 'people');
     expect(p.count).toBe('3');
     expect(p.rows.map((x) => [x.name, x.chip])).toEqual([
       ['Priya N', 'Design'],
-      ['Kavin R', 'On leave'],
+      ['Kavin R', 'On time off'],
     ]);
   });
 

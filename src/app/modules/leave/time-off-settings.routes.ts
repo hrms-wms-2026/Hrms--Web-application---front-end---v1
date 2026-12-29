@@ -29,7 +29,7 @@ export const TIME_OFF_SETTINGS_ROUTES: Routes = [
         (m) => m.LeaveTypesManagementComponent,
       ),
     canActivate: [permissionGuard],
-    data: { title: 'Leave Types', permissions: permissionsFor('types') },
+    data: { title: 'Time Off Types', permissions: permissionsFor('types') },
   },
   {
     path: 'policies',
@@ -38,7 +38,7 @@ export const TIME_OFF_SETTINGS_ROUTES: Routes = [
         (m) => m.PolicyManagementComponent,
       ),
     canActivate: [permissionGuard],
-    data: { title: 'Leave Policies', permissions: permissionsFor('policies') },
+    data: { title: 'Time Off Policies', permissions: permissionsFor('policies') },
   },
   {
     path: 'entitlements',

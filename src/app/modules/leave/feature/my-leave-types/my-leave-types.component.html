@@ -4,7 +4,7 @@
       class="to-breadcrumb"
       parentLabel="Time Off"
       parentUrl="/time-off"
-      currentLabel="Leave Types"
+      currentLabel="Time Off Types"
       icon="time-off"
     />
     <div class="to-header-actions">
@@ -18,8 +18,8 @@
 
   <div class="mlt-head">
     <div>
-      <h1>All my leave types</h1>
-      <p>View your entitlement and usage for each leave type.</p>
+      <h1>All my time off types</h1>
+      <p>View your entitlement and usage for each time off type.</p>
     </div>
     <a class="mlt-back" routerLink="/time-off"
       ><span aria-hidden="true">←</span> Back to overview</a
@@ -37,7 +37,7 @@
   } @else if (store.my().length === 0) {
     <div class="to-empty">
       <app-empty-state
-        title="No leave balances yet"
+        title="No time off balances yet"
         description="Balances appear once HR generates entitlements for this year."
       />
     </div>

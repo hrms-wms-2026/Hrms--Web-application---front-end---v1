@@ -3,7 +3,7 @@ import { TeamActionItemsResponse } from '../models/my-team-action-items.model';
 import { formatOldestWaiting } from './oldest-pending.util';
 
 export const ACTION_CENTER_CATEGORY_LABEL: Record<string, string> = {
-  'leave.approval': 'Leave requests',
+  'leave.approval': 'Time off requests',
   'attendance.correction': 'Attendance corrections',
   'attendance.work_area': 'Work-area changes',
   'attendance.location': 'Location changes',

@@ -4,14 +4,14 @@
     appStopClickPropagation
     role="dialog"
     aria-modal="true"
-    [attr.aria-label]="isEdit() ? 'Edit leave policy' : 'Create leave policy'"
+    [attr.aria-label]="isEdit() ? 'Edit time off policy' : 'Create time off policy'"
   >
     <header class="lpw-header ui-popup-header">
       <div class="lpw-header-top">
         <span class="ui-popup-icon" data-icon="sun" aria-hidden="true"></span>
         <div class="lpw-title">
           <p class="lpw-kicker">TIME OFF</p>
-          <h2>{{ isEdit() ? 'Edit leave policy' : 'Create leave policy' }}</h2>
+          <h2>{{ isEdit() ? 'Edit time off policy' : 'Create time off policy' }}</h2>
           <p>{{ stepHints[step() - 1] }}</p>
         </div>
         <button
@@ -90,8 +90,8 @@
         @if (step() === 1) {
           <div class="lpw-fields">
             <app-select
-              label="Leave type *"
-              placeholder="Choose a leave type"
+              label="Time off type *"
+              placeholder="Choose a time off type"
               [options]="leaveTypeOptions()"
               [value]="leaveTypeId()"
               [disabled]="isEdit()"

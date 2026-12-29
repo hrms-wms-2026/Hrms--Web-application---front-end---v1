@@ -56,7 +56,8 @@ export function planItemsOf(day: PlannerPersonDay): PlanItem[] {
   const leaves: PlanItem[] = day.leaves.map((l, i) => ({
     key: `l:${i}:${l.startAt}`,
     kind: l.status === 'approved' ? 'leave' : l.status === 'pending' ? 'leavePending' : 'busy',
-    label: l.status === 'approved' ? 'Leave' : l.status === 'pending' ? 'Leave (pending)' : 'Busy',
+    label:
+      l.status === 'approved' ? 'Time off' : l.status === 'pending' ? 'Time off (pending)' : 'Busy',
     startIso: l.startAt,
     endIso: l.endAt,
   }));
@@ -70,7 +71,7 @@ function loadOf(
   const capacity = day?.capacityMinutes ?? 0;
   const hours = (m: number) => (m > 0 ? formatHours(m) : '0h');
   return {
-    loadLabel: day?.onLeave ? 'On leave' : `${hours(load)} / ${hours(capacity)}`,
+    loadLabel: day?.onLeave ? 'On time off' : `${hours(load)} / ${hours(capacity)}`,
     band: loadBand(load, capacity, day?.onLeave ?? false),
     loadPct: capacity > 0 ? Math.min(100, (load / capacity) * 100) : load > 0 ? 100 : 0,
   };

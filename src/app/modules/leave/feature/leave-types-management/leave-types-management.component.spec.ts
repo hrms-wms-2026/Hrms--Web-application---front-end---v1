@@ -25,13 +25,13 @@ describe('LeaveTypesManagementComponent', () => {
 
   afterEach(() => httpMock.verify());
 
-  it('loads leave types on init and shows the create action for managers', async () => {
+  it('loads time off types on init and shows the create action for managers', async () => {
     fixture.detectChanges();
     httpMock.expectOne((r) => r.url.startsWith(`${environment.apiUrl}/leave/types`)).flush([]);
     await fixture.whenStable();
     fixture.detectChanges();
-    expect(fixture.nativeElement.querySelector('h1')?.textContent).toContain('Leave Types');
-    expect(fixture.nativeElement.textContent).toContain('+ New leave type');
+    expect(fixture.nativeElement.querySelector('h1')?.textContent).toContain('Time Off Types');
+    expect(fixture.nativeElement.textContent).toContain('+ New time off type');
   });
 
   it('shows a refused save in the form, and a reopened form starts clean', async () => {
@@ -58,17 +58,17 @@ describe('LeaveTypesManagementComponent', () => {
     httpMock
       .expectOne(`${environment.apiUrl}/leave/types`)
       .flush(
-        { errors: { Code: ['Leave type code is already used.'] } },
+        { errors: { Code: ['Time off type code is already used.'] } },
         { status: 400, statusText: 'Bad Request' },
       );
     await saving;
     fixture.detectChanges();
-    expect(fixture.nativeElement.textContent).toContain('Leave type code is already used.');
+    expect(fixture.nativeElement.textContent).toContain('Time off type code is already used.');
 
     page.closeFormModal();
     fixture.detectChanges();
     page.openCreateModal();
     fixture.detectChanges();
-    expect(fixture.nativeElement.textContent).not.toContain('Leave type code is already used.');
+    expect(fixture.nativeElement.textContent).not.toContain('Time off type code is already used.');
   });
 });

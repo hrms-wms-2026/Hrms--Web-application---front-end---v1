@@ -21,7 +21,7 @@ export class LeavePolicyListTableComponent {
     { key: 'policy', label: 'Policy' },
     {
       key: 'leaveType',
-      label: 'Leave type',
+      label: 'Time off type',
       filterValue: (p: LeavePolicyListItem) => p.leaveTypeName,
     },
     { key: 'amount', label: 'Amount' },

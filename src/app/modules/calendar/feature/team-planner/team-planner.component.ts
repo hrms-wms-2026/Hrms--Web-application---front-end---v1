@@ -8,7 +8,7 @@ import { dayLoad } from '../../utils/team-load';
 const FILTERS: readonly { key: TeamFilter; label: string }[] = [
   { key: 'over', label: 'Over capacity' },
   { key: 'under', label: 'Under-planned' },
-  { key: 'leave', label: 'On leave' },
+  { key: 'leave', label: 'On time off' },
   { key: 'notPlanned', label: 'Not planned' },
 ];
 

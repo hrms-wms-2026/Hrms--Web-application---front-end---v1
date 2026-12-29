@@ -42,7 +42,7 @@ export interface InboxCounts {
 }
 
 const TAG: Record<string, string> = {
-  'leave.approval': 'Leave',
+  'leave.approval': 'Time off',
   'attendance.correction': 'Attendance',
   'attendance.work_area': 'Work-area',
   'attendance.location': 'Location',

@@ -41,7 +41,7 @@ describe('WorkingHoursChartComponent (on the shared dashboard bar chart)', () =>
       ),
     ].map((n) => n.textContent?.trim());
 
-  it('stacks worked and break hours per day against a round hour axis, weekday labels, no leave marks', () => {
+  it('stacks worked and break hours per day against a round hour axis, weekday labels, no time off marks', () => {
     const { el } = setup();
     expect(cols(el).length).toBe(3);
     expect(
@@ -83,7 +83,7 @@ describe('WorkingHoursChartComponent (on the shared dashboard bar chart)', () =>
     expect(headline(el)).toEqual(['Tue 27 Oct', '8h worked', '1h break']);
   });
 
-  it('leave marks only when showLeave, with the count in the tooltip', () => {
+  it('time off marks only when showLeave, with the count in the tooltip', () => {
     expect(
       setup({ showLeave: false }).el.querySelector('[data-testid=bar-chart-badge]'),
     ).toBeNull();
@@ -95,6 +95,6 @@ describe('WorkingHoursChartComponent (on the shared dashboard bar chart)', () =>
     ];
     expect(marks.length).toBe(2);
     expect(marks[0].textContent!.trim()).toBe('1');
-    expect(marks[0].getAttribute('title')).toBe('1 on leave');
+    expect(marks[0].getAttribute('title')).toBe('1 on time off');
   });
 });

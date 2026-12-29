@@ -105,7 +105,7 @@ export class PolicyManagementComponent implements OnInit {
     return (
       this.leaveTypeStore.items().find((t) => t.id === type)?.name ??
       this.policyStore.items().find((p) => p.leaveTypeId === type)?.leaveTypeName ??
-      'this leave type'
+      'this time off type'
     );
   });
   /** The policy the user clicked; the panel and Edit only use the loaded policy once it is this one. */
@@ -225,10 +225,10 @@ export class PolicyManagementComponent implements OnInit {
     const outcome = await this.policyStore.create(request);
     if (outcome === 'saved') {
       this.closeWizard();
-      this.notificationService.success(`Leave policy '${request.name}' created.`);
+      this.notificationService.success(`Time off policy '${request.name}' created.`);
     } else if (outcome === 'failed') {
       this.notificationService.error(
-        this.policyStore.actionError() ?? 'Failed to create leave policy.',
+        this.policyStore.actionError() ?? 'Failed to create time off policy.',
       );
     }
   }
@@ -242,10 +242,10 @@ export class PolicyManagementComponent implements OnInit {
     const outcome = await this.policyStore.saveEdit(change.policyId, change.edit);
     if (outcome === 'saved') {
       this.closeWizard();
-      this.notificationService.success('Leave policy saved.');
+      this.notificationService.success('Time off policy saved.');
     } else if (outcome === 'failed') {
       this.notificationService.error(
-        this.policyStore.actionError() ?? 'Failed to save leave policy.',
+        this.policyStore.actionError() ?? 'Failed to save time off policy.',
       );
     }
   }

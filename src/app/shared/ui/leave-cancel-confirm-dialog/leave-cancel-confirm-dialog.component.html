@@ -1,7 +1,7 @@
-<app-modal [open]="open" title="Cancel leave request" (closed)="onClose()">
+<app-modal [open]="open" title="Cancel time off request" (closed)="onClose()">
   <div class="lcc-body">
     <p>
-      Are you sure you want to cancel this leave request? {{ leaveTypeName }} from
+      Are you sure you want to cancel this time off request? {{ leaveTypeName }} from
       {{ startAt | date: 'yyyy-MM-dd HH:mm' }} to {{ endAt | date: 'yyyy-MM-dd HH:mm' }} ({{
         totalHours
       }}
@@ -14,7 +14,7 @@
     @if (isInProgress()) {
       <div class="lcc-field">
         <app-date-picker
-          label="Cancel from (leave already taken stays deducted)"
+          label="Cancel from (time off already taken stays deducted)"
           [value]="effectiveDate() ?? ''"
           (valueChange)="effectiveDate.set($event || null)"
         />

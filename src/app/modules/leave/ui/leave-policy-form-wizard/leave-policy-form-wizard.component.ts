@@ -111,7 +111,7 @@ export class LeavePolicyFormWizardComponent {
 
   readonly steps = ['Basics', 'Amount', 'Rules & assignment'] as const;
   readonly stepHints = [
-    'Pick the leave type and name this policy.',
+    'Pick the time off type and name this policy.',
     'How many hours it gives, carry-over and new joiners.',
     'Booking rules, blackout dates and who it applies to.',
   ] as const;
@@ -167,7 +167,7 @@ export class LeavePolicyFormWizardComponent {
     () =>
       this.leaveTypes().find((t) => t.id === this.leaveTypeId())?.name ??
       this.policy()?.leaveTypeName ??
-      'this leave type',
+      'this time off type',
   );
   readonly availableDepartments = computed(() =>
     this.departmentOptions().filter((o) => !this.departmentIds().includes(o.value)),
@@ -422,7 +422,7 @@ export class LeavePolicyFormWizardComponent {
   private errorsForStep(step: number): string[] {
     const errors: string[] = [];
     if (step === 1) {
-      if (!this.leaveTypeId()) errors.push('Choose a leave type.');
+      if (!this.leaveTypeId()) errors.push('Choose a time off type.');
       if (!this.name().trim()) errors.push('Enter a policy name.');
     }
     if (step === 2) {

@@ -3,11 +3,11 @@
   [rows]="rows"
   [filterValues]="filterValues()"
   (filterChanged)="filterChanged.emit($event)"
-  emptyMessage="No leave requests found"
+  emptyMessage="No time off requests found"
   emptyDescription="No requests match the current filters."
   [trackBy]="trackByRequest"
   [rowTestId]="rowTestId"
-  caption="All leave requests"
+  caption="All time off requests"
   [rowClickable]="true"
   (rowClicked)="rowClicked.emit($event.requestId)"
 >

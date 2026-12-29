@@ -215,7 +215,7 @@ export class TimeOffHubComponent {
         total: s.total,
         slices: [
           { key: 'work', label: 'At work', count: s.working + s.onBreak },
-          { key: 'leave', label: 'On leave', count: s.onLeave },
+          { key: 'leave', label: 'On time off', count: s.onLeave },
           { key: 'not-in', label: 'Not in yet', count: s.notStarted },
           { key: 'out', label: 'Out', count: s.absent + s.clockedOut },
         ],
@@ -223,7 +223,10 @@ export class TimeOffHubComponent {
     }
     if (!this.calendarStore.month()) return null;
     const onLeave = this.onLeaveToday();
-    return { total: onLeave, slices: [{ key: 'leave', label: 'On leave today', count: onLeave }] };
+    return {
+      total: onLeave,
+      slices: [{ key: 'leave', label: 'On time off today', count: onLeave }],
+    };
   });
 
   /** Team Availability donut slices: count per slice, share of the whole team. */

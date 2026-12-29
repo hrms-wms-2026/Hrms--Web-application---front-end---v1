@@ -85,7 +85,7 @@ export class LeaveTypesManagementComponent {
   openCreateModal(): void {
     this.store.clearSaveError();
     if (!this.hasManageAccess()) {
-      this.notificationService.error("You don't have permission to create leave types.");
+      this.notificationService.error("You don't have permission to create time off types.");
       return;
     }
     this.editingType.set(null);
@@ -95,7 +95,7 @@ export class LeaveTypesManagementComponent {
   openEditModal(type: LeaveTypeResponse): void {
     this.store.clearSaveError();
     if (!this.hasManageAccess()) {
-      this.notificationService.error("You don't have permission to edit leave types.");
+      this.notificationService.error("You don't have permission to edit time off types.");
       return;
     }
     this.editingType.set(type);
@@ -115,27 +115,27 @@ export class LeaveTypesManagementComponent {
       : await this.store.createLeaveType(value);
     if (success) {
       this.notificationService.success(
-        `Leave type '${value.name}' ${editing ? 'updated' : 'created'} successfully.`,
+        `Time off type '${value.name}' ${editing ? 'updated' : 'created'} successfully.`,
       );
       this.closeFormModal();
     } else {
-      const toast = failedSaveToast(this.store.actionApiError(), 'Failed to save leave type.');
+      const toast = failedSaveToast(this.store.actionApiError(), 'Failed to save time off type.');
       if (toast) this.notificationService.error(toast);
     }
   }
 
   async onDeactivateRequest(type: LeaveTypeResponse): Promise<void> {
     if (!this.hasManageAccess()) {
-      this.notificationService.error("You don't have permission to deactivate leave types.");
+      this.notificationService.error("You don't have permission to deactivate time off types.");
       return;
     }
     const outcome = await this.store.deactivateLeaveType(type.id, false);
     if (outcome === 'success')
-      this.notificationService.success(`Leave type '${type.name}' deactivated.`);
+      this.notificationService.success(`Time off type '${type.name}' deactivated.`);
     else if (outcome === 'confirm') this.pendingDeactivateType.set(type);
     else
       this.notificationService.error(
-        this.store.actionError() ?? 'Failed to deactivate leave type.',
+        this.store.actionError() ?? 'Failed to deactivate time off type.',
       );
   }
 
@@ -146,11 +146,11 @@ export class LeaveTypesManagementComponent {
     this.pendingDeactivateType.set(null);
     if (outcome === 'success')
       this.notificationService.success(
-        `Leave type '${type.name}' deactivated. Pending requests were cancelled.`,
+        `Time off type '${type.name}' deactivated. Pending requests were cancelled.`,
       );
     else
       this.notificationService.error(
-        this.store.actionError() ?? 'Failed to deactivate leave type.',
+        this.store.actionError() ?? 'Failed to deactivate time off type.',
       );
   }
 

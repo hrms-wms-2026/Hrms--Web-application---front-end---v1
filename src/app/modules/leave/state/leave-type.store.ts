@@ -49,7 +49,7 @@ export const LeaveTypeStore = signalStore(
       } catch (err) {
         patchState(store, {
           loading: false,
-          loadError: toSafeErrorMessage(err, 'Failed to load leave types.'),
+          loadError: toSafeErrorMessage(err, 'Failed to load time off types.'),
         });
       }
     },
@@ -61,7 +61,7 @@ export const LeaveTypeStore = signalStore(
         await this.load();
         return true;
       } catch (err) {
-        const apiError = toApiError(err, 'Failed to create leave type.');
+        const apiError = toApiError(err, 'Failed to create time off type.');
         patchState(store, {
           saving: false,
           actionError: apiError.message,
@@ -78,7 +78,7 @@ export const LeaveTypeStore = signalStore(
         await this.load();
         return true;
       } catch (err) {
-        const apiError = toApiError(err, 'Failed to update leave type.');
+        const apiError = toApiError(err, 'Failed to update time off type.');
         patchState(store, {
           saving: false,
           actionError: apiError.message,
@@ -104,7 +104,7 @@ export const LeaveTypeStore = signalStore(
         }
         patchState(store, {
           saving: false,
-          actionError: toSafeErrorMessage(err, 'Failed to deactivate leave type.'),
+          actionError: toSafeErrorMessage(err, 'Failed to deactivate time off type.'),
         });
         return 'error';
       }

@@ -1,4 +1,4 @@
-<app-modal [open]="open" size="lg" title="Leave request" (closed)="onClose()">
+<app-modal [open]="open" size="lg" title="Time off request" (closed)="onClose()">
   @if (loadError) {
     <p class="lad-error" data-testid="detail-load-error">{{ loadError }}</p>
   } @else if (loading && !detail) {
@@ -126,8 +126,8 @@
           <div class="lad-actions" data-testid="change-decision">
             @if (activeAction() !== 'change') {
               <p class="lad-muted">
-                You {{ detail.status }} this request. You can change your decision until the leave
-                starts.
+                You {{ detail.status }} this request. You can change your decision until the time
+                off starts.
               </p>
               <div class="lad-buttons">
                 <button

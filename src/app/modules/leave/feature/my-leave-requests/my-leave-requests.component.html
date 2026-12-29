@@ -4,15 +4,15 @@
       class="to-breadcrumb"
       parentLabel="Time Off"
       parentUrl="/time-off"
-      currentLabel="Leave Requests"
+      currentLabel="Time Off Requests"
       icon="time-off"
     />
   </header>
 
   <div class="mlr-head">
     <div>
-      <h1>Leave Requests</h1>
-      <p>View and track the leave requests you have sent.</p>
+      <h1>Time Off Requests</h1>
+      <p>View and track the time off requests you have sent.</p>
     </div>
     @if (canRequest) {
       <app-button data-testid="new-request-button" (pressed)="wizardOpen.set(true)"
@@ -70,7 +70,7 @@
       <span class="to-sr-only">Search requests</span>
       <input
         type="search"
-        placeholder="Search leave type or approver..."
+        placeholder="Search time off type or approver..."
         [value]="filter().search"
         (input)="onSearchInput($event)"
       />
@@ -90,7 +90,7 @@
       <div class="to-empty">
         @if (store.myRequests().length === 0) {
           <app-empty-state
-            title="No leave requests yet"
+            title="No time off requests yet"
             description="Requests you send will appear here."
           />
         } @else {
@@ -106,7 +106,7 @@
         [rows]="pageRows()"
         [trackBy]="trackById"
         [rowTestId]="rowTestId"
-        caption="My leave requests"
+        caption="My time off requests"
         [filterValues]="headerFilterValues()"
         (filterChanged)="onHeaderFilterChanged($event)"
         emptyMessage="No matching requests"

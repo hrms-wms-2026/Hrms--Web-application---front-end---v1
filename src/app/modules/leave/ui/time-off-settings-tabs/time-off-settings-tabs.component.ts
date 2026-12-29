@@ -10,8 +10,8 @@ export interface TimeOffSettingsTab {
 
 /** Settings → Time Off: the admin screens that used to be the Time Off submenu, as one tab strip. */
 export const TIME_OFF_SETTINGS_TABS: readonly TimeOffSettingsTab[] = [
-  { path: 'types', label: 'Leave Types', permissions: ['leave:read', 'leave:manage'] },
-  { path: 'policies', label: 'Leave Policies', permissions: ['leave:manage'] },
+  { path: 'types', label: 'Time Off Types', permissions: ['leave:read', 'leave:manage'] },
+  { path: 'policies', label: 'Time Off Policies', permissions: ['leave:manage'] },
   { path: 'entitlements', label: 'Entitlements', permissions: ['leave:read', 'leave:manage'] },
   { path: 'holidays', label: 'Holidays', permissions: ['leave:manage'] },
   { path: 'blackouts', label: 'Blackout days', permissions: ['leave:manage'] },

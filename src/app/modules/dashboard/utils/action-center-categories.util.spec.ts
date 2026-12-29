@@ -29,7 +29,7 @@ describe('action-center-categories.util', () => {
     expect(result).toEqual([
       {
         sourceKey: 'leave.approval',
-        label: 'Leave requests',
+        label: 'Time off requests',
         domain: 'people',
         status: 'ok',
         pendingCount: 3,

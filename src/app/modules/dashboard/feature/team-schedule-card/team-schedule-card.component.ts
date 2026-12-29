@@ -280,7 +280,7 @@ export class TeamScheduleCardComponent implements OnInit {
       { label: 'Meetings', value: s.meetings, alert: false },
       { label: 'Over capacity', value: f.overCapacity, alert: f.overCapacity > 0 },
       { label: 'Not planned', value: f.notPlanned, alert: false },
-      { label: 'On leave', value: f.onLeave, alert: false },
+      { label: 'On time off', value: f.onLeave, alert: false },
     ];
   });
   protected readonly clockedTotal = computed(() =>
@@ -412,7 +412,7 @@ export class TeamScheduleCardComponent implements OnInit {
   protected presenceLabel(member: TeamScheduleMember): string | null {
     if (inMeetingNow(member)) return 'In meeting';
     if (member.presenceStatus === 'on_break') return 'On break';
-    if (member.presenceStatus === 'on_leave') return 'On leave';
+    if (member.presenceStatus === 'on_leave') return 'On time off';
     const state = member.presenceStatus ? presenceState(member.presenceStatus) : null;
     return state ? PRESENCE_LABELS[state] : null;
   }

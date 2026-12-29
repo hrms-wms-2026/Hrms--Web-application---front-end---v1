@@ -111,7 +111,7 @@ export function buildKpiCards(
     {
       key: 'leave_days',
       tone: 'baseline',
-      label: 'Leave days',
+      label: 'Time off days',
       value: attendance?.leaveDays ?? 0,
       denominator: null,
       suffix: '',

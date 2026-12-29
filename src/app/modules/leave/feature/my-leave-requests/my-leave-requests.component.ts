@@ -99,7 +99,7 @@ export class MyLeaveRequestsComponent {
   readonly canRequest = inject(PermissionService).hasPermission('leave:read-own');
 
   readonly columns: readonly DataTableColumn[] = [
-    { key: 'type', label: 'Leave type' },
+    { key: 'type', label: 'Time off type' },
     { key: 'dates', label: 'Dates' },
     { key: 'duration', label: 'Duration' },
     { key: 'applied', label: 'Applied on' },
@@ -130,7 +130,7 @@ export class MyLeaveRequestsComponent {
   readonly wizardOpen = signal(false);
 
   readonly leaveTypeOptions = computed<SelectOption[]>(() => [
-    { value: '', label: 'All leave types' },
+    { value: '', label: 'All time off types' },
     ...this.leaveTypeStore.items().map((type) => ({ value: type.id, label: type.name })),
   ]);
   /** The Leave type and Status headers offer the same filters as the toolbar select and status tabs. */
@@ -236,7 +236,7 @@ export class MyLeaveRequestsComponent {
     if (!target) return;
     const result = await this.store.cancel(target.id, payload);
     if (result) {
-      this.notificationService.success('Leave request cancelled.');
+      this.notificationService.success('Time off request cancelled.');
       this.cancelTarget.set(null);
       void this.store.loadMine();
     } else {

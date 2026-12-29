@@ -228,7 +228,7 @@ describe('ClockInPolicyFormComponent', () => {
     expect(el.querySelector('table')).toBeNull();
     expect(text).toContain('Clock-in Policy');
     expect(text).not.toContain('Save changes');
-    expect(text).toContain('Late arrival & early leave deductions');
+    expect(text).toContain('Late arrival & early clock-out deductions');
     expect(text).toContain('Work modes');
     expect(el.querySelector('app-work-mode-list')).toBeTruthy();
 
@@ -261,7 +261,7 @@ describe('ClockInPolicyFormComponent', () => {
     await flushEmptyCompanyWide(fixture);
     const el = fixture.nativeElement as HTMLElement;
     expect(el.querySelector('[data-testid="late-deduction-rules-section"]')).toBeTruthy();
-    expect(pageText(fixture)).toContain('Late arrival & early leave deductions');
+    expect(pageText(fixture)).toContain('Late arrival & early clock-out deductions');
   });
 
   it('does not render the old late-deduction placeholder text', async () => {
@@ -564,7 +564,7 @@ describe('ClockInPolicyFormComponent', () => {
     const fixture = await setup({
       leaveTypes: [
         { id: 'al', name: 'Annual Leave', isActive: true },
-        { id: 'old', name: 'Retired Leave', isActive: false },
+        { id: 'old', name: 'Retired Time off', isActive: false },
       ],
     });
     await flushEmptyCompanyWide(fixture);
@@ -579,14 +579,14 @@ describe('ClockInPolicyFormComponent', () => {
     ).toBeTruthy();
   });
 
-  it('describes the rules as late arrival and early leave deductions', async () => {
+  it('describes the rules as late arrival and early clock-out deductions', async () => {
     const fixture = await setup({ lateRulesEditable: true });
     await flushEmptyCompanyWide(fixture);
     fixture.componentInstance.addLateRule();
     fixture.detectChanges();
     const text = pageText(fixture);
 
-    expect(text).toContain('Late arrival & early leave deductions');
+    expect(text).toContain('Late arrival & early clock-out deductions');
     expect(text).toContain('If late or leaving early by');
     expect(text).toContain('× those minutes from');
   });

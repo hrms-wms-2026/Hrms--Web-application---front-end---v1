@@ -109,7 +109,7 @@ describe('buildActionInbox', () => {
     expect(inbox.map((i) => [i.tag, i.ageLabel])).toEqual([
       ['Overdue', '7d late'],
       ['Objective', '6d ago'],
-      ['Leave', '2d ago'],
+      ['Time off', '2d ago'],
       ['Alert', '1d ago'],
     ]);
     expect(inbox[0].subject).toBe('Name e1');

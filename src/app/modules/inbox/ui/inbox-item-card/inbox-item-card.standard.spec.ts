@@ -121,7 +121,7 @@ describe('InboxItemCardComponent (FS1 standard)', () => {
         },
         {
           field: 'leaveTypeId',
-          label: 'Leave type',
+          label: 'Time off type',
           before: null,
           after: null,
           kind: 'select',
@@ -142,7 +142,7 @@ describe('InboxItemCardComponent (FS1 standard)', () => {
     },
   );
 
-  it('resolve opens the outcome picker with the action outcomes and the leave types of the change set', () => {
+  it('resolve opens the outcome picker with the action outcomes and the time off types of the change set', () => {
     const { fixture, q, click, actions } = render(alertDetail);
 
     click('inbox-action-resolve');
@@ -235,7 +235,7 @@ describe('InboxItemCardComponent (FS1 standard)', () => {
     const descriptor: InboxKindDescriptorDto = {
       source: 'leave',
       kind: 'request',
-      label: 'Leave request',
+      label: 'Time off request',
       category: 'request',
       capabilities: InboxCapability.EditBeforeApprove,
       detailRenderer: null,
@@ -263,11 +263,11 @@ describe('InboxItemCardComponent (FS1 standard)', () => {
 
   it('a validation error from the server shows above the form, not in the footer', () => {
     const { el } = render(detail({}, { availableActions: [APPROVE] }), {
-      actionError: 'Overlaps another leave.',
+      actionError: 'Overlaps another time off.',
       actionErrorInline: true,
     });
     expect(el.querySelector('[data-testid="inbox-card-inline-error"]')?.textContent).toContain(
-      'Overlaps another leave.',
+      'Overlaps another time off.',
     );
     expect(el.querySelector('[data-testid="inbox-card-action-error"]')).toBeNull();
   });
@@ -377,7 +377,7 @@ describe('InboxItemCardComponent (FS1 standard)', () => {
     ]);
   });
 
-  it('cancelling a leave with a date range uses the full/partial leave cancel dialog', () => {
+  it('cancelling a time off with a date range uses the full/partial time off cancel dialog', () => {
     const cancel = {
       key: 'cancel',
       label: 'Cancel request',
@@ -404,7 +404,7 @@ describe('InboxItemCardComponent (FS1 standard)', () => {
     ).click();
     fixture.detectChanges();
     expect(document.body.textContent).toContain(
-      'Are you sure you want to cancel this leave request?',
+      'Are you sure you want to cancel this time off request?',
     );
     expect(document.querySelector('[data-testid="inbox-comment-dialog"]')).toBeNull();
 

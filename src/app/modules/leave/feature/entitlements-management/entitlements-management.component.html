@@ -104,7 +104,7 @@
     <div class="to-empty">
       <app-empty-state
         title="No entitlements for {{ selectedYear() }}"
-        description="Generate from each employee’s active leave policy, or add a manual line for an exception."
+        description="Generate from each employee’s active time off policy, or add a manual line for an exception."
       >
         @if (canManage()) {
           <app-button (click)="openGenerateModal()">Generate entitlements</app-button>

@@ -126,7 +126,7 @@ describe('PlanColumnsGrid (team planner)', () => {
     expect(items).toEqual([expect.objectContaining({ kind: 'busy', label: 'Busy' })]);
   });
 
-  it('draws approved, pending and busy leave', () => {
+  it('draws approved, pending and busy time off', () => {
     const items = planItemsOf(
       personDay(D, {
         leaves: [
@@ -137,8 +137,8 @@ describe('PlanColumnsGrid (team planner)', () => {
       }),
     );
     expect(items.map((i) => [i.kind, i.label])).toEqual([
-      ['leave', 'Leave'],
-      ['leavePending', 'Leave (pending)'],
+      ['leave', 'Time off'],
+      ['leavePending', 'Time off (pending)'],
       ['busy', 'Busy'],
     ]);
   });

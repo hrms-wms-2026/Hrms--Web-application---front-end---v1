@@ -134,7 +134,7 @@ const DECISION_DANGER = new Set(['rejected', 'declined', 'revoked']);
 const RESOLVED_OUTCOMES: Record<string, string | undefined> = {
   excused: 'cleared - no issue',
   confirmed: 'kept on record',
-  convert_to_leave: 'counted as leave',
+  convert_to_leave: 'counted as time off',
 };
 
 /** Reply with quote (24x24 stroke). */

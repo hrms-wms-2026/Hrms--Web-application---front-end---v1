@@ -207,7 +207,7 @@ describe('TeamScheduleDetailDialogComponent', () => {
       'Meeting',
       'Break',
       'Unscheduled',
-      'On leave',
+      'On time off',
       'Cancelled',
     ]);
   });
@@ -249,7 +249,7 @@ describe('TeamScheduleDetailDialogComponent', () => {
     // The score as a percentage only; its parts sit in its tooltip.
     expect(q(doc, 'tsd-score')!.textContent!.trim()).toBe('70%');
     expect(q(doc, 'tsd-score')!.getAttribute('title')).toBe('Items 50% · Time 100%');
-    expect(rows[1]).toContain('Not ranked · On leave');
+    expect(rows[1]).toContain('Not ranked · On time off');
     expect(rows[2]).toContain('No plan');
     expect(rows[2]).toContain('Not ranked · Nothing due yet');
     expect(rows[2]).toContain('Unscheduled 2h');
@@ -513,6 +513,6 @@ describe('TeamScheduleDetailDialogComponent', () => {
     expect(filename).toBe('team-schedule-2026-10-29.csv');
     expect(csv).toContain('Private meeting (Finished)');
     const cat = csv.split(/\r?\n/).find((l) => l.startsWith('Cat'))!;
-    expect(cat).toContain(',,,,On leave,');
+    expect(cat).toContain(',,,,On time off,');
   });
 });

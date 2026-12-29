@@ -183,7 +183,7 @@ export class TeamStatusCardComponent implements OnInit {
     return [
       counter('working', 'Working', 'users', g.working),
       counter('break', 'On break', 'clock', g.onBreak),
-      counter('leave', 'On leave', 'alert-triangle', g.onLeave),
+      counter('leave', 'On time off', 'alert-triangle', g.onLeave),
     ];
   });
 
@@ -260,7 +260,7 @@ export class TeamStatusCardComponent implements OnInit {
       breakShare: share(r.break),
       leaveShare: share(r.leave),
       total:
-        r.worked === 0 && r.leave > 0 ? `Leave ${minutesText(r.leave)}` : minutesText(r.worked),
+        r.worked === 0 && r.leave > 0 ? `Time off ${minutesText(r.leave)}` : minutesText(r.worked),
     }));
   });
   protected readonly visibleHourRows = computed(() => this.hourRows().slice(0, this.plan().rows));
@@ -296,7 +296,7 @@ export class TeamStatusCardComponent implements OnInit {
   protected stateLabel(member: TeamTodayMember): string {
     const state = presenceState(member.status);
     if (state === 'break') return 'On break';
-    if (state === 'leave') return 'On leave';
+    if (state === 'leave') return 'On time off';
     return state ? PRESENCE_LABELS[state] : member.statusLabel;
   }
 
@@ -341,7 +341,9 @@ export class TeamStatusCardComponent implements OnInit {
 
   /** Leave never counts down: its type and end only where Team Status shows them (leave-authorized viewers). */
   protected leaveText(member: TeamTodayMember): string {
-    return member.leave ? `${member.leave.leaveTypeName} · until ${member.leave.endsOn}` : 'Leave';
+    return member.leave
+      ? `${member.leave.leaveTypeName} · until ${member.leave.endsOn}`
+      : 'Time off';
   }
 
   protected avatarUrl(member: TeamTodayMember): string | null {

@@ -102,7 +102,7 @@ describe('TeamStatusDetailDialogComponent', () => {
       .textContent!.replace(/\s+/g, ' ')
       .trim();
 
-  it('five tiles: Working, On break, On leave (with %), Avg working time vs last week, Attendance rate', async () => {
+  it('five tiles: Working, On break, On time off (with %), Avg working time vs last week, Attendance rate', async () => {
     const { doc } = await setup(presenceResponse(team));
 
     expect(doc.querySelector('[data-testid="wbld-tile-working"]')!.textContent!.trim()).toBe('1');
@@ -116,7 +116,7 @@ describe('TeamStatusDetailDialogComponent', () => {
     expect(tileText(doc, 'wbld-tile-rate')).toContain('↑ 4 pts vs last week');
   });
 
-  it('monochrome tiles: being on leave is not a problem, so its value is not maroon', async () => {
+  it('monochrome tiles: being on time off is not a problem, so its value is not maroon', async () => {
     const { doc } = await setup(presenceResponse(team));
     const leave = doc.querySelector('[data-testid="wbld-tile-leave"]') as HTMLElement;
     expect(leave.style.color).toBe('var(--color-widget-shade-1)');
@@ -145,7 +145,7 @@ describe('TeamStatusDetailDialogComponent', () => {
     expect(doc.querySelector('[data-testid="wbld-banner-break"]')).toBeNull();
   });
 
-  it('draws the trend with the average per person in its headline and leave marks', async () => {
+  it('draws the trend with the average per person in its headline and time off marks', async () => {
     const { doc } = await setup(presenceResponse(team));
 
     expect(
@@ -171,7 +171,7 @@ describe('TeamStatusDetailDialogComponent', () => {
     expect(doc.body.textContent).toContain("Couldn't load the working hours.");
   });
 
-  it('CSV has a leave type only for members whose leave was sent, and the attention column', async () => {
+  it('CSV has a time off type only for members whose time off was sent, and the attention column', async () => {
     const { fixture } = await setup(presenceResponse(team));
     const download = vi.fn();
     fixture.componentInstance.downloadFile = download;
@@ -179,15 +179,15 @@ describe('TeamStatusDetailDialogComponent', () => {
     fixture.componentInstance.exportCsv();
 
     const [filename, csv] = download.mock.calls[0] as [string, string];
-    expect(filename).toBe('working-break-leave-2026-10-29.csv');
+    expect(filename).toBe('working-break-time-off-2026-10-29.csv');
     const lines = csv.trim().split(/\r?\n/);
-    expect(lines[0]).toContain('Leave type');
+    expect(lines[0]).toContain('Time off type');
     const cat = lines.find((l) => l.startsWith('Cat'))!;
     const dan = lines.find((l) => l.startsWith('Dan'))!;
     const ada = lines.find((l) => l.startsWith('Ada'))!;
     expect(cat).toContain('Annual Leave');
     expect(dan.endsWith(',,')).toBe(true);
-    expect(dan).not.toContain('Leave');
+    expect(dan).not.toContain('Time off');
     expect(ada).toContain('Late arrival');
     expect(lines[0]).toContain('Today hours');
   });
@@ -233,7 +233,7 @@ describe('TeamStatusDetailDialogComponent', () => {
 describe('todayHours', () => {
   const now = new Date('2026-10-29T08:00:00Z');
 
-  it('splits work windows into worked, break (open breaks run to now), leave and not worked yet', () => {
+  it('splits work windows into worked, break (open breaks run to now), time off and not worked yet', () => {
     const working = presenceMember('working', {
       attendanceMinutes: 120,
       expectedMinutes: 480,

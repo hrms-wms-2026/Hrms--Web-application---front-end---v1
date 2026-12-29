@@ -40,14 +40,12 @@ const LOAD_RED_PERCENT = 120;
 const hours = (minutes: number): number => Math.round(minutes / 60);
 
 function needsPlanRows(members: readonly TeamScheduleMember[]): SummaryRankRow[] {
-  const notPlanned = members
-    .filter(isNotPlanned)
-    .map((m) => ({
-      id: m.employeeId,
-      name: m.displayName,
-      avatarFileId: m.avatarFileId,
-      chips: [{ text: 'not planned', tone: NOW_TONE.notPlanned }],
-    }));
+  const notPlanned = members.filter(isNotPlanned).map((m) => ({
+    id: m.employeeId,
+    name: m.displayName,
+    avatarFileId: m.avatarFileId,
+    chips: [{ text: 'not planned', tone: NOW_TONE.notPlanned }],
+  }));
   const over = members
     .filter(isOverCapacity)
     .map((m) => ({ m, load: Math.round((loadMinutes(m) * 100) / (m.expectedMinutes ?? 1)) }))
@@ -156,7 +154,7 @@ export function teamScheduleSummaryCards(
           { label: 'Working', value: working, tone: NOW_TONE.working },
           { label: 'In meeting', value: meeting, tone: NOW_TONE.meeting },
           { label: 'On break', value: onBreak, tone: NOW_TONE.break },
-          { label: 'On leave', value: onLeave, tone: NOW_TONE.leave },
+          { label: 'On time off', value: onLeave, tone: NOW_TONE.leave },
           // Presence only, so the chips add up to the head count; Not planned has its own card.
           {
             label: 'Not in',

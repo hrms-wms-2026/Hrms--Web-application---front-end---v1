@@ -65,7 +65,7 @@ export class RequestsListComponent {
   readonly detailOpen = signal(false);
   readonly cancelTarget = signal<LeaveRequestAllListItemResponse | null>(null);
   readonly leaveTypeOptions = computed<SelectOption[]>(() => [
-    { value: '', label: 'All leave types' },
+    { value: '', label: 'All time off types' },
     ...this.leaveTypeStore.items().map((type) => ({ value: type.id, label: type.name })),
   ]);
 
@@ -78,7 +78,7 @@ export class RequestsListComponent {
   readonly filterFields = computed<readonly FilterFieldConfig[]>(() => [
     {
       key: 'type',
-      label: 'Leave type',
+      label: 'Time off type',
       icon: 'type',
       kind: 'single',
       options: this.leaveTypeOptions(),
@@ -189,7 +189,7 @@ export class RequestsListComponent {
     if (!target) return;
     const result = await this.store.cancel(target.requestId, payload);
     if (result) {
-      this.notificationService.success('Leave request cancelled.');
+      this.notificationService.success('Time off request cancelled.');
       this.closeCancelDialog();
     } else {
       this.notificationService.error(
