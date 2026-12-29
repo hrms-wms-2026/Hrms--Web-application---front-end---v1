@@ -526,6 +526,8 @@ export const ATTENDANCE_ALERTS_STATES: readonly ReportStatusOption[] = [
   { value: 'excused', label: 'Excused' },
   { value: 'confirmed', label: 'Confirmed' },
   { value: 'converted_to_leave', label: 'Converted to time off' },
+  { value: 'time_off_returned', label: 'Time off given back' },
+  { value: 'time_off_kept', label: 'Kept as time off' },
   { value: 'with_deduction', label: 'With a deduction' },
 ];
 
@@ -1589,6 +1591,8 @@ export interface AttendanceAlertsReport {
     excused: number;
     confirmed: number;
     convertedToLeave: number;
+    timeOffReturned?: number;
+    timeOffKept?: number;
     deductedHours: number;
   };
   generatedAt: string;

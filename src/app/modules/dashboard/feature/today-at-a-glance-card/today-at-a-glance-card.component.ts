@@ -13,6 +13,7 @@ import {
 } from '@angular/core';
 import { DashboardGreetingComponent } from '../dashboard-greeting/dashboard-greeting.component';
 import { TimeTrackingStore } from '../../../attendance/state/time-tracking.store';
+import { ClockInConfirmComponent } from '../../../attendance/ui/clock-in-confirm/clock-in-confirm.component';
 import { ClockOutConfirmComponent } from '../../../attendance/ui/clock-out-confirm/clock-out-confirm.component';
 import { formatDate } from '../../../attendance/utils/attendance-formatters';
 import { PopoutHeaderActionsComponent } from '../../../../shared/ui/popout-header-actions/popout-header-actions.component';
@@ -90,7 +91,12 @@ const STATUS_LABELS: Record<string, string> = {
 @Component({
   selector: 'app-today-at-a-glance-card',
   standalone: true,
-  imports: [DashboardGreetingComponent, PopoutHeaderActionsComponent, ClockOutConfirmComponent],
+  imports: [
+    DashboardGreetingComponent,
+    PopoutHeaderActionsComponent,
+    ClockInConfirmComponent,
+    ClockOutConfirmComponent,
+  ],
   // The card clips the scaled design canvas inside it (see DESIGN_WIDTH).
   host: { class: 'group relative block h-full overflow-hidden rounded-2xl' },
   templateUrl: './today-at-a-glance-card.component.html',
@@ -245,11 +251,12 @@ export class TodayAtAGlanceCardComponent implements OnInit {
     return formatDate(previous.workDate);
   });
 
+  private readonly clockInConfirm = viewChild.required(ClockInConfirmComponent);
   private readonly clockOutConfirm = viewChild.required(ClockOutConfirmComponent);
 
   protected runWebClockAction(action: 'clockIn' | 'clockOut'): void {
     if (action === 'clockIn') {
-      void this.store.clockIn();
+      this.clockInConfirm().start();
       return;
     }
     this.clockOutConfirm().start();

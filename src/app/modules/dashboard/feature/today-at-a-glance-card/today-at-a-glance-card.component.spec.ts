@@ -128,6 +128,25 @@ describe('TodayAtAGlanceCardComponent', () => {
       canClockOut: false,
     };
 
+    it('asks before clocking in during approved time off', async () => {
+      const now = Date.now();
+      const { fixture, store } = await setup({
+        ...notClockedIn,
+        timeOff: [
+          {
+            startAt: new Date(now - 3_600_000).toISOString(),
+            endAt: new Date(now + 3_600_000).toISOString(),
+            coversDayStart: true,
+          },
+        ],
+      });
+      const el: HTMLElement = fixture.nativeElement;
+      el.querySelector<HTMLButtonElement>('[data-testid="glance-clock-in"]')!.click();
+      fixture.detectChanges();
+      expect(store.clockIn).not.toHaveBeenCalled();
+      expect(el.querySelector('[data-testid="clock-in-confirm"]')).not.toBeNull();
+    });
+
     it('shows Clock In with worked time instead of the time-left tile when web clock-in is allowed', async () => {
       const { fixture, store } = await setup(notClockedIn);
       const el: HTMLElement = fixture.nativeElement;

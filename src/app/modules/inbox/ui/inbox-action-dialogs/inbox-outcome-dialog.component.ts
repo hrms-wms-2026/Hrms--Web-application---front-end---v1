@@ -17,6 +17,8 @@ const OUTCOME_LABELS: Record<string, string | undefined> = {
   excused: 'No issue - clear it',
   confirmed: 'Real issue - keep on record',
   [CONVERT_TO_LEAVE]: 'Count it as time off',
+  time_off_returned: 'Give the time off back',
+  time_off_kept: 'Keep as time off',
   approve: 'Approve',
   reject: 'Reject',
 };
@@ -26,6 +28,9 @@ const OUTCOME_HINTS: Record<string, string | undefined> = {
   confirmed:
     "The problem is real. The case is closed, but it stays on the employee's record and counts against them.",
   [CONVERT_TO_LEAVE]: 'Records approved time off for the day instead.',
+  time_off_returned:
+    'They worked. This day returns to their balance and counts as a normal working day.',
+  time_off_kept: 'Nothing changes (e.g. they only signed in for a few minutes).',
   approve: 'The request is approved again.',
   reject: 'The request is rejected; a reason is required.',
 };

@@ -32,6 +32,7 @@ import { LeaveTypeIconComponent } from '../../ui/leave-type-icon/leave-type-icon
 import { NewLeaveRequestHostComponent } from '../../ui/new-leave-request-host/new-leave-request-host.component';
 import {
   approvalProgressLabel,
+  canCancelLeaveRequest,
   leaveDateRangeLabel,
   leaveDurationLabel,
   sortByLastActivity,
@@ -228,7 +229,7 @@ export class MyLeaveRequestsComponent {
   }
 
   canCancel(request: LeaveRequestListItemResponse): boolean {
-    return request.status === 'pending' || request.status === 'approved';
+    return canCancelLeaveRequest(request);
   }
 
   async onConfirmCancel(payload: CancelLeaveRequestRequest): Promise<void> {

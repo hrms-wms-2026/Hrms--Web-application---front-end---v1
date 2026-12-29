@@ -1,13 +1,14 @@
 import { LeaveRequestListItemResponse } from '../models/leave-request.model';
 import {
   approvalProgressLabel,
+  canCancelLeaveRequest,
   displayNameFromEmail,
   restQuoteFor,
   leaveDateRangeLabel,
   leaveDurationLabel,
   leaveTypeIcon,
   sortByLastActivity,
-  workdayHours
+  workdayHours,
 } from './leave-hub.util';
 
 function request(overrides: Partial<LeaveRequestListItemResponse>): LeaveRequestListItemResponse {
@@ -27,15 +28,28 @@ function request(overrides: Partial<LeaveRequestListItemResponse>): LeaveRequest
     approvedByName: null,
     createdAt: '2026-08-01T10:00:00Z',
     updatedAt: null,
-    ...overrides
+    ...overrides,
   };
 }
 
 describe('sortByLastActivity', () => {
   it('puts the request decided most recently first, ahead of newer requests still waiting', () => {
-    const december = request({ id: 'december', createdAt: '2026-08-01T10:00:00Z', updatedAt: '2026-09-20T10:00:00Z', status: 'approved' });
-    const newer = [1, 2, 3, 4].map((n) => request({ id: `r${n}`, createdAt: `2026-09-0${n}T10:00:00Z` }));
-    expect(sortByLastActivity([...newer, december]).map((r) => r.id)).toEqual(['december', 'r4', 'r3', 'r2', 'r1']);
+    const december = request({
+      id: 'december',
+      createdAt: '2026-08-01T10:00:00Z',
+      updatedAt: '2026-09-20T10:00:00Z',
+      status: 'approved',
+    });
+    const newer = [1, 2, 3, 4].map((n) =>
+      request({ id: `r${n}`, createdAt: `2026-09-0${n}T10:00:00Z` }),
+    );
+    expect(sortByLastActivity([...newer, december]).map((r) => r.id)).toEqual([
+      'december',
+      'r4',
+      'r3',
+      'r2',
+      'r1',
+    ]);
   });
 
   it('lets a request sent after the decision go back on top', () => {
@@ -47,14 +61,29 @@ describe('sortByLastActivity', () => {
 
 describe('approvalProgressLabel', () => {
   it('shows progress only on pending requests with more than one approver', () => {
-    expect(approvalProgressLabel(request({ status: 'pending', approvedApproverCount: 1, approverCount: 2 }))).toBe('1 of 2 approved');
-    expect(approvalProgressLabel(request({ status: 'pending', approvedApproverCount: 0, approverCount: 3 }))).toBe('0 of 3 approved');
-    expect(approvalProgressLabel(request({ status: 'pending', approvedApproverCount: 0, approverCount: 1 }))).toBeNull();
-    expect(approvalProgressLabel(request({ status: 'approved', approvedApproverCount: 2, approverCount: 2 }))).toBeNull();
+    expect(
+      approvalProgressLabel(
+        request({ status: 'pending', approvedApproverCount: 1, approverCount: 2 }),
+      ),
+    ).toBe('1 of 2 approved');
+    expect(
+      approvalProgressLabel(
+        request({ status: 'pending', approvedApproverCount: 0, approverCount: 3 }),
+      ),
+    ).toBe('0 of 3 approved');
+    expect(
+      approvalProgressLabel(
+        request({ status: 'pending', approvedApproverCount: 0, approverCount: 1 }),
+      ),
+    ).toBeNull();
+    expect(
+      approvalProgressLabel(
+        request({ status: 'approved', approvedApproverCount: 2, approverCount: 2 }),
+      ),
+    ).toBeNull();
     expect(approvalProgressLabel(request({ status: 'pending' }))).toBeNull();
   });
 });
-
 
 describe('leaveDurationLabel', () => {
   it('counts calendar days, and hours for part of one work day', () => {
@@ -68,7 +97,9 @@ describe('leaveDurationLabel', () => {
 describe('leaveDateRangeLabel', () => {
   it('shows one date for a single day and a range otherwise', () => {
     expect(leaveDateRangeLabel('2026-10-07T09:00:00', '2026-10-07T18:00:00')).toBe('Oct 07, 2026');
-    expect(leaveDateRangeLabel('2026-10-07T09:00:00', '2026-10-09T18:00:00')).toBe('Oct 07, 2026 – Oct 09, 2026');
+    expect(leaveDateRangeLabel('2026-10-07T09:00:00', '2026-10-09T18:00:00')).toBe(
+      'Oct 07, 2026 – Oct 09, 2026',
+    );
   });
 });
 
@@ -102,5 +133,23 @@ describe('restQuoteFor / displayNameFromEmail', () => {
   it('names the user from the email like the profile menu', () => {
     expect(displayNameFromEmail('anu.raman@dapi.com')).toBe('Anu Raman');
     expect(displayNameFromEmail(null)).toBeNull();
+  });
+});
+
+describe('canCancelLeaveRequest', () => {
+  const endAt = '2026-10-09T18:00:00Z';
+  const before = Date.parse('2026-10-09T17:59:00Z');
+  const after = Date.parse(endAt);
+
+  it('allows pending and approved requests until they end', () => {
+    for (const status of ['pending', 'approved']) {
+      expect(canCancelLeaveRequest({ status, endAt }, before)).toBe(true);
+      expect(canCancelLeaveRequest({ status, endAt }, after)).toBe(false);
+    }
+  });
+
+  it('never allows rejected or cancelled requests', () => {
+    expect(canCancelLeaveRequest({ status: 'rejected', endAt }, before)).toBe(false);
+    expect(canCancelLeaveRequest({ status: 'cancelled', endAt }, before)).toBe(false);
   });
 });
