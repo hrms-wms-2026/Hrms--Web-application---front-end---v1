@@ -4,9 +4,15 @@ import { DeviceChangeRequestApiService } from '../../attendance/data-access/devi
 import { LocationChangeRequestApiService } from '../../attendance/data-access/location-change-request-api.service';
 import { TimeTrackingApiService } from '../../attendance/data-access/time-tracking-api.service';
 import { LeaveApprovalApiService } from '../../leave/data-access/leave-approval-api.service';
+import { LeaveApprovalDecisionResponse } from '../../leave/models/leave-approval.model';
 import { WorkApprovalsApiService } from '../../work/data-access/work-approvals-api.service';
 
 export type ApprovalDecision = 'approve' | 'reject';
+
+export interface ApprovalOutcome {
+  /** Time off that is now approved for good: ask whether to let others know. */
+  canInformOthers: boolean;
+}
 
 /** Sources whose reject needs a reason on their own approval page - the inbox asks for one too. */
 const REASON_REQUIRED_ON_REJECT = new Set([
@@ -14,7 +20,7 @@ const REASON_REQUIRED_ON_REJECT = new Set([
   'attendance.correction',
   'attendance.work_area',
   'attendance.location',
-  'attendance.device_change'
+  'attendance.device_change',
 ]);
 
 const DECIDABLE = new Set([
@@ -22,7 +28,7 @@ const DECIDABLE = new Set([
   'work.task_creation',
   'work.task_edit',
   'work.objective_change',
-  'work.status_template_change'
+  'work.status_template_change',
 ]);
 
 /** Max characters for a comment / reject reason, as on the attendance approval pages. */
@@ -51,15 +57,35 @@ export class ActionCenterDecisionService {
   private readonly work = inject(WorkApprovalsApiService);
 
   /** `comment` is the optional approve comment or the reject reason. */
-  decide(sourceKey: string, entityId: string, decision: ApprovalDecision, comment: string | null): Promise<void> {
-    return firstValueFrom(this.request(sourceKey, entityId, decision, comment).pipe(map(() => undefined)));
+  decide(
+    sourceKey: string,
+    entityId: string,
+    decision: ApprovalDecision,
+    comment: string | null,
+  ): Promise<ApprovalOutcome> {
+    return firstValueFrom(
+      this.request(sourceKey, entityId, decision, comment).pipe(
+        map((response) => ({
+          canInformOthers:
+            sourceKey === 'leave.approval' &&
+            (response as LeaveApprovalDecisionResponse | null)?.canInformOthers === true,
+        })),
+      ),
+    );
   }
 
-  private request(sourceKey: string, id: string, decision: ApprovalDecision, comment: string | null): Observable<unknown> {
+  private request(
+    sourceKey: string,
+    id: string,
+    decision: ApprovalDecision,
+    comment: string | null,
+  ): Observable<unknown> {
     const approve = decision === 'approve';
     switch (sourceKey) {
       case 'leave.approval':
-        return approve ? this.leave.approve(id, { comment }) : this.leave.reject(id, { reason: comment ?? '' });
+        return approve
+          ? this.leave.approve(id, { comment })
+          : this.leave.reject(id, { reason: comment ?? '' });
       case 'attendance.correction':
         return approve
           ? this.timeTracking.approveCorrection(id, { reviewComment: comment })
@@ -69,7 +95,9 @@ export class ActionCenterDecisionService {
           ? this.timeTracking.approveWorkAreaChangeRequest(id, comment)
           : this.timeTracking.rejectWorkAreaChangeRequest(id, comment ?? '');
       case 'attendance.location':
-        return approve ? this.location.approve(id, comment) : this.location.reject(id, comment ?? '');
+        return approve
+          ? this.location.approve(id, comment)
+          : this.location.reject(id, comment ?? '');
       case 'attendance.device_change':
         return approve ? this.device.approve(id, comment) : this.device.reject(id, comment ?? '');
       case 'work.task_creation':

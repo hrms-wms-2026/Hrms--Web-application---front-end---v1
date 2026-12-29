@@ -71,6 +71,29 @@ export interface LeaveApprovalDetailResponse {
   canDecide: boolean;
   /** True when the caller made this approve/reject decision and the leave hasn't started yet. */
   canChangeDecision: boolean;
+  /** True when the caller may tell others that this person is away (approved and not over yet). */
+  canInformOthers?: boolean;
+}
+
+export interface InformPersonResponse {
+  employeeId: string;
+  name: string;
+}
+
+/** GET /leave/requests/{id}/inform-others: who can be told, and the exact text they will read. */
+export interface TimeOffInformOptionsResponse {
+  employeeId: string;
+  employeeName: string;
+  message: string;
+  manager: InformPersonResponse | null;
+  team: InformPersonResponse[];
+  department: InformPersonResponse[];
+  alreadyTold: (InformPersonResponse & { informedAt: string })[];
+}
+
+export interface InformOthersRequest {
+  employeeIds: string[];
+  note: string | null;
 }
 
 export interface ChangeLeaveDecisionRequest {
@@ -86,6 +109,8 @@ export interface LeaveApprovalDecisionResponse {
   unpaidHours: number;
   remainingHours: number;
   currentWarnings: LeaveApprovalWarningResponse[];
+  /** The approval is final and the time off is not over: ask whether to let others know. */
+  canInformOthers?: boolean;
 }
 
 /** Generated from the backend contract (`npm run api:types`). */
