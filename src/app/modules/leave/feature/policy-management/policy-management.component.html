@@ -1,7 +1,13 @@
 <section class="to-page">
   <header class="to-header">
-    <app-breadcrumb-header class="to-breadcrumb" parentLabel="Settings" middleLabel="Time Off" currentLabel="Leave Policies" icon="settings" />
-    <h1 class="to-sr-only">Leave Policies</h1>
+    <app-breadcrumb-header
+      class="to-breadcrumb"
+      parentLabel="Settings"
+      middleLabel="Time Off"
+      currentLabel="Time Off Policies"
+      icon="settings"
+    />
+    <h1 class="to-sr-only">Time Off Policies</h1>
     @if (hasManageAccess()) {
       <div class="to-header-actions">
         <app-button (click)="openCreate()">+ New policy</app-button>
@@ -12,10 +18,17 @@
   @if (policyStore.loading() && !policyStore.items().length) {
     <div class="to-loading"><app-loader /></div>
   } @else if (policyStore.loadError() && !policyStore.items().length) {
-    <app-error-state [message]="policyStore.loadError()!" [retryable]="true" (retry)="loadInitialData()" />
+    <app-error-state
+      [message]="policyStore.loadError()!"
+      [retryable]="true"
+      (retry)="loadInitialData()"
+    />
   } @else if (!policyStore.items().length) {
     <div class="to-empty">
-      <app-empty-state title="No leave policies yet" description="Create a policy for a leave type and assign it to the company, departments or positions.">
+      <app-empty-state
+        title="No time off policies yet"
+        description="Create a policy for a time off type and assign it to the company, departments or positions."
+      >
         @if (hasManageAccess()) {
           <app-button (click)="openCreate()">+ New policy</app-button>
         }
@@ -25,8 +38,14 @@
     @if (leaveTypeFilter()) {
       <div class="to-toolbar">
         <span class="lpm-filter-chip">
-          Leave type: <strong>{{ leaveTypeFilterName() }}</strong>
-          <button type="button" (click)="clearLeaveTypeFilter()" aria-label="Show all leave types">×</button>
+          Time off type: <strong>{{ leaveTypeFilterName() }}</strong>
+          <button
+            type="button"
+            (click)="clearLeaveTypeFilter()"
+            aria-label="Show all time off types"
+          >
+            ×
+          </button>
         </span>
       </div>
     }
@@ -34,12 +53,20 @@
     <div class="to-table-card">
       @if (!visiblePolicies().length) {
         <div class="to-empty">
-          <app-empty-state [title]="'No ' + leaveTypeFilterName() + ' policies yet'" description="Create a policy so employees can request this leave.">
+          <app-empty-state
+            [title]="'No ' + leaveTypeFilterName() + ' policies yet'"
+            description="Create a policy so employees can request this time off."
+          >
             <app-button (click)="openCreate()">+ Add policy</app-button>
           </app-empty-state>
         </div>
       } @else {
-        <app-leave-policy-list-table [policies]="visiblePolicies()" [canManage]="hasManageAccess()" (viewPolicy)="viewPolicy($event)" (clonePolicy)="openClone($event)" />
+        <app-leave-policy-list-table
+          [policies]="visiblePolicies()"
+          [canManage]="hasManageAccess()"
+          (viewPolicy)="viewPolicy($event)"
+          (clonePolicy)="openClone($event)"
+        />
       }
     </div>
   }
@@ -62,7 +89,7 @@
 }
 
 <!-- Clicking a policy row opens its details in a popup, so the table keeps its full width. -->
-<app-modal [open]="detailOpen()" size="xl" title="Leave policy" (closed)="closeDetail()">
+<app-modal [open]="detailOpen()" size="xl" title="Time off policy" (closed)="closeDetail()">
   @if (viewedPolicy()) {
     <app-leave-policy-detail-panel
       class="lpm-detail"
@@ -77,13 +104,21 @@
   }
 </app-modal>
 
-<app-modal [open]="cloneSource() !== null" title="Copy leave policy" (closed)="closeClone()">
-  <p class="to-subtitle">Copies the rules in force today into a new {{ cloneSource()?.leaveTypeName }} policy. The copy is not assigned to anyone.</p>
+<app-modal [open]="cloneSource() !== null" title="Copy time off policy" (closed)="closeClone()">
+  <p class="to-subtitle">
+    Copies the rules in force today into a new {{ cloneSource()?.leaveTypeName }} policy. The copy
+    is not assigned to anyone.
+  </p>
   <div class="lpm-clone-fields">
     <app-input label="Name *" [value]="cloneName()" (valueChange)="cloneName.set($event)" />
   </div>
   <div class="to-modal-actions">
     <app-button variant="secondary" (click)="closeClone()">Cancel</app-button>
-    <app-button [loading]="policyStore.saving()" [disabled]="!cloneName().trim()" (click)="submitClone()">Copy policy</app-button>
+    <app-button
+      [loading]="policyStore.saving()"
+      [disabled]="!cloneName().trim()"
+      (click)="submitClone()"
+      >Copy policy</app-button
+    >
   </div>
 </app-modal>

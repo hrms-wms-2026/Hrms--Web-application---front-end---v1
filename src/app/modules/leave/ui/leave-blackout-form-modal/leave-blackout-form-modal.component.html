@@ -1,7 +1,7 @@
 <app-modal
   [open]="true"
   [title]="isEdit() ? 'Edit blackout' : 'New blackout'"
-  subtitle="Employees are warned on these days but can still request leave. Their approver decides."
+  subtitle="Employees are warned on these days but can still request time off. Their approver decides."
   icon="calendar"
   (closed)="cancelled.emit()"
 >

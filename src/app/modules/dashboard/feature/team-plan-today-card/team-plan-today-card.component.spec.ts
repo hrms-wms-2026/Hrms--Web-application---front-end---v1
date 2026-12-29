@@ -105,12 +105,15 @@ describe('TeamPlanTodayCard (My Team widget, team planner 2026-11-03)', () => {
     expect(getTeamDay).toHaveBeenCalledTimes(2);
   });
 
-  it('on leave and not planned chips', async () => {
+  it('on time off and not planned chips', async () => {
     const { all } = await setup();
-    expect(all('tpt-chip').map((e) => e.textContent!.trim())).toEqual(['On leave', 'Not planned']);
+    expect(all('tpt-chip').map((e) => e.textContent!.trim())).toEqual([
+      'On time off',
+      'Not planned',
+    ]);
   });
 
-  it('no chip for a day with no capacity left (leave seen as busy)', async () => {
+  it('no chip for a day with no capacity left (time off seen as busy)', async () => {
     const { all } = await setup(
       vi.fn(() =>
         of({ ...team, members: [member('m', 'Mohan P.', [personDay(D, { capacityMinutes: 0 })])] }),

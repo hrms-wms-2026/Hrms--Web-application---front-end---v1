@@ -29,7 +29,7 @@ const REPORT_GROUPS: readonly { label: string; ids: readonly ReportId[] }[] = [
       'meeting-attendance',
     ],
   },
-  { label: 'Leave', ids: ['leave-balance', 'leave-taken', 'leave-approvals'] },
+  { label: 'Time off', ids: ['leave-balance', 'leave-taken', 'leave-approvals'] },
   { label: 'People', ids: ['employee-directory', 'joiners-leavers', 'checklist-progress'] },
   {
     label: 'Work & time',

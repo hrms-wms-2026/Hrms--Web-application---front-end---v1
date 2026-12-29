@@ -1,6 +1,13 @@
 /** Leave policies: one policy per leave type, assigned to the company, departments and positions;
  * edits are saved as dated versions. */
-import { ChangeDetectionStrategy, Component, OnInit, computed, inject, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  OnInit,
+  computed,
+  inject,
+  signal,
+} from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ActivatedRoute, Router } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
@@ -26,13 +33,15 @@ import { LeavePolicyDetailPanelComponent } from '../../ui/leave-policy-detail-pa
 import {
   LeavePolicyFormWizardComponent,
   LeavePolicyWizardEdit,
-  LeavePolicyWizardEntity
+  LeavePolicyWizardEntity,
 } from '../../ui/leave-policy-form-wizard/leave-policy-form-wizard.component';
 
 /** The org list endpoints accept at most 100 per page. */
 const PAGE_SIZE = 100;
 
-async function loadAll<T>(page: (n: number) => Promise<{ readonly items: readonly T[] }>): Promise<T[]> {
+async function loadAll<T>(
+  page: (n: number) => Promise<{ readonly items: readonly T[] }>,
+): Promise<T[]> {
   const all: T[] = [];
   for (let n = 1; ; n++) {
     const { items } = await page(n);
@@ -42,7 +51,28 @@ async function loadAll<T>(page: (n: number) => Promise<{ readonly items: readonl
 }
 
 import { TimeOffSettingsTabsComponent } from '../../ui/time-off-settings-tabs/time-off-settings-tabs.component';
-@Component({ selector: 'app-policy-management', standalone: true, imports: [CommonModule, TimeOffSettingsTabsComponent, BreadcrumbHeaderComponent, LoaderComponent, KpiTilesComponent, ButtonComponent, EmptyStateComponent, ErrorStateComponent, InputComponent, ModalComponent, LeavePolicyListTableComponent, LeavePolicyDetailPanelComponent, LeavePolicyFormWizardComponent], templateUrl: './policy-management.component.html', styleUrls: ['../../ui/time-off-chrome.css', './policy-management.component.css'], changeDetection: ChangeDetectionStrategy.OnPush })
+@Component({
+  selector: 'app-policy-management',
+  standalone: true,
+  imports: [
+    CommonModule,
+    TimeOffSettingsTabsComponent,
+    BreadcrumbHeaderComponent,
+    LoaderComponent,
+    KpiTilesComponent,
+    ButtonComponent,
+    EmptyStateComponent,
+    ErrorStateComponent,
+    InputComponent,
+    ModalComponent,
+    LeavePolicyListTableComponent,
+    LeavePolicyDetailPanelComponent,
+    LeavePolicyFormWizardComponent,
+  ],
+  templateUrl: './policy-management.component.html',
+  styleUrls: ['../../ui/time-off-chrome.css', './policy-management.component.css'],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+})
 export class PolicyManagementComponent implements OnInit {
   private readonly permissionService = inject(PermissionService);
   private readonly notificationService = inject(NotificationService);
@@ -72,9 +102,11 @@ export class PolicyManagementComponent implements OnInit {
   readonly leaveTypeFilterName = computed(() => {
     const type = this.leaveTypeFilter();
     if (!type) return '';
-    return this.leaveTypeStore.items().find((t) => t.id === type)?.name
-      ?? this.policyStore.items().find((p) => p.leaveTypeId === type)?.leaveTypeName
-      ?? 'this leave type';
+    return (
+      this.leaveTypeStore.items().find((t) => t.id === type)?.name ??
+      this.policyStore.items().find((p) => p.leaveTypeId === type)?.leaveTypeName ??
+      'this time off type'
+    );
   });
   /** The policy the user clicked; the panel and Edit only use the loaded policy once it is this one. */
   private readonly viewingId = signal<string | null>(null);
@@ -87,8 +119,17 @@ export class PolicyManagementComponent implements OnInit {
     const items = this.visiblePolicies();
     return [
       { label: 'Policies', value: items.length, icon: 'clipboard-list' },
-      { label: 'Active', value: items.filter((p) => p.isActive).length, icon: 'check-circle', tone: 'success' },
-      { label: 'Not assigned', value: items.filter((p) => p.isActive && p.assignmentCount === 0).length, icon: 'layers' }
+      {
+        label: 'Active',
+        value: items.filter((p) => p.isActive).length,
+        icon: 'check-circle',
+        tone: 'success',
+      },
+      {
+        label: 'Not assigned',
+        value: items.filter((p) => p.isActive && p.assignmentCount === 0).length,
+        icon: 'layers',
+      },
     ];
   });
 
@@ -99,18 +140,32 @@ export class PolicyManagementComponent implements OnInit {
     if (params.has('new')) {
       this.openCreate();
       // Drop ?new so a reload or Back does not open the wizard again.
-      void this.router.navigate([], { relativeTo: this.route, queryParams: { new: null }, queryParamsHandling: 'merge', replaceUrl: true });
+      void this.router.navigate([], {
+        relativeTo: this.route,
+        queryParams: { new: null },
+        queryParamsHandling: 'merge',
+        replaceUrl: true,
+      });
     }
     void this.loadInitialData();
   }
 
   clearLeaveTypeFilter(): void {
     this.leaveTypeFilter.set(null);
-    void this.router.navigate([], { relativeTo: this.route, queryParams: { type: null }, queryParamsHandling: 'merge', replaceUrl: true });
+    void this.router.navigate([], {
+      relativeTo: this.route,
+      queryParams: { type: null },
+      queryParamsHandling: 'merge',
+      replaceUrl: true,
+    });
   }
 
   async loadInitialData(): Promise<void> {
-    await Promise.all([this.policyStore.loadPolicies(), this.leaveTypeStore.load(), this.loadOrg()]);
+    await Promise.all([
+      this.policyStore.loadPolicies(),
+      this.leaveTypeStore.load(),
+      this.loadOrg(),
+    ]);
   }
 
   private async loadOrg(): Promise<void> {
@@ -118,17 +173,23 @@ export class PolicyManagementComponent implements OnInit {
       const entities = await firstValueFrom(this.legalEntityApi.getLegalEntities(false));
       this.legalEntities.set(entities.map((e) => ({ id: e.id, name: e.name })));
       const several = entities.length > 1;
-      const perEntity = await Promise.all(entities.map(async (e) => {
-        const [departments, positions] = await Promise.all([
-          loadAll((page) => firstValueFrom(this.departmentApi.listFlat(e.id, { page, pageSize: PAGE_SIZE }))),
-          loadAll((page) => firstValueFrom(this.positionApi.listFlat(e.id, { page, pageSize: PAGE_SIZE })))
-        ]);
-        const suffix = several ? ` · ${e.name}` : '';
-        return {
-          departments: departments.map((d) => ({ value: d.id, label: `${d.name}${suffix}` })),
-          positions: positions.map((p) => ({ value: p.id, label: `${p.name}${suffix}` }))
-        };
-      }));
+      const perEntity = await Promise.all(
+        entities.map(async (e) => {
+          const [departments, positions] = await Promise.all([
+            loadAll((page) =>
+              firstValueFrom(this.departmentApi.listFlat(e.id, { page, pageSize: PAGE_SIZE })),
+            ),
+            loadAll((page) =>
+              firstValueFrom(this.positionApi.listFlat(e.id, { page, pageSize: PAGE_SIZE })),
+            ),
+          ]);
+          const suffix = several ? ` · ${e.name}` : '';
+          return {
+            departments: departments.map((d) => ({ value: d.id, label: `${d.name}${suffix}` })),
+            positions: positions.map((p) => ({ value: p.id, label: `${p.name}${suffix}` })),
+          };
+        }),
+      );
       this.departmentOptions.set(perEntity.flatMap((x) => x.departments));
       this.positionOptions.set(perEntity.flatMap((x) => x.positions));
     } catch {
@@ -136,41 +197,56 @@ export class PolicyManagementComponent implements OnInit {
     }
   }
 
-  openCreate(): void { this.policyStore.clearConflicts(); this.wizardMode.set('create'); }
+  openCreate(): void {
+    this.policyStore.clearConflicts();
+    this.wizardMode.set('create');
+  }
   openEdit(): void {
     if (!this.viewedPolicy()) return;
     this.policyStore.clearConflicts();
     this.detailOpen.set(false);
     this.wizardMode.set('edit');
   }
-  closeWizard(): void { this.wizardMode.set(null); this.policyStore.clearConflicts(); }
+  closeWizard(): void {
+    this.wizardMode.set(null);
+    this.policyStore.clearConflicts();
+  }
 
   async viewPolicy(policy: LeavePolicyListItem): Promise<void> {
     this.detailOpen.set(true);
     this.viewingId.set(policy.id);
     await this.policyStore.loadPolicy(policy.id);
   }
-  closeDetail(): void { this.detailOpen.set(false); }
+  closeDetail(): void {
+    this.detailOpen.set(false);
+  }
 
   async onCreate(request: CreateLeavePolicyRequest): Promise<void> {
     const outcome = await this.policyStore.create(request);
     if (outcome === 'saved') {
       this.closeWizard();
-      this.notificationService.success(`Leave policy '${request.name}' created.`);
+      this.notificationService.success(`Time off policy '${request.name}' created.`);
     } else if (outcome === 'failed') {
-      this.notificationService.error(this.policyStore.actionError() ?? 'Failed to create leave policy.');
+      this.notificationService.error(
+        this.policyStore.actionError() ?? 'Failed to create time off policy.',
+      );
     }
   }
 
   async onSaveEdit(change: LeavePolicyWizardEdit): Promise<void> {
     const { details, version, assignments } = change.edit;
-    if (!details && !version && !assignments) { this.closeWizard(); return; }
+    if (!details && !version && !assignments) {
+      this.closeWizard();
+      return;
+    }
     const outcome = await this.policyStore.saveEdit(change.policyId, change.edit);
     if (outcome === 'saved') {
       this.closeWizard();
-      this.notificationService.success('Leave policy saved.');
+      this.notificationService.success('Time off policy saved.');
     } else if (outcome === 'failed') {
-      this.notificationService.error(this.policyStore.actionError() ?? 'Failed to save leave policy.');
+      this.notificationService.error(
+        this.policyStore.actionError() ?? 'Failed to save time off policy.',
+      );
     }
   }
 
@@ -179,7 +255,10 @@ export class PolicyManagementComponent implements OnInit {
     if (!policy) return;
     const outcome = await this.policyStore.deleteVersion(policy.id, versionId);
     if (outcome === 'saved') this.notificationService.success('Scheduled change cancelled.');
-    else this.notificationService.error(this.policyStore.actionError() ?? 'Failed to cancel the scheduled change.');
+    else
+      this.notificationService.error(
+        this.policyStore.actionError() ?? 'Failed to cancel the scheduled change.',
+      );
   }
 
   async onSetActive(isActive: boolean): Promise<void> {
@@ -190,12 +269,19 @@ export class PolicyManagementComponent implements OnInit {
       await this.policyStore.loadPolicy(policy.id);
       this.notificationService.success(isActive ? 'Policy turned on.' : 'Policy turned off.');
     } else {
-      this.notificationService.error(this.policyStore.actionError() ?? 'Failed to update the policy.');
+      this.notificationService.error(
+        this.policyStore.actionError() ?? 'Failed to update the policy.',
+      );
     }
   }
 
-  openClone(policy: LeavePolicyListItem): void { this.cloneSource.set(policy); this.cloneName.set(`${policy.name} (copy)`); }
-  closeClone(): void { this.cloneSource.set(null); }
+  openClone(policy: LeavePolicyListItem): void {
+    this.cloneSource.set(policy);
+    this.cloneName.set(`${policy.name} (copy)`);
+  }
+  closeClone(): void {
+    this.cloneSource.set(null);
+  }
 
   async submitClone(): Promise<void> {
     const source = this.cloneSource();
@@ -206,7 +292,9 @@ export class PolicyManagementComponent implements OnInit {
       this.closeClone();
       this.notificationService.success(`Copied as '${name}'. Assign it before anyone gets it.`);
     } else {
-      this.notificationService.error(this.policyStore.actionError() ?? 'Failed to copy the policy.');
+      this.notificationService.error(
+        this.policyStore.actionError() ?? 'Failed to copy the policy.',
+      );
     }
   }
 }

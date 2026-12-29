@@ -267,7 +267,7 @@ export class TeamPlanTodayCardComponent implements OnInit {
       const capacity = day?.capacityMinutes ?? 0;
       const hours = (x: number) => (x > 0 ? formatHours(x) : '0h');
       // Leave seen as busy leaves a working day with no capacity: neither on leave nor "not planned".
-      const chip = day?.onLeave ? 'On leave' : load === 0 && capacity > 0 ? 'Not planned' : null;
+      const chip = day?.onLeave ? 'On time off' : load === 0 && capacity > 0 ? 'Not planned' : null;
       return {
         id: m.employeeId,
         name: m.name,

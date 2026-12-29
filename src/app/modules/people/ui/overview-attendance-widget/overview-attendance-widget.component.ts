@@ -104,7 +104,7 @@ const NOTHING_EXPECTED: ReadonlySet<EmployeeAttendanceDay['status']> = new Set([
                     <span data-testid="stat-leave">{{ d.leaveDays }}</span
                     ><app-delta-badge [delta]="leaveDelta()" [against]="period.compareLabel()" />
                   </dd>
-                  <dt class="text-[11px] text-[var(--color-text-secondary)] mt-0.5">Leave</dt>
+                  <dt class="text-[11px] text-[var(--color-text-secondary)] mt-0.5">Time off</dt>
                 </div>
               </dl>
 
@@ -504,9 +504,9 @@ export class OverviewAttendanceWidgetComponent {
   noClockText(day: EmployeeAttendanceDayDetail): string {
     switch (day.status) {
       case 'leave':
-        return 'On approved leave';
+        return 'On approved time off';
       case 'absent':
-        return 'No clock-in or approved leave';
+        return 'No clock-in or approved time off';
       case 'off':
         return day.holidayName ? 'Holiday' : 'Not a working day';
       case 'not_required':
@@ -554,7 +554,7 @@ export class OverviewAttendanceWidgetComponent {
     const shown = days.map(displayDay);
     const count = (status: EmployeeAttendanceDay['status']) =>
       shown.filter((d) => d.status === status).length;
-    return `Daily attendance: ${count('present')} present, ${count('late')} late, ${count('leave')} on leave, ${count('absent')} absent`;
+    return `Daily attendance: ${count('present')} present, ${count('late')} late, ${count('leave')} on time off, ${count('absent')} absent`;
   }
 
   stripDays(days: readonly EmployeeAttendanceDay[]): readonly EmployeeAttendanceDay[] {

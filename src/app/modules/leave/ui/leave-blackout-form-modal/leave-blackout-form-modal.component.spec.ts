@@ -18,7 +18,7 @@ describe('LeaveBlackoutFormModalComponent', () => {
 
   afterEach(() => fixture.destroy());
 
-  it('has no company, department or leave type pickers', () => {
+  it('has no company, department or time off type pickers', () => {
     create();
     expect(text()).not.toContain('Applies to');
     expect(document.body.querySelector('input[type="checkbox"]')).toBeNull();
@@ -138,7 +138,7 @@ describe('LeaveBlackoutFormModalComponent', () => {
     component.confirmed.subscribe((v) => confirmed.push(v));
 
     expect(text()).toContain(
-      '2 approved and 1 pending requests overlap. Approved leave stays approved; approvers will see a warning on pending ones.',
+      '2 approved and 1 pending requests overlap. Approved time off stays approved; approvers will see a warning on pending ones.',
     );
     expect(text()).toContain('Priya Nair');
     component.onConfirm();

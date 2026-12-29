@@ -1,4 +1,4 @@
-<app-modal [open]="open" size="lg" title="Leave request" (closed)="onClose()">
+<app-modal [open]="open" size="lg" title="Time off request" (closed)="onClose()">
   @if (loadError) {
     <p class="lad-error" data-testid="detail-load-error">{{ loadError }}</p>
   } @else if (loading && !detail) {
@@ -11,7 +11,12 @@
           <h3>{{ detail.employeeName }}</h3>
           <p>{{ detail.leaveTypeName }}</p>
         </div>
-        <span class="lad-pill" [class]="'lad-pill lad-pill--' + detail.status" data-testid="detail-status">{{ statusLabel(detail.status) }}</span>
+        <span
+          class="lad-pill"
+          [class]="'lad-pill lad-pill--' + detail.status"
+          data-testid="detail-status"
+          >{{ statusLabel(detail.status) }}</span
+        >
       </header>
       <p class="lad-state" data-testid="approver-state">{{ currentApproverState() }}</p>
 
@@ -20,10 +25,10 @@
           <span>When</span>
           @if (isSameDay()) {
             <strong>{{ dayLabel(detail.startAt) }}</strong>
-            <small>{{ detail.startAt | date:'HH:mm' }} – {{ detail.endAt | date:'HH:mm' }}</small>
+            <small>{{ detail.startAt | date: 'HH:mm' }} – {{ detail.endAt | date: 'HH:mm' }}</small>
           } @else {
             <strong>{{ dayLabel(detail.startAt) }} → {{ dayLabel(detail.endAt) }}</strong>
-            <small>{{ detail.startAt | date:'HH:mm' }} – {{ detail.endAt | date:'HH:mm' }}</small>
+            <small>{{ detail.startAt | date: 'HH:mm' }} – {{ detail.endAt | date: 'HH:mm' }}</small>
           }
         </div>
         <div class="lad-fact">
@@ -52,16 +57,31 @@
         <h4>Approval trail</h4>
         <ol class="lad-trail">
           @for (approver of detail.approvers; track $index) {
-            <li class="lad-trail__item" [class]="'lad-trail__item lad-trail__item--' + approver.status">
+            <li
+              class="lad-trail__item"
+              [class]="'lad-trail__item lad-trail__item--' + approver.status"
+            >
               <span class="lad-trail__dot" aria-hidden="true"></span>
               <div class="lad-trail__body">
                 <div class="lad-trail__head">
-                  <strong>{{ approver.approverName || ('Approver ' + approver.sequenceOrder) }}</strong>
-                  <span class="lad-tag" [class]="'lad-tag lad-tag--' + approver.status">{{ approverStatusLabel(approver.status) }}</span>
-                  @if (approver.decidedAt) { <time class="lad-time">{{ approver.decidedAt | date:'yyyy-MM-dd HH:mm' }}</time> }
+                  <strong>{{
+                    approver.approverName || 'Approver ' + approver.sequenceOrder
+                  }}</strong>
+                  <span class="lad-tag" [class]="'lad-tag lad-tag--' + approver.status">{{
+                    approverStatusLabel(approver.status)
+                  }}</span>
+                  @if (approver.decidedAt) {
+                    <time class="lad-time">{{
+                      approver.decidedAt | date: 'yyyy-MM-dd HH:mm'
+                    }}</time>
+                  }
                 </div>
-                @if (approver.comment) { <p class="lad-trail__comment">{{ approver.comment }}</p> }
-                @if (approver.delegatedFromApproverId) { <p class="lad-muted">Covering for another approver</p> }
+                @if (approver.comment) {
+                  <p class="lad-trail__comment">{{ approver.comment }}</p>
+                }
+                @if (approver.delegatedFromApproverId) {
+                  <p class="lad-muted">Covering for another approver</p>
+                }
               </div>
             </li>
           }
@@ -75,14 +95,22 @@
         } @else {
           @for (warning of detail.currentWarnings; track warning.code) {
             <p class="lad-warning">
-              @if (isNewWarning(warning.code)) { <span class="lad-new" data-testid="warning-new">NEW</span> }
-              @if (warning.code === blackoutWarning) { <span class="lad-tag" data-testid="warning-blackout">Blackout</span> }
+              @if (isNewWarning(warning.code)) {
+                <span class="lad-new" data-testid="warning-new">NEW</span>
+              }
+              @if (warning.code === blackoutWarning) {
+                <span class="lad-tag" data-testid="warning-blackout">Blackout</span>
+              }
               {{ warning.message }}
             </p>
           }
           @if (submissionSnapshot(); as snapshot) {
-            @for (warning of snapshot.warnings; track warning.code) { <p class="lad-warning lad-warning--past">At submission: {{ warning.message }}</p> }
-            @for (conflict of snapshot.calendarConflicts; track conflict.title) { <p class="lad-muted">Calendar: {{ conflict.title }} ({{ conflict.source }})</p> }
+            @for (warning of snapshot.warnings; track warning.code) {
+              <p class="lad-warning lad-warning--past">At submission: {{ warning.message }}</p>
+            }
+            @for (conflict of snapshot.calendarConflicts; track conflict.title) {
+              <p class="lad-muted">Calendar: {{ conflict.title }} ({{ conflict.source }})</p>
+            }
           }
         }
       </section>
@@ -90,31 +118,78 @@
 
     @if (decideError || detail.canChangeDecision || canApprove) {
       <footer class="lad-footer">
-        @if (decideError) { <p class="lad-error">{{ decideError }}</p> }
+        @if (decideError) {
+          <p class="lad-error">{{ decideError }}</p>
+        }
 
         @if (detail.canChangeDecision) {
           <div class="lad-actions" data-testid="change-decision">
             @if (activeAction() !== 'change') {
-              <p class="lad-muted">You {{ detail.status }} this request. You can change your decision until the leave starts.</p>
+              <p class="lad-muted">
+                You {{ detail.status }} this request. You can change your decision until the time
+                off starts.
+              </p>
               <div class="lad-buttons">
-                <button type="button" data-testid="action-change" class="lad-secondary" (click)="openAction('change')">
+                <button
+                  type="button"
+                  data-testid="action-change"
+                  class="lad-secondary"
+                  (click)="openAction('change')"
+                >
                   {{ detail.status === 'approved' ? 'Change to Rejected' : 'Change to Approved' }}
                 </button>
               </div>
             } @else {
               <div class="lad-action-panel">
                 @if (detail.status === 'approved') {
-                  <p class="lad-muted">The {{ detail.paidHours }} paid hours go back to {{ detail.employeeName }}'s balance and they are told it was rejected.</p>
-                  <label>Reason (required)<textarea class="ui-input" rows="2" maxlength="1900" [value]="changeComment()" (input)="changeComment.set($any($event.target).value)"></textarea></label>
+                  <p class="lad-muted">
+                    The {{ detail.paidHours }} paid hours go back to {{ detail.employeeName }}'s
+                    balance and they are told it was rejected.
+                  </p>
+                  <label
+                    >Reason (required)<textarea
+                      class="ui-input"
+                      rows="2"
+                      maxlength="1900"
+                      [value]="changeComment()"
+                      (input)="changeComment.set($any($event.target).value)"
+                    ></textarea>
+                  </label>
                 } @else {
-                  <p class="lad-muted">The {{ detail.paidHours }} paid hours are taken from {{ detail.employeeName }}'s balance again.</p>
-                  <label>Comment (optional)<textarea class="ui-input" rows="2" maxlength="1900" [value]="changeComment()" (input)="changeComment.set($any($event.target).value)"></textarea></label>
+                  <p class="lad-muted">
+                    The {{ detail.paidHours }} paid hours are taken from {{ detail.employeeName }}'s
+                    balance again.
+                  </p>
+                  <label
+                    >Comment (optional)<textarea
+                      class="ui-input"
+                      rows="2"
+                      maxlength="1900"
+                      [value]="changeComment()"
+                      (input)="changeComment.set($any($event.target).value)"
+                    ></textarea>
+                  </label>
                 }
                 <div class="lad-action-buttons">
-                  <button type="button" class="lad-secondary" (click)="closeAction()">Cancel</button>
-                  <button type="button" class="lad-primary" data-testid="confirm-change"
-                    [disabled]="deciding || (detail.status === 'approved' && !changeComment().trim())" (click)="onSubmitChange()">
-                    {{ deciding ? 'Saving...' : (detail.status === 'approved' ? 'Confirm reject' : 'Confirm approve') }}
+                  <button type="button" class="lad-secondary" (click)="closeAction()">
+                    Cancel
+                  </button>
+                  <button
+                    type="button"
+                    class="lad-primary"
+                    data-testid="confirm-change"
+                    [disabled]="
+                      deciding || (detail.status === 'approved' && !changeComment().trim())
+                    "
+                    (click)="onSubmitChange()"
+                  >
+                    {{
+                      deciding
+                        ? 'Saving...'
+                        : detail.status === 'approved'
+                          ? 'Confirm reject'
+                          : 'Confirm approve'
+                    }}
                   </button>
                 </div>
               </div>
@@ -126,31 +201,71 @@
           <div class="lad-actions">
             @if (activeAction() === null) {
               <div class="lad-buttons">
-                <button type="button" data-testid="action-approve" class="lad-primary" (click)="openAction('approve')">Approve</button>
-                <button type="button" class="lad-danger" (click)="openAction('reject')">Reject</button>
+                <button
+                  type="button"
+                  data-testid="action-approve"
+                  class="lad-primary"
+                  (click)="openAction('approve')"
+                >
+                  Approve
+                </button>
+                <button type="button" class="lad-danger" (click)="openAction('reject')">
+                  Reject
+                </button>
               </div>
             }
 
             @if (activeAction() === 'approve') {
               <div class="lad-action-panel">
-                <label>Comment (optional)<textarea class="ui-input" rows="2" [value]="approveComment()" (input)="approveComment.set($any($event.target).value)"></textarea></label>
+                <label
+                  >Comment (optional)<textarea
+                    class="ui-input"
+                    rows="2"
+                    [value]="approveComment()"
+                    (input)="approveComment.set($any($event.target).value)"
+                  ></textarea>
+                </label>
                 <div class="lad-action-buttons">
-                  <button type="button" class="lad-secondary" (click)="closeAction()">Cancel</button>
-                  <button type="button" class="lad-primary" [disabled]="deciding" (click)="onSubmitApprove()">{{ deciding ? 'Approving...' : 'Confirm approve' }}</button>
+                  <button type="button" class="lad-secondary" (click)="closeAction()">
+                    Cancel
+                  </button>
+                  <button
+                    type="button"
+                    class="lad-primary"
+                    [disabled]="deciding"
+                    (click)="onSubmitApprove()"
+                  >
+                    {{ deciding ? 'Approving...' : 'Confirm approve' }}
+                  </button>
                 </div>
               </div>
             }
 
             @if (activeAction() === 'reject') {
               <div class="lad-action-panel">
-                <label>Reason (required)<textarea class="ui-input" rows="2" [value]="rejectReason()" (input)="rejectReason.set($any($event.target).value)"></textarea></label>
+                <label
+                  >Reason (required)<textarea
+                    class="ui-input"
+                    rows="2"
+                    [value]="rejectReason()"
+                    (input)="rejectReason.set($any($event.target).value)"
+                  ></textarea>
+                </label>
                 <div class="lad-action-buttons">
-                  <button type="button" class="lad-secondary" (click)="closeAction()">Cancel</button>
-                  <button type="button" class="lad-danger" [disabled]="deciding || !rejectReason().trim()" (click)="onSubmitReject()">{{ deciding ? 'Rejecting...' : 'Confirm reject' }}</button>
+                  <button type="button" class="lad-secondary" (click)="closeAction()">
+                    Cancel
+                  </button>
+                  <button
+                    type="button"
+                    class="lad-danger"
+                    [disabled]="deciding || !rejectReason().trim()"
+                    (click)="onSubmitReject()"
+                  >
+                    {{ deciding ? 'Rejecting...' : 'Confirm reject' }}
+                  </button>
                 </div>
               </div>
             }
-
           </div>
         }
       </footer>

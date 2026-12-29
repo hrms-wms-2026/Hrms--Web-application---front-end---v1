@@ -1,6 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { SummaryCardBody, SummaryCardModel } from '../models/summary-card.model';
-import { TeamScheduleMember, TeamScheduleResponse, TeamScheduleWeekResponse } from '../models/team-schedule.model';
+import {
+  TeamScheduleMember,
+  TeamScheduleResponse,
+  TeamScheduleWeekResponse,
+} from '../models/team-schedule.model';
 import { teamScheduleSummaryCards } from './team-schedule-summary-cards.util';
 
 function member(name: string, over: Partial<TeamScheduleMember> = {}): TeamScheduleMember {
@@ -21,24 +25,48 @@ function member(name: string, over: Partial<TeamScheduleMember> = {}): TeamSched
     score: null,
     notRankedReason: 'none',
     rank: null,
-    items: [{ kind: 'task', taskId: 't', title: 'T', start: '', end: '', status: 'pending', isPrivate: false }],
+    items: [
+      {
+        kind: 'task',
+        taskId: 't',
+        title: 'T',
+        start: '',
+        end: '',
+        status: 'pending',
+        isPrivate: false,
+      },
+    ],
     unscheduled: [],
     conflicts: [],
     expectedMinutes: 480,
     breaks: [],
-    ...over
+    ...over,
   };
 }
 
-const noPlan = { plannedTaskMinutes: 0, items: [], notRankedReason: 'no_planned_task_time' as const };
+const noPlan = {
+  plannedTaskMinutes: 0,
+  items: [],
+  notRankedReason: 'no_planned_task_time' as const,
+};
 
 function day(members: TeamScheduleMember[], plannerEnabled = true): TeamScheduleResponse {
   return {
     date: '2026-11-07',
     plannerEnabled,
     asOf: '2026-11-07T10:00:00Z',
-    summary: { people: members.length, tasksPlanned: 0, tasksCompleted: 0, tasksInProgress: 0, tasksPending: 0, meetings: 0, peopleWithUnscheduledWork: 0, unscheduledMinutes: 0, conflicts: 0 },
-    members
+    summary: {
+      people: members.length,
+      tasksPlanned: 0,
+      tasksCompleted: 0,
+      tasksInProgress: 0,
+      tasksPending: 0,
+      meetings: 0,
+      peopleWithUnscheduledWork: 0,
+      unscheduledMinutes: 0,
+      conflicts: 0,
+    },
+    members,
   };
 }
 
@@ -47,7 +75,7 @@ const totals = (planned: number, clocked: number, scheduled: number, coverage: n
   clockedMinutes: clocked,
   scheduledMinutes: scheduled,
   unscheduledMinutes: 0,
-  coveragePercent: coverage
+  coveragePercent: coverage,
 });
 
 function week(plannerEnabled = true): TeamScheduleWeekResponse {
@@ -58,7 +86,7 @@ function week(plannerEnabled = true): TeamScheduleWeekResponse {
     clockedMinutes: clocked,
     scheduledMinutes: 0,
     outsideSlotMinutes: 0,
-    noPlanMinutes: 0
+    noPlanMinutes: 0,
   });
   return {
     weekStart: '2026-11-02',
@@ -68,7 +96,7 @@ function week(plannerEnabled = true): TeamScheduleWeekResponse {
     days: [d('2026-11-02', 420, 60, 420), d('2026-11-03', 480, 0, 360)],
     totals: totals(12000, 9000, 9360, 78),
     previous: totals(11000, 8000, 7920, 72),
-    members: []
+    members: [],
   };
 }
 
@@ -84,7 +112,7 @@ describe('teamScheduleSummaryCards', () => {
       ['ts-coverage', 'coverage'],
       ['ts-plan-actual', 'planned-actual'],
       ['ts-needs-plan', 'ranking'],
-      ['ts-now', 'status']
+      ['ts-now', 'status'],
     ]);
   });
 
@@ -97,7 +125,10 @@ describe('teamScheduleSummaryCards', () => {
   });
 
   it('says the planner is off instead of a coverage', () => {
-    const c = body(byId(teamScheduleSummaryCards(day([], false), week(false)), 'ts-coverage'), 'meter');
+    const c = body(
+      byId(teamScheduleSummaryCards(day([], false), week(false)), 'ts-coverage'),
+      'meter',
+    );
     expect(c.figure).toBe('—');
     expect(c.percent).toBeNull();
     expect(c.caption).toBe('Planner is off');
@@ -108,7 +139,7 @@ describe('teamScheduleSummaryCards', () => {
     const p = body(byId(teamScheduleSummaryCards(day([]), week()), 'ts-plan-actual'), 'pair');
     expect(p.pairs).toEqual([
       [8, 7],
-      [8, 6]
+      [8, 6],
     ]);
     expect(p.figure).toBe('81%');
     expect(p.legend).toEqual(['Planned', 'Actual']);
@@ -127,30 +158,41 @@ describe('teamScheduleSummaryCards', () => {
       member('Hari S', noPlan),
       member('Meena L', { plannedTaskMinutes: 576 }),
       member('No window', { plannedTaskMinutes: 900, expectedMinutes: null }),
-      member('Fine', { plannedTaskMinutes: 300 })
+      member('Fine', { plannedTaskMinutes: 300 }),
     ];
     const r = body(byId(teamScheduleSummaryCards(day(members), week()), 'ts-needs-plan'), 'rank');
     expect(r.rows.map((x) => [x.name, x.chips[0].text, x.chips[0].tone])).toEqual([
       ['Hari S', 'not planned', 'var(--color-widget-shade-4)'],
       ['Meena L', '120% load', 'var(--color-widget-maroon)'],
-      ['Joel P', '110% load', 'var(--color-widget-shade-3)']
+      ['Joel P', '110% load', 'var(--color-widget-shade-3)'],
     ]);
   });
 
   it('says so when everyone has a plan within capacity', () => {
-    const r = body(byId(teamScheduleSummaryCards(day([member('Fine')]), week()), 'ts-needs-plan'), 'rank');
+    const r = body(
+      byId(teamScheduleSummaryCards(day([member('Fine')]), week()), 'ts-needs-plan'),
+      'rank',
+    );
     expect(r.rows).toEqual([]);
     expect(r.empty).toBe('Everyone has a plan');
   });
 
-  it('counts who is working, in a meeting, on a break, on leave or not planned right now', () => {
-    const meeting = { kind: 'meeting' as const, taskId: 'm', title: 'M', start: '', end: '', status: 'in_meeting' as const, isPrivate: false };
+  it('counts who is working, in a meeting, on a break, on time off or not planned right now', () => {
+    const meeting = {
+      kind: 'meeting' as const,
+      taskId: 'm',
+      title: 'M',
+      start: '',
+      end: '',
+      status: 'in_meeting' as const,
+      isPrivate: false,
+    };
     const members = [
       member('A'),
       member('B', { items: [meeting] }),
       member('C', { presenceStatus: 'on_break' }),
       member('D', { presenceStatus: 'on_leave' }),
-      member('E', { presenceStatus: null, ...noPlan })
+      member('E', { presenceStatus: null, ...noPlan }),
     ];
     const c = body(byId(teamScheduleSummaryCards(day(members), week()), 'ts-now'), 'chips');
     expect(c.count).toBe('5');
@@ -159,8 +201,8 @@ describe('teamScheduleSummaryCards', () => {
       ['Working', 1],
       ['In meeting', 1],
       ['On break', 1],
-      ['On leave', 1],
-      ['Not in', 1]
+      ['On time off', 1],
+      ['Not in', 1],
     ]);
   });
 

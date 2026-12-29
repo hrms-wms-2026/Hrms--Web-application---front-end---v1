@@ -2,7 +2,7 @@
      names the dialog for screen readers); the header below has the title on the left and the close button on the right. -->
 <app-modal
   [open]="open()"
-  title="My team working / break / leave"
+  title="My team working / break / time off"
   size="2xl"
   panelClass="team-status-detail"
   (closed)="close()"
@@ -10,8 +10,8 @@
   <div class="wbld-head">
     <div class="wbld-head__row">
       <div class="wbld-head__title">
-        <h2>My team working / break / leave</h2>
-        <p>Who in your team is working, on a break or on leave right now</p>
+        <h2>My team working / break / time off</h2>
+        <p>Who in your team is working, on a break or on time off right now</p>
       </div>
       <button
         type="button"
@@ -40,12 +40,14 @@
           />
         </section>
         <section class="wbld-panel" data-testid="wbld-hours-donut">
-          <p class="wbld-title">Today's hours <span class="wbld-muted">· the team's scheduled time</span></p>
+          <p class="wbld-title">
+            Today's hours <span class="wbld-muted">· the team's scheduled time</span>
+          </p>
           <app-donut-breakdown
             [slices]="hoursSlices()"
             [centerValue]="hoursWorkedText()"
             [centerLabel]="hoursScheduledText()"
-            ariaLabel="Today's team hours: worked, break, leave and not worked yet"
+            ariaLabel="Today's team hours: worked, break, time off and not worked yet"
           />
         </section>
       </div>
@@ -119,7 +121,10 @@
             <span class="wbld-progress">
               <span class="wbld-bar" aria-hidden="true">
                 @if (p !== null) {
-                  <span [style.width.%]="p" [style.background]="stateColor(row) ?? 'var(--color-widget-shade-4)'"></span>
+                  <span
+                    [style.width.%]="p"
+                    [style.background]="stateColor(row) ?? 'var(--color-widget-shade-4)'"
+                  ></span>
                 }
               </span>
               <span class="wbld-pct">{{ progressText(row) }}</span>
@@ -134,7 +139,11 @@
       @if (banners().length > 0) {
         <ul class="wbld-banners" aria-label="Insights">
           @for (b of banners(); track b.key) {
-            <li class="wbld-banner" [style.--tone]="b.color" [attr.data-testid]="'wbld-banner-' + b.key">
+            <li
+              class="wbld-banner"
+              [style.--tone]="b.color"
+              [attr.data-testid]="'wbld-banner-' + b.key"
+            >
               <p class="wbld-banner-text">{{ b.text }}</p>
               <p class="wbld-muted">{{ b.detail }}</p>
             </li>

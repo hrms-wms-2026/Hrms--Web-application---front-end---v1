@@ -97,7 +97,7 @@ describe('NewLeaveRequestWizardComponent', () => {
   it('shows every field on one screen, with no steps', () => {
     fixture.detectChanges();
     const text = fixture.nativeElement.textContent as string;
-    expect(text).toContain('Leave type');
+    expect(text).toContain('Time off type');
     expect(text).toContain('Date range');
     expect(text).toContain('Full Day');
     expect(text).toContain('Half Day');
@@ -125,7 +125,7 @@ describe('NewLeaveRequestWizardComponent', () => {
     expect(fixture.nativeElement.querySelector('app-date-picker .ui-field__trailing')).toBeNull();
   });
 
-  it('shows the first three leave types as chips and picks one on click', () => {
+  it('shows the first three time off types as chips and picks one on click', () => {
     fixture.detectChanges();
     const chips = fixture.nativeElement.querySelectorAll(
       '[data-testid="leave-type-chip"]',
@@ -138,7 +138,7 @@ describe('NewLeaveRequestWizardComponent', () => {
     expect(fixture.componentInstance.draft().leaveTypeId).toBe('type-1');
   });
 
-  it('puts leave types beyond the first three in the dropdown, with remaining hours', () => {
+  it('puts time off types beyond the first three in the dropdown, with remaining hours', () => {
     const more = ['type-2', 'type-3', 'type-4'].map((id, i) => ({
       ...leaveTypes[0],
       id,
@@ -162,7 +162,7 @@ describe('NewLeaveRequestWizardComponent', () => {
     ).toBe(true);
   });
 
-  it('keeps Submit disabled until a leave type and dates are filled', () => {
+  it('keeps Submit disabled until a time off type and dates are filled', () => {
     fixture.detectChanges();
     expect(fixture.componentInstance.canSubmit()).toBe(false);
     fixture.componentInstance.draft.update((d) => ({ ...d, leaveTypeId: 'type-1' }));
@@ -457,7 +457,7 @@ describe('NewLeaveRequestWizardComponent', () => {
   it('moves the To date along with the From date and explains why Submit is disabled', () => {
     fixture.detectChanges();
     fixture.componentInstance.draft.update((d) => ({ ...d, leaveTypeId: 'type-1' }));
-    expect(fixture.componentInstance.dateRangeHint()).toBe('Choose the date your leave starts.');
+    expect(fixture.componentInstance.dateRangeHint()).toBe('Choose the date your time off starts.');
     fixture.componentInstance.onStartDateChange('2026-10-07');
     expect(fixture.componentInstance.draft().endDate).toBe('2026-10-07');
     expect(fixture.componentInstance.canSubmit()).toBe(true);
@@ -654,7 +654,7 @@ describe('NewLeaveRequestWizardComponent', () => {
     ).toContain('Priya Nair');
   });
 
-  describe("the hours in force on the leave's own dates", () => {
+  describe("the hours in force on the time off's own dates", () => {
     const windowFor =
       (date: string, employeeId: string | null = null) =>
       (r: { url: string; params: { get(n: string): string | null } }) =>
@@ -741,7 +741,7 @@ describe('NewLeaveRequestWizardComponent', () => {
   describe('company blackout days (MTG-12)', () => {
     const calendarUrl = (r: { url: string }) => r.url.endsWith('/leave/blackouts/calendar');
 
-    it('loads the employee calendar and marks the days for the chosen leave type', async () => {
+    it('loads the employee calendar and marks the days for the chosen time off type', async () => {
       const httpMock = TestBed.inject(HttpTestingController);
       fixture.detectChanges();
       httpMock.expectOne(calendarUrl).flush([

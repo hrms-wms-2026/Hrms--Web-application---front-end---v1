@@ -20,7 +20,7 @@ const STATE_OF: Record<string, PresenceState | undefined> = {
 export const PRESENCE_LABELS: Record<PresenceState, string> = {
   working: 'Working',
   break: 'Break',
-  leave: 'Leave',
+  leave: 'Time off',
 };
 
 export function presenceState(status: string): PresenceState | null {

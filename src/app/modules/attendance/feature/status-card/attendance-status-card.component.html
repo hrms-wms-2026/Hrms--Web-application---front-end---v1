@@ -37,7 +37,7 @@
                 size="sm"
                 [loading]="actionIsLoading('clockIn')"
                 [disabled]="store.actionLoading()"
-                (pressed)="store.clockIn()"
+                (pressed)="clockInConfirm.start()"
                 >Clock in</app-button
               >
             }
@@ -180,7 +180,7 @@
               size="sm"
               [loading]="actionIsLoading('clockIn')"
               [disabled]="store.actionLoading()"
-              (pressed)="store.clockIn()"
+              (pressed)="clockInConfirm.start()"
               >Clock in</app-button
             >
           }
@@ -226,4 +226,5 @@
   </section>
 }
 
+<app-clock-in-confirm #clockInConfirm />
 <app-clock-out-confirm #clockOutConfirm />

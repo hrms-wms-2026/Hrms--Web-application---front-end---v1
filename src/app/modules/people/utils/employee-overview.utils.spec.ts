@@ -17,7 +17,7 @@ import {
   formatDateWithYear,
   formatEventTime,
   upcomingDateBlock,
-  progressPercent
+  progressPercent,
 } from './employee-overview.utils';
 import { EmployeeUpcomingItem } from '../models/employee-overview.model';
 
@@ -67,7 +67,7 @@ describe('employee-overview.utils', () => {
     expect(attendanceDayLabel('present')).toBe('Present');
     expect(attendanceDayLabel('late')).toBe('Late');
     expect(attendanceDayLabel('missing_clock_out')).toBe('Missing clock-out');
-    expect(attendanceDayLabel('leave')).toBe('On leave');
+    expect(attendanceDayLabel('leave')).toBe('On time off');
     expect(attendanceDayLabel('off')).toBe('Day off');
     expect(attendanceDayLabel('absent')).toBe('Absent');
     expect(attendanceDayLabel('none')).toBe('Upcoming');
@@ -90,21 +90,45 @@ describe('formatMinutes', () => {
 
 describe('computeDelta', () => {
   it('reports no change as flat and neutral', () => {
-    expect(computeDelta(5, 5, 'higher-better')).toEqual({ text: 'No change', direction: 'flat', tone: 'neutral' });
+    expect(computeDelta(5, 5, 'higher-better')).toEqual({
+      text: 'No change',
+      direction: 'flat',
+      tone: 'neutral',
+    });
   });
 
   it('marks an increase good when higher is better and bad when lower is better', () => {
-    expect(computeDelta(10, 8, 'higher-better')).toEqual({ text: '+2', direction: 'up', tone: 'good' });
-    expect(computeDelta(10, 8, 'lower-better')).toEqual({ text: '+2', direction: 'up', tone: 'bad' });
+    expect(computeDelta(10, 8, 'higher-better')).toEqual({
+      text: '+2',
+      direction: 'up',
+      tone: 'good',
+    });
+    expect(computeDelta(10, 8, 'lower-better')).toEqual({
+      text: '+2',
+      direction: 'up',
+      tone: 'bad',
+    });
   });
 
   it('marks a decrease bad when higher is better and good when lower is better', () => {
-    expect(computeDelta(3, 8, 'higher-better')).toEqual({ text: '-5', direction: 'down', tone: 'bad' });
-    expect(computeDelta(3, 8, 'lower-better')).toEqual({ text: '-5', direction: 'down', tone: 'good' });
+    expect(computeDelta(3, 8, 'higher-better')).toEqual({
+      text: '-5',
+      direction: 'down',
+      tone: 'bad',
+    });
+    expect(computeDelta(3, 8, 'lower-better')).toEqual({
+      text: '-5',
+      direction: 'down',
+      tone: 'good',
+    });
   });
 
   it('keeps the tone neutral for neutral polarity, and formats the magnitude with the given formatter', () => {
-    expect(computeDelta(90, 60, 'neutral', formatMinutes)).toEqual({ text: '+0h 30m', direction: 'up', tone: 'neutral' });
+    expect(computeDelta(90, 60, 'neutral', formatMinutes)).toEqual({
+      text: '+0h 30m',
+      direction: 'up',
+      tone: 'neutral',
+    });
   });
 });
 
@@ -125,10 +149,15 @@ describe('month range helpers', () => {
   });
 
   it('monthsBetween is inclusive and newest first', () => {
-    expect(monthsBetween('2026-07', '2026-09').map((m) => m.value)).toEqual(['2026-09', '2026-08', '2026-07']);
+    expect(monthsBetween('2026-07', '2026-09').map((m) => m.value)).toEqual([
+      '2026-09',
+      '2026-08',
+      '2026-07',
+    ]);
   });
 
-  it('monthsBetween is empty when inverted', () => expect(monthsBetween('2026-10', '2026-09')).toEqual([]));
+  it('monthsBetween is empty when inverted', () =>
+    expect(monthsBetween('2026-10', '2026-09')).toEqual([]));
 });
 
 describe('formatEventTime', () => {
@@ -140,7 +169,13 @@ describe('formatEventTime', () => {
 
 describe('upcomingDateBlock', () => {
   const item = (over: Partial<EmployeeUpcomingItem>): EmployeeUpcomingItem => ({
-    kind: 'calendar', title: 't', start: '2026-09-30T09:00:00+00:00', end: '2026-09-30T10:00:00+00:00', isAllDay: false, detail: null, ...over
+    kind: 'calendar',
+    title: 't',
+    start: '2026-09-30T09:00:00+00:00',
+    end: '2026-09-30T10:00:00+00:00',
+    isAllDay: false,
+    detail: null,
+    ...over,
   });
 
   it('gives the date tile and start time for a timed event, in the given zone', () => {
@@ -148,17 +183,50 @@ describe('upcomingDateBlock', () => {
   });
 
   it('takes the date tile from the zoned day, not the UTC date', () => {
-    expect(upcomingDateBlock(item({ start: '2026-09-30T20:00:00+00:00' }), 'Asia/Colombo')).toEqual({ month: 'OCT', day: 1, time: '01:30' });
+    expect(upcomingDateBlock(item({ start: '2026-09-30T20:00:00+00:00' }), 'Asia/Colombo')).toEqual(
+      { month: 'OCT', day: 1, time: '01:30' },
+    );
   });
 
   it('says All day for a one-day all-day item, by UTC date parts', () => {
-    expect(upcomingDateBlock(item({ kind: 'release', isAllDay: true, start: '2026-10-01T00:00:00+00:00', end: null }))).toEqual({ month: 'OCT', day: 1, time: 'All day' });
-    expect(upcomingDateBlock(item({ kind: 'leave', isAllDay: true, start: '2026-09-23T00:00:00+00:00', end: '2026-09-23T23:59:59+00:00' })).time).toBe('All day');
+    expect(
+      upcomingDateBlock(
+        item({ kind: 'release', isAllDay: true, start: '2026-10-01T00:00:00+00:00', end: null }),
+      ),
+    ).toEqual({ month: 'OCT', day: 1, time: 'All day' });
+    expect(
+      upcomingDateBlock(
+        item({
+          kind: 'leave',
+          isAllDay: true,
+          start: '2026-09-23T00:00:00+00:00',
+          end: '2026-09-23T23:59:59+00:00',
+        }),
+      ).time,
+    ).toBe('All day');
   });
 
-  it('shows the range for multi-day leave', () => {
-    expect(upcomingDateBlock(item({ kind: 'leave', isAllDay: true, start: '2026-09-23T00:00:00+00:00', end: '2026-09-25T23:59:59+00:00' })).time).toBe('Sep 23 – 25');
-    expect(upcomingDateBlock(item({ kind: 'leave', isAllDay: true, start: '2026-09-30T00:00:00+00:00', end: '2026-10-02T23:59:59+00:00' })).time).toBe('Sep 30 – Oct 2');
+  it('shows the range for multi-day time off', () => {
+    expect(
+      upcomingDateBlock(
+        item({
+          kind: 'leave',
+          isAllDay: true,
+          start: '2026-09-23T00:00:00+00:00',
+          end: '2026-09-25T23:59:59+00:00',
+        }),
+      ).time,
+    ).toBe('Sep 23 – 25');
+    expect(
+      upcomingDateBlock(
+        item({
+          kind: 'leave',
+          isAllDay: true,
+          start: '2026-09-30T00:00:00+00:00',
+          end: '2026-10-02T23:59:59+00:00',
+        }),
+      ).time,
+    ).toBe('Sep 30 – Oct 2');
   });
 });
 
@@ -173,11 +241,15 @@ describe('formatActivityWhen', () => {
 
   it('decides today/yesterday in the given time zone', () => {
     // 20:00Z on the 29th is already the 30th in Colombo (UTC+5:30).
-    expect(formatActivityWhen('2026-09-29T20:00:00+00:00', now, 'Asia/Colombo')).toBe('Today, 01:30');
+    expect(formatActivityWhen('2026-09-29T20:00:00+00:00', now, 'Asia/Colombo')).toBe(
+      'Today, 01:30',
+    );
   });
 
   it('handles month boundaries when working out yesterday', () => {
-    expect(formatActivityWhen('2026-09-30T23:00:00+00:00', new Date('2026-10-01T05:00:00Z'), 'UTC')).toBe('Yesterday, 23:00');
+    expect(
+      formatActivityWhen('2026-09-30T23:00:00+00:00', new Date('2026-10-01T05:00:00Z'), 'UTC'),
+    ).toBe('Yesterday, 23:00');
   });
 });
 

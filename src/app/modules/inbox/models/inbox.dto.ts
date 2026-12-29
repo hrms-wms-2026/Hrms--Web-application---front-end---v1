@@ -1,7 +1,7 @@
 import {
   RealtimeConversationMessage,
   RealtimeConversationParticipant,
-  RealtimeItemRef
+  RealtimeItemRef,
 } from '../../../core/realtime/inbox-realtime.models';
 
 /** Mirrors the backend Features/Inbox contracts (api/v1/inbox). */
@@ -131,7 +131,7 @@ export const InboxCapability = {
   Escalate: 16,
   Resolve: 32,
   Cancel: 64,
-  SubjectParticipates: 512
+  SubjectParticipates: 512,
 } as const;
 export type InboxCapabilityFlag = (typeof InboxCapability)[keyof typeof InboxCapability];
 
@@ -145,7 +145,10 @@ export interface InboxKindDescriptorDto {
   detailRenderer: string | null;
 }
 
-export function hasCapability(descriptor: InboxKindDescriptorDto | null | undefined, flag: InboxCapabilityFlag): boolean {
+export function hasCapability(
+  descriptor: InboxKindDescriptorDto | null | undefined,
+  flag: InboxCapabilityFlag,
+): boolean {
   return !!descriptor && (descriptor.capabilities & flag) === flag;
 }
 
@@ -173,7 +176,7 @@ export type InboxSort = 'latest' | 'newest' | 'oldest';
 export interface InboxActionBody {
   comment?: string | null;
   editedPayloadJson?: string | null;
-  /** "resolve": excused | confirmed | convert_to_leave. */
+  /** "resolve": excused | confirmed | convert_to_leave; time_off_returned | time_off_kept for work during time off. */
   outcome?: string | null;
   /** "change_decision" (leave): approve | reject. */
   decision?: string | null;
@@ -277,6 +280,9 @@ export interface ConversationMessagesPageDto {
   hasMore: boolean;
 }
 
-export function sameRef(a: InboxItemRef | null | undefined, b: InboxItemRef | null | undefined): boolean {
+export function sameRef(
+  a: InboxItemRef | null | undefined,
+  b: InboxItemRef | null | undefined,
+): boolean {
   return !!a && !!b && a.source === b.source && a.kind === b.kind && a.id === b.id;
 }

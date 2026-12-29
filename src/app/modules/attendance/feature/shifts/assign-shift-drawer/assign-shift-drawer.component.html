@@ -205,7 +205,7 @@
             <span>{{ notes }}</span>
           }
           @if (leaveNote(row); as leave) {
-            <span class="warn">⚠ Approved leave · {{ leave }}</span>
+            <span class="warn">⚠ Approved time off · {{ leave }}</span>
           }
           @if (stale().has(row.employeeId)) {
             <span class="danger" data-testid="stale">Updated by another HR admin</span>
@@ -226,7 +226,7 @@
             />
             <span>{{ willLine() }}</span>
             @if (row.leave.length) {
-              <span class="warn">Leave remains approved</span>
+              <span class="warn">Time off remains approved</span>
             }
           }
         </div>
@@ -258,7 +258,7 @@
                 <div class="preview__head">
                   <strong>{{ row.name.split(' ')[0] }}'s schedule preview</strong>
                   <span
-                    >Approved leave stays in place{{
+                    >Approved time off stays in place{{
                       actionOf(row) === 'change' && !isAlready(row)
                         ? ' · Select a proposed day to adjust it'
                         : ''

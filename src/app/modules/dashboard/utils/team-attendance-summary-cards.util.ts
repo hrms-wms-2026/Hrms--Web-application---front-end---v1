@@ -38,7 +38,7 @@ function attentionRow(row: TeamAttendanceEmployeeRow): SummaryRankRow | null {
   }
   const chips: SummaryChip[] = (['late', 'absent', 'leave'] as const)
     .filter((k) => n[k] > 0)
-    .map((k) => ({ text: `${n[k]} ${k}`, tone: CHIP[k] }));
+    .map((k) => ({ text: `${n[k]} ${k === 'leave' ? 'time off' : k}`, tone: CHIP[k] }));
   return chips.length
     ? { id: row.employeeId, name: row.name, avatarFileId: row.avatarFileId, chips }
     : null;
@@ -116,7 +116,7 @@ export function teamAttendanceSummaryCards(
     },
     {
       id: 'att-leave',
-      title: 'On leave today',
+      title: 'On time off today',
       icon: 'plane',
       tone: TONE.leave,
       section: 'summary',
@@ -129,9 +129,9 @@ export function teamAttendanceSummaryCards(
           id: p.employeeId,
           name: p.name,
           avatarFileId: p.avatarFileId,
-          chip: p.department ?? 'On leave',
+          chip: p.department ?? 'On time off',
         })),
-        empty: 'No one on leave',
+        empty: 'No one on time off',
       },
     },
   ];

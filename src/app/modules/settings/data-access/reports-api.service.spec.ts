@@ -113,7 +113,7 @@ describe('ReportsApiService', () => {
     });
     expect(view?.totalCount).toBe(120);
     expect(view?.totals).toEqual({ deductedHours: 18.5 });
-    expect(view?.summary).toBe('120 alerts · 35 open · 18.50 h leave deducted');
+    expect(view?.summary).toBe('120 alerts · 35 open · 18.50 h time off deducted');
   });
 
   it('exports attendance alerts with the range and its chips', () => {
@@ -309,7 +309,7 @@ describe('ReportsApiService', () => {
     expect(file?.fileName).toBe('milestone-progress-2026-11-01-to-2026-11-30.csv');
   });
 
-  it('asks for leave approvals with the range, leave type, chips as statuses= and a preview cap', () => {
+  it('asks for time off approvals with the range, time off type, chips as statuses= and a preview cap', () => {
     let view: ReportView | undefined;
     service
       .run('leave-approvals', {
@@ -353,7 +353,7 @@ describe('ReportsApiService', () => {
     );
   });
 
-  it('leaves the average and oldest wait out of the leave approvals summary when there are none', () => {
+  it('leaves the average and oldest wait out of the time off approvals summary when there are none', () => {
     let view: ReportView | undefined;
     service.run('leave-approvals', filters).subscribe((v) => (view = v));
     http
@@ -381,7 +381,7 @@ describe('ReportsApiService', () => {
     expect(view?.summary).toBe('1 request · 0 pending');
   });
 
-  it('exports leave approvals with the range, leave type and its chips', () => {
+  it('exports time off approvals with the range, time off type and its chips', () => {
     let file: { fileName: string } | undefined;
     service
       .exportReport(
@@ -397,7 +397,7 @@ describe('ReportsApiService', () => {
     expect(req.request.params.getAll('statuses')).toEqual(['rejected']);
     expect(req.request.params.getAll('columns')).toEqual(['approvers']);
     req.flush(new Blob(['x']));
-    expect(file?.fileName).toBe('leave-approvals-2026-11-01-to-2026-11-30.xlsx');
+    expect(file?.fileName).toBe('time-off-approvals-2026-11-01-to-2026-11-30.xlsx');
   });
 
   it('asks for attendance corrections with the range, chips as statuses= and a preview cap', () => {
@@ -498,7 +498,7 @@ describe('ReportsApiService', () => {
     req.flush(new Blob(['x']));
   });
 
-  it('asks for a capped leave taken preview with leave type and statuses', () => {
+  it('asks for a capped time off taken preview with time off type and statuses', () => {
     let view: ReportView | undefined;
     service
       .run('leave-taken', { ...filters, leaveTypeId: 't1', statuses: ['approved', 'pending'] })
@@ -529,7 +529,7 @@ describe('ReportsApiService', () => {
     expect(view?.leaveTypes).toEqual([{ id: 't1', name: 'Annual leave' }]);
   });
 
-  it('exports leave taken with its filters only', () => {
+  it('exports time off taken with its filters only', () => {
     service
       .exportReport(
         'leave-taken',
@@ -917,7 +917,7 @@ describe('ReportsApiService', () => {
     expect(fileNameFrom('attachment; filename="a b.xlsx"')).toBe('a b.xlsx');
   });
 
-  it('asks for a capped leave balance preview by year, without the date range', () => {
+  it('asks for a capped time off balance preview by year, without the date range', () => {
     let view: ReportView | undefined;
     service
       .run('leave-balance', {
@@ -965,7 +965,7 @@ describe('ReportsApiService', () => {
     });
   });
 
-  it('exports leave balance by year with its own file name fallback', () => {
+  it('exports time off balance by year with its own file name fallback', () => {
     let file: ReportFile | undefined;
     service
       .exportReport('leave-balance', filters, 'xlsx', ['remainingHours'])
@@ -976,6 +976,6 @@ describe('ReportsApiService', () => {
     expect(req.request.params.has('from')).toBe(false);
     expect(req.request.params.getAll('columns')).toEqual(['remainingHours']);
     req.flush(new Blob(['x']));
-    expect(file?.fileName).toBe('leave-balance-2026.xlsx');
+    expect(file?.fileName).toBe('time-off-balance-2026.xlsx');
   });
 });

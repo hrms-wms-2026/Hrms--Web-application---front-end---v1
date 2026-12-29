@@ -1,15 +1,34 @@
 <div role="presentation" class="lpw-backdrop" (click)="cancelled.emit()">
-  <section class="lpw-modal ui-scroll-open" appStopClickPropagation role="dialog" aria-modal="true" [attr.aria-label]="isEdit() ? 'Edit leave policy' : 'Create leave policy'">
+  <section
+    class="lpw-modal ui-scroll-open"
+    appStopClickPropagation
+    role="dialog"
+    aria-modal="true"
+    [attr.aria-label]="isEdit() ? 'Edit time off policy' : 'Create time off policy'"
+  >
     <header class="lpw-header ui-popup-header">
       <div class="lpw-header-top">
         <span class="ui-popup-icon" data-icon="sun" aria-hidden="true"></span>
         <div class="lpw-title">
           <p class="lpw-kicker">TIME OFF</p>
-          <h2>{{ isEdit() ? 'Edit leave policy' : 'Create leave policy' }}</h2>
+          <h2>{{ isEdit() ? 'Edit time off policy' : 'Create time off policy' }}</h2>
           <p>{{ stepHints[step() - 1] }}</p>
         </div>
-        <button type="button" class="lpw-close" (click)="cancelled.emit()" aria-label="Close dialog">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+        <button
+          type="button"
+          class="lpw-close"
+          (click)="cancelled.emit()"
+          aria-label="Close dialog"
+        >
+          <svg
+            width="18"
+            height="18"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            aria-hidden="true"
+          >
             <line x1="18" y1="6" x2="6" y2="18" />
             <line x1="6" y1="6" x2="18" y2="18" />
           </svg>
@@ -18,11 +37,32 @@
 
       <ol class="lpw-stepper" aria-label="Policy steps">
         @for (label of steps; track label; let index = $index; let last = $last) {
-          <li class="lpw-stepper__item" [class.is-active]="step() === index + 1" [class.is-complete]="step() > index + 1">
-            <button type="button" class="lpw-stepper__btn" (click)="setStep(index + 1)" [attr.aria-current]="step() === index + 1 ? 'step' : null">
+          <li
+            class="lpw-stepper__item"
+            [class.is-active]="step() === index + 1"
+            [class.is-complete]="step() > index + 1"
+          >
+            <button
+              type="button"
+              class="lpw-stepper__btn"
+              (click)="setStep(index + 1)"
+              [attr.aria-current]="step() === index + 1 ? 'step' : null"
+            >
               <span class="lpw-stepper__dot">
                 @if (step() > index + 1) {
-                  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12" /></svg>
+                  <svg
+                    width="12"
+                    height="12"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="3"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    aria-hidden="true"
+                  >
+                    <polyline points="20 6 9 17 4 12" />
+                  </svg>
                 } @else {
                   {{ index + 1 }}
                 }
@@ -30,7 +70,11 @@
               <span class="lpw-stepper__label">{{ label }}</span>
             </button>
             @if (!last) {
-              <span class="lpw-stepper__line" [class.is-complete]="step() > index + 1" aria-hidden="true"></span>
+              <span
+                class="lpw-stepper__line"
+                [class.is-complete]="step() > index + 1"
+                aria-hidden="true"
+              ></span>
             }
           </li>
         }
@@ -46,8 +90,8 @@
         @if (step() === 1) {
           <div class="lpw-fields">
             <app-select
-              label="Leave type *"
-              placeholder="Choose a leave type"
+              label="Time off type *"
+              placeholder="Choose a time off type"
               [options]="leaveTypeOptions()"
               [value]="leaveTypeId()"
               [disabled]="isEdit()"
@@ -77,41 +121,100 @@
           <div class="lpw-fields">
             <div class="lpw-sentence" role="group" aria-label="Amount">
               <span>Gives</span>
-              <input class="ui-input lpw-sentence-num" type="number" min="0" step="0.5" aria-label="Hours"
-                [value]="amountHours() ?? ''" (input)="amountHours.set(num($any($event.target).value))" />
+              <input
+                class="ui-input lpw-sentence-num"
+                type="number"
+                min="0"
+                step="0.5"
+                aria-label="Hours"
+                [value]="amountHours() ?? ''"
+                (input)="amountHours.set(num($any($event.target).value))"
+              />
               <span>hours every</span>
-              <app-select ariaLabel="Period" [searchable]="false" [options]="periodOptions" [value]="amountPeriod()" (valueChange)="amountPeriod.set($any($event))" />
+              <app-select
+                ariaLabel="Period"
+                [searchable]="false"
+                [options]="periodOptions"
+                [value]="amountPeriod()"
+                (valueChange)="amountPeriod.set($any($event))"
+              />
             </div>
 
             <h3 class="lpw-subhead">Unused hours at year end</h3>
             <label class="lpw-toggle">
-              <input type="radio" name="carry" [checked]="carryMode() === 'all'" (change)="carryMode.set('all')" />
+              <input
+                type="radio"
+                name="carry"
+                [checked]="carryMode() === 'all'"
+                (change)="carryMode.set('all')"
+              />
               <span><strong>Carry over all unused hours</strong></span>
             </label>
             <label class="lpw-toggle">
-              <input type="radio" name="carry" [checked]="carryMode() === 'cap'" (change)="carryMode.set('cap')" />
+              <input
+                type="radio"
+                name="carry"
+                [checked]="carryMode() === 'cap'"
+                (change)="carryMode.set('cap')"
+              />
               <span><strong>Carry over up to a limit</strong></span>
             </label>
             @if (carryMode() === 'cap') {
-              <label>Most hours carried over <em>*</em>
-                <input class="ui-input" type="number" min="0" [value]="carryCapHours() ?? ''" (input)="carryCapHours.set(num($any($event.target).value))" />
+              <label
+                >Most hours carried over <em>*</em>
+                <input
+                  class="ui-input"
+                  type="number"
+                  min="0"
+                  [value]="carryCapHours() ?? ''"
+                  (input)="carryCapHours.set(num($any($event.target).value))"
+                />
               </label>
             }
             <label class="lpw-toggle">
-              <input type="checkbox" [checked]="carryExpires()" (change)="carryExpires.set($any($event.target).checked)" />
-              <span><strong>Carried hours expire</strong><small>Unused carried hours are lost after a number of months.</small></span>
+              <input
+                type="checkbox"
+                [checked]="carryExpires()"
+                (change)="carryExpires.set($any($event.target).checked)"
+              />
+              <span
+                ><strong>Carried hours expire</strong
+                ><small>Unused carried hours are lost after a number of months.</small></span
+              >
             </label>
             @if (carryExpires()) {
-              <label>Expire after (months) <em>*</em>
-                <input class="ui-input" type="number" min="1" max="24" [value]="carryExpiryMonths() ?? ''" (input)="carryExpiryMonths.set(num($any($event.target).value))" />
+              <label
+                >Expire after (months) <em>*</em>
+                <input
+                  class="ui-input"
+                  type="number"
+                  min="1"
+                  max="24"
+                  [value]="carryExpiryMonths() ?? ''"
+                  (input)="carryExpiryMonths.set(num($any($event.target).value))"
+                />
               </label>
             }
 
             <h3 class="lpw-subhead">New joiners can use it</h3>
-            <app-select ariaLabel="New joiners can use it" [searchable]="false" [options]="eligibilityOptions" [value]="eligibleFrom()" (valueChange)="eligibleFrom.set($any($event))" />
+            <app-select
+              ariaLabel="New joiners can use it"
+              [searchable]="false"
+              [options]="eligibilityOptions"
+              [value]="eligibleFrom()"
+              (valueChange)="eligibleFrom.set($any($event))"
+            />
             @if (eligibleFrom() === 'after_months') {
-              <label>Months after joining <em>*</em>
-                <input class="ui-input" type="number" min="1" max="60" [value]="eligibleAfterMonths() ?? ''" (input)="eligibleAfterMonths.set(num($any($event.target).value))" />
+              <label
+                >Months after joining <em>*</em>
+                <input
+                  class="ui-input"
+                  type="number"
+                  min="1"
+                  max="60"
+                  [value]="eligibleAfterMonths() ?? ''"
+                  (input)="eligibleAfterMonths.set(num($any($event.target).value))"
+                />
               </label>
             }
           </div>
@@ -120,32 +223,88 @@
         @if (step() === 3) {
           <div class="lpw-fields">
             <div class="lpw-two">
-              <label>Minimum notice (days)
-                <input class="ui-input" type="number" min="0" [value]="minimumNoticeDays()" (input)="minimumNoticeDays.set(num($any($event.target).value) ?? 0)" />
+              <label
+                >Minimum notice (days)
+                <input
+                  class="ui-input"
+                  type="number"
+                  min="0"
+                  [value]="minimumNoticeDays()"
+                  (input)="minimumNoticeDays.set(num($any($event.target).value) ?? 0)"
+                />
               </label>
-              <label>Maximum team absence (%) <span>Optional</span>
-                <input class="ui-input" type="number" min="1" max="100" [value]="maxTeamAbsencePercent() ?? ''" (input)="maxTeamAbsencePercent.set(num($any($event.target).value))" />
+              <label
+                >Maximum team absence (%) <span>Optional</span>
+                <input
+                  class="ui-input"
+                  type="number"
+                  min="1"
+                  max="100"
+                  [value]="maxTeamAbsencePercent() ?? ''"
+                  (input)="maxTeamAbsencePercent.set(num($any($event.target).value))"
+                />
               </label>
-              <label>Shortest request (hours) <em>*</em>
-                <input class="ui-input" type="number" min="0.5" step="0.5" [value]="minRequestHours() ?? ''" (input)="minRequestHours.set(num($any($event.target).value))" />
+              <label
+                >Shortest request (hours) <em>*</em>
+                <input
+                  class="ui-input"
+                  type="number"
+                  min="0.5"
+                  step="0.5"
+                  [value]="minRequestHours() ?? ''"
+                  (input)="minRequestHours.set(num($any($event.target).value))"
+                />
               </label>
-              <label>Longest request (hours) <span>Blank = no limit</span>
-                <input class="ui-input" type="number" min="0" [value]="maxRequestHours() ?? ''" (input)="maxRequestHours.set(num($any($event.target).value))" />
+              <label
+                >Longest request (hours) <span>Blank = no limit</span>
+                <input
+                  class="ui-input"
+                  type="number"
+                  min="0"
+                  [value]="maxRequestHours() ?? ''"
+                  (input)="maxRequestHours.set(num($any($event.target).value))"
+                />
               </label>
             </div>
-            <app-select label="Approval" [searchable]="false" [options]="approvalOptions" [value]="approvalMode()" (valueChange)="approvalMode.set($any($event))" />
+            <app-select
+              label="Approval"
+              [searchable]="false"
+              [options]="approvalOptions"
+              [value]="approvalMode()"
+              (valueChange)="approvalMode.set($any($event))"
+            />
           </div>
 
           <h3 class="lpw-subhead">Blackout dates <span>Optional</span></h3>
           <div class="lpw-blackout-list">
             @for (period of blackouts(); track $index; let index = $index) {
               <section class="lpw-blackout">
-                <app-date-picker label="Start" [value]="period.startDate" (valueChange)="updateBlackout(index, 'startDate', $event)" />
-                <app-date-picker label="End" [value]="period.endDate" (valueChange)="updateBlackout(index, 'endDate', $event)" />
-                <label>Reason <span>Optional</span>
-                  <input class="ui-input" placeholder="e.g. Year-end close" [value]="period.reason ?? ''" (input)="updateBlackout(index, 'reason', $any($event.target).value)" />
+                <app-date-picker
+                  label="Start"
+                  [value]="period.startDate"
+                  (valueChange)="updateBlackout(index, 'startDate', $event)"
+                />
+                <app-date-picker
+                  label="End"
+                  [value]="period.endDate"
+                  (valueChange)="updateBlackout(index, 'endDate', $event)"
+                />
+                <label
+                  >Reason <span>Optional</span>
+                  <input
+                    class="ui-input"
+                    placeholder="e.g. Year-end close"
+                    [value]="period.reason ?? ''"
+                    (input)="updateBlackout(index, 'reason', $any($event.target).value)"
+                  />
                 </label>
-                <button type="button" (click)="removeBlackout(index)" aria-label="Remove blackout period">×</button>
+                <button
+                  type="button"
+                  (click)="removeBlackout(index)"
+                  aria-label="Remove blackout period"
+                >
+                  ×
+                </button>
               </section>
             }
           </div>
@@ -156,31 +315,73 @@
             <div class="lpw-entity-list" data-testid="company-choices">
               @for (entity of legalEntities(); track entity.id) {
                 <label>
-                  <input type="checkbox" [checked]="companyIds().includes(entity.id)" (change)="toggleCompany(entity.id, $any($event.target).checked)" />
-                  <span><strong>Whole company</strong><small>{{ entity.name }}</small></span>
+                  <input
+                    type="checkbox"
+                    [checked]="companyIds().includes(entity.id)"
+                    (change)="toggleCompany(entity.id, $any($event.target).checked)"
+                  />
+                  <span
+                    ><strong>Whole company</strong><small>{{ entity.name }}</small></span
+                  >
                 </label>
               }
             </div>
           } @else {
             <label class="lpw-toggle">
-              <input type="checkbox" [checked]="companyIds().length > 0" (change)="toggleCompany(legalEntities()[0].id, $any($event.target).checked)" />
-              <span><strong>Whole company</strong><small>{{ legalEntities()[0].name }}</small></span>
+              <input
+                type="checkbox"
+                [checked]="companyIds().length > 0"
+                (change)="toggleCompany(legalEntities()[0].id, $any($event.target).checked)"
+              />
+              <span
+                ><strong>Whole company</strong><small>{{ legalEntities()[0].name }}</small></span
+              >
             </label>
           }
           <div class="lpw-two">
             <div>
-              <app-select label="Departments" placeholder="Add a department" [options]="availableDepartments()" value="" (valueChange)="addDepartment($event)" />
+              <app-select
+                label="Departments"
+                placeholder="Add a department"
+                [options]="availableDepartments()"
+                value=""
+                (valueChange)="addDepartment($event)"
+              />
               <div class="lpw-chips">
                 @for (id of departmentIds(); track id) {
-                  <span class="lpw-chip">{{ departmentLabel(id) }}<button type="button" (click)="removeDepartment(id)" [attr.aria-label]="'Remove ' + departmentLabel(id)">×</button></span>
+                  <span class="lpw-chip"
+                    >{{ departmentLabel(id)
+                    }}<button
+                      type="button"
+                      (click)="removeDepartment(id)"
+                      [attr.aria-label]="'Remove ' + departmentLabel(id)"
+                    >
+                      ×
+                    </button></span
+                  >
                 }
               </div>
             </div>
             <div>
-              <app-select label="Positions" placeholder="Add a position" [options]="availablePositions()" value="" (valueChange)="addPosition($event)" />
+              <app-select
+                label="Positions"
+                placeholder="Add a position"
+                [options]="availablePositions()"
+                value=""
+                (valueChange)="addPosition($event)"
+              />
               <div class="lpw-chips">
                 @for (id of positionIds(); track id) {
-                  <span class="lpw-chip">{{ positionLabel(id) }}<button type="button" (click)="removePosition(id)" [attr.aria-label]="'Remove ' + positionLabel(id)">×</button></span>
+                  <span class="lpw-chip"
+                    >{{ positionLabel(id)
+                    }}<button
+                      type="button"
+                      (click)="removePosition(id)"
+                      [attr.aria-label]="'Remove ' + positionLabel(id)"
+                    >
+                      ×
+                    </button></span
+                  >
                 }
               </div>
             </div>
@@ -188,8 +389,15 @@
 
           @if (isEdit()) {
             <div class="lpw-fields lpw-apply">
-              <app-date-picker label="Apply from *" [value]="applyFrom()" [error]="applyFromError()" (valueChange)="applyFrom.set($event)" />
-              <p class="lpw-hint">Earlier dates keep the old rules. The new rules start on this date.</p>
+              <app-date-picker
+                label="Apply from *"
+                [value]="applyFrom()"
+                [error]="applyFromError()"
+                (valueChange)="applyFrom.set($event)"
+              />
+              <p class="lpw-hint">
+                Earlier dates keep the old rules. The new rules start on this date.
+              </p>
             </div>
           }
         }
@@ -197,16 +405,26 @@
         @if (conflictLines().length) {
           <div class="lpw-errors" role="alert">
             <strong>Already assigned</strong>
-            <ul>@for (line of conflictLines(); track line) { <li>{{ line }}</li> }</ul>
+            <ul>
+              @for (line of conflictLines(); track line) {
+                <li>{{ line }}</li>
+              }
+            </ul>
             <p>Replace it from today?</p>
-            <app-button size="sm" [disabled]="saving()" (pressed)="confirmReplace()">Replace</app-button>
+            <app-button size="sm" [disabled]="saving()" (pressed)="confirmReplace()"
+              >Replace</app-button
+            >
           </div>
         }
 
         @if (validationErrors().length) {
           <div class="lpw-errors">
             <strong>Fix these before saving</strong>
-            <ul>@for (error of validationErrors(); track error) { <li>{{ error }}</li> }</ul>
+            <ul>
+              @for (error of validationErrors(); track error) {
+                <li>{{ error }}</li>
+              }
+            </ul>
           </div>
         }
       </main>
@@ -214,11 +432,18 @@
       <footer class="lpw-footer">
         <span class="lpw-footer-step">Step {{ step() }} of {{ totalSteps }}</span>
         <div class="lpw-footer-actions">
-          <app-button variant="secondary" (pressed)="step() === 1 ? cancelled.emit() : back()">{{ step() === 1 ? 'Cancel' : 'Back' }}</app-button>
+          <app-button variant="secondary" (pressed)="step() === 1 ? cancelled.emit() : back()">{{
+            step() === 1 ? 'Cancel' : 'Back'
+          }}</app-button>
           @if (step() < totalSteps) {
             <app-button (pressed)="next()">Continue</app-button>
           } @else {
-            <app-button type="submit" data-testid="create-policy-submit" [loading]="saving()" [disabled]="!canSubmit()">
+            <app-button
+              type="submit"
+              data-testid="create-policy-submit"
+              [loading]="saving()"
+              [disabled]="!canSubmit()"
+            >
               {{ isEdit() ? 'Save changes' : 'Create policy' }}
             </app-button>
           }

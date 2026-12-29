@@ -1,25 +1,64 @@
 <!-- Quiet Operations Desk: entitlement corrections are present but visually subordinate to the ledger. -->
-<app-data-table [columns]="columns" [rows]="entitlements" [trackBy]="trackById" [rowTestId]="rowTestId" caption="Leave entitlements">
+<app-data-table
+  [columns]="columns"
+  [rows]="entitlements"
+  [trackBy]="trackById"
+  [rowTestId]="rowTestId"
+  caption="Time off entitlements"
+>
   <ng-template appDataTableCell="employee" let-entitlement>
     <div class="elt-person">
       <span class="elt-avatar" aria-hidden="true">{{ initials(entitlement.employeeName) }}</span>
-      <span class="elt-person__text"><span>{{ entitlement.employeeName }}</span><span class="elt-muted">{{ entitlement.employeeNumber }}</span></span>
+      <span class="elt-person__text"
+        ><span>{{ entitlement.employeeName }}</span
+        ><span class="elt-muted">{{ entitlement.employeeNumber }}</span></span
+      >
     </div>
   </ng-template>
-  <ng-template appDataTableCell="leaveType" let-entitlement>{{ entitlement.leaveTypeName }} <span class="elt-muted elt-inline">{{ entitlement.leaveTypeCode }}</span></ng-template>
+  <ng-template appDataTableCell="leaveType" let-entitlement
+    >{{ entitlement.leaveTypeName }}
+    <span class="elt-muted elt-inline">{{ entitlement.leaveTypeCode }}</span></ng-template
+  >
   <ng-template appDataTableCell="source" let-entitlement>
-    <span data-testid="entitlement-source" class="elt-badge" [class.elt-badge-manual]="entitlement.source === 'manual'">{{ entitlement.source === 'manual' ? 'Manual' : 'Auto' }}</span>
-    @if (entitlement.isOverUtilized) { <span class="elt-badge elt-badge-warning">Over-utilized</span> }
+    <span
+      data-testid="entitlement-source"
+      class="elt-badge"
+      [class.elt-badge-manual]="entitlement.source === 'manual'"
+      >{{ entitlement.source === 'manual' ? 'Manual' : 'Auto' }}</span
+    >
+    @if (entitlement.isOverUtilized) {
+      <span class="elt-badge elt-badge-warning">Over-utilized</span>
+    }
   </ng-template>
-  <ng-template appDataTableCell="total" let-entitlement>{{ entitlement.totalHours.toFixed(2) }}</ng-template>
-  <ng-template appDataTableCell="carried" let-entitlement>{{ entitlement.carriedForwardHours.toFixed(2) }}</ng-template>
-  <ng-template appDataTableCell="used" let-entitlement>{{ entitlement.usedHours.toFixed(2) }}</ng-template>
-  <ng-template appDataTableCell="pending" let-entitlement>{{ entitlement.pendingHours.toFixed(2) }}</ng-template>
-  <ng-template appDataTableCell="remaining" let-entitlement><span [class.elt-negative]="entitlement.remainingHours < 0">{{ entitlement.remainingHours.toFixed(2) }}</span></ng-template>
+  <ng-template appDataTableCell="total" let-entitlement>{{
+    entitlement.totalHours.toFixed(2)
+  }}</ng-template>
+  <ng-template appDataTableCell="carried" let-entitlement>{{
+    entitlement.carriedForwardHours.toFixed(2)
+  }}</ng-template>
+  <ng-template appDataTableCell="used" let-entitlement>{{
+    entitlement.usedHours.toFixed(2)
+  }}</ng-template>
+  <ng-template appDataTableCell="pending" let-entitlement>{{
+    entitlement.pendingHours.toFixed(2)
+  }}</ng-template>
+  <ng-template appDataTableCell="remaining" let-entitlement
+    ><span [class.elt-negative]="entitlement.remainingHours < 0">{{
+      entitlement.remainingHours.toFixed(2)
+    }}</span></ng-template
+  >
   <ng-template appDataTableCell="actions" let-entitlement>
     <span class="elt-actions">
-      <button type="button" data-testid="entitlement-adjust" (click)="onAdjust(entitlement)">Adjust</button>
-      <button type="button" data-testid="entitlement-recalculate" (click)="onRecalculate(entitlement)">Recalculate</button>
+      <button type="button" data-testid="entitlement-adjust" (click)="onAdjust(entitlement)">
+        Adjust
+      </button>
+      <button
+        type="button"
+        data-testid="entitlement-recalculate"
+        (click)="onRecalculate(entitlement)"
+      >
+        Recalculate
+      </button>
     </span>
   </ng-template>
 </app-data-table>

@@ -20,21 +20,16 @@
     [retryable]="false"
   />
 } @else if (policyStore.error()) {
-  <app-error-state
-    [message]="policyStore.error()!"
-    [retryable]="true"
-    (retry)="onRetryLoad()"
-  />
+  <app-error-state [message]="policyStore.error()!" [retryable]="true" (retry)="onRetryLoad()" />
 } @else {
-  <div
-    class="cipf-form"
-    data-testid="clock-in-policy-form"
-  >
+  <div class="cipf-form" data-testid="clock-in-policy-form">
     <section class="cipf-card" aria-labelledby="cipf-methods-heading">
       <div class="cipf-section-header">
         <div class="cipf-section-header__text">
           <h2 id="cipf-methods-heading" class="cipf-section-title">Work modes</h2>
-          <p class="cipf-section-desc">Manage clock-in channels and verification requirements for each work mode.</p>
+          <p class="cipf-section-desc">
+            Manage clock-in channels and verification requirements for each work mode.
+          </p>
         </div>
       </div>
       <app-work-mode-list
@@ -50,14 +45,25 @@
     >
       <div class="cipf-section-header">
         <div class="cipf-section-header__text">
-          <h2 id="cipf-late-heading" class="cipf-section-title">Late arrival &amp; early leave deductions</h2>
-          <p class="cipf-section-desc">Charge leave for the minutes missed when someone clocks in late or clocks out early. Below the first row nothing is charged; a reviewer can excuse any charge.</p>
+          <h2 id="cipf-late-heading" class="cipf-section-title">
+            Late arrival &amp; early clock-out deductions
+          </h2>
+          <p class="cipf-section-desc">
+            Charge time off for the minutes missed when someone clocks in late or clocks out early.
+            Below the first row nothing is charged; a reviewer can excuse any charge.
+          </p>
         </div>
       </div>
 
       @if (!lateRulesEditable()) {
         <div class="cipf-callout-info">
-          <svg class="cipf-callout-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <svg
+            class="cipf-callout-icon"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+          >
             <circle cx="12" cy="12" r="10"></circle>
             <line x1="12" y1="16" x2="12" y2="12"></line>
             <line x1="12" y1="8" x2="12.01" y2="8"></line>
@@ -78,7 +84,9 @@
                 <span class="cipf-late-pill">{{ rule.deductionAmount || '—' }}</span>
                 <span class="cipf-late-label">× those minutes from</span>
                 <span class="cipf-late-label">time off type</span>
-                <span class="cipf-late-pill cipf-late-pill--type">{{ timeOffTypeLabel(rule.timeOffTypeId) }}</span>
+                <span class="cipf-late-pill cipf-late-pill--type">{{
+                  timeOffTypeLabel(rule.timeOffTypeId)
+                }}</span>
               </div>
               @if (hasWriteAccess()) {
                 <div class="cipf-late-row-actions">
@@ -116,7 +124,13 @@
                 [disabled]="policyStore.saving()"
                 (click)="openAddRuleModal()"
               >
-                <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <svg
+                  class="w-3.5 h-3.5"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2"
+                >
                   <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" />
                 </svg>
                 <span>Add rule</span>
@@ -131,7 +145,7 @@
   <app-modal
     [open]="ruleModalOpen()"
     [title]="editingRuleIndex() !== null ? 'Edit deduction rule' : 'Add deduction rule'"
-    subtitle="Charge leave for the minutes missed when someone clocks in late or clocks out early."
+    subtitle="Charge time off for the minutes missed when someone clocks in late or clocks out early."
     icon="clock"
     size="lg"
     (closed)="closeRuleModal()"
@@ -172,9 +186,11 @@
       </div>
 
       <div class="cipf-rule-modal__preview">
-        If late or leaving early by <strong>{{ ruleDraft().lateArrivalMinutes || '…' }}</strong> minutes, deduct
+        If late or leaving early by
+        <strong>{{ ruleDraft().lateArrivalMinutes || '…' }}</strong> minutes, deduct
         <strong>{{ ruleDraft().deductionAmount || '…' }}</strong> × those minutes from
-        <strong>{{ timeOffTypeLabel(ruleDraft().timeOffTypeId) }}</strong>.
+        <strong>{{ timeOffTypeLabel(ruleDraft().timeOffTypeId) }}</strong
+        >.
       </div>
 
       <div class="cipf-rule-modal__actions">

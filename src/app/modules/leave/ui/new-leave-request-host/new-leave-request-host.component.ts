@@ -40,7 +40,7 @@ import { NewLeaveRequestWizardComponent } from '../new-leave-request-wizard/new-
       (closed)="close()"
     />
   `,
-  changeDetection: ChangeDetectionStrategy.OnPush
+  changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class NewLeaveRequestHostComponent {
   readonly leaveTypeStore = inject(LeaveTypeStore);
@@ -56,7 +56,8 @@ export class NewLeaveRequestHostComponent {
 
   constructor() {
     if (this.leaveTypeStore.items().length === 0) void this.leaveTypeStore.load();
-    if (this.balanceStore.my().length === 0) void this.balanceStore.loadMy(this.balanceStore.year());
+    if (this.balanceStore.my().length === 0)
+      void this.balanceStore.loadMy(this.balanceStore.year());
     void this.balanceStore.loadWorkWindow();
   }
 
@@ -67,7 +68,7 @@ export class NewLeaveRequestHostComponent {
   async onSubmitRequested(payload: SubmitLeaveRequestRequest): Promise<void> {
     const result = await this.requestStore.submit(payload);
     if (!result) return;
-    this.notificationService.success('Leave request sent.');
+    this.notificationService.success('Time off request sent.');
     void this.balanceStore.loadMy(this.balanceStore.year());
     void this.requestStore.loadMine();
     this.submitted.emit();
