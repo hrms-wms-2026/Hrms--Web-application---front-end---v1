@@ -67,3 +67,6 @@ Thumbs.db
 # Scratch build-verification logs left by dev sessions (e.g. .board-dnd-build.log)
 .*-build.log
 .*-build2.log
+
+# Lighthouse CI reports
+.lighthouseci/

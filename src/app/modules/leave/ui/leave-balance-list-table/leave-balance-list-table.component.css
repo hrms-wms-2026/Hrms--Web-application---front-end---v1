@@ -1,4 +1,4 @@
 /* Table shell comes from shared app-data-table; only cell content is styled here. */
 strong { font-weight: 650; }
 .lbt-muted { display: block; margin-top: 0.15rem; color: var(--color-text-secondary); font-size: 0.68rem; }
-.lbt-negative { color: var(--color-danger); font-weight: 750; }
+.lbt-negative { color: var(--color-danger-text); font-weight: 750; }

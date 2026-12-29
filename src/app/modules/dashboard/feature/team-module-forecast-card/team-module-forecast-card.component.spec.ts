@@ -1,5 +1,5 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { of } from 'rxjs';
+import { Observable, of, Subject, throwError } from 'rxjs';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { TeamModuleForecastApiService } from '../../data-access/team-module-forecast-api.service';
 import {
@@ -7,17 +7,24 @@ import {
   ModuleForecastResponse,
 } from '../../models/team-module-forecast.model';
 import { TeamModuleForecastStore } from '../../state/team-module-forecast.store';
-import { DASHBOARD_MINI_DONUT_PX } from '../../utils/dashboard-donut.util';
+import { DASHBOARD_MINI_DONUT_PX } from '../../../../shared/ui/charts/utils/dashboard-donut.util';
 import { FakeResizeObserver, stubResizeObserver } from '../../utils/host-size.testing';
 import { moduleForecastResponse } from '../../utils/team-module-forecast.testing';
 import { TeamModuleForecastCardComponent } from './team-module-forecast-card.component';
+import {
+  DASHBOARD_WIDGET_INITIAL_READY,
+  DashboardWidgetInitialReadyRef,
+} from '../../widgets/widget-initial-ready';
 
 describe('TeamModuleForecastCardComponent', () => {
   let fixture: ComponentFixture<TeamModuleForecastCardComponent>;
   let get: ReturnType<typeof vi.fn<(q: ModuleForecastQuery) => unknown>>;
 
-  function setup(data: ModuleForecastResponse = moduleForecastResponse()): void {
-    get = vi.fn((_q: ModuleForecastQuery) => of(data));
+  function setup(
+    data: ModuleForecastResponse | Observable<ModuleForecastResponse> = moduleForecastResponse(),
+    initialReady?: DashboardWidgetInitialReadyRef,
+  ): void {
+    get = vi.fn((_q: ModuleForecastQuery) => (data instanceof Observable ? data : of(data)));
     TestBed.configureTestingModule({
       imports: [TeamModuleForecastCardComponent],
       providers: [
@@ -26,6 +33,9 @@ describe('TeamModuleForecastCardComponent', () => {
           provide: TeamModuleForecastApiService,
           useValue: { get: (q: ModuleForecastQuery) => get(q) },
         },
+        ...(initialReady
+          ? [{ provide: DASHBOARD_WIDGET_INITIAL_READY, useValue: initialReady }]
+          : []),
       ],
     });
     fixture = TestBed.createComponent(TeamModuleForecastCardComponent);
@@ -46,6 +56,28 @@ describe('TeamModuleForecastCardComponent', () => {
   afterEach(() => {
     vi.unstubAllGlobals();
     TestBed.resetTestingModule();
+  });
+
+  it('settles_initial_readiness_once_after_success_or_error', () => {
+    const pending = new Subject<ModuleForecastResponse>();
+    const initialReady = { settle: vi.fn() };
+    setup(pending, initialReady);
+    expect(initialReady.settle).not.toHaveBeenCalled();
+    pending.next(moduleForecastResponse());
+    pending.complete();
+    fixture.detectChanges();
+    expect(initialReady.settle).toHaveBeenCalledOnce();
+    fixture.componentInstance.retry();
+    expect(initialReady.settle).toHaveBeenCalledOnce();
+
+    TestBed.resetTestingModule();
+    const errorReady = { settle: vi.fn() };
+    setup(
+      throwError(() => new Error('failed')),
+      errorReady,
+    );
+    fixture.detectChanges();
+    expect(errorReady.settle).toHaveBeenCalledOnce();
   });
 
   it('loads the top 10 modules by overtime on start', () => {
@@ -75,7 +107,7 @@ describe('TeamModuleForecastCardComponent', () => {
     FakeResizeObserver.instances.at(-1)!.trigger(1812 - 32, 150);
     fixture.detectChanges();
     expect(el.querySelectorAll('app-dashboard-summary-card').length).toBe(4);
-    expect(el.textContent).toContain('Modules at risk');
+    expect(el.textContent).toContain('Milestones at risk');
     (el.querySelectorAll('[data-testid="summary-card"]')[2] as HTMLElement).click();
     fixture.detectChanges();
     expect(fixture.componentInstance.detailSection()).toBe('modules');
@@ -134,7 +166,7 @@ describe('TeamModuleForecastCardComponent', () => {
     );
     const el = resize(760, 860);
     expect(q(el, 'mf-hero-figure')?.textContent?.trim()).toBe('On track');
-    expect(el.textContent).toContain('Every module is on track');
+    expect(el.textContent).toContain('Every milestone is on track');
   });
 
   it('no open modules shows the empty state', () => {
@@ -143,7 +175,7 @@ describe('TeamModuleForecastCardComponent', () => {
       moduleForecastResponse({ totals: { ...base.totals, modules: 0 }, items: [], projects: [] }),
     );
     expect((fixture.nativeElement as HTMLElement).textContent).toContain(
-      'No open modules you lead with a deadline ahead.',
+      'No open milestones you lead with a deadline ahead.',
     );
   });
 
@@ -167,5 +199,15 @@ describe('TeamModuleForecastCardComponent', () => {
     el = resize(502, 900);
     expect(head().classList).toContain('bc-head--compact');
     expect(q(el, 'module-forecast-project-chart')).toBeTruthy();
+  });
+
+  it('a narrow card has no chart axis and a ranking without the rate bar', () => {
+    setup();
+    const el = resize(262, 900);
+    expect(q(el, 'module-forecast-project-chart')).toBeTruthy();
+    expect(q(el, 'bar-chart-axis')).toBeNull();
+    expect(q(el, 'bar-chart-badge')).toBeNull();
+    expect(q(el, 'mf-ranking')?.classList).toContain('mf-ranking--narrow');
+    expect(all(el, 'bar-chart-col').length).toBeLessThanOrEqual(3);
   });
 });

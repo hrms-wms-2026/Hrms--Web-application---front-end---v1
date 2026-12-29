@@ -3,7 +3,10 @@ import { TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
 import { AuthStore } from '../../../core/auth/state/auth.store';
 import { signal } from '@angular/core';
-import { PlannerAvailability, PlannerAvailabilityService } from '../../../modules/work/planner/state/planner-availability.service';
+import {
+  PlannerAvailability,
+  PlannerAvailabilityService,
+} from '../../../modules/work/planner/state/planner-availability.service';
 import { NavigationStateService } from './navigation-state.service';
 
 @Component({ standalone: true, template: '' })
@@ -12,8 +15,16 @@ class BlankComponent {}
 describe('NavigationStateService', () => {
   let service: NavigationStateService;
   let router: Router;
+  let permissions: string[];
 
   beforeEach(() => {
+    permissions = [
+      'attendance:read-own',
+      'attendance:write-own',
+      'attendance:read',
+      'attendance:approve',
+      'monitoring:read',
+    ];
     localStorage.clear();
     TestBed.configureTestingModule({
       providers: [
@@ -21,21 +32,39 @@ describe('NavigationStateService', () => {
         {
           provide: AuthStore,
           useValue: {
-            permissions: () => ['attendance:read-own', 'attendance:write-own', 'attendance:read', 'attendance:approve', 'monitoring:read'],
-            activeModules: () => ['time_attendance']
-          }
-        }
-      ]
+            permissions: () => permissions,
+            activeModules: () => ['time_attendance'],
+            managesPeople: () => true,
+          },
+        },
+      ],
     });
     service = TestBed.inject(NavigationStateService);
     router = TestBed.inject(Router);
   });
 
-  it('keeps Attendance active with no sub-sidebar (it is one page), including with query parameters', async () => {
+  it('lists My attendance, Team attendance and Shifts under Attendance, and highlights the one that is open', async () => {
     await router.navigateByUrl('/attendance?openCorrection=today');
+    expect(service.activeItem()?.id).toBe('time-attendance');
+    expect(service.activeChildren().map((c) => c.id)).toEqual([
+      'attendance-mine',
+      'attendance-team',
+      'attendance-shifts',
+    ]);
+    expect(service.activeChild()?.id).toBe('attendance-mine');
+
+    await router.navigateByUrl('/attendance/team?employeeId=e1');
+    expect(service.activeChild()?.id).toBe('attendance-team');
+
+    await router.navigateByUrl('/attendance/shifts/manage');
+    expect(service.activeChild()?.id).toBe('attendance-shifts');
+  });
+
+  it('shows an employee one Attendance page with no sub-sidebar', async () => {
+    permissions = ['attendance:read-own', 'attendance:write-own'];
+    await router.navigateByUrl('/attendance');
 
     expect(service.activeItem()?.id).toBe('time-attendance');
-    expect(service.activeChildren()).toEqual([]);
     expect(service.hasSubSidebar()).toBe(false);
   });
 
@@ -43,7 +72,11 @@ describe('NavigationStateService', () => {
     await router.navigateByUrl('/settings/monitoring');
 
     expect(service.activeItem()?.id).toBe('settings');
-    expect(service.activeChildren().map((c) => c.id)).toEqual(['settings-clock-in-policy', 'settings-monitoring']);
+    expect(service.activeChildren().map((c) => c.id)).toEqual([
+      'settings-clock-in-policy',
+      'settings-monitoring',
+      'settings-reports',
+    ]);
   });
 
   it('hides the sub-sidebar for a section with no child pages (Time Off is one hub)', async () => {
@@ -51,8 +84,11 @@ describe('NavigationStateService', () => {
     TestBed.configureTestingModule({
       providers: [
         provideRouter([{ path: '**', component: BlankComponent }]),
-        { provide: AuthStore, useValue: { permissions: () => ['leave:read-own'], activeModules: () => ['leave'] } }
-      ]
+        {
+          provide: AuthStore,
+          useValue: { permissions: () => ['leave:read-own'], activeModules: () => ['leave'] },
+        },
+      ],
     });
     const single = TestBed.inject(NavigationStateService);
     await TestBed.inject(Router).navigateByUrl('/time-off');
@@ -89,7 +125,12 @@ describe('NavigationStateService', () => {
 
   it('shows every module on the mobile bar, with no More, when five or fewer are reachable', () => {
     expect(service.hasMobileMore()).toBe(false);
-    expect(service.mobileBarItems().map((item) => item.id)).toEqual(['home', 'inbox', 'time-attendance', 'settings']);
+    expect(service.mobileBarItems().map((item) => item.id)).toEqual([
+      'home',
+      'inbox',
+      'time-attendance',
+      'settings',
+    ]);
     expect(service.mobileMoreItems()).toEqual([]);
   });
 
@@ -107,11 +148,23 @@ describe('NavigationStateService', () => {
           {
             provide: AuthStore,
             useValue: {
-              permissions: () => ['leave:read', 'attendance:read', 'org:read', 'roles:read', 'calendar:read'],
-              activeModules: () => ['tasks', 'calendar', 'leave', 'time_attendance', 'org_structure']
-            }
-          }
-        ]
+              permissions: () => [
+                'leave:read',
+                'attendance:read',
+                'org:read',
+                'roles:read',
+                'calendar:read',
+              ],
+              activeModules: () => [
+                'tasks',
+                'calendar',
+                'leave',
+                'time_attendance',
+                'org_structure',
+              ],
+            },
+          },
+        ],
       });
       full = TestBed.inject(NavigationStateService);
       fullRouter = TestBed.inject(Router);
@@ -120,7 +173,12 @@ describe('NavigationStateService', () => {
     it('keeps Home and the first three modules on the bar in rail order and puts the rest behind More', () => {
       expect(full.hasMobileMore()).toBe(true);
       expect(ids(full.mobileBarItems())).toEqual(['home', 'work', 'inbox', 'calendar']);
-      expect(ids(full.mobileMoreItems())).toEqual(['time-off', 'time-attendance', 'organization', 'settings']);
+      expect(ids(full.mobileMoreItems())).toEqual([
+        'time-off',
+        'time-attendance',
+        'organization',
+        'settings',
+      ]);
     });
 
     it('moves a module opened from More onto the bar, in rail order, in place of the one opened longest ago', async () => {
@@ -142,7 +200,11 @@ describe('NavigationStateService', () => {
 
       expect(ids(full.mobileBarItems())).toEqual(['home', 'work', 'inbox', 'organization']);
       expect(full.canPin(item('settings'))).toBe(false);
-      expect(JSON.parse(localStorage.getItem('crownus.mobile_nav_pinned')!)).toEqual(['work', 'inbox', 'organization']);
+      expect(JSON.parse(localStorage.getItem('crownus.mobile_nav_pinned')!)).toEqual([
+        'work',
+        'inbox',
+        'organization',
+      ]);
 
       await fullRouter.navigateByUrl('/settings/roles');
       expect(ids(full.mobileBarItems())).toEqual(['home', 'work', 'inbox', 'organization']);
@@ -167,8 +229,21 @@ describe('NavigationStateService', () => {
       TestBed.configureTestingModule({
         providers: [
           provideRouter([{ path: '**', component: BlankComponent }]),
-          { provide: AuthStore, useValue: { permissions: () => ['calendar:read'], activeModules: () => ['calendar', 'worksync_foundation',
-            'projects', 'objectives_milestones', 'tasks', 'boards', 'planning_sprints'] } },
+          {
+            provide: AuthStore,
+            useValue: {
+              permissions: () => ['calendar:read'],
+              activeModules: () => [
+                'calendar',
+                'worksync_foundation',
+                'projects',
+                'objectives_milestones',
+                'tasks',
+                'boards',
+                'planning_sprints',
+              ],
+            },
+          },
           { provide: PlannerAvailabilityService, useValue: { state } },
         ],
       });
@@ -176,7 +251,10 @@ describe('NavigationStateService', () => {
       router = TestBed.inject(Router);
     });
 
-    const calendarItems = () => service.visibleItems().filter((item) => item.id === 'calendar' || item.id === ('planner' as never));
+    const calendarItems = () =>
+      service
+        .visibleItems()
+        .filter((item) => item.id === 'calendar' || item.id === ('planner' as never));
 
     it('shows one item, "Calendar" at /calendar, while the planner is off', () => {
       state.set('off');

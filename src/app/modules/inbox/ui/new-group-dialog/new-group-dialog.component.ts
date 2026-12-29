@@ -79,7 +79,7 @@ export interface NewGroupChoice {
     .ngd__field--grow { min-width: 0; flex: 1; }
 
     .ngd__hint { margin: 0; color: var(--color-text-secondary); font-size: 13px; }
-    .ngd__error { margin: 0; color: var(--color-danger); font-size: 12px; }
+    .ngd__error { margin: 0; color: var(--color-danger-text); font-size: 12px; }
     .ngd__actions { display: flex; justify-content: flex-end; gap: 8px; }
     .ngd__btn { height: 32px; padding: 0 14px; border: 1px solid var(--color-border); border-radius: 8px; background: var(--color-surface);
       color: var(--color-text-primary); font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; }

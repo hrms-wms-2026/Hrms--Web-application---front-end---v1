@@ -125,7 +125,7 @@ export function chatTimeLabel(iso: string, now: Date = new Date()): string {
     :host { display: flex; min-height: 0; flex-direction: column; }
     .cl { display: flex; flex-direction: column; gap: 4px; }
     .cl__state { margin: 0; padding: 16px 8px; color: var(--color-text-secondary); font-size: 13px; text-align: center; }
-    .cl__state--error { color: var(--color-danger); }
+    .cl__state--error { color: var(--color-danger-text); }
     .cl__rows { display: flex; flex-direction: column; gap: 2px; margin: 0; padding: 0; list-style: none; }
     .cl__quiet { padding: 8px; color: var(--color-text-secondary); font-size: 12px; }
     .cl__row { position: relative; display: flex; align-items: center; gap: 2px; border-radius: 10px; }

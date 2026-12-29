@@ -3,6 +3,7 @@ import { ChangeDetectionStrategy, Component, EventEmitter, Input, Output, signal
 import { CommonModule } from '@angular/common';
 import { ModalComponent } from '../../../../shared/ui/modal/modal.component';
 import { LeaveApprovalApproverResponse, LeaveApprovalDetailResponse, parseSubmissionConflictSnapshot } from '../../models/leave-approval.model';
+import { COMPANY_BLACKOUT_WARNING } from '../../models/leave-blackout.model';
 
 export type LeaveApprovalDecisionRequest =
   | { kind: 'approve'; comment: string | null }
@@ -31,6 +32,8 @@ type ActionPanel = 'approve' | 'reject' | 'change' | null;
   changeDetection: ChangeDetectionStrategy.OnPush
 })
 export class LeaveApprovalDetailSheetComponent {
+  /** MTG-12: the company blackout warning gets its own tag. */
+  readonly blackoutWarning = COMPANY_BLACKOUT_WARNING;
   @Input({ required: true }) open = false;
   @Input({ required: true }) detail: LeaveApprovalDetailResponse | null = null;
   @Input({ required: true }) canApprove = false;

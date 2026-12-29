@@ -77,21 +77,23 @@ export interface EmployeeListPageResponse {
 
 export interface EmployeeListParams {
   search?: string;
-  departmentId?: string;
+  /** One id, or several (sent as repeated params; the API matches any). */
+  departmentId?: string | readonly string[];
   legalEntityId?: string;
   page?: number;
   pageSize?: number;
   /** Exclude on-leave/suspended/offboarding/terminated/resigned employees - for picker-style
    * callers (e.g. calendar participants) where only someone who could actually attend belongs. */
   activeOnly?: boolean;
-  positionId?: string;
+  positionId?: string | readonly string[];
   employmentType?: readonly string[];
-  managerId?: string;
+  managerId?: string | readonly string[];
   sortBy?: EmployeeSortKey;
   sortDir?: SortDirection;
 }
 
-export type EmployeeSortKey = 'name' | 'employeeNumber' | 'position' | 'department' | 'employmentType' | 'manager';
+export type EmployeeSortKey =
+  'name' | 'employeeNumber' | 'position' | 'department' | 'employmentType' | 'manager';
 export type SortDirection = 'asc' | 'desc';
 
 export type BulkEmployeeActionOutcome = 'succeeded' | 'pendingApproval' | 'failed';
@@ -115,8 +117,8 @@ export function toEmployeeBulkSummary(response: BulkEmployeeActionResponse): Bul
     items: response.items.map((item) => ({
       id: item.employeeId,
       outcome: item.outcome,
-      reason: item.reason
-    }))
+      reason: item.reason,
+    })),
   };
 }
 
@@ -189,6 +191,10 @@ export interface EmployeeDetailPersonalInformation {
   readonly gender: string | null;
   readonly nationalityId: string | null;
   readonly addresses: readonly EmployeeDetailAddress[];
+  /** The employee's own display timezone, without the company fallback. */
+  readonly displayTimezone?: string | null;
+  /** Concurrency token PUT /employees/{id}/personal-information must echo back. */
+  readonly version?: string | null;
 }
 
 export interface EmployeeDetailAddress {
@@ -240,4 +246,3 @@ export interface UpdateEmployeeJobDetailsRequest {
   readonly workModeId: string | null;
 }
 import { BulkResultSummary } from '../../../shared/ui/bulk-action-result-modal/bulk-action-result-modal.component';
-

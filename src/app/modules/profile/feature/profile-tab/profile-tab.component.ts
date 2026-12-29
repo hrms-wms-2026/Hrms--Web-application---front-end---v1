@@ -1,13 +1,28 @@
-import { ChangeDetectionStrategy, Component, OnInit, effect, inject, input, output, signal, untracked, viewChild } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  OnInit,
+  computed,
+  effect,
+  inject,
+  input,
+  output,
+  signal,
+  untracked,
+  viewChild,
+} from '@angular/core';
 import { toDataURL } from 'qrcode';
-import { ProfileStore } from '../../state/profile.store';
+import { ProfileSaveTarget, ProfileStore } from '../../state/profile.store';
 import { PersonalInfoFormComponent } from '../../ui/personal-info-form/personal-info-form.component';
 import { JobInfoPanelComponent } from '../../ui/job-info-panel/job-info-panel.component';
 import { EmergencyContactsPanelComponent } from '../../ui/emergency-contacts-panel/emergency-contacts-panel.component';
 import { DependentsPanelComponent } from '../../ui/dependents-panel/dependents-panel.component';
 import { PayrollPanelComponent } from '../../ui/payroll-panel/payroll-panel.component';
 import { SecurityPanelComponent } from '../../ui/security-panel/security-panel.component';
-import { DocumentsPanelComponent, DocumentRowAction } from '../../ui/documents-panel/documents-panel.component';
+import {
+  DocumentsPanelComponent,
+  DocumentRowAction,
+} from '../../ui/documents-panel/documents-panel.component';
 import { DocumentUploadPanelComponent } from '../../ui/document-upload-panel/document-upload-panel.component';
 import { ButtonComponent } from '../../../../shared/ui/button/button.component';
 import { ProfileSubTabId } from '../../models/profile-subtab.model';
@@ -19,8 +34,11 @@ import {
   UploadEmployeeDocumentRequest,
   UpdatePersonalInformationRequest,
   UpsertDependentRequest,
-  UpsertEmergencyContactRequest
+  UpsertEmergencyContactRequest,
 } from '../../models/profile.model';
+import { ApiError } from '../../../../core/errors/api-error';
+import { failedSaveToast } from '../../../../shared/utils/validators';
+import { defaultPhoneCountryIso } from '../../../../shared/constants/phone-countries';
 
 @Component({
   selector: 'app-profile-tab',
@@ -34,11 +52,11 @@ import {
     SecurityPanelComponent,
     DocumentsPanelComponent,
     DocumentUploadPanelComponent,
-    ButtonComponent
+    ButtonComponent,
   ],
   templateUrl: './profile-tab.component.html',
   styleUrl: './profile-tab.component.css',
-  changeDetection: ChangeDetectionStrategy.OnPush
+  changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ProfileTabComponent implements OnInit {
   readonly store = inject(ProfileStore);
@@ -48,6 +66,18 @@ export class ProfileTabComponent implements OnInit {
 
   private readonly contactsPanel = viewChild<EmergencyContactsPanelComponent>('contactsPanel');
   private readonly dependentsPanel = viewChild<DependentsPanelComponent>('dependentsPanel');
+  /** The Emergency tab's Cancel / Save bar shows only while a contact or dependent is being typed in. */
+  /** Calling code the contact and dependent phone fields start with: the employee's own country. */
+  readonly phoneCountry = computed(() => {
+    const info = this.store.profile()?.personalInformation;
+    return defaultPhoneCountryIso(
+      info?.countryName,
+      info?.displayTimezone ?? info?.legalEntityTimezone,
+    );
+  });
+  readonly emergencyHasDraft = computed(
+    () => !!this.contactsPanel()?.hasDraft() || !!this.dependentsPanel()?.hasDraft(),
+  );
   readonly qrCodeImage = signal<string | null>(null);
   readonly qrCodeSecret = signal<string | null>(null);
   /** Type preselected in the open "Upload document" panel; null while the panel is closed. */
@@ -66,6 +96,22 @@ export class ProfileTabComponent implements OnInit {
         if (!onDocuments) this.uploadType.set(null);
       });
     });
+    // A panel shown again must not show the last failed save (task 20).
+    effect(() => {
+      this.activeSubTab();
+      untracked(() => this.store.clearSaveError());
+    });
+  }
+
+  /** The last failed save, only for the panel it came from. */
+  serverErrorFor(target: ProfileSaveTarget): ApiError | null {
+    return this.store.saveErrors()[target] ?? null;
+  }
+
+  /** The personal info banner: a failure the form does not show itself and the error handler did not toast. */
+  personalSaveBanner(): string | null {
+    const error = this.store.saveErrors().personal;
+    return error ? failedSaveToast(error, error.message) : null;
   }
 
   ngOnInit(): void {
@@ -80,24 +126,34 @@ export class ProfileTabComponent implements OnInit {
     this.store.uploadAvatar(file);
   }
 
-  onAddEmergencyContact(payload: UpsertEmergencyContactRequest): void {
-    this.store.addEmergencyContact(payload);
+  async onAddEmergencyContact(payload: UpsertEmergencyContactRequest): Promise<void> {
+    // Clear the typed contact only once the save worked; a refused save keeps it for the user to fix.
+    if (await this.store.addEmergencyContact(payload)) this.contactsPanel()?.resetAddForm();
   }
 
   onRemoveEmergencyContact(id: string): void {
     this.store.removeEmergencyContact(id);
   }
 
-  onAddDependent(payload: UpsertDependentRequest): void {
-    this.store.addDependent(payload);
+  async onAddDependent(payload: UpsertDependentRequest): Promise<void> {
+    if (await this.store.addDependent(payload)) this.dependentsPanel()?.resetAddForm();
   }
 
   /** Footer save on the Emergency tab: adds whatever is typed into either add-form; closes when both are empty. */
   onSaveEmergency(): void {
-    const results = [this.contactsPanel()?.submitIfFilled(), this.dependentsPanel()?.submitIfFilled()];
+    const results = [
+      this.contactsPanel()?.submitIfFilled(),
+      this.dependentsPanel()?.submitIfFilled(),
+    ];
     if (results.every((r) => r === 'empty' || r === undefined)) {
       this.cancelled.emit();
     }
+  }
+
+  /** Cancel on the Emergency bar: clear both add forms. */
+  discardEmergencyDrafts(): void {
+    this.contactsPanel()?.resetAddForm();
+    this.dependentsPanel()?.resetAddForm();
   }
 
   onRemoveDependent(id: string): void {

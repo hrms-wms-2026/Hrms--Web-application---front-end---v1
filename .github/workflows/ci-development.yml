@@ -1,0 +1,153 @@
+# Developer pipeline: every PR into Development (and every push to it).
+# Fast checks that block a merge: lint + guards, format, unit tests, zero-warning build, mocked E2E,
+# and dependency / secret security. The release gate (release-gate.yml) reuses this whole workflow.
+name: CI (Development)
+
+on:
+  pull_request:
+    branches: [Development]
+  push:
+    branches: [Development]
+  workflow_call:
+    inputs:
+      audit-level:
+        description: npm audit level that fails the run (high in the release gate)
+        type: string
+        default: critical
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-dev-${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+env:
+  NODE_VERSION: 22
+  FORCE_COLOR: 0
+
+jobs:
+  static:
+    name: Lint, guards & format
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      # ESLint + HttpParams + memory-leak, storage and security guards + hardcoded colors
+      - run: npm run lint
+      - name: Prettier on changed files
+        if: github.event_name == 'pull_request'
+        env:
+          BASE_REF: ${{ github.base_ref }}
+        run: npm run check:format -- "origin/$BASE_REF"
+      - run: npm run test:scripts
+
+  unit:
+    name: Unit tests (Vitest)
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      - run: npm run test:ci
+
+  build:
+    name: Production build (zero warnings + budgets)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+      - uses: actions/cache@v4
+        with:
+          path: .angular/cache
+          key: angular-${{ runner.os }}-${{ hashFiles('package-lock.json') }}-${{ github.sha }}
+          restore-keys: angular-${{ runner.os }}-${{ hashFiles('package-lock.json') }}-
+      - run: npm ci --no-audit --no-fund
+      - run: npm run check:warnings
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dist-production
+          path: dist/
+          retention-days: 3
+
+  e2e:
+    name: E2E (mocked API, Chromium)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      - name: Throwaway HTTPS cert for ng serve
+        run: |
+          mkdir -p .certs
+          openssl req -x509 -newkey rsa:2048 -nodes -days 1 -subj "/CN=localhost" \
+            -keyout .certs/crownus-key.pem -out .certs/crownus-cert.pem
+      - run: npx playwright install --with-deps chromium
+      # Functional golden paths + storage & client-security specs (secrets, size, corrupt values, logout)
+      - run: npm run e2e:ci
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: playwright-report-dev
+          path: playwright-report/
+          retention-days: 7
+
+  security:
+    name: Dependency & secret scan
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+      - name: npm audit (runtime dependencies)
+        env:
+          AUDIT_LEVEL: ${{ inputs.audit-level || 'critical' }}
+        run: npm audit --omit=dev --audit-level="$AUDIT_LEVEL"
+      - name: npm registry signatures
+        run: npm ci --no-audit --no-fund --ignore-scripts && npm audit signatures
+      - name: Secret scan (gitleaks)
+        env:
+          EVENT: ${{ github.event_name }}
+          BASE_REF: ${{ github.base_ref }}
+          BEFORE: ${{ github.event.before }}
+          SHA: ${{ github.sha }}
+        run: |
+          if [ "$EVENT" = "pull_request" ]; then
+            RANGE="origin/$BASE_REF..HEAD"
+          elif git cat-file -e "$BEFORE" 2>/dev/null; then
+            RANGE="$BEFORE..$SHA"
+          else
+            RANGE="HEAD~1..HEAD"
+          fi
+          docker run --rm -v "$PWD:/repo" -w /repo zricethezav/gitleaks:v8.24.3 \
+            git /repo --log-opts="$RANGE" --redact --no-banner --exit-code 1
+      # Needs the repository's Dependency graph (Settings > Code security). Turn it on, then set the
+      # repository variable DEPENDENCY_REVIEW=true to enable this step. npm audit above covers the rest.
+      - name: Dependency review (new packages in this PR)
+        if: github.event_name == 'pull_request' && vars.DEPENDENCY_REVIEW == 'true'
+        uses: actions/dependency-review-action@v4
+        with:
+          fail-on-severity: high

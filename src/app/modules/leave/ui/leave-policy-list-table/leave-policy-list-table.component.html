@@ -1,4 +1,4 @@
-<app-data-table [columns]="columns" [rows]="policies" [trackBy]="trackById" caption="Leave policies">
+<app-data-table [columns]="columns" [rows]="policies" [trackBy]="trackById" caption="Leave policies" [rowClickable]="true" (rowClicked)="viewPolicy.emit($event)">
   <ng-template appDataTableCell="policy" let-policy><strong>{{ policy.name }}</strong></ng-template>
   <ng-template appDataTableCell="leaveType" let-policy><span class="lpl-type"><i [style.background]="policy.leaveTypeColor" aria-hidden="true"></i>{{ policy.leaveTypeName }}</span></ng-template>
   <ng-template appDataTableCell="amount" let-policy>{{ amount(policy) }}</ng-template>

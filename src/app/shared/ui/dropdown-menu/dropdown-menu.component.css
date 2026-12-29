@@ -72,3 +72,36 @@
   margin: 0.3rem 0.25rem;
   background: var(--color-border);
 }
+
+.dropdown-menu__section {
+  padding: 0.4rem 0.65rem 0.25rem;
+  color: var(--color-text-secondary);
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+
+.dropdown-menu__text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.dropdown-menu__label {
+  font-weight: 500;
+}
+
+.dropdown-menu__description {
+  color: var(--color-text-secondary);
+  font-size: 0.75rem;
+}
+
+/* Over the page: a scrolling or narrow container can't cut it off, and a short window scrolls inside the menu. */
+:host(.dropdown-menu--floating) ::ng-deep .app-popover__panel {
+  position: fixed;
+  top: var(--dropdown-menu-top);
+  right: auto;
+  left: var(--dropdown-menu-left);
+  width: min(18rem, calc(100vw - var(--dropdown-menu-left) - 0.5rem));
+  max-height: calc(100vh - var(--dropdown-menu-top) - 0.75rem);
+  overflow-y: auto;
+}

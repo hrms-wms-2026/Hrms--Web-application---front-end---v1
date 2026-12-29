@@ -12,14 +12,14 @@ interface BalanceTone {
 
 /** Cycled per balance so neighbouring leave types never share a colour. */
 const TONES: readonly BalanceTone[] = [
-  { tile: 'bg-[var(--color-success-subtle)] text-[var(--color-success)]', bar: 'bg-[var(--color-success)]' },
+  { tile: 'bg-[var(--color-success-subtle)] text-[var(--color-success-text)]', bar: 'bg-[var(--color-success)]' },
   { tile: 'bg-[var(--color-accent-subtle)] text-[var(--color-accent)]', bar: 'bg-[var(--color-accent)]' },
   { tile: 'bg-[var(--color-cat-violet-subtle)] text-[var(--color-cat-violet)]', bar: 'bg-[var(--color-cat-violet)]' },
-  { tile: 'bg-[var(--color-warning-subtle)] text-[var(--color-warning)]', bar: 'bg-[var(--color-warning)]' },
+  { tile: 'bg-[var(--color-warning-subtle)] text-[var(--color-warning-text)]', bar: 'bg-[var(--color-warning)]' },
   { tile: 'bg-cyan-50 text-cyan-600', bar: 'bg-cyan-500' },
   { tile: 'bg-pink-50 text-pink-600', bar: 'bg-pink-500' }
 ];
-const OVERDRAWN: BalanceTone = { tile: 'bg-[var(--color-danger-subtle)] text-[var(--color-danger)]', bar: 'bg-[var(--color-danger)]' };
+const OVERDRAWN: BalanceTone = { tile: 'bg-[var(--color-danger-subtle)] text-[var(--color-danger-text)]', bar: 'bg-[var(--color-danger)]' };
 
 /**
  * Year-based remaining balance per leave type: intentionally independent of the month period, so
@@ -71,7 +71,7 @@ const OVERDRAWN: BalanceTone = { tile: 'bg-[var(--color-danger-subtle)] text-[va
                   <p class="truncate text-xs font-semibold text-[var(--color-text-primary)]" [title]="b.leaveTypeName">{{ b.leaveTypeName }}</p>
                   <p class="mt-0.5 whitespace-nowrap">
                     @if (b.isNegative) {
-                      <span class="text-lg font-bold text-[var(--color-danger)]">{{ hours(-b.remainingHours) }} overdrawn</span>
+                      <span class="text-lg font-bold text-[var(--color-danger-text)]">{{ hours(-b.remainingHours) }} overdrawn</span>
                     } @else {
                       <span class="text-lg font-bold text-[var(--color-text-primary)]">{{ hours(b.remainingHours) }}</span>
                     }

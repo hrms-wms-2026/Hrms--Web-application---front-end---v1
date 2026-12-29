@@ -19,7 +19,7 @@
 .ta-kpi__icon { display: inline-flex; flex: none; align-items: center; justify-content: center; width: 3rem; height: 3rem; border-radius: 999px; }
 .ta-kpi__icon svg { width: 1.4rem; height: 1.4rem; }
 .ta-kpi__icon--blue { background: color-mix(in srgb, var(--color-accent) 12%, transparent); color: var(--color-accent); }
-.ta-kpi__icon--red { background: var(--color-danger-subtle); color: var(--color-danger); }
+.ta-kpi__icon--red { background: var(--color-danger-subtle); color: var(--color-danger-text); }
 
 .ta-body { display: grid; grid-template-columns: minmax(0, 1fr) minmax(15rem, 19rem); gap: 1rem; align-items: start; }
 .ta-card { padding: 1rem 1.1rem; border: 1px solid var(--color-border); border-radius: 14px; background: var(--color-surface); }
@@ -35,7 +35,7 @@
 .ta-day--out { color: var(--color-text-secondary); opacity: .55; }
 .ta-day--today { box-shadow: inset 0 2px 0 var(--color-accent); color: var(--color-accent); font-weight: 700; }
 .ta-bar { position: relative; z-index: 1; align-self: center; margin: 0 .25rem; padding: .2rem .5rem; overflow: hidden; border-radius: 6px; font-size: .7rem; font-weight: 600; text-align: center; text-overflow: ellipsis; white-space: nowrap; pointer-events: none; }
-.ta-bar--approved { background: color-mix(in srgb, var(--color-success) 16%, var(--color-surface)); color: var(--color-success); }
+.ta-bar--approved { background: color-mix(in srgb, var(--color-success) 16%, var(--color-surface)); color: var(--color-success-text); }
 .ta-bar--pending { background: var(--color-warning-subtle); color: var(--color-warning-text); }
 .ta-bar--holiday { background: color-mix(in srgb, #7c3aed 14%, var(--color-surface)); color: #7c3aed; }
 
@@ -58,7 +58,7 @@
 .ta-member input { accent-color: var(--color-accent); }
 .ta-member__name { flex: 1; min-width: 0; overflow: hidden; color: var(--color-text-primary); text-overflow: ellipsis; white-space: nowrap; }
 .ta-member__status { flex: none; font-size: .72rem; }
-.ta-member__status--available { color: var(--color-success); }
+.ta-member__status--available { color: var(--color-success-text); }
 .ta-member__status--on-leave { color: var(--color-accent); }
 .ta-member__status--pending { color: var(--color-warning-text); }
 .ta-more { align-self: flex-start; padding: .35rem .7rem; border-radius: 8px; color: var(--color-accent); font-size: .78rem; font-weight: 600; }

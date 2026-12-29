@@ -1,5 +1,19 @@
 /* Table shell comes from shared app-data-table; only cell content is styled here. */
-strong { font-weight: 650; }
+/* Same person cell as All Requests: initials avatar, then the name. */
+.elt-person { display: flex; align-items: center; gap: 0.6rem; }
+.elt-person__text { display: flex; flex-direction: column; min-width: 0; }
+.elt-avatar {
+  display: grid;
+  flex-shrink: 0;
+  place-items: center;
+  width: 1.85rem;
+  height: 1.85rem;
+  border-radius: 50%;
+  background: var(--color-seat-initials-bg);
+  color: var(--color-seat-initials-text);
+  font-size: 0.62rem;
+  font-weight: 750;
+}
 .elt-muted {
   display: block;
   margin-top: 0.15rem;
@@ -7,7 +21,7 @@ strong { font-weight: 650; }
   font-size: 0.68rem;
 }
 .elt-inline { display: inline; margin: 0 0 0 0.25rem; }
-.elt-negative { color: var(--color-danger); font-weight: 750; }
+.elt-negative { color: var(--color-danger-text); font-weight: 750; }
 .elt-badge {
   display: inline-block;
   margin-right: 0.28rem;

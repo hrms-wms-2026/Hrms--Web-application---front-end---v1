@@ -5,10 +5,12 @@ import { LoaderComponent } from '../../../../shared/ui/loader/loader.component';
 import { CommonModule } from '@angular/common';
 import { PermissionService } from '../../../../core/auth/state/permission.service';
 import { NotificationService } from '../../../../core/services/notification.service';
-import { DatePickerComponent } from '../../../../shared/ui/date-picker/date-picker.component';
+import { DateRangePickerComponent } from '../../../../shared/ui/date-range-picker/date-range-picker.component';
 import { EmptyStateComponent } from '../../../../shared/ui/empty-state/empty-state.component';
 import { ErrorStateComponent } from '../../../../shared/ui/error-state/error-state.component';
-import { SelectComponent, SelectOption } from '../../../../shared/ui/select/select.component';
+import { SelectOption } from '../../../../shared/ui/select/select.component';
+import { FilterBarComponent, FilterFieldConfig } from '../../../../shared/ui/filter-bar/filter-bar.component';
+import { DataTableColumnFilters, DataTableFilterValues } from '../../../../shared/ui/data-table/data-table.component';
 import { LeaveApprovalStore } from '../../state/leave-approval.store';
 import { LeaveTypeStore } from '../../state/leave-type.store';
 import { CancelLeaveRequestRequest } from '../../models/leave-request.model';
@@ -21,7 +23,7 @@ import { TimeOffSettingsTabsComponent } from '../../ui/time-off-settings-tabs/ti
 @Component({
   selector: 'app-requests-list',
   standalone: true,
-  imports: [CommonModule, TimeOffSettingsTabsComponent, BreadcrumbHeaderComponent, LoaderComponent, DatePickerComponent, EmptyStateComponent, ErrorStateComponent, SelectComponent, LeaveCancelConfirmDialogComponent, LeaveRequestAllTableComponent, LeaveApprovalDetailSheetComponent],
+  imports: [CommonModule, TimeOffSettingsTabsComponent, BreadcrumbHeaderComponent, LoaderComponent, DateRangePickerComponent, EmptyStateComponent, ErrorStateComponent, FilterBarComponent, LeaveCancelConfirmDialogComponent, LeaveRequestAllTableComponent, LeaveApprovalDetailSheetComponent],
   templateUrl: './requests-list.component.html',
   styleUrls: ['../../ui/time-off-chrome.css', './requests-list.component.css'],
   changeDetection: ChangeDetectionStrategy.OnPush
@@ -36,15 +38,46 @@ export class RequestsListComponent {
   readonly canDecide = computed(() => this.store.detail()?.canDecide === true && this.permissionService.hasPermission('leave:approve'));
   readonly detailOpen = signal(false);
   readonly cancelTarget = signal<LeaveRequestAllListItemResponse | null>(null);
-  readonly statusFilter = computed(() => this.store.allFilter().status ?? '');
   readonly leaveTypeOptions = computed<SelectOption[]>(() => [
     { value: '', label: 'All leave types' },
     ...this.leaveTypeStore.items().map((type) => ({ value: type.id, label: type.name }))
   ]);
 
+  private readonly statusOptions: SelectOption[] = [
+    { value: 'pending', label: 'Pending' },
+    { value: 'approved', label: 'Approved' },
+    { value: 'rejected', label: 'Rejected' }
+  ];
+  /** Leave type and status live in the shared Filters panel; the "All" option is each field's default. */
+  readonly filterFields = computed<readonly FilterFieldConfig[]>(() => [
+    { key: 'type', label: 'Leave type', icon: 'type', kind: 'single', options: this.leaveTypeOptions(), defaultValues: [''] },
+    { key: 'status', label: 'Status', icon: 'status', kind: 'single', options: [{ value: '', label: 'All statuses' }, ...this.statusOptions], defaultValues: [''] }
+  ]);
+  readonly filterValues = computed<Record<string, readonly string[]>>(() => {
+    const f = this.store.allFilter();
+    return { type: [f.leaveTypeId ?? ''], status: [f.status ?? ''] };
+  });
+
   constructor() {
     void this.store.loadAll();
     void this.leaveTypeStore.load();
+  }
+
+  /** The Type and Status column headers offer the same leave-type and status filters as the Filters panel. */
+  readonly headerFilters = computed<DataTableColumnFilters>(() => ({
+    type: { kind: 'single', options: this.leaveTypeOptions().filter((o) => o.value !== '') },
+    status: { kind: 'single', options: this.statusOptions }
+  }));
+  readonly headerFilterValues = computed<DataTableFilterValues>(() => {
+    const f = this.store.allFilter();
+    return { type: f.leaveTypeId ? [f.leaveTypeId] : [], status: f.status ? [f.status] : [] };
+  });
+  /** A header filter that leaves no rows keeps the table (and its header) so it can be cleared there. */
+  readonly hasHeaderFilter = computed(() => Object.values(this.headerFilterValues()).some((v) => !!v?.length));
+
+  onHeaderFilterChanged(change: { key: string; values: string[] }): void {
+    if (change.key === 'type') this.onLeaveTypeFilterChange(change.values[0] ?? '');
+    if (change.key === 'status') this.setStatusFilter(change.values[0]);
   }
 
   setStatusFilter(status: string | undefined): void {
@@ -55,12 +88,8 @@ export class RequestsListComponent {
     this.store.setAllFilter({ ...this.store.allFilter(), leaveTypeId: leaveTypeId || undefined });
   }
 
-  onFromDateChange(fromDate: string): void {
-    this.store.setAllFilter({ ...this.store.allFilter(), fromDate: fromDate || undefined });
-  }
-
-  onToDateChange(toDate: string): void {
-    this.store.setAllFilter({ ...this.store.allFilter(), toDate: toDate || undefined });
+  onDateRangeChange(range: { from: string; to: string }): void {
+    this.store.setAllFilter({ ...this.store.allFilter(), fromDate: range.from || undefined, toDate: range.to || undefined });
   }
 
   onRowClicked(requestId: string): void {

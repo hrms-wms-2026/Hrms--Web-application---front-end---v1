@@ -44,7 +44,8 @@
               [value]="form.controls.name.value || ''"
               (valueChange)="form.controls.name.setValue($event)"
               (blurred)="form.controls.name.markAsTouched()"
-              [error]="form.controls.name.touched && form.controls.name.invalid ? 'Role name is required (max 100 chars).' : ''"
+              [maxlength]="roleLimits.nameMax"
+              [error]="fieldError(form.controls.name, 'Role name')"
             />
 
             <div class="rfm-field">
@@ -54,9 +55,11 @@
                 class="ui-input"
                 rows="2"
                 placeholder="Describe the responsibilities and scope of this role…"
+                [attr.maxlength]="limits.roleDescription"
                 [value]="form.controls.description.value || ''"
                 (input)="form.controls.description.setValue($any($event.target).value)"
               ></textarea>
+              <app-char-counter [length]="(form.controls.description.value || '').length" [max]="limits.roleDescription" />
             </div>
           </div>
         }
@@ -124,6 +127,7 @@
       </div>
 
       <!-- Footer Buttons -->
+      <app-field-error [message]="serverFormError() ?? ''" />
       <div class="rfm-footer">
         <app-button type="button" variant="secondary" (click)="cancelled.emit()" [disabled]="saving">
           {{ readOnly ? 'Close' : 'Cancel' }}

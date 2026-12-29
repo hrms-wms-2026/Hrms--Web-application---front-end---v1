@@ -62,7 +62,7 @@
 
         <!-- Stat: Tasks -->
         <div class="flex items-center gap-2.5 px-3" data-testid="todays-schedule-tasks-stat">
-          <span class="hidden h-8 w-8 shrink-0 items-center justify-center rounded-full @md:flex bg-[var(--color-cat-teal)]/10 text-[var(--color-cat-teal)]">
+          <span class="hidden h-8 w-8 shrink-0 items-center justify-center rounded-full @md:flex bg-[var(--color-widget-shade-3b)]/10 text-[var(--color-widget-shade-1)]">
             <svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
               <path d="M21 12v7a2 2 0 01-2 2H5a2 2 0 01-2-2V5a2 2 0 012-2h11" stroke-linecap="round" stroke-linejoin="round"/>
               <path d="M9 11l3 3L22 4" stroke-linecap="round" stroke-linejoin="round"/>
@@ -76,7 +76,7 @@
 
         <!-- Stat: Meetings -->
         <div class="flex items-center gap-2.5 px-3">
-          <span class="hidden h-8 w-8 shrink-0 items-center justify-center rounded-full @md:flex bg-[var(--color-cat-violet-subtle)] text-[var(--color-cat-violet)]">
+          <span class="hidden h-8 w-8 shrink-0 items-center justify-center rounded-full @md:flex bg-[var(--color-widget-mild)] text-[var(--color-widget-shade-1)]">
             <svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
               <rect height="15" rx="2.5" width="16" x="4" y="4.5"/>
               <path d="M8 2v4M16 2v4M4 9.5h16" stroke-linecap="round"/>
@@ -91,7 +91,7 @@
 
         <!-- Stat: Events -->
         <div class="flex items-center gap-2.5 px-3">
-          <span class="hidden h-8 w-8 shrink-0 items-center justify-center rounded-full @md:flex bg-[var(--color-success-subtle)] text-[var(--color-success)]">
+          <span class="hidden h-8 w-8 shrink-0 items-center justify-center rounded-full @md:flex bg-[var(--color-widget-mild)] text-[var(--color-widget-shade-1)]">
             <svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
               <rect height="16" rx="3" width="16" x="4" y="4"/>
               <path d="M9 12l2 2 4-4" stroke-linecap="round" stroke-linejoin="round"/>
@@ -106,8 +106,8 @@
     }
   </div>
 
-  <!-- Scrollable Timeline Items Area -->
-  <div class="flex-1 min-h-0 overflow-y-auto pr-1 pb-2">
+  <!-- Scrollable Timeline Items Area: rows fade out at the top/bottom edge as they scroll (global .scroll-fade) -->
+  <div class="tsc-scroll flex-1 min-h-0 overflow-y-auto pr-1 pb-2 scroll-fade" data-testid="todays-schedule-scroll">
     @if (loading()) {
       <div class="flex flex-col gap-2.5 py-2 animate-pulse" data-testid="todays-schedule-skeleton">
         <div class="h-3.5 w-28 rounded bg-[var(--color-surface-secondary)]"></div>
@@ -120,27 +120,21 @@
         }
       </div>
     } @else if (totalItemsCount() === 0) {
-      <div class="flex flex-1 flex-col items-center justify-center gap-2.5 py-8 text-center" data-testid="todays-schedule-empty">
-        <div class="flex h-11 w-11 items-center justify-center rounded-xl bg-[var(--color-accent-subtle)] text-[var(--color-accent)]">
-          <svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <rect height="18" rx="3" width="18" x="3" y="3" stroke-width="1.8"/>
-            <path d="M8 2v4M16 2v4M3 9h18" stroke-width="1.8" stroke-linecap="round"/>
-            <path d="M9 14l2 2 4-4" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
-          </svg>
-        </div>
-        <div>
-          <p class="text-sm font-semibold text-[var(--color-text-primary)]">No events scheduled today</p>
-          <p class="mt-0.5 text-xs text-[var(--color-text-muted)]">Your calendar is clear for the day.</p>
-        </div>
-        <div class="mt-1 flex flex-wrap items-center justify-center gap-2">
-          <a
-            routerLink="/calendar"
-            class="inline-flex items-center gap-1.5 rounded-xl border border-dashed border-[var(--color-border)] px-3 py-1.5 text-xs font-semibold text-[var(--color-text-primary)] dark:rounded-full dark:border-solid dark:border-[var(--color-accent)] hover:border-[var(--color-accent)] hover:text-[var(--color-accent)] transition-colors"
-          >
-            + Add Quick Event
-          </a>
-        </div>
-      </div>
+      <app-widget-empty
+        class="h-full"
+        data-testid="todays-schedule-empty"
+        illustration="calendar-add"
+        heading="No events scheduled today"
+        description="Your calendar is clear for the day."
+      >
+        <a
+          routerLink="/calendar"
+          class="inline-flex items-center gap-1.5 rounded-full border border-[var(--color-border)] bg-[var(--color-surface)] px-4 py-2 text-sm font-semibold text-[var(--color-text-primary)] shadow-sm hover:border-[var(--color-accent)] hover:text-[var(--color-accent)] transition-colors"
+        >
+          <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+          Add Quick Event
+        </a>
+      </app-widget-empty>
     } @else {
       <!-- The day in time order: meetings, calendar events and planned tasks on one numbered rail -->
       <ol class="flex flex-col gap-2" data-testid="todays-schedule-timeline">
@@ -155,7 +149,7 @@
                   role="button"
                   tabindex="0"
                   appKeyboardClick
-                  class="min-w-0 flex-1 cursor-pointer rounded-2xl border py-2 px-3 transition-all duration-200 text-left"
+                  class="group min-w-0 flex-1 cursor-pointer rounded-2xl border py-2 px-3 transition-all duration-200 text-left"
                   [class]="cardClass(row.status)"
                 >
                   <!-- Top Row: Title, Time Range, Badge -->
@@ -172,11 +166,39 @@
                         {{ meetingTimeRange(row.meeting) }}
                       </span>
 
-                      <span
-                        class="rounded-md border border-[var(--color-accent-subtle)] bg-[var(--color-accent-subtle)] px-2 py-0.5 text-[11px] font-semibold text-[var(--color-accent)]"
-                      >
-                        Meeting
-                      </span>
+                      <!-- Hovering the Meeting badge (or focusing the row) turns it into Join, which opens the Teams/Zoom app -->
+                      @if (meetingJoin(row.meeting); as join) {
+                        <span class="group/join inline-flex">
+                          <span
+                            data-testid="todays-meeting-badge"
+                            class="rounded-md border border-[var(--color-accent-subtle)] bg-[var(--color-accent-subtle)] px-2 py-0.5 text-[11px] font-semibold text-[var(--color-accent)] group-hover/join:hidden group-focus-within:hidden"
+                          >
+                            Meeting
+                          </span>
+                          <a
+                            [href]="join.url"
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            appStopClickPropagation
+                            data-testid="todays-meeting-join-btn"
+                            [title]="join.label"
+                            [attr.aria-label]="join.label + ': ' + meetingTitle(row.meeting)"
+                            class="hidden items-center gap-1 rounded-md border border-[var(--color-accent)] bg-[var(--color-accent)] px-2 py-0.5 text-[11px] font-semibold text-[var(--color-text-on-solid)] shadow-2xs transition-colors hover:bg-[var(--color-accent-hover)] group-hover/join:inline-flex group-focus-within:inline-flex"
+                          >
+                            <svg viewBox="0 0 24 24" width="11" height="11" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                              <path d="m22 8-6 4 6 4V8Z" /><rect x="2" y="6" width="14" height="12" rx="2" />
+                            </svg>
+                            Join
+                          </a>
+                        </span>
+                      } @else {
+                        <span
+                          data-testid="todays-meeting-badge"
+                          class="rounded-md border border-[var(--color-accent-subtle)] bg-[var(--color-accent-subtle)] px-2 py-0.5 text-[11px] font-semibold text-[var(--color-accent)]"
+                        >
+                          Meeting
+                        </span>
+                      }
                     </div>
                   </div>
 
@@ -218,9 +240,9 @@
                         [class.border-[var(--color-accent-subtle)]]="eKind === 'Meeting'"
                         [class.bg-[var(--color-accent-subtle)]]="eKind === 'Meeting'"
                         [class.text-[var(--color-accent)]]="eKind === 'Meeting'"
-                        [class.border-[var(--color-cat-violet-subtle)]]="eKind === 'Event'"
-                        [class.bg-[var(--color-cat-violet-subtle)]]="eKind === 'Event'"
-                        [class.text-[var(--color-cat-violet)]]="eKind === 'Event'"
+                        [class.border-[var(--color-widget-mild-line)]]="eKind === 'Event'"
+                        [class.bg-[var(--color-widget-mild)]]="eKind === 'Event'"
+                        [class.text-[var(--color-widget-shade-1)]]="eKind === 'Event'"
                       >
                         {{ eKind }}
                       </span>
@@ -266,18 +288,20 @@
               <li class="relative flex gap-2.5" data-testid="todays-schedule-task" [attr.data-status]="row.status">
                 <ng-container *ngTemplateOutlet="stepNode; context: { $implicit: row.status, step: i + 1, rail: !last }" />
 
-                <a
-                  [routerLink]="['/work', row.block.projectId, 'board']"
-                  [queryParams]="{ taskId: row.block.taskId }"
+                <div
+                  (click)="openTask(row.block)"
+                  role="button"
+                  tabindex="0"
+                  appKeyboardClick
                   data-testid="todays-schedule-task-link"
-                  class="min-w-0 flex-1 rounded-2xl border py-2 px-3 transition-all duration-200"
+                  class="min-w-0 flex-1 cursor-pointer rounded-2xl border py-2 px-3 transition-all duration-200 text-left"
                   [class]="cardClass(row.status)"
                 >
                   <div class="flex items-center justify-between gap-2">
                     <span class="truncate text-[13px] font-bold text-[var(--color-text-primary)]">{{ row.block.taskTitle }}</span>
                     <div class="flex items-center gap-2 shrink-0">
                       <span class="text-xs font-normal text-[var(--color-text-secondary)]">{{ taskTimeRange(row.block) }}</span>
-                      <span data-testid="todays-schedule-task-badge" class="rounded-md border border-transparent bg-[var(--color-cat-teal)]/10 px-2 py-0.5 text-[11px] font-semibold text-[var(--color-cat-teal)]">Task</span>
+                      <span data-testid="todays-schedule-task-badge" class="rounded-md border border-transparent bg-[var(--color-widget-shade-3b)]/10 px-2 py-0.5 text-[11px] font-semibold text-[var(--color-widget-shade-1)]">Task</span>
                     </div>
                   </div>
                   <div class="mt-1 flex items-center justify-between gap-2">
@@ -286,7 +310,7 @@
                       <ng-container *ngTemplateOutlet="statusMark; context: { $implicit: row.status }" />
                     </div>
                   </div>
-                </a>
+                </div>
               </li>
             }
           }
@@ -295,8 +319,16 @@
     }
   </div>
 
+  <!-- @defer: the drawer brings the task form and rich-text editor (~550 kB raw); load it only when a meeting is opened. -->
   @if (openMeeting(); as key) {
-    <app-meeting-occurrence-drawer [key]="key" (closed)="openMeeting.set(null)" />
+    @defer (on immediate) {
+      <app-meeting-occurrence-drawer [key]="key" (closed)="openMeeting.set(null)" />
+    }
+  }
+
+  @if (openedTask(); as task) {
+    <app-task-form-modal [open]="true" mode="edit" [projectId]="task.projectId" [taskId]="task.taskId"
+      (saved)="refresh()" (closed)="openedTask.set(null)" />
   }
 </section>
 
@@ -330,7 +362,7 @@
     </svg>
     <span class="font-normal text-[var(--color-text-secondary)]">{{ statusLabel(status) }}</span>
   } @else {
-    <span class="h-2 w-2 rounded-full" [class]="status === 'completed' ? 'bg-[var(--color-success)]' : 'bg-[var(--color-accent)]'"></span>
-    <span [class]="status === 'completed' ? 'text-[var(--color-success)]' : 'text-[var(--color-accent)]'">{{ statusLabel(status) }}</span>
+    <span class="h-2 w-2 rounded-full" [class]="status === 'completed' ? 'bg-[var(--color-widget-shade-1)]' : 'bg-[var(--color-widget-shade-2)]'"></span>
+    <span class="text-[var(--color-widget-shade-1)]">{{ statusLabel(status) }}</span>
   }
 </ng-template>

@@ -132,7 +132,7 @@ type FullListState = 'idle' | 'loading' | 'ready' | 'error';
               <p class="py-2 text-center text-xs text-[var(--color-text-secondary)]" data-testid="upcoming-full-loading">Loading the rest…</p>
             }
             @if (showAll() && fullState() === 'error') {
-              <p class="py-2 text-center text-xs text-[var(--color-danger)]" data-testid="upcoming-full-error">
+              <p class="py-2 text-center text-xs text-[var(--color-danger-text)]" data-testid="upcoming-full-error">
                 Could not load the rest.
                 <button type="button" class="font-semibold underline cursor-pointer" (click)="retryFull($event)">Retry</button>
               </p>

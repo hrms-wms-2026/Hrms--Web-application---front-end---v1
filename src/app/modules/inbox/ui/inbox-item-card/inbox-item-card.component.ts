@@ -237,7 +237,7 @@ const ROW_ICONS: Record<TicketRowIcon, string> = {
     .card__subtitle { margin: 3px 0 0; color: var(--color-text-secondary); font-size: 12.5px; line-height: 1.45; overflow-wrap: anywhere; }
     .card__description { margin: 0; color: var(--color-text-secondary); font-size: 13px; line-height: 1.6; overflow-wrap: anywhere; }
     .card__muted { margin: 0; padding: 24px 18px; color: var(--color-text-secondary); font-size: 13px; }
-    .card__error { margin: 0; padding: 8px 10px; border-radius: 8px; background: color-mix(in srgb, var(--color-danger) 8%, transparent); color: var(--color-danger); font-size: 12px; }
+    .card__error { margin: 0; padding: 8px 10px; border-radius: 8px; background: color-mix(in srgb, var(--color-danger) 8%, transparent); color: var(--color-danger-text); font-size: 12px; }
     .card__error--pad { margin: 16px 18px; }
     .card__error--footer { margin: 0 18px 8px; }
     .card__section { display: flex; flex-direction: column; }
@@ -257,7 +257,7 @@ const ROW_ICONS: Record<TicketRowIcon, string> = {
     .card__btn:hover:not(:disabled) { background: var(--color-surface-secondary); }
     .card__btn--primary { border-color: var(--color-accent); background: var(--color-accent); color: var(--color-accent-contrast, #fff); }
     .card__btn--primary:hover:not(:disabled) { background: var(--color-accent); filter: brightness(.95); }
-    .card__btn--danger { border-color: color-mix(in srgb, var(--color-danger) 60%, var(--color-border)); color: var(--color-danger); }
+    .card__btn--danger { border-color: color-mix(in srgb, var(--color-danger) 60%, var(--color-border)); color: var(--color-danger-text); }
     .card__btn:disabled { opacity: .55; cursor: default; }
     .card__btn:focus-visible { outline: 2px solid var(--color-focus-ring); outline-offset: 2px; }
     .card__pill { --tone: var(--color-accent); display: inline-flex; max-width: 100%; align-items: center; padding: 2px 10px; overflow: hidden; border-radius: 999px; background: color-mix(in srgb, var(--tone) 12%, transparent); color: var(--tone); font-size: 12px; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }

@@ -175,7 +175,7 @@ export function isInvitationNotification(item: NotificationItem): boolean {
       border-color: var(--color-success, #1a7f37);
     }
     .notification-dropdown__action--reject {
-      color: var(--color-danger);
+      color: var(--color-danger-text);
       border-color: var(--color-danger);
     }
     .notification-dropdown__action:disabled {
@@ -189,7 +189,7 @@ export function isInvitationNotification(item: NotificationItem): boolean {
       color: var(--color-text-secondary);
     }
     .notification-dropdown__decision--error {
-      color: var(--color-danger);
+      color: var(--color-danger-text);
     }
   `]
 })

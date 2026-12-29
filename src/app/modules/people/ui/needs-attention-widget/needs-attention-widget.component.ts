@@ -30,9 +30,11 @@ import { attentionLabel } from '../../utils/employee-work-activity.utils';
             >
               <div class="flex min-w-0 items-center gap-3">
                 <span
-                  class="flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-xs font-bold text-[var(--color-text-on-solid)]"
-                  [class.bg-[var(--color-danger)]]="item.reason === 'overdue'"
-                  [class.bg-[var(--color-warning)]]="item.reason === 'due_soon'"
+                  class="flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-xs font-bold"
+                  [class.bg-[var(--color-danger-chip)]]="item.reason === 'overdue'"
+                  [class.text-[var(--color-danger-text)]]="item.reason === 'overdue'"
+                  [class.bg-[var(--color-warning-chip)]]="item.reason === 'due_soon'"
+                  [class.text-[var(--color-warning-text)]]="item.reason === 'due_soon'"
                   aria-hidden="true"
                 >⏱</span>
                 <div class="min-w-0">

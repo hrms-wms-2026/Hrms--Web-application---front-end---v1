@@ -104,3 +104,17 @@ export interface ParticipantAddedEvent {
 export interface InboxChangedEvent {
   item: RealtimeItemRef;
 }
+
+/**
+ * A bell notification was created for the signed-in user (sent after it is saved): refresh the unread count.
+ * Carries the new notification so a popup can show it without another request.
+ */
+export interface NotificationsChangedEvent {
+  id: string;
+  title: string;
+  body: string;
+  eventKey: string;
+  relatedEntityType: string | null;
+  relatedEntityId: string | null;
+  createdAt: string;
+}

@@ -178,7 +178,7 @@ const PRIORITIES = ['low', 'medium', 'high', 'critical'];
     .ics__control { display: block; width: 100%; min-width: 0; }
     .ics__control ::ng-deep .dp-input { height: 32px; padding: 0 30px 0 8px; border-radius: 8px; font-size: 12px; }
     .ics__select { width: 100%; min-width: 0; }
-    .ics__error { display: block; margin-top: 3px; color: var(--color-danger); font-size: 11px; }
+    .ics__error { display: block; margin-top: 3px; color: var(--color-danger-text); font-size: 11px; }
     .ics__breaks { display: flex; flex-direction: column; gap: 6px; }
     .ics__break { display: grid; grid-template-columns: 1fr 1fr auto; gap: 4px; align-items: center; }
     .ics__icon-btn { width: 28px; height: 28px; border: 1px solid var(--color-border); border-radius: 8px; background: var(--color-surface); color: var(--color-text-secondary); cursor: pointer; }

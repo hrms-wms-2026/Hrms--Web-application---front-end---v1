@@ -2,14 +2,16 @@
 .hub { --hub-radius: 14px; --hub-blue: var(--color-accent); --hub-green: var(--color-success); --hub-amber: var(--color-warning); --hub-red: var(--color-danger);
   --hub-head-icon: var(--color-accent); --hub-head-link: var(--color-link, var(--color-accent));
   --hub-cta-bg: var(--color-accent); --hub-cta-hover: var(--color-accent-hover, var(--color-accent));
-  --hub-not-in-arc: var(--color-accent); --hub-not-in-dot: var(--color-accent);
   --hub-all-bg: color-mix(in srgb, var(--color-accent) 7%, var(--color-surface)); --hub-all-text: var(--color-accent);
   --hub-date-bg: color-mix(in srgb, var(--color-accent) 12%, var(--color-surface));
-  --hub-approved-bg: color-mix(in srgb, var(--color-success) 14%, transparent);
-  --hub-pending-bg: var(--color-warning-subtle); --hub-pending-text: var(--color-warning-text);
+  /* Status pills: one soft recipe for every status — a faint tint of the status colour with muted text. */
+  --hub-approved-bg: color-mix(in srgb, var(--color-success) 10%, transparent); --hub-approved-text: color-mix(in srgb, var(--color-success-text, var(--color-success)) 80%, var(--color-success));
+  --hub-pending-bg: color-mix(in srgb, var(--color-warning) 10%, transparent); --hub-pending-text: color-mix(in srgb, var(--color-warning-text) 80%, var(--color-warning));
+  --hub-rejected-bg: color-mix(in srgb, var(--color-danger) 8%, transparent); --hub-rejected-text: color-mix(in srgb, var(--color-danger-text) 80%, var(--color-danger));
+  --hub-cancelled-bg: color-mix(in srgb, var(--color-text-secondary) 10%, transparent); --hub-cancelled-text: var(--color-text-secondary);
   --hub-scene-filter: none; --hub-icon-filter: none; }
 
-/* Dark mode: calmer, mostly neutral colours. Green is muted, links and the "not in" slice go grey,
+/* Dark mode: calmer, mostly neutral colours. Green is muted, links go grey,
    and the solid button is a deep tone of the accent. */
 :host-context([data-mode='dark']) .hub,
 :host-context(html.dark) .hub {
@@ -17,13 +19,13 @@
   --hub-head-icon: var(--color-text-secondary); --hub-head-link: var(--color-text-secondary);
   --hub-cta-bg: color-mix(in srgb, var(--color-accent) 50%, var(--color-surface));
   --hub-cta-hover: color-mix(in srgb, var(--color-accent) 62%, var(--color-surface));
-  --hub-not-in-arc: color-mix(in srgb, var(--color-text-muted) 60%, var(--color-surface));
-  --hub-not-in-dot: var(--color-text-muted);
   --hub-all-bg: var(--color-surface-secondary); --hub-all-text: var(--color-text-secondary);
   --hub-date-bg: var(--color-surface-secondary);
-  --hub-approved-bg: color-mix(in srgb, var(--color-success) 22%, transparent);
-  --hub-pending-bg: color-mix(in srgb, var(--color-warning) 30%, var(--color-surface));
-  --hub-pending-text: var(--color-warning);
+  /* Status pills follow the app-wide soft dark tints. */
+  --hub-approved-bg: var(--color-success-subtle); --hub-approved-text: var(--color-success-text);
+  --hub-pending-bg: var(--color-warning-subtle); --hub-pending-text: var(--color-warning-text);
+  --hub-rejected-bg: var(--color-danger-subtle); --hub-rejected-text: var(--color-danger-text);
+  --hub-cancelled-bg: var(--color-surface-secondary);
   --hub-scene-filter: saturate(.5);
   --hub-icon-filter: saturate(.55);
 }
@@ -38,6 +40,14 @@
 .hub-layout > .hub-row { grid-column: 1 / 3; grid-row: 2; }
 .hub-quick { grid-column: 3; grid-row: 2; }
 .hub-layout > .hub-wide { grid-column: 1 / -1; }
+/* With Upcoming beside the balances, each side stacks on its own so a tall Upcoming card doesn't leave a gap
+   under the balances. Row 2 is the only flexible row, so a block spanning into it pushes only row 2 to grow:
+   Recent + Team start right under the balances, Quick Actions right under Upcoming. */
+.hub-layout--split { grid-template-rows: auto 1fr auto; }
+.hub-layout--split > .hub-upcoming-card { grid-row: 1 / 3; }
+.hub-layout--split > .hub-upcoming-card.hub-span-rows { grid-row: 1 / 4; }
+.hub-layout--split > .hub-row { grid-row: 2 / 4; }
+.hub-layout--split > .hub-quick { grid-row: 3; }
 
 .hub-card { display: flex; flex-direction: column; gap: .75rem; padding: 1rem 1.1rem; border: 1px solid var(--color-border); border-radius: var(--hub-radius); background: var(--color-surface); color: var(--color-text-primary); }
 .hub-card__head { display: flex; align-items: center; justify-content: space-between; gap: .5rem; }
@@ -59,12 +69,21 @@
   background: linear-gradient(100deg, color-mix(in srgb, var(--color-accent) 10%, var(--color-surface)) 0%, color-mix(in srgb, var(--color-accent) 6%, var(--color-surface)) 55%, color-mix(in srgb, var(--color-warning) 18%, var(--color-surface)) 100%);
 }
 .hub-hero--greeting { border-color: var(--color-greeting-card-border); }
-/* The time-of-day scene sits on the right and fades into the text, like the dashboard's wide greeting card. */
+/* The time-of-day scene fills the whole card; a frosted veil over the left keeps the greeting readable while
+   letting the scene's own colours show through, so the text area and the picture read as one surface
+   (any time of day, light or dark). */
 .hub-hero__scene {
-  position: absolute; top: 0; right: 0; width: 55%; height: 100%; object-fit: cover; object-position: 70% 40%;
+  position: absolute; inset: 0; z-index: 0; width: 100%; height: 100%; object-fit: cover; object-position: 70% 45%;
   pointer-events: none; user-select: none;
-  -webkit-mask-image: linear-gradient(to right, transparent 0%, #000 45%);
-  mask-image: linear-gradient(to right, transparent 0%, #000 45%);
+}
+.hub-hero--greeting::before {
+  /* Above the scene (z 0); the text and quote (z 1) come later in the DOM, so they paint above the veil. */
+  content: ''; position: absolute; inset: 0; z-index: 1; pointer-events: none;
+  background: linear-gradient(90deg,
+    color-mix(in srgb, var(--color-surface) 80%, transparent) 0%,
+    color-mix(in srgb, var(--color-surface) 62%, transparent) 32%,
+    color-mix(in srgb, var(--color-surface) 20%, transparent) 55%,
+    transparent 70%);
 }
 .hub-hero__text { position: relative; z-index: 1; flex: 1; min-width: 0; }
 .hub-hero__text h2, .hub-hero__text h1 { margin: 0; font-size: 1.45rem; font-weight: 700; line-height: 1.25; color: var(--color-text-primary); }
@@ -93,14 +112,11 @@
 .hub-balance__name { flex: 1; min-width: 0; font-size: .9rem; font-weight: 650; color: var(--color-text-primary); }
 /* Body: % ring | balance | Total / Used / Remaining. */
 .hub-balance__body { display: flex; align-items: center; gap: .7rem; min-width: 0; }
-.hub-ring { position: relative; display: inline-flex; flex: none; width: 3.8rem; height: 3.8rem; }
-.hub-ring svg { width: 100%; height: 100%; transform: rotate(-90deg); }
-.hub-ring circle { fill: none; stroke-width: 4.5; }
-.hub-ring__track { stroke: var(--color-surface-secondary); }
-.hub-ring__value { stroke: var(--color-success); stroke-linecap: round; }
-.hub-ring--negative .hub-ring__value { stroke: var(--color-danger); }
-.hub-ring__label { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; color: var(--color-success); font-size: .74rem; font-weight: 700; }
-.hub-ring--negative .hub-ring__label { color: var(--color-danger); }
+/* The shared dashboard donut as a small progress ring; it only shows the share, so it takes no hover and the card
+   link stays the click target. */
+.hub-ring { pointer-events: none; }
+.hub-ring__label { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; color: var(--color-widget-shade-1); font-size: .74rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+.hub-ring--negative .hub-ring__label { color: var(--color-widget-maroon); }
 .hub-balance__value { display: flex; flex-direction: column; gap: .2rem; min-width: 0; white-space: nowrap; }
 .hub-balance__value small { color: var(--color-text-secondary); font-size: .74rem; }
 .hub-balance__value strong { font-size: 1.2rem; font-weight: 700; color: var(--color-text-primary); }
@@ -110,7 +126,7 @@
 .hub-balance__facts dd { margin: 0; color: var(--color-text-primary); font-weight: 600; white-space: nowrap; }
 .hub-balance__reset { display: flex; align-items: center; gap: .4rem; padding: .45rem .65rem; border-radius: 10px; background: var(--color-surface-secondary); color: var(--color-text-secondary); font-size: .76rem; }
 .hub-balance__reset strong { color: var(--color-text-primary); font-weight: 600; }
-.hub-negative { color: var(--color-danger) !important; }
+.hub-negative { color: var(--color-danger-text) !important; }
 .hub-chevron { color: var(--color-text-secondary); font-size: 1.1rem; line-height: 1; }
 .hub-more { align-items: center; justify-content: center; gap: .35rem; color: var(--color-accent); font-size: .8rem; font-weight: 600; text-decoration: none; }
 .hub-more__dots { font-size: 1.1rem; letter-spacing: .1rem; }
@@ -147,32 +163,17 @@
 .hub-date strong { font-size: 1.15rem; font-weight: 750; }
 
 .hub-status { display: inline-flex; flex: none; align-items: center; gap: .3rem; padding: .25rem .6rem; border-radius: 999px; font-size: .72rem; font-weight: 600; text-transform: capitalize; }
-.hub-status--approved { background: var(--hub-approved-bg); color: var(--color-success); }
+.hub-status--approved { background: var(--hub-approved-bg); color: var(--hub-approved-text); }
 .hub-status--pending { background: var(--hub-pending-bg); color: var(--hub-pending-text); }
-.hub-status--rejected { background: var(--color-danger-subtle); color: var(--color-danger-text); }
-.hub-status--cancelled { background: var(--color-surface-secondary); color: var(--color-text-secondary); }
+.hub-status--rejected { background: var(--hub-rejected-bg); color: var(--hub-rejected-text); }
+.hub-status--cancelled { background: var(--hub-cancelled-bg); color: var(--hub-cancelled-text); }
 
 /* Team availability donut. */
 .hub-team { display: flex; flex: 1; align-items: center; gap: 1.5rem; }
-.hub-donut { flex: none; width: 9.5rem; height: 9.5rem; transform: rotate(-90deg); }
-.hub-donut circle { fill: none; stroke-width: 13; }
-.hub-donut__track { stroke: var(--color-surface-secondary); }
-.hub-donut__arc--work { stroke: var(--color-success); }
-.hub-donut__arc--leave { stroke: var(--color-warning); }
-.hub-donut__arc--not-in { stroke: var(--hub-not-in-arc); }
-.hub-donut__arc--out { stroke: var(--color-danger); }
-.hub-donut text { transform: rotate(90deg); transform-origin: 50px 50px; text-anchor: middle; fill: var(--color-text-primary); }
-.hub-donut__total { font-size: 20px; font-weight: 700; }
-.hub-donut__label { font-size: 8px; fill: var(--color-text-secondary) !important; }
-.hub-legend { display: flex; flex: 1; flex-direction: column; gap: .85rem; margin: 0; padding: .25rem 0 .25rem 1.25rem; border-left: 1px solid var(--color-border); list-style: none; font-size: .84rem; }
-.hub-legend li { display: flex; align-items: center; gap: .5rem; color: var(--color-text-secondary); }
-.hub-legend strong { margin-left: auto; color: var(--color-text-primary); font-weight: 650; white-space: nowrap; }
-.hub-legend small { margin-left: .3rem; color: var(--color-text-secondary); font-weight: 500; }
-.hub-dot { width: .55rem; height: .55rem; border-radius: 999px; }
-.hub-dot--work { background: var(--color-success); }
-.hub-dot--leave { background: var(--color-warning); }
-.hub-dot--not-in { background: var(--hub-not-in-dot); }
-.hub-dot--out { background: var(--color-danger); }
+.hub-donut__centre { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; line-height: 1.15; }
+.hub-donut__centre strong { font-size: 1.5rem; font-weight: 700; color: var(--color-text-primary); font-variant-numeric: tabular-nums; }
+.hub-donut__centre small { font-size: .75rem; color: var(--color-text-secondary); }
+.hub-legend { flex: 1; padding: .25rem 0 .25rem 1.25rem; border-left: 1px solid var(--color-border); }
 
 /* Quick actions. */
 /* Quick actions: two tinted tiles, each with its icon in a lighter square. */
@@ -218,7 +219,7 @@
 .hub-not-ready h2 { margin: 0; font-size: 1.2rem; }
 
 @media (max-width: 1100px) {
-  .hub-layout { grid-template-columns: minmax(0, 1fr); }
+  .hub-layout { grid-template-columns: minmax(0, 1fr); grid-template-rows: none; }
   .hub-layout > * { grid-column: 1 / -1 !important; grid-row: auto !important; }
 }
 @media (max-width: 760px) {

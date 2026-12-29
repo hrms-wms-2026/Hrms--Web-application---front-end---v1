@@ -36,7 +36,7 @@ import { toSafeErrorMessage } from '../../../../core/services/error-handler.serv
       } @else if (forbidden()) {
         <p class="py-4 text-center text-xs text-[var(--color-text-secondary)]" data-testid="employee-documents-forbidden">You don't have access to this employee's documents.</p>
       } @else if (error()) {
-        <p class="py-4 text-center text-xs text-[var(--color-danger)]" role="alert">{{ error() }}</p>
+        <p class="py-4 text-center text-xs text-[var(--color-danger-text)]" role="alert">{{ error() }}</p>
       } @else if (documents().length === 0) {
         <p class="py-4 text-center text-xs text-[var(--color-text-secondary)]" data-testid="employee-documents-empty">No documents uploaded.</p>
       } @else {
@@ -44,11 +44,8 @@ import { toSafeErrorMessage } from '../../../../core/services/error-handler.serv
           @for (doc of documents(); track doc.id) {
             <li class="flex items-center gap-3 py-2" [attr.data-testid]="'employee-document-' + doc.id">
               <span
-                class="flex h-7 w-6 shrink-0 items-center justify-center rounded text-[8px] font-bold text-[var(--color-text-on-solid)]"
-                [class.bg-[var(--color-danger)]]="kind(doc) === 'pdf'"
-                [class.bg-[var(--color-success)]]="kind(doc) === 'image'"
-                [class.bg-[var(--color-accent)]]="kind(doc) === 'word'"
-                [class.bg-slate-500]="kind(doc) === 'file'"
+                class="flex h-7 w-6 shrink-0 items-center justify-center rounded text-[8px] font-bold"
+                [class]="docTagClass(kind(doc))"
                 aria-hidden="true"
               >{{ kind(doc) === 'pdf' ? 'PDF' : kind(doc) === 'image' ? 'IMG' : kind(doc) === 'word' ? 'DOC' : 'FILE' }}</span>
               <div class="min-w-0 flex-1">
@@ -90,6 +87,16 @@ export class EmployeeDocumentsComponent {
 
   kind(doc: EmployeeDocument): string {
     return documentFileKind(doc.fileName, doc.contentType);
+  }
+
+  /** Soft file-type tag: light tint with coloured text, not a solid block. */
+  docTagClass(kind: string): string {
+    switch (kind) {
+      case 'pdf': return 'bg-[var(--color-danger-chip)] text-[var(--color-danger-text)]';
+      case 'image': return 'bg-[var(--color-success-chip)] text-[var(--color-success-text)]';
+      case 'word': return 'bg-[var(--color-accent-subtle)] text-[var(--color-accent)]';
+      default: return 'bg-[var(--color-surface-secondary)] text-[var(--color-text-secondary)]';
+    }
   }
 
   async load(employeeId: string): Promise<void> {

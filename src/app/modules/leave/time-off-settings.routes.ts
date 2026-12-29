@@ -45,6 +45,12 @@ export const TIME_OFF_SETTINGS_ROUTES: Routes = [
     data: { title: 'Holidays', permissions: permissionsFor('holidays') }
   },
   {
+    path: 'blackouts',
+    loadComponent: () => import('./feature/blackout-days-management/blackout-days-management.component').then((m) => m.BlackoutDaysManagementComponent),
+    canActivate: [permissionGuard],
+    data: { title: 'Blackout days', permissions: permissionsFor('blackouts') }
+  },
+  {
     path: 'requests',
     loadComponent: () => import('./feature/requests-list/requests-list.component').then((m) => m.RequestsListComponent),
     canActivate: [permissionGuard],

@@ -87,7 +87,7 @@ export interface ForwardTargets {
     .fwd__kind { color: var(--color-text-secondary); font-size: 11px; }
     .fwd__quiet { padding: 12px 8px; color: var(--color-text-secondary); font-size: 13px; }
     .fwd__section { padding: 8px 8px 2px; color: var(--color-text-secondary); font-size: 11px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; }
-    .fwd__error { margin: 0; color: var(--color-danger); font-size: 12px; }
+    .fwd__error { margin: 0; color: var(--color-danger-text); font-size: 12px; }
     .fwd__actions { display: flex; justify-content: flex-end; gap: 8px; }
     .fwd__btn { height: 32px; padding: 0 14px; border: 1px solid var(--color-border); border-radius: 8px; background: var(--color-surface);
       color: var(--color-text-primary); font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; }

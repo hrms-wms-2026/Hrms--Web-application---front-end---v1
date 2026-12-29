@@ -43,14 +43,14 @@ const PAGE_SIZE = 100;
           <p data-testid="bulk-preview-hint" class="text-xs text-[var(--color-text-secondary)]">Pick a department or a manager to preview who will be invited.</p>
         }
         @if (error()) {
-          <p class="text-xs text-[var(--color-danger)]">{{ error() }}</p>
+          <p class="text-xs text-[var(--color-danger-text)]">{{ error() }}</p>
         }
         @if (result(); as r) {
           <p data-testid="bulk-counts" class="text-xs text-[var(--color-text-secondary)]">
             Selected {{ r.selected }} · {{ r.duplicatesRemoved }} duplicates removed · {{ r.inactiveExcluded }} inactive excluded · {{ r.alreadyInvited }} already invited
           </p>
           @if (r.capacityWarning) {
-            <p data-testid="bulk-capacity-warning" class="text-xs text-[var(--color-warning)]">{{ r.capacityWarning }}</p>
+            <p data-testid="bulk-capacity-warning" class="text-xs text-[var(--color-warning-text)]">{{ r.capacityWarning }}</p>
           }
           <div class="flex max-h-48 flex-col gap-1 overflow-y-auto">
             @for (person of kept(); track person.employeeId) {

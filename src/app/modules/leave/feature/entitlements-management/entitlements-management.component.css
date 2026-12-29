@@ -2,3 +2,30 @@
 @media (max-width: 700px) {
   .to-tabs { max-width: 100%; overflow-x: auto; }
 }
+
+/* Icon-only search that expands on click — same pattern as Settings > Users. */
+.ent-search-container,
+.ent-search-expandable { position: relative; display: flex; align-items: center; }
+.ent-search-expandable { width: 260px; animation: entSearchExpand 0.15s ease-out; }
+@keyframes entSearchExpand {
+  from { opacity: 0; width: 30px; }
+  to { opacity: 1; width: 260px; }
+}
+.ent-icon-btn {
+  width: 32px;
+  height: 32px;
+  border-radius: 6px;
+  border: 1px solid var(--color-border);
+  background: var(--color-surface);
+  color: var(--color-text-secondary);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+.ent-icon-btn:hover { background: var(--color-surface-secondary); color: var(--color-text-primary); }
+.ent-icon-btn--active { background: var(--color-accent-subtle); border-color: var(--color-accent); color: var(--color-accent); }
+@media (max-width: 640px) {
+  .ent-search-expandable { width: min(260px, 100%); }
+}

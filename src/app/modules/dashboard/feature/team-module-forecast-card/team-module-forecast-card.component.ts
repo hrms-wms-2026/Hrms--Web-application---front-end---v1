@@ -2,11 +2,12 @@ import {
   ChangeDetectionStrategy,
   Component,
   DestroyRef,
-  ElementRef,
   OnInit,
   computed,
+  effect,
   inject,
   signal,
+  untracked,
 } from '@angular/core';
 import { NgTemplateOutlet } from '@angular/common';
 import { PopoutHeaderActionsComponent } from '../../../../shared/ui/popout-header-actions/popout-header-actions.component';
@@ -24,12 +25,12 @@ import { TeamModuleForecastStore } from '../../state/team-module-forecast.store'
 import {
   DashboardDonutComponent,
   DashboardDonutSlice,
-} from '../../ui/dashboard-donut/dashboard-donut.component';
-import { DonutKeyComponent } from '../../ui/dashboard-donut/donut-key.component';
+} from '../../../../shared/ui/charts/dashboard-donut/dashboard-donut.component';
+import { DonutKeyComponent } from '../../../../shared/ui/charts/dashboard-donut/donut-key.component';
 import { DashboardSummaryRowComponent } from '../../ui/dashboard-summary-row/dashboard-summary-row.component';
 import { DashboardSummaryStripComponent } from '../../ui/dashboard-summary-strip/dashboard-summary-strip.component';
 import { ModuleForecastProjectChartComponent } from '../../ui/module-forecast-project-chart/module-forecast-project-chart.component';
-import { dashboardDonutPx } from '../../utils/dashboard-donut.util';
+import { dashboardDonutPx } from '../../../../shared/ui/charts/utils/dashboard-donut.util';
 import {
   FORECAST_STATUS_META,
   ForecastTileRow,
@@ -49,13 +50,13 @@ import { summaryRowCount, withSummaryRow } from '../../utils/summary-row.util';
 import {
   moduleForecastTiles,
   moduleRowRateText,
-  projectOverloadCounts,
   modulesAtRisk,
 } from '../../utils/team-module-forecast-format.util';
 import {
   EMPTY_MODULE_FORECAST_PLAN,
   MODULE_FORECAST_CARD_CHROME,
   MODULE_FORECAST_HERO_LEGEND_WIDTH_PX,
+  MODULE_FORECAST_NARROW_BODY_PX,
   ModuleForecastPlan,
   ModuleForecastView,
   planModuleForecastLayout,
@@ -65,6 +66,8 @@ import {
 import { teamModuleForecastSummaryCards } from '../../utils/team-module-forecast-summary-cards.util';
 import { injectWidgetDataFeed } from '../../widgets/widget-data-feed';
 import { TeamModuleForecastDetailDialogComponent } from '../team-module-forecast-detail-dialog/team-module-forecast-detail-dialog.component';
+import { injectHostSize } from '../../utils/host-size.util';
+import { injectDashboardWidgetInitialReady } from '../../widgets/widget-initial-ready';
 
 /**
  * My Team "Module overtime forecast" (design 2026-11-08). Predicts, from the team's task rate over the last 4 weeks,
@@ -100,12 +103,12 @@ export class TeamModuleForecastCardComponent implements OnInit {
     refreshing: () => this.store.markLoading(),
   });
   private readonly destroyRef = inject(DestroyRef);
-  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
+  private readonly hostSize = injectHostSize();
+  private readonly initialReady = injectDashboardWidgetInitialReady();
+  private initialLoadStarted = false;
+  private didSettleInitial = false;
 
   private readonly visibilityHandler = (): void => this.onVisibilityChange();
-  private resizeObserver: ResizeObserver | null = null;
-  private frameId: number | null = null;
-  private pendingSize: { width: number; height: number } | null = null;
   private measured = false;
 
   readonly view = signal<ModuleForecastView>('standard');
@@ -118,12 +121,6 @@ export class TeamModuleForecastCardComponent implements OnInit {
   private readonly atRiskCount = computed(
     () => modulesAtRisk(this.store.data()?.items ?? []).length,
   );
-
-  /** Modules in overload per project, for the chart's badges. */
-  protected readonly overloadCounts = computed(() => {
-    const data = this.store.data();
-    return data ? projectOverloadCounts(data.projects, data.items) : {};
-  });
 
   protected readonly summaryCards = computed<SummaryCardModel[]>(() => {
     const data = this.store.data();
@@ -153,11 +150,18 @@ export class TeamModuleForecastCardComponent implements OnInit {
     () => (this.size()?.width ?? 0) - FORECAST_CARD_CHROME.width,
   );
   /** A narrow body (under 360px): the chart's title and figure on two lines, fewer and wider bars. */
-  protected readonly narrowChart = computed(() => this.bodyWidth() > 0 && this.bodyWidth() < 360);
-  /** How many bars the card's chart shows and how long their labels can be (the hero chart is never narrow). */
-  protected readonly chartFit = computed(() =>
-    this.bodyWidth() > 0 ? chartFit(this.plan().heroChart ? 480 : this.bodyWidth()) : chartFit(480),
+  protected readonly narrowChart = computed(
+    () => this.bodyWidth() > 0 && this.bodyWidth() < MODULE_FORECAST_NARROW_BODY_PX,
   );
+  /**
+   * How many bars the card's chart shows and how long their labels can be (the hero chart is never narrow). A narrow
+   * chart has no axis, so its bars get the full body width.
+   */
+  protected readonly chartFit = computed(() => {
+    const width = this.bodyWidth();
+    if (!(width > 0) || this.plan().heroChart) return chartFit(480);
+    return this.narrowChart() ? chartFit(width, 64, 8, 0) : chartFit(width);
+  });
   protected readonly rate = rateText;
   protected readonly statusMeta = FORECAST_STATUS_META;
   protected readonly chip = overtimeChipText;
@@ -211,14 +215,33 @@ export class TeamModuleForecastCardComponent implements OnInit {
     modulesAtRisk(this.store.data()?.items ?? []).slice(0, this.plan().rankingRows),
   );
 
+  constructor() {
+    effect(() => {
+      const state = this.widgetState();
+      if (this.initialLoadStarted && state !== 'loading') this.settleInitialOnce();
+    });
+    // The host size feeds the layout. 0x0 = not measured yet (never measured under tests, where specs call applySize).
+    effect(() => {
+      const size = this.hostSize();
+      if (size.width === 0 && size.height === 0) return;
+      untracked(() => this.applySize(size));
+    });
+  }
+
   ngOnInit(): void {
+    this.initialLoadStarted = true;
     this.feed.start();
+    if (this.widgetState() !== 'loading') this.settleInitialOnce();
     document.addEventListener('visibilitychange', this.visibilityHandler);
-    this.observeSize();
     this.destroyRef.onDestroy(() => {
       document.removeEventListener('visibilitychange', this.visibilityHandler);
-      this.stopObservingSize();
     });
+  }
+
+  private settleInitialOnce(): void {
+    if (!this.initialReady || this.didSettleInitial) return;
+    this.didSettleInitial = true;
+    this.initialReady.settle();
   }
 
   retry(): void {
@@ -244,29 +267,8 @@ export class TeamModuleForecastCardComponent implements OnInit {
     this.detailSection.set(null);
   }
 
-  private observeSize(): void {
-    if (typeof ResizeObserver === 'undefined') return;
-    this.resizeObserver = new ResizeObserver((entries) => {
-      const rect = entries[entries.length - 1]?.contentRect;
-      if (!rect) return;
-      this.pendingSize = { width: rect.width, height: rect.height };
-      if (typeof requestAnimationFrame !== 'function') {
-        this.applySize();
-        return;
-      }
-      if (this.frameId !== null) return;
-      this.frameId = requestAnimationFrame(() => {
-        this.frameId = null;
-        this.applySize();
-      });
-    });
-    this.resizeObserver.observe(this.host.nativeElement);
-  }
-
   /** Public so a spec can drive a size without a ResizeObserver. */
-  applySize(size: { width: number; height: number } | null = this.pendingSize): void {
-    if (!size) return;
-    this.pendingSize = null;
+  applySize(size: { width: number; height: number }): void {
     const view = resolveModuleForecastView(
       size.width,
       size.height,
@@ -278,14 +280,6 @@ export class TeamModuleForecastCardComponent implements OnInit {
     this.heroLegend.set(
       size.width - MODULE_FORECAST_CARD_CHROME.width >= MODULE_FORECAST_HERO_LEGEND_WIDTH_PX,
     );
-  }
-
-  private stopObservingSize(): void {
-    this.resizeObserver?.disconnect();
-    this.resizeObserver = null;
-    if (this.frameId !== null && typeof cancelAnimationFrame === 'function')
-      cancelAnimationFrame(this.frameId);
-    this.frameId = null;
   }
 
   private onVisibilityChange(): void {

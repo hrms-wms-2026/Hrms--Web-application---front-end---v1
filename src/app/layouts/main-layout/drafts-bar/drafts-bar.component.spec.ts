@@ -3,18 +3,25 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { DraftChip, DraftsStore } from '../../../shared/state/drafts.store';
 import { NavigationStateService } from '../nav/navigation-state.service';
 import { DraftsBarComponent } from './drafts-bar.component';
+import { InitialRouteReadyService } from '../../../core/startup/initial-route-ready.service';
 
 describe('DraftsBarComponent', () => {
   let fixture: ComponentFixture<DraftsBarComponent>;
   const chips = signal<DraftChip[]>([]);
   const activeDraft = signal<DraftChip | null>(null);
-  const store = { chips, activeDraft, load: vi.fn(async () => {}), removeChip: vi.fn(async () => true), openDraft: vi.fn() };
+  const store = {
+    chips,
+    activeDraft,
+    load: vi.fn(async () => {}),
+    removeChip: vi.fn(async () => true),
+    openDraft: vi.fn(),
+  };
   const el = () => fixture.nativeElement as HTMLElement;
   const offset = () => document.documentElement.style.getPropertyValue('--bottom-tray-offset');
 
   const TWO_CHIPS: DraftChip[] = [
     { kind: 'task', id: 't1', label: 'Fix login', badge: null, projectId: 'p1' },
-    { kind: 'employee', id: 'e1', label: 'Jane', badge: 'Awaiting approval', projectId: null }
+    { kind: 'employee', id: 'e1', label: 'Jane', badge: 'Awaiting approval', projectId: null },
   ];
 
   beforeEach(() => {
@@ -25,7 +32,13 @@ describe('DraftsBarComponent', () => {
     store.openDraft.mockClear();
     TestBed.configureTestingModule({
       imports: [DraftsBarComponent],
-      providers: [{ provide: DraftsStore, useValue: store }]
+      providers: [
+        { provide: DraftsStore, useValue: store },
+        {
+          provide: InitialRouteReadyService,
+          useValue: { runNonCritical: (task: () => void) => task() },
+        },
+      ],
     });
     fixture = TestBed.createComponent(DraftsBarComponent);
     fixture.detectChanges();
@@ -43,8 +56,12 @@ describe('DraftsBarComponent', () => {
   it('renders one chip per draft with badge, and reserves bottom space', () => {
     chips.set(TWO_CHIPS);
     fixture.detectChanges();
-    expect(el().querySelector('[data-testid="draft-chip-task-t1"]')!.textContent).toContain('Fix login');
-    expect(el().querySelector('[data-testid="draft-chip-employee-e1"]')!.textContent).toContain('Awaiting approval');
+    expect(el().querySelector('[data-testid="draft-chip-task-t1"]')!.textContent).toContain(
+      'Fix login',
+    );
+    expect(el().querySelector('[data-testid="draft-chip-employee-e1"]')!.textContent).toContain(
+      'Awaiting approval',
+    );
     expect(offset()).toBe('40px');
   });
 
@@ -61,7 +78,9 @@ describe('DraftsBarComponent', () => {
     chips.set(TWO_CHIPS);
     activeDraft.set(TWO_CHIPS[0]);
     fixture.detectChanges();
-    const chipEl = el().querySelector('[data-testid="draft-chip-task-t1"]')?.closest('.drafts-bar__chip');
+    const chipEl = el()
+      .querySelector('[data-testid="draft-chip-task-t1"]')
+      ?.closest('.drafts-bar__chip');
     expect(chipEl?.classList.contains('drafts-bar__chip--active')).toBe(true);
   });
 
@@ -73,7 +92,9 @@ describe('DraftsBarComponent', () => {
     expect(store.removeChip).not.toHaveBeenCalled();
     expect(el().textContent).toContain('Delete draft?');
 
-    await (fixture.componentInstance as unknown as { confirmDelete: () => Promise<void> }).confirmDelete();
+    await (
+      fixture.componentInstance as unknown as { confirmDelete: () => Promise<void> }
+    ).confirmDelete();
 
     expect(store.removeChip).toHaveBeenCalledWith(expect.objectContaining({ id: 't1' }));
   });
@@ -85,10 +106,14 @@ describe('DraftsBarComponent', () => {
     (el().querySelector('[data-testid="draft-chip-remove-task-t1"]') as HTMLElement).click();
     fixture.detectChanges();
 
-    await (fixture.componentInstance as unknown as { confirmDelete: () => Promise<void> }).confirmDelete();
+    await (
+      fixture.componentInstance as unknown as { confirmDelete: () => Promise<void> }
+    ).confirmDelete();
     fixture.detectChanges();
 
-    expect(el().querySelector('[role="alert"]')?.textContent).toContain('Could not delete the draft.');
+    expect(el().querySelector('[role="alert"]')?.textContent).toContain(
+      'Could not delete the draft.',
+    );
   });
 
   it('reloads on window focus', () => {
@@ -99,13 +124,22 @@ describe('DraftsBarComponent', () => {
 
   it('applies has-sub-nav host class and 80px offset when sub-navigation is present', () => {
     TestBed.resetTestingModule();
-    const navStateMock = { activeChildren: signal([{ id: 'c1', label: 'Child 1', path: '/child1' }, { id: 'c2', label: 'Child 2', path: '/child2' }]) };
+    const navStateMock = {
+      activeChildren: signal([
+        { id: 'c1', label: 'Child 1', path: '/child1' },
+        { id: 'c2', label: 'Child 2', path: '/child2' },
+      ]),
+    };
     TestBed.configureTestingModule({
       imports: [DraftsBarComponent],
       providers: [
         { provide: DraftsStore, useValue: store },
-        { provide: NavigationStateService, useValue: navStateMock }
-      ]
+        {
+          provide: InitialRouteReadyService,
+          useValue: { runNonCritical: (task: () => void) => task() },
+        },
+        { provide: NavigationStateService, useValue: navStateMock },
+      ],
     });
     const subFixture = TestBed.createComponent(DraftsBarComponent);
     chips.set(TWO_CHIPS);

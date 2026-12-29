@@ -26,7 +26,6 @@ import { firstValueFrom } from 'rxjs';
 
 import { CdkDrag, CdkDragDrop, CdkDragHandle, CdkDropList } from '@angular/cdk/drag-drop';
 import { CdkConnectedOverlay, CdkOverlayOrigin, ConnectionPositionPair } from '@angular/cdk/overlay';
-import { PermissionService } from '../../../../core/auth/state/permission.service';
 import { NotificationService } from '../../../../core/services/notification.service';
 import { ButtonComponent } from '../../../../shared/ui/button/button.component';
 import { InputComponent } from '../../../../shared/ui/input/input.component';
@@ -54,6 +53,9 @@ import { ChecklistTaskDetailDialogComponent } from '../../ui/checklist-task-deta
 import { TaskApiService } from '../../../work/data-access/task-api.service';
 import { AttachmentPill } from '../../../work/ui/task-attachment-list/task-attachment-list.component';
 import { StopClickPropagationDirective } from '../../../../shared/directives/stop-click-propagation.directive';
+import { TEXT_LIMITS } from '../../../../shared/constants/text-limits';
+import { AppValidators, applyServerFieldErrors, failedSaveToast, validationMessage } from '../../../../shared/utils/validators';
+import { CHECKLIST_LIMITS } from '../../utils/people-limits';
 
 const TASK_PLACEHOLDERS: readonly string[] = [
   'Collect signed contract',
@@ -118,6 +120,8 @@ export interface ChecklistTaskFormValue {
   changeDetection: ChangeDetectionStrategy.OnPush
 })
 export class ChecklistBuilderComponent {
+  protected readonly validationMessage = validationMessage;
+  readonly limits = TEXT_LIMITS;
   readonly taskCategoryOptions: readonly SelectOption[] = [
     { value: '', label: 'No category' },
     { value: 'asset_return', label: 'Asset Return' },
@@ -146,11 +150,9 @@ export class ChecklistBuilderComponent {
   private readonly departmentApi = inject(DepartmentApiService);
   private readonly positionApi = inject(PositionApiService);
   private readonly peopleApi = inject(PeopleApiService);
-  private readonly permissionService = inject(PermissionService);
   private readonly notificationService = inject(NotificationService);
   private readonly taskApi = inject(TaskApiService);
 
-  readonly canWrite = computed(() => this.permissionService.hasPermission('employees:write'));
   readonly selectedCompany = this.legalEntityStore.selectedLegalEntity;
   readonly isEdit = signal(false);
   readonly templateId = signal<string | null>(null);
@@ -211,7 +213,7 @@ export class ChecklistBuilderComponent {
   });
 
   readonly form = this.fb.group({
-    name: ['', [Validators.required, Validators.maxLength(150)]],
+    name: ['', AppValidators.name(CHECKLIST_LIMITS.templateNameMax)],
     templateType: ['onboarding' as ChecklistTemplateType, Validators.required],
     scopeLevel: ['company' as ChecklistTemplateScopeLevel, Validators.required],
     departmentId: [''],
@@ -385,10 +387,6 @@ export class ChecklistBuilderComponent {
     return TASK_PLACEHOLDERS[index % TASK_PLACEHOLDERS.length];
   }
 
-  isCompanyPositionAssignment(taskGroup: FormGroup): boolean {
-    return taskGroup.get('assignmentType')?.value === 'company_position';
-  }
-
   isUnassigned(taskGroup: FormGroup): boolean {
     return taskGroup.get('assignmentType')?.value === 'unassigned';
   }
@@ -436,7 +434,7 @@ export class ChecklistBuilderComponent {
     }
 
     const taskForm = this.fb.group({
-      title: [existing?.title ?? '', [Validators.required, Validators.maxLength(200)]],
+      title: [existing?.title ?? '', AppValidators.name(CHECKLIST_LIMITS.taskTitleMax)],
       assignmentType: [assignmentType, Validators.required],
       assigneePositionId: [assigneePositionId],
       selectedAssigneeUserId: [selectedAssigneeUserId],
@@ -565,6 +563,17 @@ export class ChecklistBuilderComponent {
     this.cancel();
   }
 
+  /**
+   * A refused save: the name message goes next to the name field; anything else (a task message, a refusal without
+   * field errors) is one toast. Server and network failures were already toasted by the error handler (task 20).
+   */
+  private reportFailedSave(fallback: string): void {
+    const apiError = this.store.saveApiError();
+    const leftover = apiError ? applyServerFieldErrors(this.form, apiError, ['name']) : null;
+    const toast = leftover ?? failedSaveToast(apiError, this.store.error() || fallback);
+    if (toast) this.notificationService.error(toast);
+  }
+
   async onSubmit(): Promise<void> {
     this.submitAttempted.set(true);
     this.validateTaskAssignees();
@@ -622,7 +631,7 @@ export class ChecklistBuilderComponent {
       if (success) {
         this.notificationService.success('Checklist updated successfully.');
       } else {
-        this.notificationService.error(this.store.error() || 'Failed to update checklist.');
+        this.reportFailedSave('Failed to update checklist.');
       }
     } else {
       const createPayload: CreateChecklistTemplateRequest = {
@@ -637,7 +646,7 @@ export class ChecklistBuilderComponent {
       if (success) {
         this.notificationService.success('Checklist created successfully.');
       } else {
-        this.notificationService.error(this.store.error() || 'Failed to create checklist.');
+        this.reportFailedSave('Failed to create checklist.');
       }
     }
 

@@ -88,7 +88,8 @@ export interface DraftListParams {
   mine?: boolean;
 }
 
-export type DraftStatus = 'draft' | 'waiting_for_seat' | 'waiting_for_position_approval' | 'cancelled' | 'finalized';
+export type DraftStatus =
+  'draft' | 'waiting_for_seat' | 'waiting_for_position_approval' | 'cancelled' | 'finalized';
 
 export type DraftReason =
   | 'saved_manually'
@@ -106,22 +107,12 @@ export type WizardStep =
   | 'checklist_review'
   | 'review_and_submit';
 
-/** Maps backend draft_reason codes to the safe display copy - never render the raw code. */
-export const DRAFT_REASON_LABELS: Record<DraftReason, string> = {
-  saved_manually: 'Saved manually',
-  waiting_for_seat: 'Waiting for seat',
-  waiting_for_position_approval: 'Waiting for position approval',
-  position_approval_rejected: 'Position approval rejected',
-  seat_configuration_required: 'Seat configuration required',
-  invitation_sent: 'Invitation sent'
-};
-
 export const DRAFT_STATUS_LABELS: Record<DraftStatus, string> = {
   draft: 'Draft',
   waiting_for_seat: 'Draft',
   waiting_for_position_approval: 'Draft',
   cancelled: 'Cancelled',
-  finalized: 'Finalized'
+  finalized: 'Finalized',
 };
 
 export interface SaveOnboardingDraftPayload {
@@ -152,6 +143,7 @@ export interface WorkModeOption {
   readonly photoRequired?: boolean;
   readonly selfRegistersLocation?: boolean;
   readonly allowsDailyLocationChoice?: boolean;
+  readonly clockInRequired?: boolean;
 }
 
 /** One person in the chosen manager's reporting chain (backend ReportingChainNodeResponse). */
@@ -171,6 +163,16 @@ export interface ReportingChainNode {
 export interface ClockInDefaults {
   readonly photoRequired: boolean;
   readonly locationCapture: boolean;
+}
+
+/** Finalize messageKey when the draft was the signed-in user's own: profile created, seat active, no invitation. */
+export const SELF_EMPLOYEE_CREATED = 'onboarding.finalize.self_employee_created';
+
+/** Identity the Add Employee wizard is prefilled with in "Add yourself as an employee" mode. */
+export interface SelfPrefill {
+  readonly firstName: string;
+  readonly lastName: string;
+  readonly workEmail: string;
 }
 
 export interface FinalizeOnboardingDraftResponse {

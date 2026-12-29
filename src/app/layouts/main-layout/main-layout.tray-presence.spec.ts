@@ -14,7 +14,11 @@ import { FileApiService } from '../../shared/data-access/file-api.service';
 import { MyProfile } from '@modules/profile/models/profile.model';
 
 /** The planner probe is a real HTTP call in the layout; these specs are not about it. */
-const plannerAvailabilityStub = { probe: () => Promise.resolve(), state: () => 'off' as const, markAvailable: () => undefined };
+const plannerAvailabilityStub = {
+  probe: vi.fn(() => Promise.resolve()),
+  state: () => 'off' as const,
+  markAvailable: () => undefined,
+};
 
 @Component({ selector: 'app-side-navbar', standalone: true, template: '' })
 class SideNavbarStubComponent {}
@@ -56,6 +60,12 @@ class UnsavedChangesDialogStubComponent {}
 @Component({ selector: 'app-locked-workspace-preview', standalone: true, template: '' })
 class LockedWorkspacePreviewStubComponent {}
 
+@Component({ selector: 'app-announcement-banner', standalone: true, template: '' })
+class AnnouncementBannerStubComponent {}
+
+@Component({ selector: 'app-owner-setup-guide', standalone: true, template: '' })
+class OwnerSetupGuideStubComponent {}
+
 // eslint-disable-next-line @angular-eslint/component-selector -- the stub must match the real <router-outlet> selector
 @Component({ selector: 'router-outlet', standalone: true, template: '' })
 class RouterOutletStubComponent {}
@@ -74,6 +84,8 @@ describe('MainLayoutComponent tray activation gate', () => {
   beforeEach(async () => {
     canRenderProtectedContent.set(false);
     isBlocking.set(false);
+    emptyProfileStoreStub.loadProfile.mockClear();
+    plannerAvailabilityStub.probe.mockClear();
 
     const trayPresence = {
       canRenderProtectedContent,
@@ -86,11 +98,11 @@ describe('MainLayoutComponent tray activation gate', () => {
       generationError,
       start: vi.fn(),
       retry: vi.fn(),
-      copyCode: vi.fn()
+      copyCode: vi.fn(),
     };
     const trayApi = {
       getStatus: vi.fn(),
-      generateActivationCode: vi.fn(() => of({ code: 'BCDF2345', expires_in_seconds: 600 }))
+      generateActivationCode: vi.fn(() => of({ code: 'BCDF2345', expires_in_seconds: 600 })),
     };
 
     TestBed.configureTestingModule({
@@ -104,16 +116,23 @@ describe('MainLayoutComponent tray activation gate', () => {
           useValue: {
             email: signal('buddy@example.test'),
             logout: vi.fn(),
-            activeModules: signal(['activity_monitoring'])
-          }
+            activeModules: signal(['activity_monitoring']),
+          },
         },
         {
           provide: NavigationStateService,
-          useValue: { pageSubSidebar: signal(null), pageSubSidebarActions: signal(null), activeChildren: signal([]), activeItem: signal(null), hasVisibleSubSidebar: signal(false), hasSubSidebar: signal(false) }
+          useValue: {
+            pageSubSidebar: signal(null),
+            pageSubSidebarActions: signal(null),
+            activeChildren: signal([]),
+            activeItem: signal(null),
+            hasVisibleSubSidebar: signal(false),
+            hasSubSidebar: signal(false),
+          },
         },
         { provide: ProfileStore, useValue: emptyProfileStoreStub },
-        { provide: FileApiService, useValue: fileApiStub }
-      ]
+        { provide: FileApiService, useValue: fileApiStub },
+      ],
     });
     TestBed.overrideComponent(MainLayoutComponent, {
       set: {
@@ -129,15 +148,25 @@ describe('MainLayoutComponent tray activation gate', () => {
           DraftModalHostStubComponent,
           UnsavedChangesDialogStubComponent,
           TrayActivationGateComponent,
-          LockedWorkspacePreviewStubComponent
-        ]
-      }
+          LockedWorkspacePreviewStubComponent,
+          AnnouncementBannerStubComponent,
+          OwnerSetupGuideStubComponent,
+        ],
+      },
     });
     await TestBed.compileComponents();
     fixture = TestBed.createComponent(MainLayoutComponent);
   });
 
   afterEach(() => TestBed.resetTestingModule());
+
+  it('starts tray presence immediately while profile and planner stay behind initial-route readiness', () => {
+    fixture.detectChanges();
+
+    expect(TestBed.inject(TrayPresenceStore).start).toHaveBeenCalledOnce();
+    expect(emptyProfileStoreStub.loadProfile).not.toHaveBeenCalled();
+    expect(plannerAvailabilityStub.probe).not.toHaveBeenCalled();
+  });
 
   it('shows the gate only for confirmed disconnection and removes it after connection', () => {
     fixture.detectChanges();
@@ -148,7 +177,7 @@ describe('MainLayoutComponent tray activation gate', () => {
     isBlocking.set(true);
     fixture.detectChanges();
     expect(fixture.nativeElement.querySelector('#gate-title')?.textContent).toContain(
-      'Connect the CROWNUS tray app'
+      'Connect the CROWNUS tray app',
     );
     expect(fixture.nativeElement.querySelector('app-locked-workspace-preview')).not.toBeNull();
     expect(fixture.nativeElement.querySelector('router-outlet')).toBeNull();
@@ -159,6 +188,15 @@ describe('MainLayoutComponent tray activation gate', () => {
     expect(fixture.nativeElement.querySelector('app-tray-activation-gate')).toBeNull();
     expect(fixture.nativeElement.querySelector('app-locked-workspace-preview')).toBeNull();
     expect(fixture.nativeElement.querySelector('router-outlet')).not.toBeNull();
+  });
+
+  it('puts the announcement strip at the top of the layout, above the navbar, even while the workspace is locked', () => {
+    isBlocking.set(true);
+    fixture.detectChanges();
+
+    const layout: HTMLElement = fixture.nativeElement.querySelector('.main-layout');
+    expect(layout.firstElementChild?.tagName.toLowerCase()).toBe('app-announcement-banner');
+    expect(fixture.nativeElement.querySelector('main app-announcement-banner')).toBeNull();
   });
 });
 
@@ -179,7 +217,7 @@ describe('MainLayoutComponent tray activation gate when monitoring module is not
       generationError: signal<string | null>(null),
       start,
       retry: vi.fn(),
-      copyCode: vi.fn()
+      copyCode: vi.fn(),
     };
 
     TestBed.configureTestingModule({
@@ -189,19 +227,30 @@ describe('MainLayoutComponent tray activation gate when monitoring module is not
         { provide: PlannerAvailabilityService, useValue: plannerAvailabilityStub },
         {
           provide: TrayPresenceApiService,
-          useValue: { getStatus: vi.fn(), generateActivationCode: vi.fn() }
+          useValue: { getStatus: vi.fn(), generateActivationCode: vi.fn() },
         },
         {
           provide: AuthStore,
-          useValue: { email: signal('buddy@example.test'), logout: vi.fn(), activeModules: signal([]) }
+          useValue: {
+            email: signal('buddy@example.test'),
+            logout: vi.fn(),
+            activeModules: signal([]),
+          },
         },
         {
           provide: NavigationStateService,
-          useValue: { pageSubSidebar: signal(null), pageSubSidebarActions: signal(null), activeChildren: signal([]), activeItem: signal(null), hasVisibleSubSidebar: signal(false), hasSubSidebar: signal(false) }
+          useValue: {
+            pageSubSidebar: signal(null),
+            pageSubSidebarActions: signal(null),
+            activeChildren: signal([]),
+            activeItem: signal(null),
+            hasVisibleSubSidebar: signal(false),
+            hasSubSidebar: signal(false),
+          },
         },
         { provide: ProfileStore, useValue: emptyProfileStoreStub },
-        { provide: FileApiService, useValue: fileApiStub }
-      ]
+        { provide: FileApiService, useValue: fileApiStub },
+      ],
     });
     TestBed.overrideComponent(MainLayoutComponent, {
       set: {
@@ -217,9 +266,11 @@ describe('MainLayoutComponent tray activation gate when monitoring module is not
           DraftModalHostStubComponent,
           UnsavedChangesDialogStubComponent,
           TrayActivationGateComponent,
-          LockedWorkspacePreviewStubComponent
-        ]
-      }
+          LockedWorkspacePreviewStubComponent,
+          AnnouncementBannerStubComponent,
+          OwnerSetupGuideStubComponent,
+        ],
+      },
     });
     await TestBed.compileComponents();
     const fixture = TestBed.createComponent(MainLayoutComponent);

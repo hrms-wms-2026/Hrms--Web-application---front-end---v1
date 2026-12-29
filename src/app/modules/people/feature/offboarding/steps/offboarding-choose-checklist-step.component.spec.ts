@@ -1,4 +1,5 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
 import { of } from 'rxjs';
 import { OffboardingApiService } from '../../../data-access/offboarding-api.service';
 import { OffboardingChooseChecklistStepComponent } from './offboarding-choose-checklist-step.component';
@@ -40,5 +41,36 @@ describe('OffboardingChooseChecklistStepComponent', () => {
     skip?.click();
     await fixture.whenStable();
     expect(selectChecklistSpy).toHaveBeenCalledWith('emp-1', null);
+  });
+});
+
+describe('OffboardingChooseChecklistStepComponent with no matching template', () => {
+  it('explains there is none and links to creating an offboarding template', async () => {
+    await TestBed.configureTestingModule({
+      imports: [OffboardingChooseChecklistStepComponent],
+      providers: [
+        provideRouter([]),
+        {
+          provide: OffboardingApiService,
+          useValue: {
+            getChecklistMatches: () => of([]),
+            selectChecklist: vi.fn(() => of(undefined)),
+            getOffboarding: () => of(null)
+          }
+        }
+      ]
+    }).compileComponents();
+    const fixture = TestBed.createComponent(OffboardingChooseChecklistStepComponent);
+    fixture.componentRef.setInput('employeeId', 'emp-1');
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    const host = fixture.nativeElement as HTMLElement;
+    expect(host.textContent).toContain('No active offboarding checklist templates match');
+    const link = host.querySelector<HTMLAnchorElement>('[data-testid="create-offboarding-template"]');
+    expect(link).not.toBeNull();
+    expect(link?.getAttribute('href')).toBe('/people/checklists?create=true');
+    expect(host.querySelector('[data-testid="skip-checklist"]')).not.toBeNull();
   });
 });

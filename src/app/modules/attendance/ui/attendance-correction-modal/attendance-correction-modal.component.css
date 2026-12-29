@@ -64,7 +64,7 @@
   padding: 0.75rem 1rem;
   border-radius: 8px;
   background: color-mix(in srgb, var(--color-success) 10%, var(--color-surface));
-  color: var(--color-success);
+  color: var(--color-success-text);
   font-size: 0.8125rem;
   border: 1px solid color-mix(in srgb, var(--color-success) 30%, transparent);
 }

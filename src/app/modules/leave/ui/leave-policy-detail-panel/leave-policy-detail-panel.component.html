@@ -2,7 +2,9 @@
   <article class="lpd">
     <header class="lpd-head">
       <div>
-        <p class="lpd-type"><i [style.background]="p.leaveTypeColor" aria-hidden="true"></i>{{ p.leaveTypeName }}</p>
+        <p class="lpd-type"><i [style.background]="p.leaveTypeColor" aria-hidden="true"></i>{{ p.leaveTypeName }} · v{{ p.current.versionNumber }}
+          <span class="lpd-status" [class.lpd-status--off]="!p.isActive">{{ p.isActive ? 'Active' : 'Turned off' }}</span>
+        </p>
         <h2>{{ p.name }}</h2>
         @if (p.description) { <p class="lpd-muted">{{ p.description }}</p> }
       </div>
@@ -16,37 +18,47 @@
       }
     </header>
 
-    <section>
-      <h3>Rules in force · v{{ p.current.versionNumber }}</h3>
-      <dl class="lpd-facts">
-        @for (fact of facts(p.current); track $index) {
-          <dt>{{ fact.label }}</dt><dd>{{ fact.value }}</dd>
-        }
-      </dl>
-    </section>
+    <!-- Overview first: the four numbers people ask about, as shared KPI tiles. -->
+    <app-kpi-tiles ariaLabel="Policy overview" [tiles]="tiles(p.current)" />
 
-    <section>
-      <h3>Assigned to</h3>
-      @if (p.assignments.length) {
-        <ul class="lpd-list">
-          @for (a of p.assignments; track a.id) {
-            <li>{{ assignmentLabel(a.targetKind, a.targetName) }}</li>
-          }
-        </ul>
-      } @else {
-        <p class="lpd-muted">Not assigned to anyone yet.</p>
+    <div class="lpd-groups">
+      @for (group of groups(p.current); track group.title) {
+        <section class="lpd-group" [attr.data-section]="group.id">
+          <h3>{{ group.title }}</h3>
+          <ul class="lpd-rules">
+            @for (rule of group.rules; track rule.label) {
+              <li>
+                <span class="lpd-rule__label">{{ rule.label }}</span>
+                <span class="lpd-rule__value">{{ rule.value }}</span>
+                <span class="lpd-rule__note">{{ rule.note }}</span>
+              </li>
+            }
+          </ul>
+        </section>
       }
-    </section>
+      <section class="lpd-group" data-section="assigned">
+        <h3>Who it applies to</h3>
+        @if (p.assignments.length) {
+          <ul class="lpd-chips">
+            @for (a of p.assignments; track a.id) {
+              <li class="lpd-chip">{{ assignmentLabel(a.targetKind, a.targetName) }}</li>
+            }
+          </ul>
+        } @else {
+          <p class="lpd-muted">Not assigned to anyone yet, so nobody gets this leave until you assign it.</p>
+        }
+      </section>
+    </div>
 
-    <section>
+    <section class="lpd-group" data-section="versions">
       <h3>Versions</h3>
       <ul class="lpd-versions">
         @for (v of p.versions; track v.id) {
           <li data-testid="policy-version">
             <strong>v{{ v.versionNumber }}</strong>
             <span>From {{ date(v.effectiveFrom) }}</span>
-            @if (v.isFuture) { <span class="lpd-chip">Scheduled</span> }
-            @if (v.isCurrent) { <span class="lpd-chip lpd-chip--on">In force</span> }
+            @if (v.isFuture) { <span class="lpd-tag">Scheduled</span> }
+            @if (v.isCurrent) { <span class="lpd-tag lpd-tag--on">In force</span> }
             <span class="lpd-muted">{{ v.createdByName || 'System' }} · {{ date(v.createdAt) }}</span>
             @if (canManage && v.isFuture) {
               <button type="button" data-testid="cancel-version" class="lpd-link" (click)="deleteVersion.emit(v.id)">Cancel change</button>

@@ -222,10 +222,10 @@ function positionOptionLabel(position: PositionListItemResponse): string {
               }
             </div>
             <div class="flex gap-2">
-              <button type="button" class="text-xs text-[var(--color-primary)]" (click)="selectAllRows()">
+              <button type="button" class="text-xs text-[var(--color-accent)]" (click)="selectAllRows()">
                 Select all
               </button>
-              <button type="button" class="text-xs text-[var(--color-primary)]" (click)="clearRowSelection()">
+              <button type="button" class="text-xs text-[var(--color-accent)]" (click)="clearRowSelection()">
                 Clear
               </button>
             </div>

@@ -135,13 +135,7 @@
 .gs-status-field {
   display: flex;
   flex-direction: column;
-  gap: 0.25rem;
-}
-
-.gs-status-label {
-  font-size: 0.75rem;
-  font-weight: 500;
-  color: var(--color-text-secondary);
+  gap: 0.375rem; /* same label gap as app-input */
 }
 
 .gs-status-toggle {
@@ -150,12 +144,14 @@
   justify-content: space-between;
   gap: 0.75rem;
   width: 100%;
-  padding: 0.375rem 0.75rem;
-  border: 1px solid var(--color-border);
-  border-radius: 0.375rem;
-  background: var(--color-surface);
+  /* Sized and coloured like the .ui-field inputs beside it. */
+  height: var(--field-height);
+  padding: 0 0.875rem;
+  border: 1px solid var(--color-field-border);
+  border-radius: var(--field-radius);
+  background: var(--color-field-bg);
   color: var(--color-text-primary);
-  font-size: 0.875rem;
+  font-size: var(--field-font-size);
   line-height: 1.25rem;
   text-align: left;
   cursor: pointer;
@@ -163,7 +159,7 @@
 }
 
 .gs-status-toggle:hover:not(:disabled) {
-  border-color: color-mix(in srgb, var(--color-border) 70%, var(--color-text-secondary));
+  border-color: var(--field-border-hover);
 }
 
 .gs-status-toggle:focus-visible {
@@ -268,8 +264,12 @@
   border-radius: 9999px;
   background: var(--color-surface);
   color: var(--color-text-primary);
-  box-shadow: 0 0 0 1px var(--color-border), 0 2px 6px -2px rgba(0, 0, 0, 0.2);
-  transition: background-color 150ms ease, color 150ms ease;
+  box-shadow:
+    0 0 0 1px var(--color-border),
+    0 2px 6px -2px rgba(0, 0, 0, 0.2);
+  transition:
+    background-color 150ms ease,
+    color 150ms ease;
 }
 
 .gs-logo-edit svg {
@@ -344,7 +344,10 @@
   cursor: pointer;
   user-select: none;
   white-space: nowrap;
-  transition: background-color 150ms ease, color 150ms ease, box-shadow 150ms ease;
+  transition:
+    background-color 150ms ease,
+    color 150ms ease,
+    box-shadow 150ms ease;
 }
 
 .gs-weekday-chip:hover:not(.gs-weekday-chip--selected) {
@@ -361,10 +364,10 @@
 }
 
 .gs-weekday-chip--selected {
-  background: var(--color-primary, #2563eb);
+  background: var(--color-accent-solid);
   color: var(--color-text-on-solid);
   font-weight: 600;
-  box-shadow: 0 1px 2px rgba(37, 99, 235, 0.25);
+  box-shadow: 0 1px 2px color-mix(in srgb, var(--color-accent-solid) 25%, transparent);
 }
 
 /* ── Work hours grid & Summary badge ──────────────────────────── */
@@ -441,8 +444,12 @@
 }
 
 @keyframes gs-shimmer {
-  0% { background-position: -200% 0; }
-  100% { background-position: 200% 0; }
+  0% {
+    background-position: -200% 0;
+  }
+  100% {
+    background-position: 200% 0;
+  }
 }
 
 /* ── Responsive ────────────────────────────────────────────── */

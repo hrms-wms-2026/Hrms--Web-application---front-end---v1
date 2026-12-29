@@ -1,18 +1,5 @@
-.lpm-detail { position: relative; min-height: 0; }
-.lpm-detail > button {
-  position: absolute;
-  z-index: 2;
-  top: 0.55rem;
-  right: 0.65rem;
-  width: 1.7rem;
-  height: 1.7rem;
-  border: 0;
-  border-radius: 6px;
-  background: var(--color-surface-secondary);
-  color: var(--color-text-secondary);
-  font-size: 1.2rem;
-  cursor: pointer;
-}
+/* Detail panel inside the popup: its header no longer needs room for an overlaid close button. */
+.lpm-detail ::ng-deep .lpd-head { padding-right: 0; }
 .lpm-clone-fields { display: grid; gap: 0.75rem; margin-top: 0.85rem; }
 .lpm-clone-fields fieldset {
   display: grid;

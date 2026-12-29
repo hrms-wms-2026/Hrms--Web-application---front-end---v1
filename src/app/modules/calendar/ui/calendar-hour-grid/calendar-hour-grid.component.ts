@@ -13,6 +13,7 @@ import {
   MinuteRange, blockRange, busyIntervals, dropLength, kindMinutes, kindSegments, minuteOfDay, overlapSegments, windowMinutes,
 } from '../../utils/planner-grid.util';
 import { PlannerLeave } from '../../state/planner-leave-layer.store';
+import { injectNow } from '../../../../core/clock/clock.service';
 
 /** A day's load for its header cell (2026-10-27 Planner = Calendar design, section 4.5). */
 export interface PlannerDayLoad {
@@ -71,7 +72,6 @@ interface DayColumnViewModel {
   readonly date: string;
   readonly isToday: boolean;
   /** Day and short month, e.g. '26 Oct'; today shows its day number in a circle instead. */
-  readonly dayLabel: string;
   readonly weekdayLabel: string; // e.g. "SUN"
   readonly dayNumber: number; // 1-31
   readonly allDayEvents: readonly CalendarEventResponse[];
@@ -118,6 +118,10 @@ interface DragSelection {
     '.planner-leave { background: color-mix(in srgb, var(--color-cat-violet) 22%, transparent); color: var(--color-cat-violet); border-left: 3px solid var(--color-cat-violet); }',
     '.planner-leave--pending { background: repeating-linear-gradient(45deg, color-mix(in srgb, var(--color-cat-violet) 10%, transparent) 0 6px, transparent 6px 12px);'
       + ' border: 1px dashed var(--color-cat-violet); border-left-width: 3px; color: var(--color-cat-violet); }',
+    // Next to the Planner's Task list the layout sets these, so the grid joins the list: no left border or corners (the list's
+    // border is the divider). Component CSS so it wins over the Tailwind border/rounded utilities.
+    '.planner-frame { border-left-width: var(--planner-edge-border, 1px); border-top-left-radius: var(--planner-edge-radius, 0.5rem);'
+      + ' border-bottom-left-radius: var(--planner-edge-radius, 0.5rem); }',
   ],
   changeDetection: ChangeDetectionStrategy.OnPush
 })
@@ -182,16 +186,14 @@ export class CalendarHourGridComponent {
   // invalidates a computed(), so without this tick the line freezes at first render - and also
   // never picks up the tenant timezone, which `loadMyTimezone()` resolves a beat after the grid's
   // first paint (leaving the line stuck at the UTC-offset position). Ticking a signal re-derives
-  // it and self-heals that load-order race within one interval. Same pattern as DashboardGreeting.
-  private readonly now = signal(Date.now());
+  // it and self-heals that load-order race within a minute. Same pattern as DashboardGreeting.
+  private readonly now = injectNow('minute');
   private autoScrollTimer: ReturnType<typeof setTimeout> | null = null;
   /** The time zone the "now" line was last centred for. */
   private autoScrolledZone: string | null = null;
 
   constructor() {
-    const tick = setInterval(() => this.now.set(Date.now()), 30_000);
     this.destroyRef.onDestroy(() => {
-      clearInterval(tick);
       if (this.autoScrollTimer !== null) clearTimeout(this.autoScrollTimer);
     });
 
@@ -283,7 +285,6 @@ export class CalendarHourGridComponent {
         isToday,
         weekdayLabel: local.toLocaleDateString('en-US', { weekday: 'short' }),
         dayNumber: d,
-        dayLabel: `${d} ${local.toLocaleDateString('en-US', { month: 'short' })}`,
         allDayEvents: dayEvents.filter((e) => e.isAllDay),
         positioned: laidOut.flatMap((p) => p.item.kind === 'event'
           ? [{ event: p.item.event, top: p.top, height: p.height, left: p.left, width: p.width,

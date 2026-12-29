@@ -46,7 +46,7 @@ import { WorkActivityBarChartComponent } from '../work-activity-bar-chart/work-a
           <div class="grid grid-cols-2 gap-x-6 gap-y-3 sm:grid-cols-3 sm:divide-x sm:divide-[var(--color-border)]">
             <div>
               <p class="text-xs text-[var(--color-text-secondary)]">Completion rate</p>
-              <p class="mt-0.5 flex items-center gap-2 text-lg font-bold text-[var(--color-success)]">
+              <p class="mt-0.5 flex items-center gap-2 text-lg font-bold text-[var(--color-success-text)]">
                 <span data-testid="delivery-health-completion-rate">{{ w.completionRatePercent }}%</span>
                 <app-delta-badge [delta]="completionDelta()" [against]="period.compareLabel()" />
               </p>

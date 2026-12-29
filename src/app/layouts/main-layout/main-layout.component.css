@@ -32,27 +32,37 @@
   --nav-rail-width: 5.25rem;
   display: grid;
   grid-template-columns: auto minmax(0, 1fr);
-  grid-template-rows: auto minmax(0, 1fr);
+  /* Row 1: CROWNUS announcement strip across the whole window (empty when there is none). */
+  grid-template-rows: auto auto minmax(0, 1fr);
   grid-template-areas:
-    "rail navbar"
-    "rail main";
+    'banner banner'
+    'rail navbar'
+    'rail main';
   height: 100vh;
   max-height: 100vh;
   overflow: hidden;
-  background: var(--color-app-bg);
+  background: var(--color-shell-bg, var(--color-app-bg));
 }
 
 .main-layout--has-sub-sidebar {
   grid-template-columns: auto auto minmax(0, 1fr);
   grid-template-areas:
-    "rail navbar navbar"
-    "rail sub-sidebar main";
+    'banner banner banner'
+    'rail navbar navbar'
+    'rail sub-sidebar main';
+}
+
+.main-layout__banner {
+  grid-area: banner;
+  min-width: 0;
 }
 
 .main-layout__rail {
   grid-area: rail;
-  height: 100vh;
-  max-height: 100vh;
+  /* The grid row, not the viewport: the announcement strip may take the top of the window. */
+  height: 100%;
+  max-height: 100%;
+  min-height: 0;
   overflow: hidden;
 }
 
@@ -79,7 +89,8 @@
   outline: none;
   background: var(--color-content-bg);
   border: 1px solid var(--color-shell-border);
-  border-radius: 0 0 16px 16px;
+  /* A panel of its own: the top bar floats above it with no strip (2026-11-27). */
+  border-radius: 16px;
   overflow: hidden;
   box-shadow: var(--shadow-card);
 }
@@ -103,7 +114,7 @@
 
 .main-layout--has-sub-sidebar .main-content {
   margin-left: 0;
-  border-radius: 0 0 16px 0;
+  border-radius: 0 16px 16px 0;
 }
 
 .main-content:has(app-position-management) .main-content__viewport {
@@ -125,6 +136,30 @@
   /* The Planner's hour grid wants every row it can get; its header line takes the top band instead of padding. */
   .main-content:has(app-calendar-page) .main-content__viewport {
     padding: 0.75rem 1rem;
+  }
+
+  /* Next to the Task list sub-sidebar the Planner's hour grid joins the list with no gap: it drops its left border and corners
+     (the list's border is the divider) and its time labels sit right-aligned, so no text touches the edge. The toolbar keeps a
+     small inset. The calendar components read these variables. */
+  .main-layout--has-sub-sidebar .main-content:has(app-calendar-page) .main-content__viewport {
+    padding-left: 0;
+    --planner-edge-border: 0px;
+    --planner-edge-radius: 0px;
+    --planner-toolbar-inset: 0.5rem;
+  }
+}
+
+/* An attendance day open on desktop is a second panel to the right: the page narrows and the panel hangs beside it. */
+@media (min-width: 1025px) {
+  .main-content:has(.attendance-detail-open) {
+    --detail-panel-width: clamp(22rem, 30vw, 36rem);
+    position: relative;
+    margin-right: calc(var(--detail-panel-width) + 1rem);
+    overflow: visible;
+  }
+
+  .main-content:has(.attendance-detail-open) .main-content__viewport {
+    border-radius: inherit;
   }
 }
 
@@ -232,5 +267,11 @@
     padding: 1rem 1rem calc(5.5rem + var(--bottom-tray-offset, 0px)) 1rem;
     height: auto;
     overflow-y: auto;
+  }
+
+  .main-content:has(app-inbox-page) .main-content__viewport {
+    padding: 0 0 calc(5rem + var(--bottom-tray-offset, 0px)) 0;
+    height: 100%;
+    overflow: hidden;
   }
 }

@@ -18,6 +18,7 @@ import { windowMinutes } from '../../utils/planner-grid.util';
 import { WorkItemPlanFlow } from '../../state/work-item-plan-flow.service';
 import { MIN_BLOCK_MINUTES, MinuteRange, PlanDay, placeMinutes } from './plan-continuation';
 import { CreateSlot, SharedCreateDraft, clock } from './planner-create-draft';
+import { TEXT_LIMITS } from '../../../../shared/constants/text-limits';
 
 /** What the Work item tab held, for the full Create work item form ("More options"). */
 export interface WorkItemDraft {
@@ -83,14 +84,14 @@ function duration(minutes: number): string {
       <input data-testid="work-item-title" class="wi-title" placeholder="Work item title" aria-label="Work item title" [value]="shared().title()"
         (input)="shared().title.set($any($event.target).value)" />
       <app-rich-text-editor class="wi-description" ariaLabel="Description" [compact]="true" [allowAttachments]="false" [allowImages]="false"
-        (htmlChange)="onDescription($event)" />
+        [maxLength]="limits.richTextDescription" (htmlChange)="onDescription($event)" />
 
       <div class="wi-chips">
         <span class="wi-chip-static" title="A work item planned here is yours"><app-field-icon name="user" /> Me</span>
         <app-select class="wi-chip" [class.wi-chip--active]="projectId()" data-testid="work-item-project" icon="briefcase" ariaLabel="Project"
           placeholder="Select project" [options]="projectOptions()" [value]="projectId() ?? ''" (valueChange)="selectProject($event)" />
-        <app-select class="wi-chip" [class.wi-chip--active]="objectiveId()" data-testid="work-item-module" icon="folder" ariaLabel="Module"
-          placeholder="Select module" [options]="moduleOptions()" [value]="objectiveId() ?? ''" [disabled]="!projectId()"
+        <app-select class="wi-chip" [class.wi-chip--active]="objectiveId()" data-testid="work-item-module" icon="folder" ariaLabel="Milestone"
+          placeholder="Select milestone" [options]="moduleOptions()" [value]="objectiveId() ?? ''" [disabled]="!projectId()"
           (valueChange)="objectiveId.set($event || null)" />
         <app-select class="wi-chip wi-chip--active" data-testid="work-item-priority" icon="flag" ariaLabel="Priority" [searchable]="false"
           [options]="priorityOptions" [value]="priority()" (valueChange)="setPriority($event)" />
@@ -160,7 +161,7 @@ function duration(minutes: number): string {
       }
 
       @if (shared().isAllDay()) {
-        <p data-testid="work-item-all-day-note" class="text-xs text-[var(--color-danger)]">Turn off All day to plan a work item.</p>
+        <p data-testid="work-item-all-day-note" class="text-xs text-[var(--color-danger-text)]">Turn off All day to plan a work item.</p>
       }
       @if (overlaps()) {
         <p data-testid="work-item-overlap" class="text-xs text-[var(--color-warning-text)]">This overlaps one of your planned blocks, so planning it here will be refused.</p>
@@ -169,9 +170,9 @@ function duration(minutes: number): string {
       @switch (flow.state().kind) {
         @case ('pending') { <p data-testid="work-item-pending" class="text-xs">{{ pendingMessage() }}</p> }
         @case ('unknown') {
-          <p data-testid="work-item-unknown" class="text-xs text-[var(--color-danger)]">We couldn't confirm the work item was created. Check your Task list before trying again.</p>
+          <p data-testid="work-item-unknown" class="text-xs text-[var(--color-danger-text)]">We couldn't confirm the work item was created. Check your Task list before trying again.</p>
         }
-        @case ('error') { <p data-testid="work-item-error" class="text-xs text-[var(--color-danger)]">{{ errorMessage() }}</p> }
+        @case ('error') { <p data-testid="work-item-error" class="text-xs text-[var(--color-danger-text)]">{{ errorMessage() }}</p> }
         @case ('notPlanned') {
           <div data-testid="work-item-not-planned" class="flex flex-col gap-2 rounded-md border border-[var(--color-warning)] bg-[var(--color-warning-subtle)] p-2 text-xs">
             <span>{{ notPlannedMessage() }}</span>
@@ -245,7 +246,7 @@ function duration(minutes: number): string {
     .wi-plan { display: flex; align-items: center; height: 34px; margin: 0; font-weight: 500; color: var(--color-accent); }
     .wi-date { width: 122px; }
     .wi-date ::ng-deep .ui-field__trailing { display: none; }
-    .wi-error { margin: 0; font-size: 12px; color: var(--color-danger); }
+    .wi-error { margin: 0; font-size: 12px; color: var(--color-danger-text); }
     .wi-hint { margin: 0; font-size: 12px; color: var(--color-text-secondary); }
     .wi-warning { margin: 0; font-size: 12px; color: var(--color-warning-text); }
     .wi-notice { display: flex; flex-direction: column; gap: 8px; padding: 10px 12px; border: 1px solid var(--color-warning); border-radius: 8px;
@@ -267,6 +268,7 @@ function duration(minutes: number): string {
   `],
 })
 export class WorkItemTabComponent implements OnInit {
+  readonly limits = TEXT_LIMITS;
   readonly flow = inject(WorkItemPlanFlow);
   private readonly projectApi = inject(ProjectApiService);
   private readonly taskApi = inject(TaskApiService);

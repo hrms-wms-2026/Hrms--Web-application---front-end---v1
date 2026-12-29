@@ -31,29 +31,15 @@
       </div>
     }
     <app-kpi-tiles ariaLabel="Policy totals" [tiles]="policyKpiTiles()" />
-    <div class="to-workspace" [class.to-workspace--detail]="detailOpen()">
-      <div class="to-table-card">
-        @if (!visiblePolicies().length) {
-          <div class="to-empty">
-            <app-empty-state [title]="'No ' + leaveTypeFilterName() + ' policies yet'" description="Create a policy so employees can request this leave.">
-              <app-button (click)="openCreate()">+ Add policy</app-button>
-            </app-empty-state>
-          </div>
-        } @else {
-          <app-leave-policy-list-table [policies]="visiblePolicies()" [canManage]="hasManageAccess()" (viewPolicy)="viewPolicy($event)" (clonePolicy)="openClone($event)" />
-        }
-      </div>
-      @if (detailOpen()) {
-        <div class="lpm-detail">
-          <button type="button" (click)="closeDetail()" aria-label="Close policy detail">×</button>
-          <app-leave-policy-detail-panel
-            [policy]="viewedPolicy()"
-            [canManage]="hasManageAccess()"
-            (edit)="openEdit()"
-            (deleteVersion)="onDeleteVersion($event)"
-            (setActive)="onSetActive($event)"
-          />
+    <div class="to-table-card">
+      @if (!visiblePolicies().length) {
+        <div class="to-empty">
+          <app-empty-state [title]="'No ' + leaveTypeFilterName() + ' policies yet'" description="Create a policy so employees can request this leave.">
+            <app-button (click)="openCreate()">+ Add policy</app-button>
+          </app-empty-state>
         </div>
+      } @else {
+        <app-leave-policy-list-table [policies]="visiblePolicies()" [canManage]="hasManageAccess()" (viewPolicy)="viewPolicy($event)" (clonePolicy)="openClone($event)" />
       }
     </div>
   }
@@ -74,6 +60,22 @@
     (cancelled)="closeWizard()"
   />
 }
+
+<!-- Clicking a policy row opens its details in a popup, so the table keeps its full width. -->
+<app-modal [open]="detailOpen()" size="xl" title="Leave policy" (closed)="closeDetail()">
+  @if (viewedPolicy()) {
+    <app-leave-policy-detail-panel
+      class="lpm-detail"
+      [policy]="viewedPolicy()"
+      [canManage]="hasManageAccess()"
+      (edit)="openEdit()"
+      (deleteVersion)="onDeleteVersion($event)"
+      (setActive)="onSetActive($event)"
+    />
+  } @else {
+    <div class="to-loading"><app-loader /></div>
+  }
+</app-modal>
 
 <app-modal [open]="cloneSource() !== null" title="Copy leave policy" (closed)="closeClone()">
   <p class="to-subtitle">Copies the rules in force today into a new {{ cloneSource()?.leaveTypeName }} policy. The copy is not assigned to anyone.</p>

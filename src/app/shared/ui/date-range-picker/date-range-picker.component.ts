@@ -1,4 +1,15 @@
-import { ChangeDetectionStrategy, Component, ElementRef, HostListener, computed, inject, input, output, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  ElementRef,
+  HostListener,
+  computed,
+  effect,
+  inject,
+  input,
+  output,
+  signal,
+} from '@angular/core';
 
 export interface RangeCalendarDay {
   year: number;
@@ -14,8 +25,18 @@ export interface RangeCalendarDay {
 }
 
 const MONTH_NAMES = [
-  'January', 'February', 'March', 'April', 'May', 'June',
-  'July', 'August', 'September', 'October', 'November', 'December'
+  'January',
+  'February',
+  'March',
+  'April',
+  'May',
+  'June',
+  'July',
+  'August',
+  'September',
+  'October',
+  'November',
+  'December',
 ];
 
 const WEEKDAY_NAMES = ['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'];
@@ -45,7 +66,8 @@ function formatShortDate(str: string): string {
   standalone: true,
   templateUrl: './date-range-picker.component.html',
   styleUrl: './date-range-picker.component.css',
-  changeDetection: ChangeDetectionStrategy.OnPush
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  host: { '[class.drp-host--field]': "appearance() === 'field'" },
 })
 export class DateRangePickerComponent {
   from = input<string>('');
@@ -55,24 +77,37 @@ export class DateRangePickerComponent {
   minDate = input<string>('');
   align = input<'auto' | 'left' | 'right'>('auto');
   placeholder = input<string>('Select date range');
+  /** `button` (default) is the compact toolbar chip; `field` is a full-width form field in the standard `.ui-field` style;
+   * `icon` is a bare ⊕ for a table header - its calendar isn't clipped by the scrolling table. */
+  appearance = input<'button' | 'field' | 'icon'>('button');
+  /** Id for the trigger button, so a form `<label for>` can point at it. */
+  triggerId = input<string | null>(null);
 
   rangeChange = output<{ from: string; to: string }>();
 
   readonly isOpen = signal(false);
   readonly openUpward = signal(false);
   readonly openRightAligned = signal(false);
+  /** Viewport position of the calendar, `icon` only. */
+  readonly fixedAt = signal<{ top: number; right: number } | null>(null);
   readonly pendingStart = signal<string | null>(null);
   readonly hoverDate = signal<string | null>(null);
 
   private readonly today = new Date();
-  readonly todayFormatted = formatYYYYMMDD(this.today.getFullYear(), this.today.getMonth(), this.today.getDate());
+  readonly todayFormatted = formatYYYYMMDD(
+    this.today.getFullYear(),
+    this.today.getMonth(),
+    this.today.getDate(),
+  );
 
   readonly viewYear = signal<number>(this.today.getFullYear());
   readonly viewMonth = signal<number>(this.today.getMonth());
 
   readonly weekdayNames = WEEKDAY_NAMES;
 
-  readonly currentMonthLabel = computed(() => `${MONTH_NAMES[this.viewMonth()]} ${this.viewYear()}`);
+  readonly currentMonthLabel = computed(
+    () => `${MONTH_NAMES[this.viewMonth()]} ${this.viewYear()}`,
+  );
 
   readonly triggerLabel = computed(() => {
     const from = this.from();
@@ -115,8 +150,14 @@ export class DateRangePickerComponent {
     const pendingStart = this.pendingStart();
     const rangeStart = pendingStart ?? this.from();
     const rangeEndRaw = pendingStart ? (this.hoverDate() ?? pendingStart) : this.to();
-    const lo = rangeStart && rangeEndRaw ? (rangeStart <= rangeEndRaw ? rangeStart : rangeEndRaw) : rangeStart || null;
-    const hi = rangeStart && rangeEndRaw ? (rangeStart <= rangeEndRaw ? rangeEndRaw : rangeStart) : null;
+    const lo =
+      rangeStart && rangeEndRaw
+        ? rangeStart <= rangeEndRaw
+          ? rangeStart
+          : rangeEndRaw
+        : rangeStart || null;
+    const hi =
+      rangeStart && rangeEndRaw ? (rangeStart <= rangeEndRaw ? rangeEndRaw : rangeStart) : null;
     const max = this.maxDate();
     const min = this.minDate();
 
@@ -142,7 +183,7 @@ export class DateRangePickerComponent {
         isRangeEnd: !isDisabled && (formatted === hi || (hi === null && formatted === lo)),
         isInRange: !isDisabled && !!lo && !!hi && formatted > lo && formatted < hi,
         isDisabled,
-        formattedDate: formatted
+        formattedDate: formatted,
       });
     };
 
@@ -169,6 +210,20 @@ export class DateRangePickerComponent {
 
   private readonly elementRef = inject(ElementRef<HTMLElement>);
 
+  constructor() {
+    // The `icon` calendar is placed on the screen, so it closes once the page moves under it.
+    effect((onCleanup) => {
+      if (!this.isOpen() || this.appearance() !== 'icon') return;
+      const close = () => this.closePopover();
+      document.addEventListener('scroll', close, { capture: true, passive: true });
+      window.addEventListener('resize', close);
+      onCleanup(() => {
+        document.removeEventListener('scroll', close, { capture: true });
+        window.removeEventListener('resize', close);
+      });
+    });
+  }
+
   togglePopover(): void {
     if (this.disabled()) return;
     const nextState = !this.isOpen();
@@ -183,6 +238,13 @@ export class DateRangePickerComponent {
 
   private checkDirection(): void {
     const rect = this.elementRef.nativeElement.getBoundingClientRect();
+    if (this.appearance() === 'icon') {
+      this.fixedAt.set({
+        top: Math.max(8, Math.min(rect.bottom + 4, window.innerHeight - 340)),
+        right: Math.max(8, Math.min(window.innerWidth - rect.right, window.innerWidth - 268)),
+      });
+      return;
+    }
     const spaceBelow = window.innerHeight - rect.bottom;
     this.openUpward.set(spaceBelow < 260);
 
@@ -256,7 +318,20 @@ export class DateRangePickerComponent {
   }
 
   private syncViewToRangeOrToday(): void {
-    const parsed = parseYYYYMMDD(this.from()) ?? parseYYYYMMDD(this.to());
+    const todayStr = formatYYYYMMDD(
+      this.today.getFullYear(),
+      this.today.getMonth(),
+      this.today.getDate(),
+    );
+    // With no range yet, open on the allowed window when today falls outside it.
+    const outsideBound =
+      this.minDate() && todayStr < this.minDate()
+        ? this.minDate()
+        : this.maxDate() && todayStr > this.maxDate()
+          ? this.maxDate()
+          : '';
+    const parsed =
+      parseYYYYMMDD(this.from()) ?? parseYYYYMMDD(this.to()) ?? parseYYYYMMDD(outsideBound);
     if (parsed) {
       this.viewYear.set(parsed.year);
       this.viewMonth.set(parsed.month);

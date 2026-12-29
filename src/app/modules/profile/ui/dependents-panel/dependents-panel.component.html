@@ -1,8 +1,17 @@
 @if (dependents().length === 0) {
   <p class="pf-empty">
     <span class="pf-empty__icon" aria-hidden="true">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-        <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/>
+      <svg
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+      >
+        <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
+        <circle cx="9" cy="7" r="4" />
+        <path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75" />
       </svg>
     </span>
     No dependents added yet.
@@ -26,7 +35,12 @@
             }
           </span>
         </div>
-        <button type="button" class="pf-text-btn" [disabled]="saving()" (click)="onRemove(dependent.id)">
+        <button
+          type="button"
+          class="pf-text-btn"
+          [disabled]="saving()"
+          (click)="onRemove(dependent.id)"
+        >
           Remove
         </button>
       </li>
@@ -42,7 +56,7 @@
       [value]="addForm.controls.name.value"
       (valueChange)="addForm.controls.name.setValue($event)"
       (blurred)="addForm.controls.name.markAsTouched()"
-      [error]="addForm.controls.name.touched && addForm.controls.name.invalid ? 'Full name is required.' : ''"
+      [error]="fieldError(addForm.controls.name, 'Full name')"
     />
     <app-select
       label="Relationship"
@@ -53,19 +67,23 @@
     <app-date-picker
       label="Date of birth"
       placeholder="YYYY-MM-DD"
+      mode="birthdate"
+      panelLabel="Choose date of birth"
       [value]="addForm.controls.dateOfBirth.value || ''"
       (valueChange)="addForm.controls.dateOfBirth.setValue($event)"
       (blurred)="addForm.controls.dateOfBirth.markAsTouched()"
-      [error]="addForm.controls.dateOfBirth.touched && addForm.controls.dateOfBirth.invalid ? 'Date of birth is required.' : ''"
+      [error]="fieldError(addForm.controls.dateOfBirth, 'Date of birth')"
     />
-    <app-input
+    <app-phone-input
       label="Phone (optional)"
-      type="tel"
-      placeholder="e.g. +94 77 123 4567"
       [value]="addForm.controls.phone.value"
+      [defaultCountry]="phoneCountry()"
       (valueChange)="addForm.controls.phone.setValue($event)"
+      (blurred)="addForm.controls.phone.markAsTouched()"
+      [error]="fieldError(addForm.controls.phone, 'Phone number')"
     />
   </div>
+  <app-field-error [message]="serverFormError() ?? ''" />
   <div class="pf-actions">
     <app-button type="submit" variant="secondary" [disabled]="saving()">Add dependent</app-button>
   </div>

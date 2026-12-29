@@ -1,6 +1,6 @@
 .lad-body { display: flex; flex-direction: column; gap: 1.1rem; max-height: 62vh; overflow-y: auto; padding-right: 0.25rem; }
 .lad-muted { margin: 0; color: var(--color-text-secondary); font-size: 0.8rem; }
-.lad-error { margin: 0; color: var(--color-danger); font-size: 0.82rem; }
+.lad-error { margin: 0; color: var(--color-danger-text); font-size: 0.82rem; }
 
 /* Header */
 .lad-hero { display: flex; align-items: center; gap: 0.8rem; }
@@ -23,7 +23,7 @@
 
 .lad-pill { flex: none; padding: 0.22rem 0.7rem; border-radius: 999px; font-size: 0.74rem; font-weight: 700; }
 .lad-pill--pending { background: var(--color-warning-subtle); color: var(--color-warning-text); }
-.lad-pill--approved { background: color-mix(in srgb, var(--color-success) 14%, var(--color-surface)); color: var(--color-success); }
+.lad-pill--approved { background: color-mix(in srgb, var(--color-success) 14%, var(--color-surface)); color: var(--color-success-text); }
 .lad-pill--rejected { background: var(--color-danger-subtle); color: var(--color-danger-text); }
 .lad-pill--cancelled { background: var(--color-surface-secondary); color: var(--color-text-secondary); }
 
@@ -87,7 +87,7 @@
 .lad-time { color: var(--color-text-secondary); font-size: 0.72rem; }
 .lad-tag { padding: 0.08rem 0.45rem; border-radius: 6px; background: var(--color-surface-secondary); color: var(--color-text-secondary); font-size: 0.7rem; font-weight: 650; }
 .lad-tag--pending { background: var(--color-warning-subtle); color: var(--color-warning-text); }
-.lad-tag--approved { background: color-mix(in srgb, var(--color-success) 14%, var(--color-surface)); color: var(--color-success); }
+.lad-tag--approved { background: color-mix(in srgb, var(--color-success) 14%, var(--color-surface)); color: var(--color-success-text); }
 .lad-tag--rejected { background: var(--color-danger-subtle); color: var(--color-danger-text); }
 .lad-tag--forwarded { background: var(--color-accent-subtle); color: var(--color-accent); }
 
@@ -97,11 +97,12 @@
   padding: 0.45rem 0.65rem;
   border-radius: 8px;
   background: color-mix(in srgb, var(--color-success) 10%, transparent);
-  color: var(--color-success);
+  color: var(--color-success-text);
   font-size: 0.8rem;
 }
 .lad-warning { margin: 0 0 0.35rem; padding: 0.45rem 0.6rem; border-radius: 8px; background: var(--color-warning-subtle); color: var(--color-warning-text); font-size: 0.8rem; }
 .lad-warning--past { opacity: 0.8; }
+.lad-tag { display: inline-block; margin-right: 0.35rem; padding: 0.05rem 0.4rem; border-radius: 999px; border: 1px solid var(--color-warning); font-size: 0.7rem; font-weight: 700; letter-spacing: 0.02em; }
 .lad-new {
   display: inline-block;
   margin-right: 0.35rem;
@@ -130,7 +131,7 @@
   cursor: pointer;
 }
 .lad-primary { border: 0; background: var(--color-accent); color: var(--color-accent-contrast); }
-.lad-danger { border: 1px solid var(--color-danger); background: transparent; color: var(--color-danger); }
+.lad-danger { border: 1px solid var(--color-danger); background: transparent; color: var(--color-danger-text); }
 .lad-danger:hover:not(:disabled) { background: var(--color-danger-subtle); }
 .lad-secondary { border: 1px solid var(--color-border); background: transparent; color: var(--color-text-primary); }
 .lad-secondary:hover:not(:disabled) { background: var(--color-surface-secondary); }

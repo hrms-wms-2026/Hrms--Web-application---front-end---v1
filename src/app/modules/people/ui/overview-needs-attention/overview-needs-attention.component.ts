@@ -33,7 +33,7 @@ import { KeyboardClickDirective } from '../../../../shared/directives/keyboard-c
       >
         <div class="mb-2 flex items-center justify-between gap-3">
           <div class="flex items-center gap-2">
-            <span class="flex h-8 w-8 items-center justify-center rounded-lg bg-[var(--color-warning-subtle)] text-[var(--color-warning-text)] dark:bg-transparent dark:text-[var(--color-warning)]" aria-hidden="true">!</span>
+            <span class="flex h-8 w-8 items-center justify-center rounded-lg bg-[var(--color-warning-subtle)] text-[var(--color-warning-text)] dark:bg-transparent dark:text-[var(--color-warning-text)]" aria-hidden="true">!</span>
             <h3 class="text-sm font-bold text-[var(--color-text-primary)]">Needs Attention</h3>
           </div>
           <div class="flex items-center gap-2">
@@ -63,7 +63,7 @@ import { KeyboardClickDirective } from '../../../../shared/directives/keyboard-c
             >
               <div class="flex min-w-0 items-center gap-3">
                 <span
-                  class="flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-xs font-bold text-[var(--color-text-on-solid)]"
+                  class="flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-xs font-bold"
                   [class]="dotClass[signal.severity]"
                   aria-hidden="true"
                 >{{ icon[signal.category] }}</span>
@@ -165,15 +165,16 @@ export class OverviewNeedsAttentionComponent {
     return employeeId ? signalFullListUrl(key, employeeId, this.period.from(), this.period.to()) : null;
   }
 
+  /** Soft icon chip: light tint, icon in the status text colour. */
   readonly dotClass: Record<EmployeeSignalSeverity, string> = {
-    critical: 'bg-[var(--color-danger)]',
-    warning: 'bg-[var(--color-warning)]',
-    info: 'bg-[var(--color-accent)]'
+    critical: 'bg-[var(--color-danger-chip)] text-[var(--color-danger-text)]',
+    warning: 'bg-[var(--color-warning-chip)] text-[var(--color-warning-text)]',
+    info: 'bg-[var(--color-accent-subtle)] text-[var(--color-accent)]'
   };
 
   readonly chipClass: Record<EmployeeSignalSeverity, string> = {
-    critical: 'bg-[var(--color-danger-subtle)] text-[var(--color-danger-text)]',
-    warning: 'bg-[var(--color-warning-subtle)] text-[var(--color-warning-text)]',
+    critical: 'bg-[var(--color-danger-chip)] text-[var(--color-danger-text)]',
+    warning: 'bg-[var(--color-warning-chip)] text-[var(--color-warning-text)]',
     info: 'bg-[var(--color-accent-subtle)] text-[var(--color-accent)]'
   };
 
