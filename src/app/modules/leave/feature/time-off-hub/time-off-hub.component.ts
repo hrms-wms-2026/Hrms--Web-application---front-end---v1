@@ -4,6 +4,7 @@
  * (All my leave types, Leave Requests, Team Availability). Admin screens live in Settings → Time Off.
  */
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { onInboxChanged } from '../../../../core/realtime/on-inbox-changed';
 import { injectNow } from '../../../../core/clock/clock.service';
 import { NgTemplateOutlet } from '@angular/common';
 import { RouterLink } from '@angular/router';
@@ -278,6 +279,11 @@ export class TimeOffHubComponent {
       if (this.hasLiveAttendance()) void this.teamTodayStore.load();
       else void this.calendarStore.openCurrentMonth(false);
     }
+    // Another approver decided, or the caller's own request was answered: no reload needed.
+    onInboxChanged(() => {
+      if (this.showUpcoming()) void this.approvalsStore.load();
+      if (this.canRequest()) void this.requestStore.loadMine();
+    }, 'leave');
   }
 
   typeIcon(leaveTypeId: string): string | null {

@@ -269,11 +269,68 @@
             <app-select
               label="Approval"
               [searchable]="false"
-              [options]="approvalOptions"
-              [value]="approvalMode()"
-              (valueChange)="approvalMode.set($any($event))"
+              [options]="approvalNeededOptions"
+              [value]="approvalMode() === 'none' ? 'no' : 'yes'"
+              (valueChange)="setApprovalNeeded($event)"
             />
           </div>
+
+          @if (approvalMode() !== 'none') {
+            <h3 class="lpw-subhead">Who approves</h3>
+            <p class="lpw-approver-hint">
+              The usual approver is the employee's manager, or their department head or HR when
+              there is no manager. Only people with permission to approve time off can be named.
+            </p>
+            <ol class="lpw-approvers" data-testid="approvers">
+              @for (row of approverRows(); track $index; let index = $index) {
+                <li class="lpw-approver" data-testid="approver-row">
+                  <app-select
+                    [label]="approverRows().length > 1 ? 'Approver ' + (index + 1) : 'Approver'"
+                    placeholder="Choose who approves"
+                    [options]="row.options"
+                    [value]="row.value"
+                    (valueChange)="setApprover(index, $event)"
+                  />
+                  @if (approverRows().length > 1) {
+                    @if (index > 0 && approvalMode() === 'in_order') {
+                      <button
+                        type="button"
+                        class="lpw-approver__move"
+                        [attr.aria-label]="'Move approver ' + (index + 1) + ' up'"
+                        (click)="moveApproverUp(index)"
+                      >
+                        ↑
+                      </button>
+                    }
+                    <button
+                      type="button"
+                      [attr.aria-label]="'Remove approver ' + (index + 1)"
+                      (click)="removeApprover(index)"
+                    >
+                      ×
+                    </button>
+                  }
+                  @if (row.warning) {
+                    <p class="lpw-approver__warning" role="alert">{{ row.warning }}</p>
+                  }
+                </li>
+              }
+            </ol>
+            @if (approverRows().length < maxApprovers) {
+              <button type="button" class="lpw-add" (click)="addApprover()">+ Add approver</button>
+            }
+            @if (approverRows().length > 1) {
+              <div class="lpw-several">
+                <app-select
+                  label="When there are several approvers"
+                  [searchable]="false"
+                  [options]="severalApproversOptions"
+                  [value]="approvalMode()"
+                  (valueChange)="approvalMode.set($any($event))"
+                />
+              </div>
+            }
+          }
 
           <h3 class="lpw-subhead">Blackout dates <span>Optional</span></h3>
           <div class="lpw-blackout-list">

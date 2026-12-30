@@ -3,7 +3,6 @@ import { ChangeDetectionStrategy, Component, EventEmitter, Input, Output } from 
 import { CommonModule } from '@angular/common';
 import {
   LEAVE_ELIGIBILITY_OPTIONS,
-  LEAVE_POLICY_APPROVAL_MODE_OPTIONS,
   LEAVE_POLICY_SOURCE_LABELS,
   LeavePolicyDetail,
   LeavePolicyVersion,
@@ -15,6 +14,8 @@ export interface PolicyFact {
   readonly label: string;
   readonly value: string;
 }
+const USUAL_APPROVER = 'Their usual approver';
+
 /** Short approval wording that fits a KPI tile; the full sentence is in the Approval card. */
 const APPROVAL_SHORT: Readonly<Record<string, string | undefined>> = {
   any_one: 'Any one',
@@ -25,6 +26,8 @@ const APPROVAL_SHORT: Readonly<Record<string, string | undefined>> = {
 
 export interface PolicyRule extends PolicyFact {
   readonly note: string;
+  /** Something the policy's owner should fix. */
+  readonly warning?: string;
 }
 export interface PolicyRuleGroup {
   readonly id: string;
@@ -70,7 +73,7 @@ export class LeavePolicyDetailPanelComponent {
       },
       {
         label: 'Approval',
-        value: APPROVAL_SHORT[version.approvalMode] ?? this.approvalLabel(version),
+        value: this.approvalShort(version),
         icon: 'check-circle',
         tone: 'success',
       },
@@ -168,6 +171,7 @@ export class LeavePolicyDetailPanelComponent {
             label: 'Who approves',
             value: this.approvalLabel(version),
             note: this.approvalNote(version),
+            warning: this.approverWarning(version),
           },
         ],
       },
@@ -186,21 +190,39 @@ export class LeavePolicyDetailPanelComponent {
     return groups;
   }
 
+  /** Only one approver: there is nothing to say about how several decide together. */
+  private approvalShort(version: LeavePolicyVersion): string {
+    if (version.approvalMode !== 'none' && version.approvers.length < 2) return 'One approver';
+    return APPROVAL_SHORT[version.approvalMode] ?? version.approvalMode;
+  }
+
   private approvalLabel(version: LeavePolicyVersion): string {
-    return (
-      LEAVE_POLICY_APPROVAL_MODE_OPTIONS.find((o) => o.value === version.approvalMode)?.label ??
-      version.approvalMode
-    );
+    if (version.approvalMode === 'none') return 'No approval needed';
+    if (!version.approvers.length) return USUAL_APPROVER;
+    return version.approvers
+      .map((a) => (a.kind === 'usual' ? USUAL_APPROVER : (a.name ?? 'Unknown person')))
+      .join(version.approvalMode === 'in_order' ? ', then ' : ', ');
+  }
+
+  private approverWarning(version: LeavePolicyVersion): string {
+    const lapsed = version.approvers.filter((a) => !a.canApprove).map((a) => a.name ?? 'A person');
+    return lapsed.length
+      ? `${lapsed.join(' and ')} can no longer approve time off, so HR approves instead. Edit the policy to choose someone else.`
+      : '';
   }
 
   private approvalNote(version: LeavePolicyVersion): string {
+    if (version.approvalMode !== 'none' && version.approvers.length < 2)
+      return version.approvers[0]?.kind === 'person'
+        ? 'Every request under this policy goes to this person.'
+        : "The employee's manager, or their department head or HR when there is no manager.";
     switch (version.approvalMode) {
       case 'any_one':
-        return "One approval from any of the employee's approvers is enough.";
+        return 'One approval from any of them is enough.';
       case 'all_must_approve':
-        return 'Every approver has to approve before the time off is confirmed.';
+        return 'All of them have to approve before the time off is confirmed.';
       case 'in_order':
-        return 'Approvers approve one after another, in order.';
+        return 'They approve one after another, in this order.';
       case 'none':
         return 'Requests are approved automatically.';
       default:

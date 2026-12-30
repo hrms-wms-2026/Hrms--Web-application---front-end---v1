@@ -46,6 +46,11 @@
                 <span class="lpd-rule__label">{{ rule.label }}</span>
                 <span class="lpd-rule__value">{{ rule.value }}</span>
                 <span class="lpd-rule__note">{{ rule.note }}</span>
+                @if (rule.warning) {
+                  <span class="lpd-rule__warning" data-testid="approver-warning">{{
+                    rule.warning
+                  }}</span>
+                }
               </li>
             }
           </ul>

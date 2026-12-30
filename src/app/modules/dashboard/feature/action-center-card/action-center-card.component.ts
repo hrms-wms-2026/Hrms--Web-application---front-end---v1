@@ -1,3 +1,4 @@
+import { onInboxChanged } from '../../../../core/realtime/on-inbox-changed';
 import { WidgetEmptyComponent } from '../../../../shared/ui/widget-empty/widget-empty.component';
 import {
   ChangeDetectionStrategy,
@@ -225,6 +226,10 @@ export class ActionCenterCardComponent implements OnInit {
     effect(() => {
       const loading = this.loading();
       if (this.initialLoadStarted && !loading) this.settleInitialOnce();
+    });
+    // Someone else decided a request that was waiting here too: take it off the list.
+    onInboxChanged(() => {
+      if (this.showRail()) void this.store.load();
     });
   }
 

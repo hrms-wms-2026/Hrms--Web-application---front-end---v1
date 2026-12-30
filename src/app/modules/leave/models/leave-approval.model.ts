@@ -1,4 +1,5 @@
 import type { ApiSchema } from '../../../shared/api-types/api-schema';
+import type { LeavePolicyApprovalMode } from './leave-policy.model';
 import { LeaveRequestConflictSnapshotResponse } from './leave-request.model';
 
 /** Matches ONEVO.Application.Features.Leave.Approval.DTOs.Responses.* verbatim. */
@@ -73,6 +74,8 @@ export interface LeaveApprovalDetailResponse {
   canChangeDecision: boolean;
   /** True when the caller may tell others that this person is away (approved and not over yet). */
   canInformOthers?: boolean;
+  /** How several approvers decide, so the sheet can say who the request waits for. */
+  approvalMode?: LeavePolicyApprovalMode | null;
 }
 
 export interface InformPersonResponse {
