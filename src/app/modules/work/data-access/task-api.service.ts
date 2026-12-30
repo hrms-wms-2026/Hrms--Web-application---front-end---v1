@@ -7,25 +7,26 @@ import {
   CreateTaskRequestDto,
   CreateTaskStatusRequestDto,
   ClockInResponseDto,
-    ConvertTaskToSubtaskRequestDto,
-    DuplicateTaskRequestDto,
-    EditTaskRequestDto,
+  ConvertTaskToSubtaskRequestDto,
+  DuplicateTaskRequestDto,
+  EditTaskRequestDto,
   EditTaskStatusRequestDto,
   PendingUploadDto,
   PushTaskRequestDto,
   TaskStatusDto,
-  WorkTaskDto
+  WorkTaskDto,
 } from '../models/dto/task.dto';
 import { BulkTaskActionResponse, TaskStatusCategory, WorkTask } from '../models/task.model';
 import {
   CreateTaskCategoryRequestDto,
   EditTaskCategoryRequestDto,
-  TaskCategoryDto
+  TaskCategoryDto,
 } from '../models/dto/task-category.dto';
 import { PendingApprovalDto } from '../models/dto/work-approval.dto';
 import { TaskHistoryEntryDto } from '../models/dto/task-history.dto';
 
-export type PendingUploadPurpose = 'task_attachment' | 'task_description_image' | 'comment_attachment' | 'comment_description_image';
+export type PendingUploadPurpose =
+  'task_attachment' | 'task_description_image' | 'comment_attachment' | 'comment_description_image';
 
 @Injectable({ providedIn: 'root' })
 export class TaskApiService {
@@ -37,7 +38,10 @@ export class TaskApiService {
   }
 
   createStatus(projectId: string, request: CreateTaskStatusRequestDto): Observable<TaskStatusDto> {
-    return this.http.post<TaskStatusDto>(`${this.baseUrl}/projects/${projectId}/task-statuses`, request);
+    return this.http.post<TaskStatusDto>(
+      `${this.baseUrl}/projects/${projectId}/task-statuses`,
+      request,
+    );
   }
 
   editStatus(_projectId: string, id: string, request: EditTaskStatusRequestDto): Observable<void> {
@@ -56,8 +60,12 @@ export class TaskApiService {
     return this.http.get<WorkTaskDto[]>(`${this.baseUrl}/projects/${projectId}/tasks`);
   }
 
-  getTaskById(taskId: string): Observable<WorkTaskDto> {
-    return this.http.get<WorkTaskDto>(`${this.baseUrl}/tasks/${taskId}`);
+  /** `forEmployeeId`: a principal's task, read by their planning delegate (read-only task form). */
+  getTaskById(taskId: string, forEmployeeId?: string | null): Observable<WorkTaskDto> {
+    return this.http.get<WorkTaskDto>(
+      `${this.baseUrl}/tasks/${taskId}`,
+      forEmployeeId ? { params: { forEmployeeId } } : {},
+    );
   }
 
   getTaskHistory(taskId: string): Observable<TaskHistoryEntryDto[]> {
@@ -73,8 +81,14 @@ export class TaskApiService {
   }
 
   /** 201 = created (WorkTaskDto); 202 = sent for approval (PendingApprovalDto). */
-  createTask(objectiveId: string, request: CreateTaskRequestDto): Observable<WorkTaskDto | PendingApprovalDto> {
-    return this.http.post<WorkTaskDto | PendingApprovalDto>(`${this.baseUrl}/objectives/${objectiveId}/tasks`, request);
+  createTask(
+    objectiveId: string,
+    request: CreateTaskRequestDto,
+  ): Observable<WorkTaskDto | PendingApprovalDto> {
+    return this.http.post<WorkTaskDto | PendingApprovalDto>(
+      `${this.baseUrl}/objectives/${objectiveId}/tasks`,
+      request,
+    );
   }
 
   createSubtask(parentTaskId: string, request: CreateSubtaskRequestDto): Observable<WorkTaskDto> {
@@ -94,13 +108,25 @@ export class TaskApiService {
     return this.http.post<WorkTaskDto>(`${this.baseUrl}/tasks/${taskId}/duplicate`, request);
   }
 
-  convertToSubtask(taskId: string, request: ConvertTaskToSubtaskRequestDto): Observable<WorkTaskDto> {
-    return this.http.post<WorkTaskDto>(`${this.baseUrl}/tasks/${taskId}/convert-to-subtask`, request);
+  convertToSubtask(
+    taskId: string,
+    request: ConvertTaskToSubtaskRequestDto,
+  ): Observable<WorkTaskDto> {
+    return this.http.post<WorkTaskDto>(
+      `${this.baseUrl}/tasks/${taskId}/convert-to-subtask`,
+      request,
+    );
   }
 
   /** 200 = edited (WorkTaskDto); 202 = sent for approval (PendingApprovalDto). */
-  editTask(taskId: string, request: EditTaskRequestDto): Observable<WorkTaskDto | PendingApprovalDto> {
-    return this.http.patch<WorkTaskDto | PendingApprovalDto>(`${this.baseUrl}/tasks/${taskId}`, request);
+  editTask(
+    taskId: string,
+    request: EditTaskRequestDto,
+  ): Observable<WorkTaskDto | PendingApprovalDto> {
+    return this.http.patch<WorkTaskDto | PendingApprovalDto>(
+      `${this.baseUrl}/tasks/${taskId}`,
+      request,
+    );
   }
 
   clockIn(taskId: string): Observable<ClockInResponseDto> {
@@ -112,7 +138,9 @@ export class TaskApiService {
   }
 
   addClockingSessionReason(sessionId: string, reason: string): Observable<void> {
-    return this.http.patch<void>(`${this.baseUrl}/clocking-sessions/${sessionId}/reason`, { reason });
+    return this.http.patch<void>(`${this.baseUrl}/clocking-sessions/${sessionId}/reason`, {
+      reason,
+    });
   }
 
   addPercentageLogReason(logId: string, reason: string): Observable<void> {
@@ -132,23 +160,44 @@ export class TaskApiService {
   }
 
   bulkMoveStatus(taskIds: string[], newStatusId: string): Observable<BulkTaskActionResponse> {
-    return this.http.post<BulkTaskActionResponse>(`${this.baseUrl}/tasks/bulk/status`, { taskIds, newStatusId });
+    return this.http.post<BulkTaskActionResponse>(`${this.baseUrl}/tasks/bulk/status`, {
+      taskIds,
+      newStatusId,
+    });
   }
 
   bulkAssign(taskIds: string[], employeeId: string): Observable<BulkTaskActionResponse> {
-    return this.http.post<BulkTaskActionResponse>(`${this.baseUrl}/tasks/bulk/assign`, { taskIds, employeeId });
+    return this.http.post<BulkTaskActionResponse>(`${this.baseUrl}/tasks/bulk/assign`, {
+      taskIds,
+      employeeId,
+    });
   }
 
-  bulkSetPriority(taskIds: string[], priority: WorkTask['priority']): Observable<BulkTaskActionResponse> {
-    return this.http.post<BulkTaskActionResponse>(`${this.baseUrl}/tasks/bulk/priority`, { taskIds, priority });
+  bulkSetPriority(
+    taskIds: string[],
+    priority: WorkTask['priority'],
+  ): Observable<BulkTaskActionResponse> {
+    return this.http.post<BulkTaskActionResponse>(`${this.baseUrl}/tasks/bulk/priority`, {
+      taskIds,
+      priority,
+    });
   }
 
   bulkSetDueDate(taskIds: string[], dueDate: string | null): Observable<BulkTaskActionResponse> {
-    return this.http.post<BulkTaskActionResponse>(`${this.baseUrl}/tasks/bulk/due-date`, { taskIds, dueDate });
+    return this.http.post<BulkTaskActionResponse>(`${this.baseUrl}/tasks/bulk/due-date`, {
+      taskIds,
+      dueDate,
+    });
   }
 
-  bulkConvertToSubtask(taskIds: string[], newParentTaskId: string): Observable<BulkTaskActionResponse> {
-    return this.http.post<BulkTaskActionResponse>(`${this.baseUrl}/tasks/bulk/convert-to-subtask`, { taskIds, newParentTaskId });
+  bulkConvertToSubtask(
+    taskIds: string[],
+    newParentTaskId: string,
+  ): Observable<BulkTaskActionResponse> {
+    return this.http.post<BulkTaskActionResponse>(`${this.baseUrl}/tasks/bulk/convert-to-subtask`, {
+      taskIds,
+      newParentTaskId,
+    });
   }
 
   bulkDelete(taskIds: string[]): Observable<BulkTaskActionResponse> {
@@ -157,27 +206,54 @@ export class TaskApiService {
 
   getNotificationNavigation(
     relatedEntityType: string,
-    relatedEntityId: string
-  ): Observable<{ projectId: string; objectiveId: string; taskId: string | null; targetTab: 'board' | 'approvals' | 'tree' }> {
+    relatedEntityId: string,
+  ): Observable<{
+    projectId: string;
+    objectiveId: string;
+    taskId: string | null;
+    targetTab: 'board' | 'approvals' | 'tree';
+  }> {
     const params = new HttpParams()
       .set('relatedEntityType', relatedEntityType)
       .set('relatedEntityId', relatedEntityId);
-    return this.http.get<{ projectId: string; objectiveId: string; taskId: string | null; targetTab: 'board' | 'approvals' | 'tree' }>(
-      `${this.baseUrl}/notification-navigation`,
-      { params }
+    return this.http.get<{
+      projectId: string;
+      objectiveId: string;
+      taskId: string | null;
+      targetTab: 'board' | 'approvals' | 'tree';
+    }>(`${this.baseUrl}/notification-navigation`, { params });
+  }
+
+  reorderTaskStatuses(
+    projectId: string,
+    updates: {
+      statusId: string;
+      displayOrder: number;
+      visibility: string;
+      category: TaskStatusCategory;
+      color: string;
+    }[],
+  ): Observable<TaskStatusDto[]> {
+    return this.http.post<TaskStatusDto[]>(
+      `${this.baseUrl}/projects/${projectId}/task-statuses/reorder`,
+      { updates },
     );
   }
 
-  reorderTaskStatuses(projectId: string, updates: { statusId: string; displayOrder: number; visibility: string; category: TaskStatusCategory; color: string }[]): Observable<TaskStatusDto[]> {
-    return this.http.post<TaskStatusDto[]>(`${this.baseUrl}/projects/${projectId}/task-statuses/reorder`, { updates });
-  }
-
   getCategories(projectId: string): Observable<TaskCategoryDto[]> {
-    return this.http.get<TaskCategoryDto[]>(`${this.baseUrl}/projects/${projectId}/task-categories`);
+    return this.http.get<TaskCategoryDto[]>(
+      `${this.baseUrl}/projects/${projectId}/task-categories`,
+    );
   }
 
-  createCategory(projectId: string, request: CreateTaskCategoryRequestDto): Observable<TaskCategoryDto> {
-    return this.http.post<TaskCategoryDto>(`${this.baseUrl}/projects/${projectId}/task-categories`, request);
+  createCategory(
+    projectId: string,
+    request: CreateTaskCategoryRequestDto,
+  ): Observable<TaskCategoryDto> {
+    return this.http.post<TaskCategoryDto>(
+      `${this.baseUrl}/projects/${projectId}/task-categories`,
+      request,
+    );
   }
 
   editCategory(id: string, request: EditTaskCategoryRequestDto): Observable<void> {
@@ -188,8 +264,14 @@ export class TaskApiService {
     return this.http.delete<void>(`${this.baseUrl}/task-categories/${id}`);
   }
 
-  reorderTaskCategories(projectId: string, updates: { categoryId: string; displayOrder: number }[]): Observable<TaskCategoryDto[]> {
-    return this.http.post<TaskCategoryDto[]>(`${this.baseUrl}/projects/${projectId}/task-categories/reorder`, { updates });
+  reorderTaskCategories(
+    projectId: string,
+    updates: { categoryId: string; displayOrder: number }[],
+  ): Observable<TaskCategoryDto[]> {
+    return this.http.post<TaskCategoryDto[]>(
+      `${this.baseUrl}/projects/${projectId}/task-categories/reorder`,
+      { updates },
+    );
   }
 
   uploadPendingFile(file: File, purpose: PendingUploadPurpose): Observable<PendingUploadDto> {

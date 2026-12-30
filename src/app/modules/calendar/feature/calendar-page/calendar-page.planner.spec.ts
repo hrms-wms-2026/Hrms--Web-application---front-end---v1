@@ -121,8 +121,14 @@ describe('CalendarPageComponent planner layer', () => {
     };
   }
 
+  /** The forEmployeeId of each planner range read, in order (null = my own). */
+  let rangeFor: (string | null)[] = [];
+  /** The forEmployeeId of each Focus read (null = my own). */
+  let focusFor: (string | null)[] = [];
+
   function answerRange(req: TestRequest): void {
     rangeReads++;
+    rangeFor.push(req.request.params.get('forEmployeeId'));
     const days: PlannerRangeDay[] = datesBetween(
       req.request.params.get('from')!,
       req.request.params.get('to')!,
@@ -150,7 +156,12 @@ describe('CalendarPageComponent planner layer', () => {
     for (let i = 0; i < 4; i++) {
       await new Promise((resolve) => setTimeout(resolve));
       http.match((r) => r.url === `${base}/me/range`).forEach(answerRange);
-      http.match(`${base}/me/focus`).forEach((r) => r.flush(focus));
+      http
+        .match((r) => r.url === `${base}/me/focus`)
+        .forEach((r) => {
+          focusFor.push(r.request.params.get('forEmployeeId'));
+          r.flush(focus);
+        });
       http
         .match((r) => r.url === `${base}/me`)
         .forEach((r) =>
@@ -1071,6 +1082,269 @@ describe('CalendarPageComponent planner layer', () => {
       await setupAt('/?scope=team&date=2026-11-05&person=e1');
       await settle();
       expect(http.match((r) => r.url === `${base}/employees/e1/range`).length).toBe(1);
+    });
+  });
+
+  describe("a principal's calendar (meeting delegates, 2026-11-10)", () => {
+    const principalsUrl = `${environment.apiUrl}/meetings/delegates/principals`;
+    const answerPrincipals = (rows: { employeeId: string; name: string }[]) =>
+      http.match(principalsUrl).forEach((r) => r.flush(rows));
+    const page = () => fixture.componentInstance;
+    const store = () =>
+      TestBed.inject(CalendarEventStore) as unknown as { loadEvents: ReturnType<typeof vi.fn> };
+
+    async function asDelegateOf(): Promise<void> {
+      setup();
+      answerPrincipals([{ employeeId: 'ceo', name: 'Asha Perera' }]);
+      await settle();
+      rangeFor = [];
+      store().loadEvents.mockClear();
+    }
+
+    it('the selector is hidden for someone with no principals', async () => {
+      setup();
+      answerPrincipals([]);
+      await settle();
+
+      expect(q('calendar-viewing-for')).toBeNull();
+    });
+
+    it('choosing a principal reloads the calendar and planner for them', async () => {
+      await asDelegateOf();
+      expect(selectDisplayText(q('calendar-viewing-for')!)).toBe('My calendar');
+
+      const option = openSelect(q('calendar-viewing-for')!, () => fixture.detectChanges()).find(
+        (o) => o.textContent?.trim() === "Asha Perera's calendar",
+      );
+      option!.click();
+      await settle();
+
+      expect(page().viewingFor()).toBe('ceo');
+      expect(store().loadEvents).toHaveBeenCalledWith(
+        expect.any(String),
+        expect.any(String),
+        'ceo',
+      );
+      expect(rangeFor).toContain('ceo');
+    });
+
+    it("a principal's planner is read-only and has no Task list", async () => {
+      await asDelegateOf();
+
+      page().viewFor('ceo');
+      await settle();
+
+      expect(page().plannerEditable().size).toBe(0);
+      expect(page().taskListOn()).toBe(false);
+    });
+
+    it("on a principal's calendar the popover offers only the meeting tab", async () => {
+      await asDelegateOf();
+      page().viewFor('ceo');
+      await settle();
+
+      page().onNewEvent();
+      fixture.detectChanges();
+
+      expect(page().createTabs()).toEqual(['meeting']);
+    });
+
+    it('a meeting created there is sent with organizerEmployeeId', async () => {
+      await asDelegateOf();
+      page().viewFor('ceo');
+      await settle();
+      page().onNewEvent();
+      fixture.detectChanges();
+      await fixture.whenStable();
+      fixture.detectChanges();
+
+      const form = fixture.debugElement.query(By.directive(MeetingFormModalComponent))
+        .componentInstance as MeetingFormModalComponent;
+      expect(form.buildCreateRequest().organizerEmployeeId).toBe('ceo');
+    });
+
+    it("a principal's own (non-meeting) event does not open the edit form there, and a meeting opens its drawer", async () => {
+      await asDelegateOf();
+      page().viewFor('ceo');
+      await settle();
+      events.set([
+        {
+          id: 'ev1',
+          title: 'Dentist',
+          startDate: '2026-11-03T05:00:00Z',
+          endDate: '2026-11-03T06:00:00Z',
+          isAllDay: false,
+          itemKind: 'event',
+          participants: null,
+        } as CalendarEventResponse,
+        {
+          id: 'm1',
+          title: 'Board',
+          startDate: '2026-11-03T07:00:00Z',
+          endDate: '2026-11-03T08:00:00Z',
+          isAllDay: false,
+          itemKind: 'meeting',
+          meetingSeriesId: 's1',
+          originalStart: '2026-11-03T07:00:00Z',
+          participants: null,
+        } as CalendarEventResponse,
+      ]);
+
+      page().openEdit('ev1');
+      expect(page().formOpen()).toBe(false);
+
+      page().openEdit('m1');
+      expect(page().openMeeting()).toEqual({
+        seriesId: 's1',
+        originalStart: '2026-11-03T07:00:00Z',
+      });
+    });
+
+    // Delegate task planning (2026-11-11): with "Can also plan my tasks", the principal's planner is plannable.
+
+    async function asPlanningDelegateOf(
+      blocks?: (date: string) => PlannerRangeBlockView[],
+    ): Promise<void> {
+      setup();
+      if (blocks) blocksFor = blocks;
+      answerPrincipals([{ employeeId: 'ceo', name: 'Asha Perera', canPlanTasks: true } as never]);
+      await settle();
+      page().viewFor('ceo');
+      await settle();
+    }
+
+    it("a planning delegate sees the principal's Task list", async () => {
+      focusFor = [];
+      await asPlanningDelegateOf();
+
+      expect(focusFor).toContain('ceo');
+      expect(page().taskListOn()).toBe(true);
+    });
+
+    it("a planning delegate's editable days are the principal's", async () => {
+      await asPlanningDelegateOf();
+
+      expect(page().plannerEditable().size).toBeGreaterThan(0);
+    });
+
+    it('a block planned there is sent with forEmployeeId', async () => {
+      await asPlanningDelegateOf();
+
+      void page().planner.createBlock('t1', '2026-11-03T09:00:00Z', '2026-11-03T10:00:00Z');
+      const req = http.expectOne((r) => r.method === 'POST' && r.url === `${base}/me/blocks`);
+
+      expect(req.request.params.get('forEmployeeId')).toBe('ceo');
+    });
+
+    it("a move sends the block's version as expectedVersion", async () => {
+      await asPlanningDelegateOf((date) => [
+        { ...block('b1', date, '09:00', '10:00'), version: 'v-b1' },
+      ]);
+
+      void page().planner.moveBlock('b1', '2026-11-03T11:00:00Z', '2026-11-03T12:00:00Z');
+      const req = http.expectOne((r) => r.method === 'PATCH' && r.url === `${base}/me/blocks/b1`);
+
+      expect([req.request.params.get('forEmployeeId'), req.request.body.expectedVersion]).toEqual([
+        'ceo',
+        'v-b1',
+      ]);
+    });
+
+    it('a 409 says the block changed and reloads the range', async () => {
+      await asPlanningDelegateOf();
+      rangeFor = [];
+
+      const moved = page().planner.moveBlock('b1', '2026-11-03T11:00:00Z', '2026-11-03T12:00:00Z');
+      http
+        .expectOne((r) => r.method === 'PATCH')
+        .flush({ code: 'planner_block_changed' }, { status: 409, statusText: 'Conflict' });
+      await moved;
+      await settle();
+
+      expect(notify.error).toHaveBeenCalledWith(
+        'This block was changed by someone else. Refresh and try again.',
+      );
+      expect(rangeFor).toContain('ceo');
+    });
+
+    it('a 404 on a write reloads principals and falls back', async () => {
+      await asPlanningDelegateOf();
+
+      const removed = page().planner.removeBlock('b1');
+      http
+        .expectOne((r) => r.method === 'DELETE')
+        .flush({ code: 'planner_not_found' }, { status: 404, statusText: 'Not Found' });
+      await removed;
+      await settle();
+      answerPrincipals([]);
+      await settle();
+
+      expect(page().viewingFor()).toBeNull();
+      expect(notify.warning).toHaveBeenCalledWith('You can no longer plan for Asha Perera.');
+    });
+
+    it('a block with plannedByName shows Planned by <name>', async () => {
+      await asPlanningDelegateOf((date) => [
+        { ...block(`b-${date}`, date, '09:00', '10:00'), plannedByName: 'Sara Fernando' },
+      ]);
+
+      expect(fixture.nativeElement.textContent).toContain('Planned by Sara Fernando');
+    });
+
+    it("a principal's task opens read-only for a planning delegate", async () => {
+      await asPlanningDelegateOf();
+      const navigate = vi.spyOn(TestBed.inject(Router), 'navigate');
+      projects.loadProject.mockClear();
+      projects.loadMyMilestones.mockClear();
+
+      await page().openTask('p1', 't1');
+
+      expect(projects.loadProject).toHaveBeenCalledWith('p1', 'ceo');
+      expect(projects.loadMyMilestones).not.toHaveBeenCalled();
+      expect(page().openedTask()).toEqual({
+        projectId: 'p1',
+        taskId: 't1',
+        actingFor: 'ceo',
+        actingForName: 'Asha Perera',
+      });
+      expect(navigate).not.toHaveBeenCalled();
+    });
+
+    it("a principal's task that cannot be read says so and opens nothing", async () => {
+      await asPlanningDelegateOf();
+      const navigate = vi.spyOn(TestBed.inject(Router), 'navigate');
+      projects.loadProject.mockImplementationOnce(async () => {
+        projectError.set('not found');
+      });
+
+      await page().openTask('p1', 't1');
+
+      expect(page().openedTask()).toBeNull();
+      expect(navigate).not.toHaveBeenCalled();
+      expect(notify.error).toHaveBeenCalledWith('This task is not available.');
+    });
+
+    it("the popover still offers only Meeting on a principal's calendar", async () => {
+      await asPlanningDelegateOf();
+
+      page().onNewEvent();
+      fixture.detectChanges();
+
+      expect(page().createTabs()).toEqual(['meeting']);
+    });
+
+    it('back on my calendar, loads are my own again', async () => {
+      await asDelegateOf();
+      page().viewFor('ceo');
+      await settle();
+      rangeFor = [];
+      store().loadEvents.mockClear();
+
+      page().viewFor(null);
+      await settle();
+
+      expect(store().loadEvents).toHaveBeenCalledWith(expect.any(String), expect.any(String), null);
+      expect(rangeFor.every((f) => f === null)).toBe(true);
     });
   });
 });

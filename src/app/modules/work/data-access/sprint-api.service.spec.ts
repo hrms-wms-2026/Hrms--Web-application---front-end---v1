@@ -10,7 +10,7 @@ describe('SprintApiService', () => {
 
   beforeEach(() => {
     TestBed.configureTestingModule({
-      providers: [SprintApiService, provideHttpClient(), provideHttpClientTesting()]
+      providers: [SprintApiService, provideHttpClient(), provideHttpClientTesting()],
     });
     service = TestBed.inject(SprintApiService);
     httpMock = TestBed.inject(HttpTestingController);
@@ -20,7 +20,9 @@ describe('SprintApiService', () => {
 
   it('getByObjective requests the activeOnly query param', () => {
     service.getByObjective('obj-1', true).subscribe();
-    const req = httpMock.expectOne(`${environment.apiUrl}/work/objectives/obj-1/sprints?activeOnly=true`);
+    const req = httpMock.expectOne(
+      `${environment.apiUrl}/work/objectives/obj-1/sprints?activeOnly=true`,
+    );
     expect(req.request.method).toBe('GET');
     req.flush([]);
   });
@@ -49,7 +51,9 @@ describe('SprintApiService', () => {
   });
 
   it('start posts dates and goal to the start endpoint', () => {
-    service.start('sp-1', { startDate: '2026-09-21', endDate: '2026-10-02', goal: 'Goal' }).subscribe();
+    service
+      .start('sp-1', { startDate: '2026-09-21', endDate: '2026-10-02', goal: 'Goal' })
+      .subscribe();
     const req = httpMock.expectOne(`${environment.apiUrl}/work/sprints/sp-1/start`);
     expect(req.request.method).toBe('POST');
     req.flush({});
@@ -70,9 +74,27 @@ describe('SprintApiService', () => {
   });
 
   it('edit returns PendingApprovalDto on 202', () => {
-    service.edit('sp-1', { name: 'Renamed', goal: null }).subscribe((res) => expect(res).toEqual({ approvalRequestId: 'ar-1' }));
+    service
+      .edit('sp-1', { name: 'Renamed', goal: null })
+      .subscribe((res) => expect(res).toEqual({ approvalRequestId: 'ar-1' }));
     const req = httpMock.expectOne(`${environment.apiUrl}/work/sprints/sp-1`);
     expect(req.request.method).toBe('PATCH');
     req.flush({ approvalRequestId: 'ar-1' }, { status: 202, statusText: 'Accepted' });
+  });
+
+  it("getByProject reads a principal's sprints only when forEmployeeId is given", () => {
+    service.getByProject('p-1').subscribe();
+    expect(
+      httpMock
+        .expectOne((r) => r.url === `${environment.apiUrl}/work/projects/p-1/sprints`)
+        .request.params.has('forEmployeeId'),
+    ).toBe(false);
+
+    service.getByProject('p-1', 'ceo').subscribe();
+    expect(
+      httpMock
+        .expectOne((r) => r.url === `${environment.apiUrl}/work/projects/p-1/sprints`)
+        .request.params.get('forEmployeeId'),
+    ).toBe('ceo');
   });
 });
