@@ -10,7 +10,9 @@ import { TIME_OFF_SETTINGS_TABS } from './ui/time-off-settings-tabs/time-off-set
  */
 export const firstTimeOffSettingsTab: CanActivateFn = () => {
   const permissions = inject(PermissionService);
-  const tab = TIME_OFF_SETTINGS_TABS.find((candidate) => permissions.hasAnyPermission(candidate.permissions));
+  const tab = TIME_OFF_SETTINGS_TABS.find((candidate) =>
+    permissions.hasAnyPermission(candidate.permissions),
+  );
   return inject(Router).createUrlTree(tab ? ['/settings/time-off', tab.path] : ['/time-off']);
 };
 
@@ -22,38 +24,63 @@ export const TIME_OFF_SETTINGS_ROUTES: Routes = [
   { path: '', pathMatch: 'full', canActivate: [firstTimeOffSettingsTab], children: [] },
   {
     path: 'types',
-    loadComponent: () => import('./feature/leave-types-management/leave-types-management.component').then((m) => m.LeaveTypesManagementComponent),
+    loadComponent: () =>
+      import('./feature/leave-types-management/leave-types-management.component').then(
+        (m) => m.LeaveTypesManagementComponent,
+      ),
     canActivate: [permissionGuard],
-    data: { title: 'Leave Types', permissions: permissionsFor('types') }
+    data: { title: 'Time Off Types', permissions: permissionsFor('types') },
   },
   {
     path: 'policies',
-    loadComponent: () => import('./feature/policy-management/policy-management.component').then((m) => m.PolicyManagementComponent),
+    loadComponent: () =>
+      import('./feature/policy-management/policy-management.component').then(
+        (m) => m.PolicyManagementComponent,
+      ),
     canActivate: [permissionGuard],
-    data: { title: 'Leave Policies', permissions: permissionsFor('policies') }
+    data: { title: 'Time Off Policies', permissions: permissionsFor('policies') },
+  },
+  {
+    path: 'approvers',
+    loadComponent: () =>
+      import('./feature/approver-map/approver-map.component').then((m) => m.ApproverMapComponent),
+    canActivate: [permissionGuard],
+    data: { title: 'Who approves', permissions: permissionsFor('approvers') },
   },
   {
     path: 'entitlements',
-    loadComponent: () => import('./feature/entitlements-management/entitlements-management.component').then((m) => m.EntitlementsManagementComponent),
+    loadComponent: () =>
+      import('./feature/entitlements-management/entitlements-management.component').then(
+        (m) => m.EntitlementsManagementComponent,
+      ),
     canActivate: [permissionGuard],
-    data: { title: 'Entitlements', permissions: permissionsFor('entitlements') }
+    data: { title: 'Entitlements', permissions: permissionsFor('entitlements') },
   },
   {
     path: 'holidays',
-    loadComponent: () => import('./feature/holidays-management/holidays-management.component').then((m) => m.HolidaysManagementComponent),
+    loadComponent: () =>
+      import('./feature/holidays-management/holidays-management.component').then(
+        (m) => m.HolidaysManagementComponent,
+      ),
     canActivate: [permissionGuard],
-    data: { title: 'Holidays', permissions: permissionsFor('holidays') }
+    data: { title: 'Holidays', permissions: permissionsFor('holidays') },
   },
   {
     path: 'blackouts',
-    loadComponent: () => import('./feature/blackout-days-management/blackout-days-management.component').then((m) => m.BlackoutDaysManagementComponent),
+    loadComponent: () =>
+      import('./feature/blackout-days-management/blackout-days-management.component').then(
+        (m) => m.BlackoutDaysManagementComponent,
+      ),
     canActivate: [permissionGuard],
-    data: { title: 'Blackout days', permissions: permissionsFor('blackouts') }
+    data: { title: 'Blackout days', permissions: permissionsFor('blackouts') },
   },
   {
     path: 'requests',
-    loadComponent: () => import('./feature/requests-list/requests-list.component').then((m) => m.RequestsListComponent),
+    loadComponent: () =>
+      import('./feature/requests-list/requests-list.component').then(
+        (m) => m.RequestsListComponent,
+      ),
     canActivate: [permissionGuard],
-    data: { title: 'All Requests', permissions: permissionsFor('requests') }
-  }
+    data: { title: 'All Requests', permissions: permissionsFor('requests') },
+  },
 ];

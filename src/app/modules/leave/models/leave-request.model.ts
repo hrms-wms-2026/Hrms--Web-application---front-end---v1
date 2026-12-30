@@ -1,4 +1,5 @@
 import type { ApiSchema } from '../../../shared/api-types/api-schema';
+import type { LeavePolicyApprovalMode } from './leave-policy.model';
 /** Matches ONEVO.Application.Features.Leave.Request.DTOs.Responses.* verbatim. */
 export interface LeaveRequestBalanceImpactResponse {
   currentRemainingHours: number;
@@ -51,6 +52,8 @@ export interface LeaveRequestResponse {
   approvers: LeaveRequestApproverResponse[];
   conflictSnapshot: LeaveRequestConflictSnapshotResponse;
   createdAt: string;
+  /** How several approvers decide; only the preview sends it. */
+  approvalMode?: LeavePolicyApprovalMode | null;
 }
 
 export interface LeaveRequestListItemResponse {

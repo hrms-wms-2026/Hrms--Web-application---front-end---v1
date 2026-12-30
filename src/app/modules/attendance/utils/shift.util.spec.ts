@@ -63,7 +63,7 @@ describe('shift.util', () => {
     ]);
     const leave = cell({ state: 'leave' });
     expect([cellTitle(leave), cellDetail(leave), cellTone(leave)]).toEqual([
-      'Leave',
+      'Time off',
       'Approved',
       'amber',
     ]);

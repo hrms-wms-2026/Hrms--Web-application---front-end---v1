@@ -3,7 +3,10 @@ import { of } from 'rxjs';
 import { vi } from 'vitest';
 import { PeopleApiService } from '../../../people/data-access/people-api.service';
 import { CalendarEventResponse } from '../../models/calendar-event.model';
-import { PlannerRangeBlockView, PlannerWorkWindow } from '../../../work/planner/models/planner.models';
+import {
+  PlannerRangeBlockView,
+  PlannerWorkWindow,
+} from '../../../work/planner/models/planner.models';
 import { PlannerDragService } from '../../state/planner-drag.service';
 import { CalendarHourGridComponent } from './calendar-hour-grid.component';
 
@@ -13,29 +16,70 @@ const TODAY = '2026-11-02';
 const PAST = '2026-11-01';
 const at = (date: string, hhmm: string) => `${date}T${hhmm}:00Z`;
 
-function block(id: string, date: string, from: string, to: string, extra: Partial<PlannerRangeBlockView> = {}): PlannerRangeBlockView {
+function block(
+  id: string,
+  date: string,
+  from: string,
+  to: string,
+  extra: Partial<PlannerRangeBlockView> = {},
+): PlannerRangeBlockView {
   const minutes = (Date.parse(at(date, to)) - Date.parse(at(date, from))) / 60000;
   return {
-    id, taskId: `task-${id}`, projectId: 'p1', taskTitle: `Block ${id}`, startAt: at(date, from), endAt: at(date, to),
-    plannedMinutes: minutes, actualMinutes: 15, stillAssigned: true, ...extra,
+    id,
+    taskId: `task-${id}`,
+    projectId: 'p1',
+    taskTitle: `Block ${id}`,
+    startAt: at(date, from),
+    endAt: at(date, to),
+    plannedMinutes: minutes,
+    actualMinutes: 15,
+    stillAssigned: true,
+    ...extra,
   };
 }
 
 function meeting(id: string, date: string, from: string, to: string): CalendarEventResponse {
   return {
-    id, title: id, description: null, startDate: at(date, from), endDate: at(date, to), sourceType: 'manual', color: null,
-    recurrence: 'none', isAllDay: false, timezone: 'UTC', eventStatus: null, isPrivate: false, location: null, meetingLink: null,
-    externalSource: null, createdById: 'u1', isRecurringOccurrence: false, recurrenceMasterId: null, originalStart: null,
-    participants: null, itemKind: 'meeting',
+    id,
+    title: id,
+    description: null,
+    startDate: at(date, from),
+    endDate: at(date, to),
+    sourceType: 'manual',
+    color: null,
+    recurrence: 'none',
+    isAllDay: false,
+    timezone: 'UTC',
+    eventStatus: null,
+    isPrivate: false,
+    location: null,
+    meetingLink: null,
+    externalSource: null,
+    createdById: 'u1',
+    isRecurringOccurrence: false,
+    recurrenceMasterId: null,
+    originalStart: null,
+    participants: null,
+    itemKind: 'meeting',
   } as CalendarEventResponse;
 }
 
 const window9to17: PlannerWorkWindow = {
-  workStart: '09:00:00', workEnd: '17:00:00', breakMinutes: 60, breakStart: '12:30:00', isWorkingDay: true, workingMinutes: 420,
+  workStart: '09:00:00',
+  workEnd: '17:00:00',
+  breakMinutes: 60,
+  breakStart: '12:30:00',
+  isWorkingDay: true,
+  workingMinutes: 420,
 };
 
 const ptr = (type: string, clientX: number, clientY: number): Event => {
-  const e = new Event(type, { bubbles: true }) as Event & { button: number; clientX: number; clientY: number; pointerId: number };
+  const e = new Event(type, { bubbles: true }) as Event & {
+    button: number;
+    clientX: number;
+    clientY: number;
+    pointerId: number;
+  };
   e.button = 0;
   e.clientX = clientX;
   e.clientY = clientY;
@@ -47,16 +91,28 @@ describe('CalendarHourGridComponent planner layer', () => {
   let fixture: ReturnType<typeof TestBed.createComponent<CalendarHourGridComponent>>;
   let drag: PlannerDragService;
   const q = (sel: string): HTMLElement | null => fixture.nativeElement.querySelector(sel);
-  const qa = (sel: string): HTMLElement[] => Array.from(fixture.nativeElement.querySelectorAll(sel));
+  const qa = (sel: string): HTMLElement[] =>
+    Array.from(fixture.nativeElement.querySelectorAll(sel));
 
-  function render(blocks: Record<string, PlannerRangeBlockView[]>, events: CalendarEventResponse[] = []): void {
+  function render(
+    blocks: Record<string, PlannerRangeBlockView[]>,
+    events: CalendarEventResponse[] = [],
+  ): void {
     fixture.componentRef.setInput('events', events);
     fixture.componentRef.setInput('blocks', new Map(Object.entries(blocks)));
     fixture.detectChanges();
     // jsdom has no layout: column i spans x [i*100, i*100+100) and 1px == 1 minute over a 1440px day.
     qa('[data-testid="calendar-hour-day-column"]').forEach((col, i) => {
       vi.spyOn(col, 'getBoundingClientRect').mockReturnValue({
-        top: 0, bottom: 1440, left: i * 100, right: i * 100 + 100, width: 100, height: 1440, x: i * 100, y: 0, toJSON: () => ({}),
+        top: 0,
+        bottom: 1440,
+        left: i * 100,
+        right: i * 100 + 100,
+        width: 100,
+        height: 1440,
+        x: i * 100,
+        y: 0,
+        toJSON: () => ({}),
       } as DOMRect);
       Object.defineProperty(col, 'scrollHeight', { value: 1440, configurable: true });
     });
@@ -65,7 +121,14 @@ describe('CalendarHourGridComponent planner layer', () => {
   beforeEach(async () => {
     await TestBed.configureTestingModule({
       imports: [CalendarHourGridComponent],
-      providers: [{ provide: PeopleApiService, useValue: { getEmployeeIdentity: vi.fn((id: string) => of({ id, name: id, avatarFileId: null })) } }],
+      providers: [
+        {
+          provide: PeopleApiService,
+          useValue: {
+            getEmployeeIdentity: vi.fn((id: string) => of({ id, name: id, avatarFileId: null })),
+          },
+        },
+      ],
     }).compileComponents();
     drag = TestBed.inject(PlannerDragService);
     drag.end();
@@ -73,22 +136,40 @@ describe('CalendarHourGridComponent planner layer', () => {
     fixture.componentRef.setInput('days', [PAST, TODAY]);
     fixture.componentRef.setInput('timezone', 'UTC');
     fixture.componentRef.setInput('editableDates', new Set([TODAY]));
-    fixture.componentRef.setInput('workWindows', new Map([[TODAY, window9to17], [PAST, window9to17]]));
+    fixture.componentRef.setInput(
+      'workWindows',
+      new Map([
+        [TODAY, window9to17],
+        [PAST, window9to17],
+      ]),
+    );
   });
 
-  it('draws "Pending leave" outlined and "Leave" solid, with different labels', () => {
+  it('draws "Pending time off" outlined and "Time off" solid, with different labels', () => {
     fixture.componentRef.setInput('leaves', [
-      { id: 'l1', startAt: `${TODAY}T09:00:00Z`, endAt: `${TODAY}T11:00:00Z`, status: 'pending', typeName: 'Annual' },
-      { id: 'l2', startAt: `${TODAY}T13:00:00Z`, endAt: `${TODAY}T14:00:00Z`, status: 'approved', typeName: 'Annual' },
+      {
+        id: 'l1',
+        startAt: `${TODAY}T09:00:00Z`,
+        endAt: `${TODAY}T11:00:00Z`,
+        status: 'pending',
+        typeName: 'Annual',
+      },
+      {
+        id: 'l2',
+        startAt: `${TODAY}T13:00:00Z`,
+        endAt: `${TODAY}T14:00:00Z`,
+        status: 'approved',
+        typeName: 'Annual',
+      },
     ]);
     render({});
 
     const [pending, approved] = qa('[data-testid="planner-leave"]');
-    expect(pending.textContent!.trim()).toBe('Pending leave');
+    expect(pending.textContent!.trim()).toBe('Pending time off');
     expect(pending.classList.contains('planner-leave--pending')).toBe(true);
     expect(pending.style.top).toBe(`${(540 / 1440) * 100}%`);
     expect(pending.style.height).toBe(`${(120 / 1440) * 100}%`);
-    expect(approved.textContent!.trim()).toBe('Leave');
+    expect(approved.textContent!.trim()).toBe('Time off');
     expect(approved.classList.contains('planner-leave--pending')).toBe(false);
   });
 
@@ -109,18 +190,34 @@ describe('CalendarHourGridComponent planner layer', () => {
     const el = q('[data-testid="planner-block"]')!;
     expect(el.querySelector('[data-testid="planner-block-accent"]')).not.toBeNull();
     expect(el.querySelector('[data-testid="block-time"]')!.textContent).toContain('09:00–10:30');
-    expect(el.querySelector('[data-testid="planner-block-project"]')!.textContent!.trim()).toBe('Portal');
+    expect(el.querySelector('[data-testid="planner-block-project"]')!.textContent!.trim()).toBe(
+      'Portal',
+    );
   });
 
   it('a block takes its kind: data-kind, the kind colour on its bar, the icon, and "category · project" below', () => {
-    render({ [TODAY]: [block('a', TODAY, '09:00', '10:30', { projectName: 'Portal', categoryName: 'bug', categoryKind: 'bug' })] });
+    render({
+      [TODAY]: [
+        block('a', TODAY, '09:00', '10:30', {
+          projectName: 'Portal',
+          categoryName: 'bug',
+          categoryKind: 'bug',
+        }),
+      ],
+    });
 
     const el = q('[data-testid="planner-block"]')!;
     expect(el.getAttribute('data-kind')).toBe('bug');
-    expect(el.querySelector('[data-testid="planner-block-accent"]')!.className).toContain('bg-red-600');
+    expect(el.querySelector('[data-testid="planner-block-accent"]')!.className).toContain(
+      'bg-red-600',
+    );
     expect(el.className).toContain('bg-red-50');
-    expect(el.querySelector('[data-testid="task-kind-icon"]')!.getAttribute('data-kind')).toBe('bug');
-    expect(el.querySelector('[data-testid="planner-block-project"]')!.textContent!.trim()).toBe('bug · Portal');
+    expect(el.querySelector('[data-testid="task-kind-icon"]')!.getAttribute('data-kind')).toBe(
+      'bug',
+    );
+    expect(el.querySelector('[data-testid="planner-block-project"]')!.textContent!.trim()).toBe(
+      'bug · Portal',
+    );
   });
 
   it('a block with no category is a plain task, and shows just its project', () => {
@@ -128,7 +225,9 @@ describe('CalendarHourGridComponent planner layer', () => {
 
     const el = q('[data-testid="planner-block"]')!;
     expect(el.getAttribute('data-kind')).toBe('task');
-    expect(el.querySelector('[data-testid="planner-block-project"]')!.textContent!.trim()).toBe('Portal');
+    expect(el.querySelector('[data-testid="planner-block-project"]')!.textContent!.trim()).toBe(
+      'Portal',
+    );
   });
 
   it('a block from an older API without a project name draws no project line', () => {
@@ -138,8 +237,14 @@ describe('CalendarHourGridComponent planner layer', () => {
   });
 
   it('a meeting block shows its time, title, location and its people as avatars', () => {
-    const m = { ...meeting('Product review', TODAY, '14:00', '15:00'), location: 'Room 4',
-      participants: [{ employeeId: 'e1', employeeName: 'A', responseStatus: 'accepted' }, { employeeId: 'e2', employeeName: 'B', responseStatus: 'pending' }] };
+    const m = {
+      ...meeting('Product review', TODAY, '14:00', '15:00'),
+      location: 'Room 4',
+      participants: [
+        { employeeId: 'e1', employeeName: 'A', responseStatus: 'accepted' },
+        { employeeId: 'e2', employeeName: 'B', responseStatus: 'pending' },
+      ],
+    };
     const opened = vi.fn();
     fixture.componentInstance.eventClick.subscribe(opened);
     render({}, [m as CalendarEventResponse]);
@@ -171,15 +276,21 @@ describe('CalendarHourGridComponent planner layer', () => {
   it('tints the overlapping part amber and offers Move after, only when a meeting overlaps', () => {
     const spy = vi.fn();
     fixture.componentInstance.blockMoveAfter.subscribe(spy);
-    render({ [TODAY]: [block('a', TODAY, '09:00', '10:30'), block('b', TODAY, '14:00', '15:00')] },
-      [meeting('Sprint sync', TODAY, '10:00', '11:00')]);
+    render(
+      { [TODAY]: [block('a', TODAY, '09:00', '10:30'), block('b', TODAY, '14:00', '15:00')] },
+      [meeting('Sprint sync', TODAY, '10:00', '11:00')],
+    );
 
     expect(qa('[data-testid="planner-overlap"]').length).toBe(1);
     const pill = q('[data-testid="planner-overlap-pill"]')!;
     expect(pill.textContent).toContain('Overlaps Sprint sync · Move after');
     pill.click();
 
-    expect(spy).toHaveBeenCalledWith({ block: expect.objectContaining({ id: 'a' }), date: TODAY, afterMinute: 660 });
+    expect(spy).toHaveBeenCalledWith({
+      block: expect.objectContaining({ id: 'a' }),
+      date: TODAY,
+      afterMinute: 660,
+    });
   });
 
   it('moves a block two slots down by dragging it', () => {
@@ -191,7 +302,12 @@ describe('CalendarHourGridComponent planner layer', () => {
     document.dispatchEvent(ptr('pointermove', 150, 620));
     document.dispatchEvent(ptr('pointerup', 150, 620));
 
-    expect(spy).toHaveBeenCalledWith({ blockId: 'a', date: TODAY, startMinutes: 600, endMinutes: 660 });
+    expect(spy).toHaveBeenCalledWith({
+      blockId: 'a',
+      date: TODAY,
+      startMinutes: 600,
+      endMinutes: 660,
+    });
   });
 
   it('a press without movement opens the block instead', () => {
@@ -217,7 +333,12 @@ describe('CalendarHourGridComponent planner layer', () => {
     document.dispatchEvent(ptr('pointermove', 150, 630));
     document.dispatchEvent(ptr('pointerup', 150, 630));
 
-    expect(spy).toHaveBeenCalledWith({ blockId: 'a', date: TODAY, startMinutes: 540, endMinutes: 630 });
+    expect(spy).toHaveBeenCalledWith({
+      blockId: 'a',
+      date: TODAY,
+      startMinutes: 540,
+      endMinutes: 630,
+    });
   });
 
   it('drops a dragged Focus task sized to its estimate, but not onto another block', () => {
@@ -233,7 +354,12 @@ describe('CalendarHourGridComponent planner layer', () => {
     document.dispatchEvent(ptr('pointerup', 150, 600));
 
     // 10:00 + 3h would run into the 13:00 block, so the drop stops there.
-    expect(spy).toHaveBeenCalledWith({ taskId: 't9', date: TODAY, startMinutes: 600, endMinutes: 780 });
+    expect(spy).toHaveBeenCalledWith({
+      taskId: 't9',
+      date: TODAY,
+      startMinutes: 600,
+      endMinutes: 780,
+    });
 
     spy.mockClear();
     drag.dragging.set({ taskId: 't9', projectId: 'p1', title: 'Payroll export fix', minutes: 60 });
@@ -263,47 +389,85 @@ describe('CalendarHourGridComponent planner layer', () => {
   });
 
   it('shows each day\'s load under its date, red with "· Over" when over', () => {
-    fixture.componentRef.setInput('loads', new Map([
-      [TODAY, { plannedMinutes: 450, workingMinutes: 420, over: true }],
-      [PAST, { plannedMinutes: 330, workingMinutes: 420, over: false }],
-    ]));
+    fixture.componentRef.setInput(
+      'loads',
+      new Map([
+        [TODAY, { plannedMinutes: 450, workingMinutes: 420, over: true }],
+        [PAST, { plannedMinutes: 330, workingMinutes: 420, over: false }],
+      ]),
+    );
     render({});
 
     const loads = qa('[data-testid="planner-load"]');
     expect(loads[0].textContent).toContain('5h 30m / 7h');
-    expect(loads[0].querySelector('[data-testid="planner-load-label"]')!.className).not.toContain('color-danger');
+    expect(loads[0].querySelector('[data-testid="planner-load-label"]')!.className).not.toContain(
+      'color-danger',
+    );
     expect(loads[1].textContent).toContain('7h 30m / 7h · Over');
     expect(loads[1].getAttribute('data-over')).toBe('true');
-    expect(loads[1].querySelector('[data-testid="planner-load-label"]')!.className).toContain('text-[var(--color-danger-text)]');
+    expect(loads[1].querySelector('[data-testid="planner-load-label"]')!.className).toContain(
+      'text-[var(--color-danger-text)]',
+    );
   });
 
   it('splits the load bar by kind and lists up to three kinds with their time, then "+N"', () => {
-    fixture.componentRef.setInput('loads', new Map([[TODAY, { plannedMinutes: 255, workingMinutes: 420, over: false }]]));
-    render({ [TODAY]: [
-      block('a', TODAY, '09:00', '10:30', { categoryKind: 'task' }),
-      block('b', TODAY, '10:30', '11:30', { categoryKind: 'bug' }),
-      block('c', TODAY, '11:30', '12:15', { categoryKind: 'story' }),
-      block('d', TODAY, '13:00', '13:15', { categoryKind: 'testing' }),
-    ] });
+    fixture.componentRef.setInput(
+      'loads',
+      new Map([[TODAY, { plannedMinutes: 255, workingMinutes: 420, over: false }]]),
+    );
+    render({
+      [TODAY]: [
+        block('a', TODAY, '09:00', '10:30', { categoryKind: 'task' }),
+        block('b', TODAY, '10:30', '11:30', { categoryKind: 'bug' }),
+        block('c', TODAY, '11:30', '12:15', { categoryKind: 'story' }),
+        block('d', TODAY, '13:00', '13:15', { categoryKind: 'testing' }),
+      ],
+    });
 
     const header = qa('[data-testid="calendar-hour-header-cell"]')[1];
-    const segments = Array.from(header.querySelectorAll('[data-testid="planner-load-segment"]')) as HTMLElement[];
-    expect(segments.map((s) => s.getAttribute('data-kind'))).toEqual(['task', 'bug', 'story', 'testing']);
+    const segments = Array.from(
+      header.querySelectorAll('[data-testid="planner-load-segment"]'),
+    ) as HTMLElement[];
+    expect(segments.map((s) => s.getAttribute('data-kind'))).toEqual([
+      'task',
+      'bug',
+      'story',
+      'testing',
+    ]);
     expect(segments[0].style.width).toBe(`${(90 / 420) * 100}%`);
-    const chips = Array.from(header.querySelectorAll('[data-testid="planner-kind-chip"]')) as HTMLElement[];
-    expect(chips.map((c) => [c.getAttribute('data-kind'), c.textContent!.trim()])).toEqual([['task', '1h 30m'], ['bug', '1h'], ['story', '45m']]);
-    expect(header.querySelector('[data-testid="planner-kind-more"]')!.textContent!.trim()).toBe('+1');
+    const chips = Array.from(
+      header.querySelectorAll('[data-testid="planner-kind-chip"]'),
+    ) as HTMLElement[];
+    expect(chips.map((c) => [c.getAttribute('data-kind'), c.textContent!.trim()])).toEqual([
+      ['task', '1h 30m'],
+      ['bug', '1h'],
+      ['story', '45m'],
+    ]);
+    expect(header.querySelector('[data-testid="planner-kind-more"]')!.textContent!.trim()).toBe(
+      '+1',
+    );
   });
 
   it('an over-full day keeps the segments within the bar and still reads "· Over"', () => {
-    fixture.componentRef.setInput('loads', new Map([[TODAY, { plannedMinutes: 540, workingMinutes: 420, over: true }]]));
-    render({ [TODAY]: [block('a', TODAY, '08:00', '14:00', { categoryKind: 'task' }), block('b', TODAY, '14:00', '17:00', { categoryKind: 'bug' })] });
+    fixture.componentRef.setInput(
+      'loads',
+      new Map([[TODAY, { plannedMinutes: 540, workingMinutes: 420, over: true }]]),
+    );
+    render({
+      [TODAY]: [
+        block('a', TODAY, '08:00', '14:00', { categoryKind: 'task' }),
+        block('b', TODAY, '14:00', '17:00', { categoryKind: 'bug' }),
+      ],
+    });
 
     const header = qa('[data-testid="calendar-hour-header-cell"]')[1];
-    const total = (Array.from(header.querySelectorAll('[data-testid="planner-load-segment"]')) as HTMLElement[])
-      .reduce((sum, s) => sum + parseFloat(s.style.width), 0);
+    const total = (
+      Array.from(header.querySelectorAll('[data-testid="planner-load-segment"]')) as HTMLElement[]
+    ).reduce((sum, s) => sum + parseFloat(s.style.width), 0);
     expect(total).toBeCloseTo(100);
-    expect(header.querySelector('[data-testid="planner-load-label"]')!.textContent).toContain('· Over');
+    expect(header.querySelector('[data-testid="planner-load-label"]')!.textContent).toContain(
+      '· Over',
+    );
   });
 
   describe('day headers and today', () => {
@@ -316,7 +480,13 @@ describe('CalendarHourGridComponent planner layer', () => {
       fixture = TestBed.createComponent(CalendarHourGridComponent);
       fixture.componentRef.setInput('days', [PAST, TODAY]);
       fixture.componentRef.setInput('timezone', 'UTC');
-      fixture.componentRef.setInput('workWindows', new Map([[TODAY, window9to17], [PAST, window9to17]]));
+      fixture.componentRef.setInput(
+        'workWindows',
+        new Map([
+          [TODAY, window9to17],
+          [PAST, window9to17],
+        ]),
+      );
       fixture.detectChanges();
     }
 
@@ -324,8 +494,12 @@ describe('CalendarHourGridComponent planner layer', () => {
       renderAt('2026-11-02T10:00:00Z');
 
       const past = qa('[data-testid="calendar-hour-header-cell"]')[0];
-      expect(past.querySelector('[data-testid="calendar-hour-weekday"]')!.textContent!.trim()).toBe('Sun');
-      expect(past.querySelector('[data-testid="calendar-hour-daylabel"]')!.textContent!.trim()).toBe('1');
+      expect(past.querySelector('[data-testid="calendar-hour-weekday"]')!.textContent!.trim()).toBe(
+        'Sun',
+      );
+      expect(
+        past.querySelector('[data-testid="calendar-hour-daylabel"]')!.textContent!.trim(),
+      ).toBe('1');
     });
 
     it("today's column and header are tinted, and its date sits in an accent circle", () => {
@@ -354,9 +528,19 @@ describe('CalendarHourGridComponent planner layer', () => {
     q('[data-testid="planner-block-menu"]')!.click();
     fixture.detectChanges();
     (q('[data-testid="planner-menu-later"]') as HTMLButtonElement).click();
-    expect(move).toHaveBeenLastCalledWith({ blockId: 'a', date: TODAY, startMinutes: 555, endMinutes: 615 });
+    expect(move).toHaveBeenLastCalledWith({
+      blockId: 'a',
+      date: TODAY,
+      startMinutes: 555,
+      endMinutes: 615,
+    });
     (q('[data-testid="planner-menu-shorter"]') as HTMLButtonElement).click();
-    expect(move).toHaveBeenLastCalledWith({ blockId: 'a', date: TODAY, startMinutes: 540, endMinutes: 585 });
+    expect(move).toHaveBeenLastCalledWith({
+      blockId: 'a',
+      date: TODAY,
+      startMinutes: 540,
+      endMinutes: 585,
+    });
     (q('[data-testid="planner-menu-remove"]') as HTMLButtonElement).click();
     expect(remove).toHaveBeenCalledWith('a');
   });
@@ -367,6 +551,8 @@ describe('CalendarHourGridComponent planner layer', () => {
 
     const column = q(`[data-date="${TODAY}"]`)!;
     expect(column.querySelectorAll('[data-testid="planner-overlap"]').length).toBe(1);
-    expect(column.querySelector('[data-testid="planner-overlap-pill"]')!.textContent).toContain('Overlaps Late sync');
+    expect(column.querySelector('[data-testid="planner-overlap-pill"]')!.textContent).toContain(
+      'Overlaps Late sync',
+    );
   });
 });

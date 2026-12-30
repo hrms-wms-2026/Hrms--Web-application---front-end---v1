@@ -877,7 +877,7 @@ export class CalendarPageComponent {
 
   onTimeOffSubmitted(): void {
     this.closeCreate();
-    this.notificationService.success('Leave request sent for approval.');
+    this.notificationService.success('Time off request sent for approval.');
     const { from, to } = this.plannerRange();
     void this.leaveLayer.load(from, to);
   }

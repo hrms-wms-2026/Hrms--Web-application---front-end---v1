@@ -859,7 +859,7 @@ describe('CalendarPageComponent planner layer', () => {
       });
     });
 
-    it('More options on the Time off tab opens the leave form prefilled', async () => {
+    it('More options on the Time off tab opens the time off form prefilled', async () => {
       setup();
       await settle();
       const date = editableDate();
@@ -922,10 +922,10 @@ describe('CalendarPageComponent planner layer', () => {
       fixture.componentInstance.onTimeOffSubmitted();
 
       expect(fixture.componentInstance.createSlot()).toBeNull();
-      expect(notify.success).toHaveBeenCalledWith('Leave request sent for approval.');
+      expect(notify.success).toHaveBeenCalledWith('Time off request sent for approval.');
     });
 
-    it('loads my leave for the visible range, and again after a Time off submit', async () => {
+    it('loads my time off for the visible range, and again after a Time off submit', async () => {
       setup();
       await settle();
       const leaveReads = () =>
@@ -1012,14 +1012,14 @@ describe('CalendarPageComponent planner layer', () => {
       expect(reset).toHaveBeenCalledTimes(1);
     });
 
-    it('does not read my leave while the planner is off', async () => {
+    it('does not read my time off while the planner is off', async () => {
       setup(false);
       await settle();
 
       expect(http.match((r) => r.url === `${environment.apiUrl}/leave/requests/my`).length).toBe(0);
     });
 
-    it('offers Meeting only while meetings can be written, and Time off only with leave access', async () => {
+    it('offers Meeting only while meetings can be written, and Time off only with time off access', async () => {
       setup();
       await settle();
 

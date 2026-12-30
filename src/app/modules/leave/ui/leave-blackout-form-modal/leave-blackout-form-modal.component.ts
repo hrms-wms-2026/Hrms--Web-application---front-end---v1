@@ -97,7 +97,7 @@ export class LeaveBlackoutFormModalComponent implements OnInit {
     const total = impact.approvedCount + impact.pendingCount;
     return (
       `${impact.approvedCount} approved and ${impact.pendingCount} pending request${total === 1 ? '' : 's'} ` +
-      `${total === 1 ? 'overlaps' : 'overlap'}. Approved leave stays approved; approvers will see a warning on pending ones.`
+      `${total === 1 ? 'overlaps' : 'overlap'}. Approved time off stays approved; approvers will see a warning on pending ones.`
     );
   });
 

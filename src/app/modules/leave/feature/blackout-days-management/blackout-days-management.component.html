@@ -26,7 +26,7 @@
 
   <p class="bdm-intro">
     Employees see a warning when they pick these days but can still submit. Their approver sees the
-    warning and decides. Approved leave is never cancelled.
+    warning and decides. Approved time off is never cancelled.
   </p>
 
   @if (store.loading()) {
@@ -41,7 +41,7 @@
             ? 'No blackout days yet'
             : 'No blackout days match this filter'
         "
-        description="Add days such as year-end closing or audit week, when leave should be avoided."
+        description="Add days such as year-end closing or audit week, when time off should be avoided."
       >
         @if (canManage() && store.status() === 'active') {
           <app-button (pressed)="openCreate()">+ New blackout</app-button>
@@ -117,7 +117,7 @@
 >
   <p class="bdm-confirm">
     Employees and approvers stop seeing this warning straight away, also on requests already
-    pending. Approved leave is not affected.
+    pending. Approved time off is not affected.
   </p>
   <div class="to-modal-actions">
     <app-button variant="secondary" (pressed)="pendingDeactivate.set(null)">Keep active</app-button>

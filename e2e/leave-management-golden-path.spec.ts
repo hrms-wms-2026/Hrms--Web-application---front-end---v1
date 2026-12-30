@@ -127,7 +127,7 @@ test.describe('Leave Management - golden path', () => {
 
     await page.goto('/time-off');
     await page.getByTestId('new-request-button').click();
-    const dialog = page.getByRole('dialog', { name: 'New Leave Request' });
+    const dialog = page.getByRole('dialog', { name: 'New Time Off Request' });
     await expect(dialog).toBeVisible();
     await expect(dialog.getByTestId('leave-type-chip')).toHaveText('Annual Leave');
     await expect(dialog.getByRole('button', { name: 'Submit Request' })).toBeDisabled();
@@ -225,7 +225,7 @@ test.describe('Leave Management - golden path', () => {
     await page.clock.setFixedTime(new Date('2026-09-01T09:00:00'));
     await page.goto('/time-off');
     await page.getByTestId('new-request-button').click();
-    const dialog = page.getByRole('dialog', { name: 'New Leave Request' });
+    const dialog = page.getByRole('dialog', { name: 'New Time Off Request' });
     await dialog.getByTestId('leave-type-chip').filter({ hasText: 'Annual Leave' }).click();
     await pickDate(page, 'From date', 10);
     await pickDate(page, 'To date', 12);

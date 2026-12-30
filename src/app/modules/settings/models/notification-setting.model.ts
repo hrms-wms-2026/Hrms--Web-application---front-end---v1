@@ -12,7 +12,7 @@ export const CHANNEL_LABELS: Record<NotificationChannel, string> = {
 
 export const MODULE_LABELS: Record<string, string> = {
   work_management: 'Work Management',
-  leave: 'Leave',
+  leave: 'Time off',
   time_attendance: 'Time & Attendance',
   calendar: 'Calendar',
   onboarding: 'Onboarding',
