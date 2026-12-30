@@ -9,7 +9,7 @@ import {
   LeaveRequestResponse,
   LeaveUploadedDocument,
   SubmitLeaveRequestOnBehalfRequest,
-  SubmitLeaveRequestRequest
+  SubmitLeaveRequestRequest,
 } from '../models/leave-request.model';
 
 /** Client for ONEVO.Api's LeaveRequestsController at /api/v1/leave/requests. */
@@ -37,11 +37,22 @@ export class LeaveRequestApiService {
 
   listMine(filter: LeaveRequestListFilter): Observable<LeaveRequestListItemResponse[]> {
     return this.api.get<LeaveRequestListItemResponse[]>('/leave/requests/my', {
-      params: { status: filter.status, fromDate: filter.fromDate, toDate: filter.toDate, leaveTypeId: filter.leaveTypeId }
+      params: {
+        status: filter.status,
+        fromDate: filter.fromDate,
+        toDate: filter.toDate,
+        leaveTypeId: filter.leaveTypeId,
+      },
     });
   }
 
-  cancel(requestId: string, payload: CancelLeaveRequestRequest): Observable<CancelLeaveRequestResponse> {
-    return this.api.post<CancelLeaveRequestResponse>(`/leave/requests/${requestId}/cancel`, payload);
+  cancel(
+    requestId: string,
+    payload: CancelLeaveRequestRequest,
+  ): Observable<CancelLeaveRequestResponse> {
+    return this.api.post<CancelLeaveRequestResponse>(
+      `/leave/requests/${requestId}/cancel`,
+      payload,
+    );
   }
 }

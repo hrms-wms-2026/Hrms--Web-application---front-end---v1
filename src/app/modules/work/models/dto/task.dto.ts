@@ -52,7 +52,7 @@ export interface WorkTaskDto {
   completedHours: number;
   progressPercent: number;
   sprintId: string | null;
-    assigneeEmployeeIds: string[];
+  assigneeEmployeeIds: string[];
   openClockSessionEmployeeId: string | null;
   openClockSessionClockInAt: string | null;
   totalLoggedMinutes: number;
