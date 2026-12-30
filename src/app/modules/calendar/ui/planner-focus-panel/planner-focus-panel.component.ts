@@ -171,7 +171,7 @@ export class PlannerFocusPanelComponent {
 
   /**
    * A press becomes a drag only once the pointer moves past a few pixels, so a plain click still opens the task. While
-   * it drags, a ghost card follows the pointer, the source card dims and the cursor grabs.
+   * it drags, a ghost card follows the pointer, the source card dims and the cursor grabs. Escape cancels the drag.
    */
   onCardPointerDown(item: PlannerFocusItem, event: PointerEvent): void {
     if (event.button !== 0 || this.narrow()) return;
@@ -188,17 +188,30 @@ export class PlannerFocusPanelComponent {
       }
       this.ghost.set({ title: item.title, length: item.remainingMinutes ? duration(item.remainingMinutes) : null, x: e.clientX, y: e.clientY });
     };
-    const up = () => {
-      document.removeEventListener('pointermove', move);
-      if (!dragging) return;
-      // The release after a drag must not also count as a click on the card.
-      this.justDragged = true;
-      setTimeout(() => (this.justDragged = false));
+    const end = () => {
       this.drag.end();
       this.draggingId.set(null);
       this.ghost.set(null);
       document.body.style.cursor = '';
     };
+    // Capture phase on window, so Escape cancels only the drag. The button is still down: `up` finishes the press.
+    const key = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape' || !dragging) return;
+      e.preventDefault();
+      e.stopPropagation();
+      document.removeEventListener('pointermove', move);
+      end();
+    };
+    const up = () => {
+      document.removeEventListener('pointermove', move);
+      window.removeEventListener('keydown', key, true);
+      if (!dragging) return;
+      // The release after a drag must not also count as a click on the card.
+      this.justDragged = true;
+      setTimeout(() => (this.justDragged = false));
+      end();
+    };
+    window.addEventListener('keydown', key, true);
     document.addEventListener('pointermove', move);
     document.addEventListener('pointerup', up, { once: true });
   }

@@ -210,6 +210,25 @@ describe('PlannerFocusPanelComponent', () => {
     expect(cards()[0].getAttribute('data-dragging')).toBeNull();
   });
 
+  it('Escape cancels the drag, and the release after it neither drags on nor opens the task', () => {
+    narrow(false);
+    const opened = vi.fn();
+    fixture.componentInstance.open.subscribe(opened);
+
+    cards()[0].dispatchEvent(pointer('pointerdown', 0, 0));
+    document.dispatchEvent(pointer('pointermove', 50, 50));
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    fixture.detectChanges();
+    expect(drag.dragging()).toBeNull();
+    expect(fixture.nativeElement.querySelector('[data-testid="planner-focus-ghost"]')).toBeNull();
+
+    document.dispatchEvent(pointer('pointermove', 80, 80));
+    expect(drag.dragging()).toBeNull();
+    document.dispatchEvent(pointer('pointerup', 80, 80));
+    cards()[0].click();
+    expect(opened).not.toHaveBeenCalled();
+  });
+
   it('a click anywhere on a card opens the task on a wide screen, without starting a drag', () => {
     narrow(false);
     const opened = vi.fn();

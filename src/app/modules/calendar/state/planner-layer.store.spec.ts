@@ -142,6 +142,97 @@ describe('PlannerLayerStore', () => {
   });
 });
 
+describe('PlannerLayerStore: a moved block shows at its new time at once', () => {
+  const b1 = { id: 'b1', taskId: 't1', projectId: 'p1', taskTitle: 'Fix', startAt: '2026-11-02T03:30:00Z', endAt: '2026-11-02T04:30:00Z',
+    plannedMinutes: 60, actualMinutes: 0, stillAssigned: true };
+  const day = (date: string, blocks: object[]) => ({ ...range.days[0], date, blocks });
+  const rangeWith = (first: object[], second: object[] = []) =>
+    ({ ...range, days: [day('2026-11-02', first), day('2026-11-03', second)] }) as PlannerRangeResponse;
+  const moveUrl = `${base}/me/blocks/b1`;
+  let store: InstanceType<typeof PlannerLayerStore>;
+  let http: HttpTestingController;
+  const notify = { error: vi.fn() };
+  const startsOn = (date: string) => store.dayByDate().get(date)!.blocks.map((b) => b.startAt);
+
+  function answerLoad(r: PlannerRangeResponse): void {
+    http.expectOne((q) => q.url === `${base}/me/range`).flush(r);
+    http.expectOne(`${base}/me/focus`).flush(focus);
+  }
+
+  beforeEach(async () => {
+    notify.error.mockClear();
+    TestBed.configureTestingModule({
+      providers: [
+        PlannerLayerStore, provideHttpClient(), provideHttpClientTesting(),
+        { provide: PlannerAvailabilityService, useValue: { state: signal('on'), markAvailable: vi.fn() } },
+        { provide: NotificationService, useValue: notify },
+      ],
+    });
+    store = TestBed.inject(PlannerLayerStore);
+    http = TestBed.inject(HttpTestingController);
+    const work = store.load('2026-11-02', '2026-11-03');
+    answerLoad(rangeWith([b1]));
+    await work;
+  });
+  afterEach(() => http.verify());
+
+  it('before the server answers, on its new day and with its new length', async () => {
+    const move = store.moveBlock('b1', '2026-11-03T05:00:00Z', '2026-11-03T06:30:00Z');
+
+    expect(startsOn('2026-11-02')).toEqual([]);
+    expect(startsOn('2026-11-03')).toEqual(['2026-11-03T05:00:00Z']);
+    expect(store.dayByDate().get('2026-11-03')!.blockMinutes).toBe(90);
+
+    http.expectOne(moveUrl).flush(null);
+    await tick();
+    expect(startsOn('2026-11-03')).toEqual(['2026-11-03T05:00:00Z']);
+    answerLoad(rangeWith([], [{ ...b1, startAt: '2026-11-03T05:00:00Z', endAt: '2026-11-03T06:30:00Z' }]));
+    expect(await move).toBe(true);
+    expect(startsOn('2026-11-03')).toEqual(['2026-11-03T05:00:00Z']);
+  });
+
+  it('goes back when the save is refused, and says why', async () => {
+    const move = store.moveBlock('b1', '2026-11-03T05:00:00Z', '2026-11-03T06:00:00Z');
+    http.expectOne(moveUrl).flush({ code: 'planner_block_overlap' }, { status: 409, statusText: 'Conflict' });
+
+    expect(await move).toBe(false);
+    expect(startsOn('2026-11-02')).toEqual([b1.startAt]);
+    expect(startsOn('2026-11-03')).toEqual([]);
+    expect(notify.error).toHaveBeenCalledWith('This overlaps another planned block.');
+  });
+
+  it('stays where it was saved when only the reload fails', async () => {
+    const move = store.moveBlock('b1', '2026-11-03T05:00:00Z', '2026-11-03T06:00:00Z');
+    http.expectOne(moveUrl).flush(null);
+    await tick();
+    http.expectOne((q) => q.url === `${base}/me/range`).flush(null, { status: 500, statusText: 'Down' });
+    http.expectOne(`${base}/me/focus`).flush(focus);
+    await move;
+
+    expect(startsOn('2026-11-03')).toEqual(['2026-11-03T05:00:00Z']);
+  });
+
+  it('a second move waits for the first and never jumps back in between', async () => {
+    const first = store.moveBlock('b1', '2026-11-02T05:00:00Z', '2026-11-02T06:00:00Z');
+    const second = store.moveBlock('b1', '2026-11-02T08:00:00Z', '2026-11-02T09:00:00Z');
+    const sent = http.expectOne(moveUrl);
+    sent.flush(null);
+    await tick();
+    answerLoad(rangeWith([{ ...b1, startAt: '2026-11-02T05:00:00Z', endAt: '2026-11-02T06:00:00Z' }]));
+    expect(await first).toBe(true);
+    expect(startsOn('2026-11-02')).toEqual(['2026-11-02T08:00:00Z']);
+    await tick();
+
+    const next = http.expectOne(moveUrl);
+    expect(next.request.body.startAt).toBe('2026-11-02T08:00:00Z');
+    next.flush(null);
+    await tick();
+    answerLoad(rangeWith([{ ...b1, startAt: '2026-11-02T08:00:00Z', endAt: '2026-11-02T09:00:00Z' }]));
+    expect(await second).toBe(true);
+    expect(startsOn('2026-11-02')).toEqual(['2026-11-02T08:00:00Z']);
+  });
+});
+
 describe('PlannerDragService', () => {
   it('carries the dragged task until the drag ends', () => {
     const drag = new PlannerDragService();

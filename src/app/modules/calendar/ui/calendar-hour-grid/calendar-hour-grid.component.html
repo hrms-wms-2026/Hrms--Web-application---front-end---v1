@@ -299,6 +299,7 @@
         }
 
         @for (vm of column.blocks; track vm.block.id) {
+          @let lifted = liftedBlock()?.id === vm.block.id ? liftedBlock() : null;
           <div
             data-testid="planner-block"
             role="button"
@@ -307,7 +308,10 @@
               vm.meta.tint
             }}"
             [attr.data-kind]="vm.kind"
-            [ngClass]="column.editable ? 'cursor-grab' : 'cursor-pointer'"
+            [ngClass]="lifted ? 'cursor-grabbing shadow-2xl' : column.editable ? 'cursor-grab' : 'cursor-pointer'"
+            [attr.data-lifted]="lifted ? true : null"
+            [style.transform]="lifted ? 'translate(' + lifted.dx + 'px, ' + lifted.dy + 'px)' : null"
+            [style.z-index]="lifted ? 30 : null"
             [attr.title]="vm.tooltip"
             [style.top.%]="vm.top * 100"
             [style.height.%]="vm.height * 100"
@@ -461,14 +465,13 @@
               data-testid="planner-drop-preview"
               [attr.data-invalid]="p.invalid"
               class="pointer-events-none absolute left-0.5 right-0.5 z-20 rounded border-2 border-dashed"
-              [ngClass]="
-                p.invalid
-                  ? 'border-[var(--color-danger)] bg-[var(--color-danger-subtle)]'
-                  : 'border-teal-600 bg-teal-50'
-              "
-              [style.top.%]="(p.start / 1440) * 100"
-              [style.height.%]="((p.end - p.start) / 1440) * 100"
-            ></div>
+              [ngClass]="p.invalid ? 'border-[var(--color-danger)] bg-[var(--color-danger-subtle)]' : 'border-teal-600 bg-teal-50'"
+              [style.top.%]="(p.start / 1440) * 100" [style.height.%]="((p.end - p.start) / 1440) * 100"></div>
+            <!-- Its own layer above the dragged block, which covers the box. -->
+            <span data-testid="planner-drop-times"
+              class="pointer-events-none absolute left-0.5 z-40 -mt-2 -translate-y-full whitespace-nowrap rounded px-1.5 py-0.5 text-[10px] font-semibold leading-none text-[var(--color-text-on-solid)]"
+              [ngClass]="p.invalid ? 'bg-[var(--color-danger)]' : 'bg-[var(--color-accent)]'"
+              [style.top.%]="(p.start / 1440) * 100">{{ p.times }}{{ p.invalid ? ' · Taken' : '' }}</span>
           }
         }
       </div>

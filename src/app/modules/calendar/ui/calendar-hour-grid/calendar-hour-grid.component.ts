@@ -9,6 +9,8 @@ import { dateOnlyInTimezone, localPartsToUtcIso, utcIsoToLocalParts } from '../.
 import { gmtOffsetLabel } from '../../../../shared/utils/timezone-label.util';
 import { PlannerRangeBlockView, PlannerWorkWindow } from '../../../work/planner/models/planner.models';
 import { PlannerDragService } from '../../state/planner-drag.service';
+import { NotificationService } from '../../../../core/services/notification.service';
+import { plannerErrorMessage } from '../../../work/planner/utils/planner-error-messages';
 import {
   MinuteRange, blockRange, busyIntervals, dropLength, kindMinutes, kindSegments, minuteOfDay, overlapSegments, windowMinutes,
 } from '../../utils/planner-grid.util';
@@ -49,6 +51,15 @@ interface PlannerPreview {
   readonly start: number;
   readonly end: number;
   readonly invalid: boolean;
+  /** Where it would land, e.g. "10:00–11:30". */
+  readonly times: string;
+}
+
+/** The block being dragged, shifted to stay under the pointer. */
+interface LiftedBlock {
+  readonly id: string;
+  readonly dx: number;
+  readonly dy: number;
 }
 
 /** h/m text: "1h 30m", "7h", "45m". */
@@ -98,6 +109,8 @@ function formatClock(hour: number, minute: number): string {
 const HOURS = Array.from({ length: 24 }, (_, h) => h);
 const SNAP_MINUTES = 15;
 const DAY_MINUTES = 24 * 60;
+/** How far a pressed block must move before it lifts. */
+const LIFT_THRESHOLD_PX = 4;
 
 interface DragSelection {
   readonly date: string;
@@ -162,12 +175,18 @@ export class CalendarHourGridComponent {
   readonly hours = HOURS;
   readonly dragSelection = signal<DragSelection | null>(null);
   readonly plannerPreview = signal<PlannerPreview | null>(null);
+  readonly liftedBlock = signal<LiftedBlock | null>(null);
   readonly openMenu = signal<string | null>(null);
 
   private readonly drag = inject(PlannerDragService);
+  private readonly notify = inject(NotificationService);
   private blockGesture: {
     mode: 'move' | 'resize'; block: PlannerBlockViewModel; date: string; pointerMinute: number; moved: boolean;
+    /** The press, with y measured from the column's top so scrolling during the drag keeps the block under the pointer. */
+    from: { x: number; y: number };
   } | null = null;
+  /** Why the block or card can't be dropped where it is now; shown if it is released there. */
+  private dropRefusal: string | null = null;
 
   /** "GMT+05:30"-style offset for the shown timezone, rendered in the top-left corner
    * cell. Reads `now()` so a DST transition re-derives it. Falls back to the raw id. */
@@ -207,6 +226,7 @@ export class CalendarHourGridComponent {
     effect((onCleanup) => {
       if (!this.drag.dragging()) {
         this.plannerPreview.set(null);
+        this.dropRefusal = null;
         return;
       }
       const move = (e: PointerEvent) => this.onFocusDragMove(e);
@@ -393,15 +413,33 @@ export class CalendarHourGridComponent {
     event.stopPropagation();
     const column = this.columnEl(date);
     if (!column) return;
-    this.blockGesture = { mode, block, date, pointerMinute: this.minutesAt(event.clientY, column), moved: false };
+    this.blockGesture = {
+      mode, block, date, pointerMinute: this.minutesAt(event.clientY, column), moved: false,
+      from: { x: event.clientX, y: event.clientY - column.getBoundingClientRect().top },
+    };
     const move = (e: PointerEvent) => this.onBlockGestureMove(e);
     const up = () => this.onBlockGestureEnd(stop);
+    const cancel = () => {
+      stop();
+      this.clearBlockGesture();
+    };
+    // Capture phase on window, so Escape cancels only the drag and nothing behind it closes.
+    const key = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape') return;
+      e.preventDefault();
+      e.stopPropagation();
+      cancel();
+    };
     const stop = () => {
       document.removeEventListener('pointermove', move);
       document.removeEventListener('pointerup', up);
+      document.removeEventListener('pointercancel', cancel);
+      window.removeEventListener('keydown', key, true);
     };
     document.addEventListener('pointermove', move);
     document.addEventListener('pointerup', up);
+    document.addEventListener('pointercancel', cancel);
+    window.addEventListener('keydown', key, true);
     this.destroyRef.onDestroy(stop);
   }
 
@@ -454,12 +492,18 @@ export class CalendarHourGridComponent {
       this.setPreview(g.date, g.block.range.start, end, g.block.block.id);
       return;
     }
-    const target = this.columnAt(event.clientX) ?? { date: g.date, el: this.columnEl(g.date)! };
+    const own = this.columnEl(g.date);
+    if (!own) return;
+    const dx = event.clientX - g.from.x;
+    const dy = event.clientY - own.getBoundingClientRect().top - g.from.y;
+    if (!this.liftedBlock() && Math.hypot(dx, dy) < LIFT_THRESHOLD_PX) return;
+    this.liftedBlock.set({ id: g.block.block.id, dx, dy });
+    const target = this.columnAt(event.clientX) ?? { date: g.date, el: own };
     const delta = this.minutesAt(event.clientY, target.el) - g.pointerMinute;
     const start = Math.min(Math.max(0, g.block.range.start + delta), DAY_MINUTES - length);
     g.moved ||= Math.abs(delta) >= SNAP_MINUTES || target.date !== g.date;
     if (!this.editableDates().has(target.date)) {
-      this.plannerPreview.set(null);
+      this.refuseDay(target.date);
       return;
     }
     this.setPreview(target.date, start, start + length, g.block.block.id);
@@ -469,23 +513,40 @@ export class CalendarHourGridComponent {
     stop();
     const g = this.blockGesture;
     const preview = this.plannerPreview();
-    this.blockGesture = null;
-    this.plannerPreview.set(null);
+    const refusal = this.dropRefusal;
+    this.clearBlockGesture();
     if (!g) return;
     if (!g.moved) {
       if (g.mode === 'move') this.blockOpen.emit(g.block.block);
       return;
     }
-    if (preview && !preview.invalid) {
-      this.blockMove.emit({ blockId: g.block.block.id, date: preview.date, startMinutes: preview.start, endMinutes: preview.end });
+    if (refusal) {
+      this.notify.warning(refusal);
+      return;
     }
+    if (!preview) return;
+    // Brought back to where it was: nothing to save.
+    if (preview.date === g.date && preview.start === g.block.range.start && preview.end === g.block.range.end) return;
+    this.blockMove.emit({ blockId: g.block.block.id, date: preview.date, startMinutes: preview.start, endMinutes: preview.end });
+  }
+
+  private clearBlockGesture(): void {
+    this.blockGesture = null;
+    this.liftedBlock.set(null);
+    this.plannerPreview.set(null);
+    this.dropRefusal = null;
   }
 
   private onFocusDragMove(event: PointerEvent): void {
     const task = this.drag.dragging();
     const target = this.columnAt(event.clientX);
-    if (!task || !target || !this.editableDates().has(target.date)) {
+    if (!task || !target) {
       this.plannerPreview.set(null);
+      this.dropRefusal = null;
+      return;
+    }
+    if (!this.editableDates().has(target.date)) {
+      this.refuseDay(target.date);
       return;
     }
     const start = Math.min(this.minutesAt(event.clientY, target.el), DAY_MINUTES - SNAP_MINUTES);
@@ -503,16 +564,28 @@ export class CalendarHourGridComponent {
   private onFocusDrop(): void {
     const task = this.drag.dragging();
     const preview = this.plannerPreview();
+    const refusal = this.dropRefusal;
     this.plannerPreview.set(null);
-    if (!task || !preview || preview.invalid) return;
+    this.dropRefusal = null;
+    if (!task) return;
+    if (refusal) this.notify.warning(refusal);
+    if (!preview || preview.invalid) return;
     this.blockCreate.emit({ taskId: task.taskId, date: preview.date, startMinutes: preview.start, endMinutes: preview.end });
   }
 
   /** Shows where a block would go; it is invalid over another of the employee's blocks (they never overlap). */
   private setPreview(date: string, start: number, end: number, exceptBlockId: string | null): void {
     const others = (this.columns().find((c) => c.date === date)?.blocks ?? []).filter((b) => b.block.id !== exceptBlockId);
-    const invalid = others.some((b) => b.range.start < end && b.range.end > start);
-    this.plannerPreview.set({ date, start, end, invalid });
+    const taken = others.find((b) => b.range.start < end && b.range.end > start);
+    this.dropRefusal = taken ? `“${taken.block.taskTitle}” is already planned at ${taken.times}.` : null;
+    this.plannerPreview.set({ date, start, end, invalid: !!taken, times: `${clock(start)}–${clock(end)}` });
+  }
+
+  /** Over a day that can't be planned: no landing box, and the reason if it is released there. */
+  private refuseDay(date: string): void {
+    const today = dateOnlyInTimezone(new Date(this.now()).toISOString(), this.timezone());
+    this.plannerPreview.set(null);
+    this.dropRefusal = plannerErrorMessage(date < today ? 'planner_day_read_only' : 'planner_beyond_horizon');
   }
 
   private columnEls(): HTMLElement[] {
