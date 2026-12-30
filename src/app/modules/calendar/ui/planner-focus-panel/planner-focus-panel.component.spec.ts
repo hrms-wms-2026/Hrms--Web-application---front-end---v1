@@ -1,63 +1,143 @@
 import { TestBed } from '@angular/core/testing';
 import { vi } from 'vitest';
-import { PlannerFocusItem, PlannerFocusResponse } from '../../../work/planner/models/planner.models';
+import {
+  PlannerFocusItem,
+  PlannerFocusResponse,
+} from '../../../work/planner/models/planner.models';
 import { PlannerDragService } from '../../state/planner-drag.service';
 import { PlannerFocusPanelComponent } from './planner-focus-panel.component';
 
 function item(title: string, extra: Partial<PlannerFocusItem> = {}): PlannerFocusItem {
   return {
-    taskId: `t-${title}`, projectId: 'p1', projectName: 'Portal', title, priority: 'medium', dueDate: '2026-10-31',
-    estimatedMinutes: 300, loggedMinutes: 90, remainingMinutes: 210, plannedAheadMinutes: 0, firstPlannedDate: null,
-    plannedDayCount: 0, fullyPlanned: false, reason: 'overdue', ...extra,
+    taskId: `t-${title}`,
+    projectId: 'p1',
+    projectName: 'Portal',
+    title,
+    priority: 'medium',
+    dueDate: '2026-10-31',
+    estimatedMinutes: 300,
+    loggedMinutes: 90,
+    remainingMinutes: 210,
+    plannedAheadMinutes: 0,
+    firstPlannedDate: null,
+    plannedDayCount: 0,
+    fullyPlanned: false,
+    reason: 'overdue',
+    ...extra,
   };
 }
 
 const focus: PlannerFocusResponse = {
-  today: '2026-11-02', weekEnd: '2026-11-08',
+  today: '2026-11-02',
+  weekEnd: '2026-11-08',
   groups: [
-    { reason: 'overdue', count: 1, items: [item('Payroll export fix', { priority: 'high', categoryName: 'bug', categoryKind: 'bug',
-      createdAt: '2026-10-27T09:00:00Z' })] },
-    { reason: 'due_today', count: 1, items: [item('Release notes', { reason: 'due_today', dueDate: '2026-11-02', remainingMinutes: 60,
-      plannedAheadMinutes: 60, firstPlannedDate: '2026-11-04', plannedDayCount: 2, fullyPlanned: true, categoryKind: 'task' })] },
-    { reason: 'due_this_week', count: 1, items: [item('Test cases', { reason: 'due_this_week', dueDate: '2026-11-06', remainingMinutes: 120,
-      projectName: 'Release 1.2', categoryKind: 'testing' })] },
-    { reason: 'backlog', count: 7, items: Array.from({ length: 7 }, (_, i) =>
-      item(`Backlog ${i}`, { reason: 'backlog', dueDate: null, estimatedMinutes: null, remainingMinutes: null,
-        categoryKind: i === 0 ? 'story' : undefined })) },
+    {
+      reason: 'overdue',
+      count: 1,
+      items: [
+        item('Payroll export fix', {
+          priority: 'high',
+          categoryName: 'bug',
+          categoryKind: 'bug',
+          createdAt: '2026-10-27T09:00:00Z',
+        }),
+      ],
+    },
+    {
+      reason: 'due_today',
+      count: 1,
+      items: [
+        item('Release notes', {
+          reason: 'due_today',
+          dueDate: '2026-11-02',
+          remainingMinutes: 60,
+          plannedAheadMinutes: 60,
+          firstPlannedDate: '2026-11-04',
+          plannedDayCount: 2,
+          fullyPlanned: true,
+          categoryKind: 'task',
+        }),
+      ],
+    },
+    {
+      reason: 'due_this_week',
+      count: 1,
+      items: [
+        item('Test cases', {
+          reason: 'due_this_week',
+          dueDate: '2026-11-06',
+          remainingMinutes: 120,
+          projectName: 'Release 1.2',
+          categoryKind: 'testing',
+        }),
+      ],
+    },
+    {
+      reason: 'backlog',
+      count: 7,
+      items: Array.from({ length: 7 }, (_, i) =>
+        item(`Backlog ${i}`, {
+          reason: 'backlog',
+          dueDate: null,
+          estimatedMinutes: null,
+          remainingMinutes: null,
+          categoryKind: i === 0 ? 'story' : undefined,
+        }),
+      ),
+    },
   ],
 };
 
 describe('PlannerFocusPanelComponent', () => {
   let fixture: ReturnType<typeof TestBed.createComponent<PlannerFocusPanelComponent>>;
   let drag: PlannerDragService;
-  const text = (sel: string): string[] => Array.from(fixture.nativeElement.querySelectorAll(sel)).map((e) => (e as HTMLElement).textContent!.replace(/\s+/g, ' ').trim());
-  const cards = (): HTMLElement[] => Array.from(fixture.nativeElement.querySelectorAll('[data-testid="planner-focus-card"]'));
+  const text = (sel: string): string[] =>
+    Array.from(fixture.nativeElement.querySelectorAll(sel)).map((e) =>
+      (e as HTMLElement).textContent!.replace(/\s+/g, ' ').trim(),
+    );
+  const cards = (): HTMLElement[] =>
+    Array.from(fixture.nativeElement.querySelectorAll('[data-testid="planner-focus-card"]'));
   // jsdom has no matchMedia. The stub replaces it on the shared window, so it is put back after
   // each test: a leftover stub without addEventListener breaks ThemeStore in later spec files.
   const originalMatchMedia = Object.getOwnPropertyDescriptor(window, 'matchMedia');
-  const narrow = (matches: boolean) => Object.defineProperty(window, 'matchMedia', {
-    value: vi.fn(() => ({ matches, addEventListener: () => undefined, removeEventListener: () => undefined }) as unknown as MediaQueryList),
-    configurable: true,
-    writable: true
-  });
+  const narrow = (matches: boolean) =>
+    Object.defineProperty(window, 'matchMedia', {
+      value: vi.fn(
+        () =>
+          ({
+            matches,
+            addEventListener: () => undefined,
+            removeEventListener: () => undefined,
+          }) as unknown as MediaQueryList,
+      ),
+      configurable: true,
+      writable: true,
+    });
   afterEach(() => {
     if (originalMatchMedia) Object.defineProperty(window, 'matchMedia', originalMatchMedia);
     else delete (window as { matchMedia?: unknown }).matchMedia;
   });
 
   beforeEach(async () => {
-    await TestBed.configureTestingModule({ imports: [PlannerFocusPanelComponent] }).compileComponents();
+    await TestBed.configureTestingModule({
+      imports: [PlannerFocusPanelComponent],
+    }).compileComponents();
     drag = TestBed.inject(PlannerDragService);
     drag.end();
     fixture = TestBed.createComponent(PlannerFocusPanelComponent);
     fixture.componentRef.setInput('focus', focus);
     fixture.detectChanges();
   });
-  afterEach(() => { vi.restoreAllMocks(); });
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
 
   const q = (sel: string): HTMLElement | null => fixture.nativeElement.querySelector(sel);
   const titles = (): string[] => text('[data-testid="planner-focus-title"]');
-  const click = (sel: string) => { q(sel)!.click(); fixture.detectChanges(); };
+  const click = (sel: string) => {
+    q(sel)!.click();
+    fixture.detectChanges();
+  };
   const search = (value: string) => {
     if (!q('[data-testid="queue-search"]')) click('[data-testid="queue-search-toggle"]');
     const input = q('[data-testid="queue-search"]') as HTMLInputElement;
@@ -72,13 +152,22 @@ describe('PlannerFocusPanelComponent', () => {
   });
 
   it('one section per non-empty due-date group, three cards each, and See all shows the rest', () => {
-    expect(text('[data-testid="queue-section-title"]')).toEqual(['Overdue 1', 'Due today 1', 'Due this week 1', 'Assigned backlog 7']);
+    expect(text('[data-testid="queue-section-title"]')).toEqual([
+      'Overdue 1',
+      'Due today 1',
+      'Due this week 1',
+      'Assigned backlog 7',
+    ]);
     const backlog = q('[data-testid="queue-section-backlog"]')!;
     expect(backlog.querySelectorAll('[data-testid="planner-focus-card"]').length).toBe(3);
 
     click('[data-testid="queue-see-all-backlog"]');
 
-    expect(q('[data-testid="queue-section-backlog"]')!.querySelectorAll('[data-testid="planner-focus-card"]').length).toBe(7);
+    expect(
+      q('[data-testid="queue-section-backlog"]')!.querySelectorAll(
+        '[data-testid="planner-focus-card"]',
+      ).length,
+    ).toBe(7);
   });
 
   it('has no Group by switch or drag hint: due date is the only order', () => {
@@ -88,7 +177,13 @@ describe('PlannerFocusPanelComponent', () => {
   });
 
   it('type chips list the kinds present with counts, select several, and All clears them', () => {
-    expect(text('[data-testid^="queue-kind-chip-"]')).toEqual(['All 10', 'Task 7', 'Bug 1', 'Story 1', 'Testing 1']);
+    expect(text('[data-testid^="queue-kind-chip-"]')).toEqual([
+      'All 10',
+      'Task 7',
+      'Bug 1',
+      'Story 1',
+      'Testing 1',
+    ]);
 
     click('[data-testid="queue-kind-chip-bug"]');
     click('[data-testid="queue-kind-chip-testing"]');
@@ -114,7 +209,9 @@ describe('PlannerFocusPanelComponent', () => {
     expect(titles()).toEqual([]);
     expect(q('[data-testid="queue-search-toggle"]')!.getAttribute('aria-pressed')).toBe('true');
 
-    q('[data-testid="queue-search"]')!.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+    q('[data-testid="queue-search"]')!.dispatchEvent(
+      new KeyboardEvent('keydown', { key: 'Escape' }),
+    );
     fixture.detectChanges();
     expect(q('[data-testid="queue-search"]')).toBeNull();
     expect(titles().length).toBeGreaterThan(0);
@@ -129,13 +226,21 @@ describe('PlannerFocusPanelComponent', () => {
     expect(q('[data-testid="queue-no-match"]')!.textContent!.trim()).toBe('No tasks match');
   });
 
-  const hover = (card: HTMLElement) => { card.dispatchEvent(new MouseEvent('mouseenter')); fixture.detectChanges(); };
+  const hover = (card: HTMLElement) => {
+    card.dispatchEvent(new MouseEvent('mouseenter'));
+    fixture.detectChanges();
+  };
 
   it('a card shows only its kind tile and title; hovering shows the project and a status line that fits its group', () => {
     expect(q('[data-testid="planner-focus-meta"]')).toBeNull();
     expect(cards()[0].textContent).not.toContain('Portal');
 
-    const status = cards().slice(0, 4).map((card) => { hover(card); return q('[data-testid="planner-focus-meta"]')!.textContent!.trim(); });
+    const status = cards()
+      .slice(0, 4)
+      .map((card) => {
+        hover(card);
+        return q('[data-testid="planner-focus-meta"]')!.textContent!.trim();
+      });
     expect(status).toEqual(['Open 6 days', '1h left · Planned Wed +1', 'Fri · 2h', 'No due date']);
 
     hover(cards()[2]);
@@ -149,16 +254,23 @@ describe('PlannerFocusPanelComponent', () => {
     expect(q('[data-testid="planner-focus-tooltip"]')).toBeNull();
 
     const first = cards()[0];
-    expect(first.querySelector('[data-testid="task-kind-icon"]')!.getAttribute('data-kind')).toBe('bug');
+    expect(first.querySelector('[data-testid="task-kind-icon"]')!.getAttribute('data-kind')).toBe(
+      'bug',
+    );
     expect(first.querySelector('[data-testid="planner-priority-dot"]')).toBeNull();
     expect(cards()[1].getAttribute('data-fully-planned')).toBe('true');
   });
 
   it('with no filter, a section shows its full server count, past the 50 cards loaded', () => {
-    fixture.componentRef.setInput('focus', { ...focus, groups: [
-      { reason: 'overdue', count: 73, items: [item('A'), item('B')] },
-      { reason: 'due_today', count: 0, items: [] }, { reason: 'due_this_week', count: 0, items: [] }, { reason: 'backlog', count: 0, items: [] },
-    ] });
+    fixture.componentRef.setInput('focus', {
+      ...focus,
+      groups: [
+        { reason: 'overdue', count: 73, items: [item('A'), item('B')] },
+        { reason: 'due_today', count: 0, items: [] },
+        { reason: 'due_this_week', count: 0, items: [] },
+        { reason: 'backlog', count: 0, items: [] },
+      ],
+    });
     fixture.detectChanges();
 
     expect(text('[data-testid="queue-section-title"]')).toEqual(['Overdue 73']);
@@ -169,10 +281,19 @@ describe('PlannerFocusPanelComponent', () => {
   it('"Open N days" counts from the creation date in the planner time zone, not the browser\'s', () => {
     fixture.componentRef.setInput('timezone', 'Asia/Colombo');
     // 20:00 UTC on 1 Nov is already 01:30 on 2 Nov in Colombo: created today there.
-    fixture.componentRef.setInput('focus', { ...focus, groups: [
-      { reason: 'overdue', count: 1, items: [item('Late', { createdAt: '2026-11-01T20:00:00Z' })] },
-      { reason: 'due_today', count: 0, items: [] }, { reason: 'due_this_week', count: 0, items: [] }, { reason: 'backlog', count: 0, items: [] },
-    ] });
+    fixture.componentRef.setInput('focus', {
+      ...focus,
+      groups: [
+        {
+          reason: 'overdue',
+          count: 1,
+          items: [item('Late', { createdAt: '2026-11-01T20:00:00Z' })],
+        },
+        { reason: 'due_today', count: 0, items: [] },
+        { reason: 'due_this_week', count: 0, items: [] },
+        { reason: 'backlog', count: 0, items: [] },
+      ],
+    });
     fixture.detectChanges();
 
     hover(cards()[0]);
@@ -180,7 +301,9 @@ describe('PlannerFocusPanelComponent', () => {
   });
 
   it('the Plan button is always visible', () => {
-    expect(cards()[0].querySelector('[data-testid="planner-focus-plan"]')!.className).not.toContain('opacity-0');
+    expect(cards()[0].querySelector('[data-testid="planner-focus-plan"]')!.className).not.toContain(
+      'opacity-0',
+    );
   });
 
   const pointer = (type: string, x: number, y: number) =>
@@ -198,7 +321,9 @@ describe('PlannerFocusPanelComponent', () => {
     fixture.detectChanges();
     expect(drag.dragging()?.taskId).toBe('t-Payroll export fix');
     expect(cards()[0].getAttribute('data-dragging')).toBe('true');
-    const ghost = fixture.nativeElement.querySelector('[data-testid="planner-focus-ghost"]') as HTMLElement;
+    const ghost = fixture.nativeElement.querySelector(
+      '[data-testid="planner-focus-ghost"]',
+    ) as HTMLElement;
     expect(ghost.textContent).toContain('Payroll export fix');
     expect(ghost.textContent).toContain('3h 30m');
     expect(ghost.style.left).toBe('154px');
@@ -261,14 +386,18 @@ describe('PlannerFocusPanelComponent', () => {
     const opened = vi.fn();
     fixture.componentInstance.pick.subscribe(picked);
     fixture.componentInstance.open.subscribe(opened);
-    const plan = cards()[0].querySelector('[data-testid="planner-focus-plan"]') as HTMLButtonElement;
+    const plan = cards()[0].querySelector(
+      '[data-testid="planner-focus-plan"]',
+    ) as HTMLButtonElement;
 
     plan.dispatchEvent(pointer('pointerdown', 0, 0));
     document.dispatchEvent(pointer('pointermove', 50, 50));
     plan.click();
 
     expect(drag.dragging()).toBeNull();
-    expect(picked).toHaveBeenCalledWith(expect.objectContaining({ taskId: 't-Payroll export fix' }));
+    expect(picked).toHaveBeenCalledWith(
+      expect.objectContaining({ taskId: 't-Payroll export fix' }),
+    );
     expect(opened).not.toHaveBeenCalled();
     document.dispatchEvent(pointer('pointerup', 50, 50));
   });
@@ -280,7 +409,9 @@ describe('PlannerFocusPanelComponent', () => {
 
     cards()[0].dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
 
-    expect(opened).toHaveBeenCalledWith(expect.objectContaining({ taskId: 't-Payroll export fix' }));
+    expect(opened).toHaveBeenCalledWith(
+      expect.objectContaining({ taskId: 't-Payroll export fix' }),
+    );
   });
 
   it('on a narrow screen a tap asks to pick a time instead', () => {
@@ -288,10 +419,14 @@ describe('PlannerFocusPanelComponent', () => {
     const picked = vi.fn();
     fixture.componentInstance.pick.subscribe(picked);
 
-    cards()[0].dispatchEvent(Object.assign(new Event('pointerdown', { bubbles: true }), { button: 0 }));
+    cards()[0].dispatchEvent(
+      Object.assign(new Event('pointerdown', { bubbles: true }), { button: 0 }),
+    );
     cards()[0].click();
 
     expect(drag.dragging()).toBeNull();
-    expect(picked).toHaveBeenCalledWith(expect.objectContaining({ taskId: 't-Payroll export fix' }));
+    expect(picked).toHaveBeenCalledWith(
+      expect.objectContaining({ taskId: 't-Payroll export fix' }),
+    );
   });
 });

@@ -1,18 +1,44 @@
-import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, computed, effect, inject, input, output, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  DestroyRef,
+  ElementRef,
+  computed,
+  effect,
+  inject,
+  input,
+  output,
+  signal,
+} from '@angular/core';
 import { PlannerAvatarStackComponent } from '../planner-avatar-stack/planner-avatar-stack.component';
 import { KIND_META, TaskKind, TaskKindMeta, kindOf } from '../../../work/utils/task-kind';
 import { TaskKindIconComponent } from '../../../work/ui/task-kind-icon/task-kind-icon.component';
 import { CommonModule } from '@angular/common';
 import { CalendarEventResponse } from '../../models/calendar-event.model';
 import { GridItem, PositionedEvent, layoutDayItems } from '../../utils/calendar-hour-grid.util';
-import { dateOnlyInTimezone, localPartsToUtcIso, utcIsoToLocalParts } from '../../../../shared/utils/timezone.util';
+import {
+  dateOnlyInTimezone,
+  localPartsToUtcIso,
+  utcIsoToLocalParts,
+} from '../../../../shared/utils/timezone.util';
 import { gmtOffsetLabel } from '../../../../shared/utils/timezone-label.util';
-import { PlannerRangeBlockView, PlannerWorkWindow } from '../../../work/planner/models/planner.models';
+import {
+  PlannerRangeBlockView,
+  PlannerWorkWindow,
+} from '../../../work/planner/models/planner.models';
 import { PlannerDragService } from '../../state/planner-drag.service';
 import { NotificationService } from '../../../../core/services/notification.service';
 import { plannerErrorMessage } from '../../../work/planner/utils/planner-error-messages';
 import {
-  MinuteRange, blockRange, busyIntervals, dropLength, kindMinutes, kindSegments, minuteOfDay, overlapSegments, windowMinutes,
+  MinuteRange,
+  blockRange,
+  busyIntervals,
+  dropLength,
+  kindMinutes,
+  kindSegments,
+  minuteOfDay,
+  overlapSegments,
+  windowMinutes,
 } from '../../utils/planner-grid.util';
 import { PlannerLeave } from '../../state/planner-leave-layer.store';
 import { injectNow } from '../../../../core/clock/clock.service';
@@ -24,7 +50,10 @@ export interface PlannerDayLoad {
   readonly over: boolean;
 }
 
-interface Band { readonly topPct: number; readonly heightPct: number }
+interface Band {
+  readonly topPct: number;
+  readonly heightPct: number;
+}
 
 interface PlannerBlockViewModel {
   readonly block: PlannerRangeBlockView;
@@ -77,7 +106,10 @@ function clock(minutes: number): string {
   return `${String(Math.floor(minutes / 60)).padStart(2, '0')}:${String(minutes % 60).padStart(2, '0')}`;
 }
 
-const band = (start: number, end: number): Band => ({ topPct: (start / 1440) * 100, heightPct: ((end - start) / 1440) * 100 });
+const band = (start: number, end: number): Band => ({
+  topPct: (start / 1440) * 100,
+  heightPct: ((end - start) / 1440) * 100,
+});
 
 interface DayColumnViewModel {
   readonly date: string;
@@ -87,23 +119,37 @@ interface DayColumnViewModel {
   readonly dayNumber: number; // 1-31
   readonly allDayEvents: readonly CalendarEventResponse[];
   /** Events with their local "HH:mm–HH:mm" and, for a meeting, who attends (organizer first). */
-  readonly positioned: readonly (PositionedEvent & { readonly times: string; readonly attendeeIds: readonly string[] })[];
+  readonly positioned: readonly (PositionedEvent & {
+    readonly times: string;
+    readonly attendeeIds: readonly string[];
+  })[];
   readonly blocks: readonly PlannerBlockViewModel[];
   readonly editable: boolean;
   readonly offHours: readonly Band[];
   /** A non-working day by the legal entity's schedule; still plannable. */
   readonly restDay: boolean;
-  readonly load: { readonly label: string; readonly widthPct: number; readonly over: boolean } | null;
+  readonly load: {
+    readonly label: string;
+    readonly widthPct: number;
+    readonly over: boolean;
+  } | null;
   /** The load bar split by kind, and up to three kinds with their planned time (redesign D17). */
-  readonly kindSegments: readonly { readonly kind: TaskKind; readonly widthPct: number; readonly bar: string }[];
-  readonly kindChips: { readonly shown: readonly { readonly kind: TaskKind; readonly label: string }[]; readonly more: number };
+  readonly kindSegments: readonly {
+    readonly kind: TaskKind;
+    readonly widthPct: number;
+    readonly bar: string;
+  }[];
+  readonly kindChips: {
+    readonly shown: readonly { readonly kind: TaskKind; readonly label: string }[];
+    readonly more: number;
+  };
   readonly nowFraction: number | null; // 0-1, only set when isToday
   readonly nowLabel: string | null; // e.g. "9:36 AM", only set when isToday
 }
 
 /** 12-hour clock text for the current-time pill, e.g. 9:36 AM / 12:07 AM. */
 function formatClock(hour: number, minute: number): string {
-  return `${hour % 12 || 12}:${String(minute).padStart(2, '0')} ${hour < 12 ? "AM" : "PM"}`;
+  return `${hour % 12 || 12}:${String(minute).padStart(2, '0')} ${hour < 12 ? 'AM' : 'PM'}`;
 }
 
 const HOURS = Array.from({ length: 24 }, (_, h) => h);
@@ -129,14 +175,14 @@ interface DragSelection {
   styles: [
     '.today-tint { background-color: color-mix(in srgb, var(--color-accent) 6%, transparent); }',
     '.planner-leave { background: color-mix(in srgb, var(--color-cat-violet) 22%, transparent); color: var(--color-cat-violet); border-left: 3px solid var(--color-cat-violet); }',
-    '.planner-leave--pending { background: repeating-linear-gradient(45deg, color-mix(in srgb, var(--color-cat-violet) 10%, transparent) 0 6px, transparent 6px 12px);'
-      + ' border: 1px dashed var(--color-cat-violet); border-left-width: 3px; color: var(--color-cat-violet); }',
+    '.planner-leave--pending { background: repeating-linear-gradient(45deg, color-mix(in srgb, var(--color-cat-violet) 10%, transparent) 0 6px, transparent 6px 12px);' +
+      ' border: 1px dashed var(--color-cat-violet); border-left-width: 3px; color: var(--color-cat-violet); }',
     // Next to the Planner's Task list the layout sets these, so the grid joins the list: no left border or corners (the list's
     // border is the divider). Component CSS so it wins over the Tailwind border/rounded utilities.
-    '.planner-frame { border-left-width: var(--planner-edge-border, 1px); border-top-left-radius: var(--planner-edge-radius, 0.5rem);'
-      + ' border-bottom-left-radius: var(--planner-edge-radius, 0.5rem); }',
+    '.planner-frame { border-left-width: var(--planner-edge-border, 1px); border-top-left-radius: var(--planner-edge-radius, 0.5rem);' +
+      ' border-bottom-left-radius: var(--planner-edge-radius, 0.5rem); }',
   ],
-  changeDetection: ChangeDetectionStrategy.OnPush
+  changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class CalendarHourGridComponent {
   days = input.required<readonly string[]>();
@@ -157,16 +203,32 @@ export class CalendarHourGridComponent {
   leaves = input<readonly PlannerLeave[]>([]);
 
   /** The leave covering `date`, as bands over the day in the planner zone. */
-  leaveBands(date: string): readonly { id: string; status: PlannerLeave['status']; topPct: number; heightPct: number }[] {
+  leaveBands(
+    date: string,
+  ): readonly { id: string; status: PlannerLeave['status']; topPct: number; heightPct: number }[] {
     return this.leaves()
-      .map((l) => ({ l, start: minuteOfDay(l.startAt, date, this.timezone()), end: minuteOfDay(l.endAt, date, this.timezone()) }))
+      .map((l) => ({
+        l,
+        start: minuteOfDay(l.startAt, date, this.timezone()),
+        end: minuteOfDay(l.endAt, date, this.timezone()),
+      }))
       .filter(({ start, end }) => end > start)
-      .map(({ l, start, end }) => ({ id: l.id, status: l.status, topPct: (start / DAY_MINUTES) * 100, heightPct: ((end - start) / DAY_MINUTES) * 100 }));
+      .map(({ l, start, end }) => ({
+        id: l.id,
+        status: l.status,
+        topPct: (start / DAY_MINUTES) * 100,
+        heightPct: ((end - start) / DAY_MINUTES) * 100,
+      }));
   }
   loads = input<ReadonlyMap<string, PlannerDayLoad>>(new Map());
   employeeId = input<string | null>(null);
 
-  blockCreate = output<{ taskId: string; date: string; startMinutes: number; endMinutes: number }>();
+  blockCreate = output<{
+    taskId: string;
+    date: string;
+    startMinutes: number;
+    endMinutes: number;
+  }>();
   blockMove = output<{ blockId: string; date: string; startMinutes: number; endMinutes: number }>();
   blockOpen = output<PlannerRangeBlockView>();
   blockMoveAfter = output<{ block: PlannerRangeBlockView; date: string; afterMinute: number }>();
@@ -181,7 +243,11 @@ export class CalendarHourGridComponent {
   private readonly drag = inject(PlannerDragService);
   private readonly notify = inject(NotificationService);
   private blockGesture: {
-    mode: 'move' | 'resize'; block: PlannerBlockViewModel; date: string; pointerMinute: number; moved: boolean;
+    mode: 'move' | 'resize';
+    block: PlannerBlockViewModel;
+    date: string;
+    pointerMinute: number;
+    moved: boolean;
     /** The press, with y measured from the column's top so scrolling during the drag keeps the block under the pointer. */
     from: { x: number; y: number };
   } | null = null;
@@ -252,13 +318,23 @@ export class CalendarHourGridComponent {
     });
   }
 
-  private kindLoad(blocks: readonly PlannerRangeBlockView[], workingMinutes: number):
-    Pick<DayColumnViewModel, 'kindSegments' | 'kindChips'> {
+  private kindLoad(
+    blocks: readonly PlannerRangeBlockView[],
+    workingMinutes: number,
+  ): Pick<DayColumnViewModel, 'kindSegments' | 'kindChips'> {
     const byKind = kindMinutes(blocks);
-    const chips = [...byKind.entries()].filter(([, m]) => m > 0).map(([kind, m]) => ({ kind, label: duration(m) }));
+    const chips = [...byKind.entries()]
+      .filter(([, m]) => m > 0)
+      .map(([kind, m]) => ({ kind, label: duration(m) }));
     return {
-      kindSegments: kindSegments(byKind, workingMinutes).map((s) => ({ ...s, bar: KIND_META[s.kind].bar })),
-      kindChips: { shown: chips.slice(0, KIND_CHIPS_SHOWN), more: Math.max(0, chips.length - KIND_CHIPS_SHOWN) },
+      kindSegments: kindSegments(byKind, workingMinutes).map((s) => ({
+        ...s,
+        bar: KIND_META[s.kind].bar,
+      })),
+      kindChips: {
+        shown: chips.slice(0, KIND_CHIPS_SHOWN),
+        more: Math.max(0, chips.length - KIND_CHIPS_SHOWN),
+      },
     };
   }
 
@@ -291,8 +367,20 @@ export class CalendarHourGridComponent {
       const local = new Date(y, m - 1, d);
       const dayBlocks = blocksByDate.get(date) ?? [];
       const items: GridItem[] = [
-        ...dayEvents.filter((e) => !e.isAllDay).map((event): GridItem => ({ kind: 'event', event, start: event.startDate, end: event.endDate })),
-        ...dayBlocks.map((block): GridItem => ({ kind: 'block', block, start: block.startAt, end: block.endAt })),
+        ...dayEvents
+          .filter((e) => !e.isAllDay)
+          .map((event): GridItem => ({
+            kind: 'event',
+            event,
+            start: event.startDate,
+            end: event.endDate,
+          })),
+        ...dayBlocks.map((block): GridItem => ({
+          kind: 'block',
+          block,
+          start: block.startAt,
+          end: block.endAt,
+        })),
       ];
       const laidOut = layoutDayItems(items, dayStart);
       // Every event, not only those starting this day: a meeting from the evening before can still cover early blocks.
@@ -306,38 +394,70 @@ export class CalendarHourGridComponent {
         weekdayLabel: local.toLocaleDateString('en-US', { weekday: 'short' }),
         dayNumber: d,
         allDayEvents: dayEvents.filter((e) => e.isAllDay),
-        positioned: laidOut.flatMap((p) => p.item.kind === 'event'
-          ? [{ event: p.item.event, top: p.top, height: p.height, left: p.left, width: p.width,
-            times: `${utcIsoToLocalParts(p.item.event.startDate, timezone).time.slice(0, 5)}–${utcIsoToLocalParts(p.item.event.endDate, timezone).time.slice(0, 5)}`,
-            attendeeIds: (p.item.event.participants ?? []).map((x) => x.employeeId) }] : []),
+        positioned: laidOut.flatMap((p) =>
+          p.item.kind === 'event'
+            ? [
+                {
+                  event: p.item.event,
+                  top: p.top,
+                  height: p.height,
+                  left: p.left,
+                  width: p.width,
+                  times: `${utcIsoToLocalParts(p.item.event.startDate, timezone).time.slice(0, 5)}–${utcIsoToLocalParts(p.item.event.endDate, timezone).time.slice(0, 5)}`,
+                  attendeeIds: (p.item.event.participants ?? []).map((x) => x.employeeId),
+                },
+              ]
+            : [],
+        ),
         blocks: laidOut.flatMap((p) => {
           if (p.item.kind !== 'block') return [];
           const block = p.item.block;
           const range = blockRange(block, date, timezone);
           const segments = overlapSegments(range, busy);
-          const first = segments[0] ? busy.find((b) => b.eventId === segments[0].eventId) ?? null : null;
+          const first = segments[0]
+            ? (busy.find((b) => b.eventId === segments[0].eventId) ?? null)
+            : null;
           const times = `${clock(range.start)}–${clock(range.end)}`;
-          return [{
-            block, range, top: p.top, height: p.height, left: p.left, width: p.width, times,
-            duration: duration(range.end - range.start), short: range.end - range.start < 30,
-            kind: kindOf(block.categoryKind), meta: KIND_META[kindOf(block.categoryKind)],
-            subtitle: [block.categoryName, block.projectName].filter((part) => !!part).join(' · '),
-            tooltip: `${block.taskTitle} · ${times} · ${duration(block.plannedMinutes)} planned · ${duration(block.actualMinutes)} actual`,
-            overlaps: segments.map((s) => band(s.start, s.end)),
-            clash: first ? { title: first.title, end: first.end } : null,
-          }];
+          return [
+            {
+              block,
+              range,
+              top: p.top,
+              height: p.height,
+              left: p.left,
+              width: p.width,
+              times,
+              duration: duration(range.end - range.start),
+              short: range.end - range.start < 30,
+              kind: kindOf(block.categoryKind),
+              meta: KIND_META[kindOf(block.categoryKind)],
+              subtitle: [block.categoryName, block.projectName]
+                .filter((part) => !!part)
+                .join(' · '),
+              tooltip: `${block.taskTitle} · ${times} · ${duration(block.plannedMinutes)} planned · ${duration(block.actualMinutes)} actual`,
+              overlaps: segments.map((s) => band(s.start, s.end)),
+              clash: first ? { title: first.title, end: first.end } : null,
+            },
+          ];
         }),
         editable: editable.has(date),
-        offHours: minutes ? [band(0, minutes.start), band(minutes.end, 1440)].filter((b) => b.heightPct > 0) : [],
+        offHours: minutes
+          ? [band(0, minutes.start), band(minutes.end, 1440)].filter((b) => b.heightPct > 0)
+          : [],
         restDay: window !== null && !window.isWorkingDay,
         ...this.kindLoad(dayBlocks, load?.workingMinutes ?? 0),
-        load: load ? {
-          label: `${duration(load.plannedMinutes)} / ${duration(load.workingMinutes)}${load.over ? ' · Over' : ''}`,
-          widthPct: load.workingMinutes > 0 ? Math.min(100, (load.plannedMinutes / load.workingMinutes) * 100) : 0,
-          over: load.over,
-        } : null,
+        load: load
+          ? {
+              label: `${duration(load.plannedMinutes)} / ${duration(load.workingMinutes)}${load.over ? ' · Over' : ''}`,
+              widthPct:
+                load.workingMinutes > 0
+                  ? Math.min(100, (load.plannedMinutes / load.workingMinutes) * 100)
+                  : 0,
+              over: load.over,
+            }
+          : null,
         nowFraction: isToday ? (nowHour * 60 + nowMinute) / 1440 : null,
-        nowLabel: isToday ? formatClock(nowHour, nowMinute) : null
+        nowLabel: isToday ? formatClock(nowHour, nowMinute) : null,
       };
     });
   });
@@ -370,7 +490,8 @@ export class CalendarHourGridComponent {
   private onDragMove(event: PointerEvent): void {
     if (!this.dragColumnEl) return;
     this.dragCurrentMinutes = this.minutesAt(event.clientY, this.dragColumnEl);
-    if (Math.abs(this.dragCurrentMinutes - this.dragStartMinutes) >= SNAP_MINUTES) this.dragMoved = true;
+    if (Math.abs(this.dragCurrentMinutes - this.dragStartMinutes) >= SNAP_MINUTES)
+      this.dragMoved = true;
     this.updateDragSelection();
   }
 
@@ -401,20 +522,29 @@ export class CalendarHourGridComponent {
     this.dragSelection.set({
       date: this.dragDate,
       topPct: (start / DAY_MINUTES) * 100,
-      heightPct: (Math.max(end - start, SNAP_MINUTES) / DAY_MINUTES) * 100
+      heightPct: (Math.max(end - start, SNAP_MINUTES) / DAY_MINUTES) * 100,
     });
   }
 
   // --- Planner blocks: move, resize, menu and the Focus drop ---
 
-  onBlockPointerDown(block: PlannerBlockViewModel, date: string, mode: 'move' | 'resize', event: PointerEvent): void {
+  onBlockPointerDown(
+    block: PlannerBlockViewModel,
+    date: string,
+    mode: 'move' | 'resize',
+    event: PointerEvent,
+  ): void {
     if (event.button !== 0 || !this.editableDates().has(date)) return;
     event.preventDefault();
     event.stopPropagation();
     const column = this.columnEl(date);
     if (!column) return;
     this.blockGesture = {
-      mode, block, date, pointerMinute: this.minutesAt(event.clientY, column), moved: false,
+      mode,
+      block,
+      date,
+      pointerMinute: this.minutesAt(event.clientY, column),
+      moved: false,
       from: { x: event.clientX, y: event.clientY - column.getBoundingClientRect().top },
     };
     const move = (e: PointerEvent) => this.onBlockGestureMove(e);
@@ -468,7 +598,8 @@ export class CalendarHourGridComponent {
 
   moveAfter(block: PlannerBlockViewModel, date: string, event: Event): void {
     event.stopPropagation();
-    if (block.clash) this.blockMoveAfter.emit({ block: block.block, date, afterMinute: block.clash.end });
+    if (block.clash)
+      this.blockMoveAfter.emit({ block: block.block, date, afterMinute: block.clash.end });
   }
 
   remove(block: PlannerBlockViewModel, event: Event): void {
@@ -487,7 +618,10 @@ export class CalendarHourGridComponent {
     if (g.mode === 'resize') {
       const column = this.columnEl(g.date);
       if (!column) return;
-      const end = Math.min(DAY_MINUTES, Math.max(g.block.range.start + SNAP_MINUTES, this.minutesAt(event.clientY, column) || 0));
+      const end = Math.min(
+        DAY_MINUTES,
+        Math.max(g.block.range.start + SNAP_MINUTES, this.minutesAt(event.clientY, column) || 0),
+      );
       g.moved ||= end !== g.block.range.end;
       this.setPreview(g.date, g.block.range.start, end, g.block.block.id);
       return;
@@ -526,8 +660,18 @@ export class CalendarHourGridComponent {
     }
     if (!preview) return;
     // Brought back to where it was: nothing to save.
-    if (preview.date === g.date && preview.start === g.block.range.start && preview.end === g.block.range.end) return;
-    this.blockMove.emit({ blockId: g.block.block.id, date: preview.date, startMinutes: preview.start, endMinutes: preview.end });
+    if (
+      preview.date === g.date &&
+      preview.start === g.block.range.start &&
+      preview.end === g.block.range.end
+    )
+      return;
+    this.blockMove.emit({
+      blockId: g.block.block.id,
+      date: preview.date,
+      startMinutes: preview.start,
+      endMinutes: preview.end,
+    });
   }
 
   private clearBlockGesture(): void {
@@ -555,7 +699,9 @@ export class CalendarHourGridComponent {
       ...(column?.blocks.map((b) => b.range) ?? []),
       ...busyIntervals(this.events(), this.employeeId(), target.date, this.timezone()),
     ];
-    const next = taken.filter((r) => r.start > start).reduce<number | null>((min, r) => (min === null || r.start < min ? r.start : min), null);
+    const next = taken
+      .filter((r) => r.start > start)
+      .reduce<number | null>((min, r) => (min === null || r.start < min ? r.start : min), null);
     const window = this.workWindows().get(target.date);
     const length = dropLength(task.minutes, start, next, window ? windowMinutes(window).end : null);
     this.setPreview(target.date, start, start + length, null);
@@ -570,26 +716,47 @@ export class CalendarHourGridComponent {
     if (!task) return;
     if (refusal) this.notify.warning(refusal);
     if (!preview || preview.invalid) return;
-    this.blockCreate.emit({ taskId: task.taskId, date: preview.date, startMinutes: preview.start, endMinutes: preview.end });
+    this.blockCreate.emit({
+      taskId: task.taskId,
+      date: preview.date,
+      startMinutes: preview.start,
+      endMinutes: preview.end,
+    });
   }
 
   /** Shows where a block would go; it is invalid over another of the employee's blocks (they never overlap). */
   private setPreview(date: string, start: number, end: number, exceptBlockId: string | null): void {
-    const others = (this.columns().find((c) => c.date === date)?.blocks ?? []).filter((b) => b.block.id !== exceptBlockId);
+    const others = (this.columns().find((c) => c.date === date)?.blocks ?? []).filter(
+      (b) => b.block.id !== exceptBlockId,
+    );
     const taken = others.find((b) => b.range.start < end && b.range.end > start);
-    this.dropRefusal = taken ? `“${taken.block.taskTitle}” is already planned at ${taken.times}.` : null;
-    this.plannerPreview.set({ date, start, end, invalid: !!taken, times: `${clock(start)}–${clock(end)}` });
+    this.dropRefusal = taken
+      ? `“${taken.block.taskTitle}” is already planned at ${taken.times}.`
+      : null;
+    this.plannerPreview.set({
+      date,
+      start,
+      end,
+      invalid: !!taken,
+      times: `${clock(start)}–${clock(end)}`,
+    });
   }
 
   /** Over a day that can't be planned: no landing box, and the reason if it is released there. */
   private refuseDay(date: string): void {
     const today = dateOnlyInTimezone(new Date(this.now()).toISOString(), this.timezone());
     this.plannerPreview.set(null);
-    this.dropRefusal = plannerErrorMessage(date < today ? 'planner_day_read_only' : 'planner_beyond_horizon');
+    this.dropRefusal = plannerErrorMessage(
+      date < today ? 'planner_day_read_only' : 'planner_beyond_horizon',
+    );
   }
 
   private columnEls(): HTMLElement[] {
-    return Array.from(this.host.nativeElement.querySelectorAll<HTMLElement>('[data-testid="calendar-hour-day-column"]'));
+    return Array.from(
+      this.host.nativeElement.querySelectorAll<HTMLElement>(
+        '[data-testid="calendar-hour-day-column"]',
+      ),
+    );
   }
 
   private columnEl(date: string): HTMLElement | null {
@@ -599,7 +766,8 @@ export class CalendarHourGridComponent {
   private columnAt(clientX: number): { date: string; el: HTMLElement } | null {
     for (const el of this.columnEls()) {
       const rect = el.getBoundingClientRect();
-      if (clientX >= rect.left && clientX < rect.right && el.dataset['date']) return { date: el.dataset['date'], el };
+      if (clientX >= rect.left && clientX < rect.right && el.dataset['date'])
+        return { date: el.dataset['date'], el };
     }
     return null;
   }

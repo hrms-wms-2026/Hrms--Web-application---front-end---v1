@@ -313,7 +313,9 @@ describe('CalendarHourGridComponent planner layer', () => {
 
   describe('while a block is dragged', () => {
     const TOMORROW = '2026-11-03';
-    let move: Mock<(e: { blockId: string; date: string; startMinutes: number; endMinutes: number }) => void>;
+    let move: Mock<
+      (e: { blockId: string; date: string; startMinutes: number; endMinutes: number }) => void
+    >;
     let warning: MockInstance<(message: string) => void>;
 
     beforeEach(() => {
@@ -341,13 +343,20 @@ describe('CalendarHourGridComponent planner layer', () => {
       const el = q('[data-testid="planner-block"]')!;
       expect(el.getAttribute('data-lifted')).toBe('true');
       expect(el.style.transform).toBe('translate(105px, 62px)');
-      expect(q(`[data-date="${TOMORROW}"] [data-testid="planner-drop-times"]`)!.textContent!.trim()).toBe('10:00–11:00');
+      expect(
+        q(`[data-date="${TOMORROW}"] [data-testid="planner-drop-times"]`)!.textContent!.trim(),
+      ).toBe('10:00–11:00');
 
       document.dispatchEvent(ptr('pointerup', 255, 622));
       fixture.detectChanges();
       expect(q('[data-testid="planner-block"]')!.style.transform).toBe('');
       expect(q('[data-testid="planner-drop-times"]')).toBeNull();
-      expect(move).toHaveBeenCalledWith({ blockId: 'a', date: TOMORROW, startMinutes: 600, endMinutes: 660 });
+      expect(move).toHaveBeenCalledWith({
+        blockId: 'a',
+        date: TOMORROW,
+        startMinutes: 600,
+        endMinutes: 660,
+      });
     });
 
     it('a tiny wobble does not lift the block', () => {
@@ -393,7 +402,9 @@ describe('CalendarHourGridComponent planner layer', () => {
     });
 
     it('a drop on another block is refused and says which one', () => {
-      render({ [TODAY]: [block('a', TODAY, '09:00', '10:00'), block('b', TODAY, '13:00', '14:00')] });
+      render({
+        [TODAY]: [block('a', TODAY, '09:00', '10:00'), block('b', TODAY, '13:00', '14:00')],
+      });
 
       press(150, 560);
       dragTo(150, 800);
