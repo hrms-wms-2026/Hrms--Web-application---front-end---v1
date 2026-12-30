@@ -128,6 +128,25 @@ describe('TodayAtAGlanceCardComponent', () => {
       canClockOut: false,
     };
 
+    it('asks before clocking in during approved time off', async () => {
+      const now = Date.now();
+      const { fixture, store } = await setup({
+        ...notClockedIn,
+        timeOff: [
+          {
+            startAt: new Date(now - 3_600_000).toISOString(),
+            endAt: new Date(now + 3_600_000).toISOString(),
+            coversDayStart: true,
+          },
+        ],
+      });
+      const el: HTMLElement = fixture.nativeElement;
+      el.querySelector<HTMLButtonElement>('[data-testid="glance-clock-in"]')!.click();
+      fixture.detectChanges();
+      expect(store.clockIn).not.toHaveBeenCalled();
+      expect(el.querySelector('[data-testid="clock-in-confirm"]')).not.toBeNull();
+    });
+
     it('shows Clock In with worked time instead of the time-left tile when web clock-in is allowed', async () => {
       const { fixture, store } = await setup(notClockedIn);
       const el: HTMLElement = fixture.nativeElement;
@@ -249,7 +268,7 @@ describe('TodayAtAGlanceCardComponent', () => {
     const initialReady = { settle: vi.fn() };
     const { fixture } = await setup(
       {},
-      vi.fn(() => throwError(() => new Error('leave failed'))),
+      vi.fn(() => throwError(() => new Error('time off failed'))),
       { initialReady },
     );
     await fixture.whenStable();
@@ -527,7 +546,7 @@ describe('TodayAtAGlanceCardComponent', () => {
     ]);
   });
 
-  it('asks for approved leave around the work date and draws it as a Leave block', async () => {
+  it('asks for approved time off around the work date and draws it as a Time off block', async () => {
     const listMine = vi.fn(() => of([leave('2026-08-26T05:00:00Z', '2026-08-26T06:00:00Z')]));
     const { fixture } = await setup(
       { clockInAt: '2026-08-26T03:00:00Z', clockOutAt: '2026-08-26T11:00:00Z', breaks: [] },
@@ -549,7 +568,7 @@ describe('TodayAtAGlanceCardComponent', () => {
     ]);
   });
 
-  it('keeps a plain working block when leave cannot be loaded', async () => {
+  it('keeps a plain working block when time off cannot be loaded', async () => {
     const listMine = vi.fn(() => throwError(() => new Error('network error')));
     const { fixture } = await setup(
       { clockInAt: '2026-08-26T03:00:00Z', clockOutAt: '2026-08-26T11:00:00Z', breaks: [] },
@@ -564,7 +583,7 @@ describe('TodayAtAGlanceCardComponent', () => {
     ]);
   });
 
-  it('shows the design legend: Working, Break, Leave, Upcoming', async () => {
+  it('shows the design legend: Working, Break, Time off, Upcoming', async () => {
     const { fixture } = await setup({ clockInAt: '2026-08-26T03:00:00Z' });
     const legend = (
       fixture.nativeElement.querySelector('[data-testid="today-activity-legend"]')
@@ -572,7 +591,7 @@ describe('TodayAtAGlanceCardComponent', () => {
     )
       .replace(/\s+/g, ' ')
       .trim();
-    expect(legend).toBe('Working Break Leave Upcoming');
+    expect(legend).toBe('Working Break Time off Upcoming');
   });
 
   it('has no Today Plan button', async () => {

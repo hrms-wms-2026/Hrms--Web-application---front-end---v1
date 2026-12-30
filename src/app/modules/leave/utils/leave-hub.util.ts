@@ -8,6 +8,20 @@ export function lastActivityAt(
 }
 
 /**
+ * A pending or approved request can be cancelled until it ends; after that the time off is taken. The API
+ * refuses the same requests. One still in progress can be cancelled for its remaining days.
+ */
+export function canCancelLeaveRequest(
+  request: { status: string; endAt: string },
+  now: number = Date.now(),
+): boolean {
+  return (
+    (request.status === 'pending' || request.status === 'approved') &&
+    Date.parse(request.endAt) > now
+  );
+}
+
+/**
  * Recent Requests order: the request something last happened to comes first. An approval or rejection
  * moves a request back to the top until a newer request is sent or another one is decided.
  */

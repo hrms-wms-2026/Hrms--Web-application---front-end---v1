@@ -133,7 +133,7 @@
                 <span><i [style.background]="colors.meeting"></i>Meeting</span>
                 <span><i [style.background]="colors.break"></i>Break</span>
                 <span><i class="tsd-key-unscheduled"></i>Unscheduled</span>
-                <span><i class="tsd-key-leave"></i>On leave</span>
+                <span><i class="tsd-key-leave"></i>On time off</span>
                 <span
                   ><i class="tsd-key-cancelled" [style.background]="colors.meeting"></i
                   >Cancelled</span
@@ -208,7 +208,7 @@
                         <span class="tsd-load-cell">
                           @if (onLeave(m)) {
                             <span class="tsd-badge tsd-badge--leave" data-testid="tsd-badge-leave"
-                              >On leave</span
+                              >On time off</span
                             >
                           } @else if (data.plannerEnabled && notPlanned(m)) {
                             <span class="tsd-badge" data-testid="tsd-badge-not-planned"

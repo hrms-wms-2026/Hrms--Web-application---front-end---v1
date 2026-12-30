@@ -62,7 +62,7 @@ const REASON_TEXT: Record<TeamScheduleNotRankedReason, string> = {
   none: '',
   no_items_yet: 'Nothing due yet',
   no_planned_task_time: 'No planned task time',
-  on_leave: 'On leave',
+  on_leave: 'On time off',
   planner_off: 'Planner is off',
 };
 
@@ -170,7 +170,7 @@ export function scheduleFlagChips(
   return [
     { key: 'overCapacity', text: `${flags.overCapacity} over capacity`, count: flags.overCapacity },
     { key: 'notPlanned', text: `${flags.notPlanned} not planned`, count: flags.notPlanned },
-    { key: 'onLeave', text: `${flags.onLeave} on leave`, count: flags.onLeave },
+    { key: 'onLeave', text: `${flags.onLeave} on time off`, count: flags.onLeave },
   ];
 }
 

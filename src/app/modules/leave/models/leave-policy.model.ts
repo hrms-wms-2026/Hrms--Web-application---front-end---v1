@@ -10,6 +10,31 @@ export interface LeavePolicyBlackout {
   readonly reason: string | null;
 }
 
+/** Who approves one step: the employee's usual approver (manager, department head or HR), or a named person. */
+export type LeavePolicyApproverKind = 'usual' | 'person';
+
+export interface LeavePolicyApprover {
+  readonly kind: LeavePolicyApproverKind;
+  readonly employeeId: string | null;
+}
+
+/** One step as the server describes it; `canApprove` is false when a named person may no longer approve. */
+export interface LeavePolicyVersionApprover extends LeavePolicyApprover {
+  readonly name: string | null;
+  readonly canApprove: boolean;
+}
+
+/** Someone who may be named as an approver: they have permission to approve time off. */
+export interface LeaveApproverOption {
+  readonly employeeId: string;
+  readonly name: string;
+  readonly positionName: string | null;
+  readonly avatarFileId: string | null;
+}
+
+/** A policy can name at most this many approvers (same limit as the server). */
+export const MAX_POLICY_APPROVERS = 5;
+
 /** Every rule of one version. Amounts are hours; notice is days. */
 export interface LeavePolicyRules {
   readonly amountHours: number;
@@ -23,6 +48,8 @@ export interface LeavePolicyRules {
   readonly maxRequestHours: number | null;
   readonly maxTeamAbsencePercent: number | null;
   readonly approvalMode: LeavePolicyApprovalMode;
+  /** In order; empty means the employee's usual approver. */
+  readonly approvers: readonly LeavePolicyApprover[];
   readonly blackouts: readonly LeavePolicyBlackout[];
 }
 
@@ -47,6 +74,7 @@ export interface LeavePolicyListItem {
 }
 
 export interface LeavePolicyVersion extends LeavePolicyRules {
+  readonly approvers: readonly LeavePolicyVersionApprover[];
   readonly id: string;
   readonly versionNumber: number;
   readonly effectiveFrom: string;
@@ -104,7 +132,7 @@ export interface LeavePolicyAssignmentConflict extends LeavePolicyAssignmentTarg
  * policy for the same leave type. Resend with replaceConflicts = true after the user confirms. */
 export class LeavePolicyConflictError extends Error {
   constructor(readonly conflicts: readonly LeavePolicyAssignmentConflict[]) {
-    super('Some targets already have a policy for this leave type.');
+    super('Some targets already have a policy for this time off type.');
   }
 }
 
@@ -122,27 +150,27 @@ export interface EmployeeLeavePolicyRow {
   readonly isOverride: boolean;
 }
 
-export const LEAVE_POLICY_APPROVAL_MODE_OPTIONS = [
-  { value: 'any_one', label: 'Any one approver' },
-  { value: 'all_must_approve', label: 'All approvers' },
-  { value: 'in_order', label: 'Approvers in order' },
-  { value: 'none', label: 'No approval needed' }
+/** How several approvers decide together. */
+export const LEAVE_POLICY_SEVERAL_APPROVERS_OPTIONS = [
+  { value: 'any_one', label: 'Any one of them can approve' },
+  { value: 'all_must_approve', label: 'All of them must approve' },
+  { value: 'in_order', label: 'They approve one after another' },
 ] as const;
 
 export const LEAVE_AMOUNT_PERIOD_OPTIONS = [
   { value: 'month', label: 'month' },
-  { value: 'year', label: 'year' }
+  { value: 'year', label: 'year' },
 ] as const;
 
 export const LEAVE_ELIGIBILITY_OPTIONS = [
   { value: 'immediately', label: 'Right away' },
   { value: 'after_probation', label: 'After probation' },
-  { value: 'after_months', label: 'After a number of months' }
+  { value: 'after_months', label: 'After a number of months' },
 ] as const;
 
 export const LEAVE_POLICY_SOURCE_LABELS: Readonly<Record<LeavePolicyTargetKind, string>> = {
   employee: 'Employee',
   position: 'Position',
   department: 'Department',
-  legal_entity: 'Company'
+  legal_entity: 'Company',
 };

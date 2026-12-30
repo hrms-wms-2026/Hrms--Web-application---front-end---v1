@@ -154,7 +154,7 @@ export function teamScheduleSummaryCards(
           { label: 'Working', value: working, tone: NOW_TONE.working },
           { label: 'In meeting', value: meeting, tone: NOW_TONE.meeting },
           { label: 'On break', value: onBreak, tone: NOW_TONE.break },
-          { label: 'On leave', value: onLeave, tone: NOW_TONE.leave },
+          { label: 'On time off', value: onLeave, tone: NOW_TONE.leave },
           // Presence only, so the chips add up to the head count; Not planned has its own card.
           {
             label: 'Not in',

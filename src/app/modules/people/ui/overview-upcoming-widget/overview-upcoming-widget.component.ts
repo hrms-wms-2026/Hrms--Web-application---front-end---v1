@@ -1,7 +1,20 @@
-import { ChangeDetectionStrategy, Component, DestroyRef, computed, effect, inject, input, signal, untracked } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  DestroyRef,
+  computed,
+  effect,
+  inject,
+  input,
+  signal,
+  untracked,
+} from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ErrorStateComponent } from '../../../../shared/ui/error-state/error-state.component';
-import { PopoutHeaderActionsComponent, latestDate } from '../../../../shared/ui/popout-header-actions/popout-header-actions.component';
+import {
+  PopoutHeaderActionsComponent,
+  latestDate,
+} from '../../../../shared/ui/popout-header-actions/popout-header-actions.component';
 import { PopoutPanelComponent } from '../../../../shared/ui/popout-panel/popout-panel.component';
 import { createWidgetLoader } from '../../../../shared/ui/widget-card/widget-loader';
 import { PeopleApiService } from '../../data-access/people-api.service';
@@ -18,8 +31,8 @@ export const UPCOMING_FULL_LIMIT = 50;
 
 const KIND_LABELS: Record<EmployeeUpcomingKind, string> = {
   calendar: 'Calendar event',
-  leave: 'Approved leave',
-  release: 'Release'
+  leave: 'Approved time off',
+  release: 'Release',
 };
 
 type FullListState = 'idle' | 'loading' | 'ready' | 'error';
@@ -33,10 +46,24 @@ type FullListState = 'idle' | 'loading' | 'ready' | 'error';
 @Component({
   selector: 'app-overview-upcoming-widget',
   standalone: true,
-  imports: [KeyboardClickDirective, ErrorStateComponent, PopoutPanelComponent, PopoutHeaderActionsComponent, UpcomingItemDetailComponent],
+  imports: [
+    KeyboardClickDirective,
+    ErrorStateComponent,
+    PopoutPanelComponent,
+    PopoutHeaderActionsComponent,
+    UpcomingItemDetailComponent,
+  ],
   template: `
-    <app-popout-panel class="block h-full" [open]="showAll()" label="Upcoming" (closed)="showAll.set(false)">
-      <section role="button" tabindex="0" appKeyboardClick
+    <app-popout-panel
+      class="block h-full"
+      [open]="showAll()"
+      label="Upcoming"
+      (closed)="showAll.set(false)"
+    >
+      <section
+        role="button"
+        tabindex="0"
+        appKeyboardClick
         data-testid="upcoming-card"
         class="group flex h-full flex-col rounded-2xl border border-[var(--color-border)]/80 bg-[var(--color-surface)] p-5 shadow-xs"
         [class.cursor-pointer]="canExpand() && !showAll()"
@@ -46,7 +73,10 @@ type FullListState = 'idle' | 'loading' | 'ready' | 'error';
         <header class="mb-2 flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
           <h2 class="text-base font-bold text-[var(--color-text-primary)]">Upcoming</h2>
           <div class="flex min-w-0 flex-wrap items-center justify-end gap-2">
-            <span class="shrink-0 rounded-full bg-[var(--color-accent-subtle)] px-2.5 py-1 text-[11px] font-semibold text-[var(--color-accent)]">Next 14 days</span>
+            <span
+              class="shrink-0 rounded-full bg-[var(--color-accent-subtle)] px-2.5 py-1 text-[11px] font-semibold text-[var(--color-accent)]"
+              >Next 14 days</span
+            >
             <app-popout-header-actions
               [refreshedAt]="refreshedAt()"
               [refreshing]="refreshing()"
@@ -62,7 +92,11 @@ type FullListState = 'idle' | 'loading' | 'ready' | 'error';
 
         @switch (loader.state()) {
           @case ('loading') {
-            <div data-testid="widget-loading" class="flex-1 animate-pulse space-y-4" aria-hidden="true">
+            <div
+              data-testid="widget-loading"
+              class="flex-1 animate-pulse space-y-4"
+              aria-hidden="true"
+            >
               @for (i of [0, 1, 2]; track i) {
                 <div class="flex items-center gap-3">
                   <div class="h-10 w-10 rounded-xl bg-[var(--color-surface-secondary)]"></div>
@@ -75,21 +109,41 @@ type FullListState = 'idle' | 'loading' | 'ready' | 'error';
             </div>
           }
           @case ('error') {
-            <app-error-state message="Could not load upcoming items." [retryable]="true" (retry)="loader.reload()" />
+            <app-error-state
+              message="Could not load upcoming items."
+              [retryable]="true"
+              (retry)="loader.reload()"
+            />
           }
           @case ('forbidden') {
-            <p data-testid="widget-forbidden" class="text-sm text-[var(--color-text-secondary)]">You do not have access to this section.</p>
+            <p data-testid="widget-forbidden" class="text-sm text-[var(--color-text-secondary)]">
+              You do not have access to this section.
+            </p>
           }
           @case ('empty') {
-            <div class="flex flex-1 flex-col items-center justify-center py-6 text-center" data-testid="widget-empty">
-              <div class="mb-3 flex h-14 w-14 items-center justify-center rounded-2xl border border-[var(--color-border)] bg-[var(--color-surface-secondary)] text-[var(--color-text-muted)]">
-                <svg class="h-7 w-7" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
+            <div
+              class="flex flex-1 flex-col items-center justify-center py-6 text-center"
+              data-testid="widget-empty"
+            >
+              <div
+                class="mb-3 flex h-14 w-14 items-center justify-center rounded-2xl border border-[var(--color-border)] bg-[var(--color-surface-secondary)] text-[var(--color-text-muted)]"
+              >
+                <svg
+                  class="h-7 w-7"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.6"
+                  aria-hidden="true"
+                >
                   <rect x="3" y="5" width="18" height="16" rx="2"></rect>
                   <path d="M16 3v4M8 3v4M3 10h18"></path>
                   <path d="M8 15h3M8 18h6"></path>
                 </svg>
               </div>
-              <p class="max-w-52 text-xs leading-5 text-[var(--color-text-secondary)]">Nothing coming up in the next 14 days.</p>
+              <p class="max-w-52 text-xs leading-5 text-[var(--color-text-secondary)]">
+                Nothing coming up in the next 14 days.
+              </p>
             </div>
           }
           @default {
@@ -111,16 +165,36 @@ type FullListState = 'idle' | 'loading' | 'ready' | 'error';
                       [class]="'date-tile date-tile--' + item.kind"
                       [attr.aria-label]="when.month + ' ' + when.day"
                     >
-                      <span class="text-[9px] font-semibold leading-none tracking-wide">{{ when.month }}</span>
+                      <span class="text-[9px] font-semibold leading-none tracking-wide">{{
+                        when.month
+                      }}</span>
                       <span class="mt-0.5 text-sm font-bold leading-none">{{ when.day }}</span>
                     </div>
                     <div class="min-w-0 flex-1">
-                      <p class="truncate font-semibold text-[var(--color-text-primary)]">{{ item.title }}</p>
-                      <p class="truncate text-xs text-[var(--color-text-secondary)]" data-testid="upcoming-time">
-                        {{ when.time }}@if (item.detail && item.kind !== 'leave') { · {{ item.detail }} }
+                      <p class="truncate font-semibold text-[var(--color-text-primary)]">
+                        {{ item.title }}
+                      </p>
+                      <p
+                        class="truncate text-xs text-[var(--color-text-secondary)]"
+                        data-testid="upcoming-time"
+                      >
+                        {{ when.time }}
+                        @if (item.detail && item.kind !== 'leave') {
+                          · {{ item.detail }}
+                        }
                       </p>
                     </div>
-                    <svg class="h-4 w-4 shrink-0 text-[var(--color-text-muted)]" data-testid="upcoming-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <svg
+                      class="h-4 w-4 shrink-0 text-[var(--color-text-muted)]"
+                      data-testid="upcoming-chevron"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="2"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      aria-hidden="true"
+                    >
                       <polyline points="9 18 15 12 9 6"></polyline>
                     </svg>
                   </button>
@@ -129,12 +203,26 @@ type FullListState = 'idle' | 'loading' | 'ready' | 'error';
             </ul>
 
             @if (showAll() && fullState() === 'loading') {
-              <p class="py-2 text-center text-xs text-[var(--color-text-secondary)]" data-testid="upcoming-full-loading">Loading the rest…</p>
+              <p
+                class="py-2 text-center text-xs text-[var(--color-text-secondary)]"
+                data-testid="upcoming-full-loading"
+              >
+                Loading the rest…
+              </p>
             }
             @if (showAll() && fullState() === 'error') {
-              <p class="py-2 text-center text-xs text-[var(--color-danger-text)]" data-testid="upcoming-full-error">
+              <p
+                class="py-2 text-center text-xs text-[var(--color-danger-text)]"
+                data-testid="upcoming-full-error"
+              >
                 Could not load the rest.
-                <button type="button" class="font-semibold underline cursor-pointer" (click)="retryFull($event)">Retry</button>
+                <button
+                  type="button"
+                  class="font-semibold underline cursor-pointer"
+                  (click)="retryFull($event)"
+                >
+                  Retry
+                </button>
               </p>
             }
 
@@ -158,19 +246,39 @@ type FullListState = 'idle' | 'loading' | 'ready' | 'error';
 
     <app-upcoming-item-detail [item]="selected()" (closed)="selected.set(null)" />
   `,
-  styles: [`
-    .date-tile {
-      display: flex; flex-shrink: 0; flex-direction: column; align-items: center; justify-content: center;
-      width: 2.25rem; height: 2.25rem; border-radius: 0.625rem; background: var(--color-surface-secondary); color: var(--color-text-primary);
-    }
-    .date-tile > span:first-child { color: var(--color-text-secondary); }
-    .date-tile--leave { background: var(--color-success-subtle); }
-    .date-tile--leave > span:first-child { color: var(--color-success-text); }
-    .date-tile--release { background: var(--color-cat-violet-subtle); }
-    .date-tile--release > span:first-child { color: var(--color-cat-violet); }
-  `],
+  styles: [
+    `
+      .date-tile {
+        display: flex;
+        flex-shrink: 0;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        width: 2.25rem;
+        height: 2.25rem;
+        border-radius: 0.625rem;
+        background: var(--color-surface-secondary);
+        color: var(--color-text-primary);
+      }
+      .date-tile > span:first-child {
+        color: var(--color-text-secondary);
+      }
+      .date-tile--leave {
+        background: var(--color-success-subtle);
+      }
+      .date-tile--leave > span:first-child {
+        color: var(--color-success-text);
+      }
+      .date-tile--release {
+        background: var(--color-cat-violet-subtle);
+      }
+      .date-tile--release > span:first-child {
+        color: var(--color-cat-violet);
+      }
+    `,
+  ],
   host: { class: 'block h-full' },
-  changeDetection: ChangeDetectionStrategy.OnPush
+  changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class OverviewUpcomingWidgetComponent {
   private readonly api = inject(PeopleApiService);
@@ -183,7 +291,7 @@ export class OverviewUpcomingWidgetComponent {
 
   readonly loader = createWidgetLoader(
     () => this.api.getOverviewUpcoming(this.employeeId(), UPCOMING_DAYS, UPCOMING_PREVIEW_LIMIT),
-    { isEmpty: (v) => v.items.length === 0 }
+    { isEmpty: (v) => v.items.length === 0 },
   );
 
   readonly fullItems = signal<readonly EmployeeUpcomingItem[] | null>(null);
@@ -203,7 +311,9 @@ export class OverviewUpcomingWidgetComponent {
   /** The compact card never shows more than the preview, whatever the API returned. */
   readonly displayedItems = computed(() => {
     const preview = this.loader.data()?.items ?? [];
-    return this.showAll() ? this.fullItems() ?? preview : preview.slice(0, UPCOMING_PREVIEW_LIMIT);
+    return this.showAll()
+      ? (this.fullItems() ?? preview)
+      : preview.slice(0, UPCOMING_PREVIEW_LIMIT);
   });
 
   constructor() {
@@ -267,7 +377,7 @@ export class OverviewUpcomingWidgetComponent {
         error: () => {
           this.fullRefreshing.set(false);
           if (id === this.employeeId() && this.fullItems() === null) this.fullState.set('error');
-        }
+        },
       });
   }
 

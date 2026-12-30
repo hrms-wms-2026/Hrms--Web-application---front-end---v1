@@ -80,7 +80,7 @@ export class AttendanceDayChartComponent {
           { key: 'leave', value: p.onLeave, color: TEAM_ATTENDANCE_COLORS.leave },
         ],
         tooltip:
-          `${weekday} ${day} ${month}: ${p.present} present, ${p.late} late, ${p.absent} absent, ${p.onLeave} on leave` +
+          `${weekday} ${day} ${month}: ${p.present} present, ${p.late} late, ${p.absent} absent, ${p.onLeave} on time off` +
           (p.rate == null ? '' : ` (${p.rate}%)`),
       };
     });

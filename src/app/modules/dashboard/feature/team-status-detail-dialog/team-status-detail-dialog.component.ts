@@ -199,7 +199,7 @@ export class TeamStatusDetailDialogComponent {
         testId: 'wbld-tile-break',
       },
       {
-        label: 'On leave',
+        label: 'On time off',
         value: g.onLeave,
         hint: ofTeam(g.onLeave),
         icon: 'layers',
@@ -260,7 +260,7 @@ export class TeamStatusDetailDialogComponent {
     if (g.onLeave > 0)
       banners.push({
         key: 'leave',
-        text: `${people(g.onLeave)} currently on leave`,
+        text: `${people(g.onLeave)} currently on time off`,
         detail: names('on_leave'),
         color: PRESENCE_COLORS.leave,
       });
@@ -322,7 +322,7 @@ export class TeamStatusDetailDialogComponent {
     return [
       slice('worked', 'Worked', h.worked, PRESENCE_COLORS.working),
       slice('break', 'Break', h.break, PRESENCE_COLORS.break),
-      slice('leave', 'Leave', h.leave, PRESENCE_COLORS.leave),
+      slice('leave', 'Time off', h.leave, PRESENCE_COLORS.leave),
       slice('notWorked', 'Not worked yet', h.notWorked, NOT_WORKED_COLOR),
     ];
   });
@@ -443,8 +443,8 @@ export class TeamStatusDetailDialogComponent {
       'Progress',
       'Late',
       'Attention',
-      'Leave type',
-      'Leave until',
+      'Time off type',
+      'Time off until',
     ];
     const lines = this.members().map((m) => [
       m.displayName,
@@ -461,7 +461,7 @@ export class TeamStatusDetailDialogComponent {
       m.leave ? m.leave.leaveTypeName : '',
       m.leave ? m.leave.endsOn : '',
     ]);
-    this.downloadFile(`working-break-leave-${data.workDate}.csv`, toCsv([header, ...lines]));
+    this.downloadFile(`working-break-time-off-${data.workDate}.csv`, toCsv([header, ...lines]));
   }
 
   private loadWeek(): void {

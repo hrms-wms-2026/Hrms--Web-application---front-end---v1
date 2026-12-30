@@ -34,7 +34,7 @@ describe('ReportPickerComponent', () => {
 
     open();
 
-    expect(groupLabels()).toEqual(['Attendance', 'Leave', 'People', 'Work & time']);
+    expect(groupLabels()).toEqual(['Attendance', 'Time off', 'People', 'Work & time']);
     expect(element.querySelectorAll('.rp-item')).toHaveLength(REPORTS.length);
     const active = element.querySelector('[data-testid="report-option-attendance-summary"]')!;
     expect(active.getAttribute('aria-selected')).toBe('true');
@@ -44,7 +44,7 @@ describe('ReportPickerComponent', () => {
   it('lists only the reports it is given', async () => {
     await setup(REPORTS.filter((r) => r.id === 'attendance-summary' || r.id === 'leave-taken'));
     open();
-    expect(groupLabels()).toEqual(['Attendance', 'Leave']);
+    expect(groupLabels()).toEqual(['Attendance', 'Time off']);
     expect(element.querySelectorAll('.rp-item')).toHaveLength(2);
   });
 
@@ -52,11 +52,11 @@ describe('ReportPickerComponent', () => {
     await setup();
     open();
     const search = element.querySelector<HTMLInputElement>('[data-testid="report-picker-search"]')!;
-    search.value = 'leave bal';
+    search.value = 'time off bal';
     search.dispatchEvent(new Event('input'));
     fixture.detectChanges();
     expect(Array.from(element.querySelectorAll('.rp-item-label'), (l) => l.textContent)).toEqual([
-      'Leave balance',
+      'Time off balance',
     ]);
 
     search.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter' }));

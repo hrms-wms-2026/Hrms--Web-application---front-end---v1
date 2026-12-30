@@ -108,7 +108,7 @@ export const SCHEDULE_STATUS_FILTERS: { value: ScheduleStatusFilter; label: stri
   { value: 'working', label: 'Working' },
   { value: 'in_meeting', label: 'In meeting' },
   { value: 'on_break', label: 'On break' },
-  { value: 'on_leave', label: 'On leave' },
+  { value: 'on_leave', label: 'On time off' },
   { value: 'unscheduled', label: 'Unscheduled' },
 ];
 
@@ -283,7 +283,7 @@ export class TeamScheduleDetailDialogComponent {
       { label: 'Meetings', value: s.meetings, alert: false },
       { label: 'Over capacity', value: f.overCapacity, alert: f.overCapacity > 0 },
       { label: 'Not planned', value: f.notPlanned, alert: false },
-      { label: 'On leave', value: f.onLeave, alert: false },
+      { label: 'On time off', value: f.onLeave, alert: false },
     ];
   });
 
@@ -593,7 +593,7 @@ export class TeamScheduleDetailDialogComponent {
   protected presenceLabel(m: TeamScheduleMember): string | null {
     if (inMeetingNow(m)) return 'In meeting';
     if (m.presenceStatus === 'on_break') return 'On break';
-    if (m.presenceStatus === 'on_leave') return 'On leave';
+    if (m.presenceStatus === 'on_leave') return 'On time off';
     const state = m.presenceStatus ? presenceState(m.presenceStatus) : null;
     return state ? PRESENCE_LABELS[state] : null;
   }

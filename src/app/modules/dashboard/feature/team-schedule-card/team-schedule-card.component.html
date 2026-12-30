@@ -113,7 +113,7 @@
     <!-- A person's badge under the name: not planned / on leave. -->
     <ng-template #badgeTpl let-m>
       @if (onLeave(m)) {
-        <span class="tsc-badge tsc-badge--leave" data-testid="tsc-badge-leave">On leave</span>
+        <span class="tsc-badge tsc-badge--leave" data-testid="tsc-badge-leave">On time off</span>
       } @else if (plannerEnabled() && notPlanned(m)) {
         <span class="tsc-badge" data-testid="tsc-badge-not-planned">Not planned</span>
       }
@@ -291,7 +291,7 @@
                   </span>
                   <div class="tsc-track">
                     @if (onLeave(m)) {
-                      <span class="tsc-leave" data-testid="tsc-leave-bar">On leave</span>
+                      <span class="tsc-leave" data-testid="tsc-leave-bar">On time off</span>
                     }
                     @for (item of m.items; track item.taskId + item.start) {
                       @if (position(item.start, item.end); as pos) {
@@ -364,7 +364,7 @@
                   <li><span class="tsc-key" [style.background]="colors.meeting"></span>Meeting</li>
                   <li><span class="tsc-key" [style.background]="colors.break"></span>Break</li>
                   <li><span class="tsc-key tsc-hatch"></span>Unscheduled</li>
-                  <li><span class="tsc-key tsc-leave-key"></span>Leave</li>
+                  <li><span class="tsc-key tsc-leave-key"></span>Time off</li>
                 </ul>
                 <button
                   type="button"

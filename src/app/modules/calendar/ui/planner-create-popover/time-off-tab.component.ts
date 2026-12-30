@@ -37,9 +37,9 @@ export interface TimeOffDraft {
     <div class="flex flex-col gap-2 text-sm">
       <app-select
         data-testid="time-off-type"
-        ariaLabel="Leave type"
-        placeholder="Choose a leave type"
-        searchPlaceholder="Search leave types"
+        ariaLabel="Time off type"
+        placeholder="Choose a time off type"
+        searchPlaceholder="Search time off types"
         [options]="typeOptions()"
         [value]="leaveTypeId()"
         (valueChange)="chooseType($event)"
@@ -72,14 +72,14 @@ export interface TimeOffDraft {
       }
       @if (needsDocument()) {
         <p data-testid="time-off-document-note" class="text-xs text-[var(--color-warning-text)]">
-          This leave needs a supporting document. Use More options to attach it.
+          This time off needs a supporting document. Use More options to attach it.
         </p>
       }
       @if (requests.submitError(); as error) {
         <p class="text-xs text-[var(--color-danger-text)]">{{ error }}</p>
       }
       <p class="text-xs text-[var(--color-text-secondary)]">
-        Shows on your Planner as "Pending leave" until it's approved.
+        Shows on your Planner as "Pending time off" until it's approved.
       </p>
       <div class="flex justify-end gap-2 pt-1">
         <button

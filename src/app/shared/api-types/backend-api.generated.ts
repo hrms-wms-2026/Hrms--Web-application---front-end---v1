@@ -22775,6 +22775,11 @@ export interface components {
       replaceConflicts: boolean;
       rules: components['schemas']['ONEVO.Api.Contracts.Leave.Policies.LeavePolicyRulesRequest'];
     };
+    'ONEVO.Api.Contracts.Leave.Policies.LeavePolicyApproverRequest': {
+      /** Format: uuid */
+      employeeId: string | null;
+      kind: string | null;
+    };
     'ONEVO.Api.Contracts.Leave.Policies.LeavePolicyAssignmentRequest': {
       /** Format: uuid */
       targetId: string;
@@ -22792,6 +22797,9 @@ export interface components {
       amountHours: number;
       amountPeriod: string | null;
       approvalMode: string | null;
+      approvers:
+        | components['schemas']['ONEVO.Api.Contracts.Leave.Policies.LeavePolicyApproverRequest'][]
+        | null;
       blackouts:
         | components['schemas']['ONEVO.Api.Contracts.Leave.Policies.LeavePolicyBlackoutRequest'][]
         | null;

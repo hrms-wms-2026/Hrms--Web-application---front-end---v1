@@ -62,6 +62,15 @@ export interface AttendanceTodayResponse {
   previousOpenSession?: AttendancePreviousOpenSession | null;
   /** False when the employee's work mode needs no clock-in. Missing means required. */
   clockInRequired?: boolean;
+  /** Approved time off on the work date: clocking in during it asks first. */
+  timeOff?: AttendanceTodayTimeOff[] | null;
+}
+
+export interface AttendanceTodayTimeOff {
+  startAt: string;
+  endAt: string;
+  /** Covers the scheduled start, so clocking in early that day is also working on the time off. */
+  coversDayStart: boolean;
 }
 
 export interface AttendancePreviousOpenSession {

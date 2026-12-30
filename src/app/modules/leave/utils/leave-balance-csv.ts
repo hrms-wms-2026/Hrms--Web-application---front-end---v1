@@ -5,7 +5,7 @@ const HEADER = [
   'Employee number',
   'Department',
   'Legal entity',
-  'Leave type',
+  'Time off type',
   'Code',
   'Year',
   'Entitled hours',
@@ -13,7 +13,7 @@ const HEADER = [
   'Used hours',
   'Pending hours',
   'Remaining hours',
-  'Carry-forward expires'
+  'Carry-forward expires',
 ];
 
 function csvCell(value: string | number | null | undefined): string {
@@ -37,10 +37,10 @@ export function balancesToCsv(rows: readonly LeaveBalanceResponse[]): string {
       row.usedHours,
       row.pendingHours,
       row.remainingHours,
-      row.carryForwardExpiresOn
+      row.carryForwardExpiresOn,
     ]
       .map(csvCell)
-      .join(',')
+      .join(','),
   );
   return [HEADER.join(','), ...lines].join('\n');
 }

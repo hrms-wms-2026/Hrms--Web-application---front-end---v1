@@ -157,7 +157,7 @@ export class TeamAttendanceDetailDialogComponent {
         testId: 'tad-tile-late',
       },
       {
-        label: 'On leave',
+        label: 'On time off',
         value: days(c.onLeave),
         hint: 'not counted in the rate',
         icon: 'users',

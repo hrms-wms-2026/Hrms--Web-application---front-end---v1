@@ -30,7 +30,7 @@ export const TEAM_ATTENDANCE_LABELS: Record<TeamAttendanceBucket, string> = {
   present: 'Present',
   late: 'Late',
   absent: 'Absent',
-  leave: 'On leave',
+  leave: 'On time off',
   pending: 'Not in yet',
   off: 'Off',
 };

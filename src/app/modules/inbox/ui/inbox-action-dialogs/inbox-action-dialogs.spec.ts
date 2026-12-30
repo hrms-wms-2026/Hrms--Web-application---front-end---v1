@@ -1,16 +1,23 @@
 import { TestBed } from '@angular/core/testing';
 import { Type } from '@angular/core';
-import { InboxEscalateChoice, InboxEscalateDialogComponent } from './inbox-escalate-dialog.component';
+import {
+  InboxEscalateChoice,
+  InboxEscalateDialogComponent,
+} from './inbox-escalate-dialog.component';
 import { InboxOutcomeDialogComponent, InboxOutcomeChoice } from './inbox-outcome-dialog.component';
 
 function render<T>(component: Type<T>, inputs: Record<string, unknown>) {
   TestBed.configureTestingModule({ imports: [component] });
   const fixture = TestBed.createComponent(component);
-  for (const [k, v] of Object.entries({ open: true, ...inputs })) fixture.componentRef.setInput(k, v);
+  for (const [k, v] of Object.entries({ open: true, ...inputs }))
+    fixture.componentRef.setInput(k, v);
   fixture.detectChanges();
   const q = (id: string) => document.querySelector(`[data-testid="${id}"]`) as HTMLElement | null;
   const button = (id: string) => (q(id)?.querySelector('button') ?? q(id)) as HTMLButtonElement;
-  const click = (id: string) => { button(id).click(); fixture.detectChanges(); };
+  const click = (id: string) => {
+    button(id).click();
+    fixture.detectChanges();
+  };
   const type = (id: string, value: string) => {
     const el = q(id) as HTMLInputElement | HTMLTextAreaElement;
     el.value = value;
@@ -21,12 +28,16 @@ function render<T>(component: Type<T>, inputs: Record<string, unknown>) {
   const pick = (id: string, label: string) => {
     (q(id)?.querySelector('[data-testid="select-trigger"]') as HTMLButtonElement).click();
     fixture.detectChanges();
-    const options = Array.from(document.querySelectorAll('[data-testid="select-panel"] [data-testid="select-option"]')) as HTMLButtonElement[];
+    const options = Array.from(
+      document.querySelectorAll('[data-testid="select-panel"] [data-testid="select-option"]'),
+    ) as HTMLButtonElement[];
     options.find((option) => option.textContent?.trim() === label)!.click();
     fixture.detectChanges();
   };
   const person = (name: string) => {
-    const rows = Array.from(document.querySelectorAll('[data-testid="inbox-escalate-option"]')) as HTMLButtonElement[];
+    const rows = Array.from(
+      document.querySelectorAll('[data-testid="inbox-escalate-option"]'),
+    ) as HTMLButtonElement[];
     rows.find((row) => row.textContent?.includes(name))!.click();
     fixture.detectChanges();
   };
@@ -37,7 +48,9 @@ afterEach(() => TestBed.resetTestingModule());
 
 describe('InboxOutcomeDialogComponent', () => {
   it('offers exactly the outcomes of the action and sends the chosen one with the note', () => {
-    const { q, click, type, instance } = render(InboxOutcomeDialogComponent, { outcomes: ['excused', 'confirmed'] });
+    const { q, click, type, instance } = render(InboxOutcomeDialogComponent, {
+      outcomes: ['excused', 'confirmed'],
+    });
     const sent: InboxOutcomeChoice[] = [];
     instance.confirmed.subscribe((c) => sent.push(c));
 
@@ -58,7 +71,10 @@ describe('InboxOutcomeDialogComponent', () => {
   it('convert to leave needs a leave type from the given options', () => {
     const { q, button, click, pick, instance } = render(InboxOutcomeDialogComponent, {
       outcomes: ['excused', 'confirmed', 'convert_to_leave'],
-      leaveTypes: [{ value: 'lt1', label: 'Annual leave' }, { value: 'lt2', label: 'Sick leave' }]
+      leaveTypes: [
+        { value: 'lt1', label: 'Annual leave' },
+        { value: 'lt2', label: 'Sick leave' },
+      ],
     });
     const sent: InboxOutcomeChoice[] = [];
     instance.confirmed.subscribe((c) => sent.push(c));
@@ -71,6 +87,21 @@ describe('InboxOutcomeDialogComponent', () => {
     click('inbox-outcome-confirm');
 
     expect(sent).toEqual([{ outcome: 'convert_to_leave', comment: null, leaveTypeId: 'lt2' }]);
+  });
+
+  it('asks whether to give worked time off back', () => {
+    const { q, click, instance } = render(InboxOutcomeDialogComponent, {
+      outcomes: ['time_off_returned', 'time_off_kept'],
+    });
+    const sent: InboxOutcomeChoice[] = [];
+    instance.confirmed.subscribe((c) => sent.push(c));
+
+    expect(q('inbox-outcome-time_off_returned')?.textContent).toContain('Give the time off back');
+    expect(q('inbox-outcome-time_off_kept')?.textContent).toContain('Keep as time off');
+    click('inbox-outcome-time_off_returned');
+    click('inbox-outcome-confirm');
+
+    expect(sent).toEqual([{ outcome: 'time_off_returned', comment: null, leaveTypeId: null }]);
   });
 });
 
@@ -100,11 +131,14 @@ describe('InboxEscalateDialogComponent', () => {
 
   const people = [
     { employeeId: 'm1', name: 'Maya Fernando', position: 'Team Lead', isDefault: true },
-    { employeeId: 'h1', name: 'Hana Perera', position: 'HR Manager', isDefault: false }
+    { employeeId: 'h1', name: 'Hana Perera', position: 'HR Manager', isDefault: false },
   ];
 
   it('preselects the suggested person and sends no target when it is kept', () => {
-    const { q, click, instance } = render(InboxEscalateDialogComponent, { escalateTo: 'Maya Fernando', candidates: people });
+    const { q, click, instance } = render(InboxEscalateDialogComponent, {
+      escalateTo: 'Maya Fernando',
+      candidates: people,
+    });
     const sent: InboxEscalateChoice[] = [];
     instance.confirmed.subscribe((c) => sent.push(c));
 
@@ -117,7 +151,10 @@ describe('InboxEscalateDialogComponent', () => {
 
   it('with no suggested person someone must be picked before it can be sent', () => {
     const others = people.map((p) => ({ ...p, isDefault: false }));
-    const { q, button, person, instance } = render(InboxEscalateDialogComponent, { escalateTo: null, candidates: others });
+    const { q, button, person, instance } = render(InboxEscalateDialogComponent, {
+      escalateTo: null,
+      candidates: others,
+    });
     const sent: InboxEscalateChoice[] = [];
     instance.confirmed.subscribe((c) => sent.push(c));
 
@@ -129,8 +166,13 @@ describe('InboxEscalateDialogComponent', () => {
 
   it('shows the ticket it escalates and counts the note against its limit', () => {
     const { q, type } = render(InboxEscalateDialogComponent, {
-      escalateTo: 'Maya Fernando', candidates: people,
-      context: { eyebrow: 'Leave request', title: 'Sick Leave - Tharmi', subtitle: 'Sick Leave · 15 Sep · 8 h' }
+      escalateTo: 'Maya Fernando',
+      candidates: people,
+      context: {
+        eyebrow: 'Leave request',
+        title: 'Sick Leave - Tharmi',
+        subtitle: 'Sick Leave · 15 Sep · 8 h',
+      },
     });
 
     expect(q('inbox-escalate-context')?.textContent).toContain('Sick Leave - Tharmi');
@@ -139,7 +181,10 @@ describe('InboxEscalateDialogComponent', () => {
   });
 
   it('searches people by name or position', () => {
-    const { type } = render(InboxEscalateDialogComponent, { escalateTo: 'Maya Fernando', candidates: people });
+    const { type } = render(InboxEscalateDialogComponent, {
+      escalateTo: 'Maya Fernando',
+      candidates: people,
+    });
 
     type('inbox-escalate-search', 'hr man');
     const rows = Array.from(document.querySelectorAll('[data-testid="inbox-escalate-option"]'));
@@ -148,7 +193,10 @@ describe('InboxEscalateDialogComponent', () => {
   });
 
   it('sends the person picked instead of the suggestion', () => {
-    const { q, click, person, instance } = render(InboxEscalateDialogComponent, { escalateTo: 'Maya Fernando', candidates: people });
+    const { q, click, person, instance } = render(InboxEscalateDialogComponent, {
+      escalateTo: 'Maya Fernando',
+      candidates: people,
+    });
     const sent: InboxEscalateChoice[] = [];
     instance.confirmed.subscribe((c) => sent.push(c));
 

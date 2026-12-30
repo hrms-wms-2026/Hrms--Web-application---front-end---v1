@@ -236,7 +236,7 @@ export class GeneralSettingsComponent {
       this.form.controls.breakDurationMinutes.value,
     );
     if (hours == null || hours <= 0) return null;
-    return `${hours.toFixed(1)} working hours / day · this is 1 leave day`;
+    return `${hours.toFixed(1)} working hours / day · this is 1 day off`;
   }
 
   isOvernightWindow(): boolean {

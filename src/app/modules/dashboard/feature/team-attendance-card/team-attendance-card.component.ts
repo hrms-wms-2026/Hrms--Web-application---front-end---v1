@@ -297,7 +297,7 @@ export class TeamAttendanceCardComponent implements OnInit {
       },
       {
         key: 'leave',
-        label: 'On leave',
+        label: 'On time off',
         count: c.onLeave,
         percent: share(c.onLeave),
         color: TEAM_ATTENDANCE_COLORS.leave,
@@ -340,7 +340,7 @@ export class TeamAttendanceCardComponent implements OnInit {
       slice('present', 'Present', c.present, TEAM_ATTENDANCE_COLORS.present),
       slice('late', 'Late', c.late, TEAM_ATTENDANCE_COLORS.late),
       slice('absent', 'Absent', c.absent, TEAM_ATTENDANCE_COLORS.absent),
-      slice('leave', 'On leave', c.onLeave, TEAM_ATTENDANCE_COLORS.leave),
+      slice('leave', 'On time off', c.onLeave, TEAM_ATTENDANCE_COLORS.leave),
       slice('pending', 'Not in yet', c.pending, TEAM_ATTENDANCE_COLORS.pending),
     ];
   });
