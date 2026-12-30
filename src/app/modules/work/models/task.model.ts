@@ -56,6 +56,8 @@ export interface WorkTask {
   taskKind?: 'standard' | 'employee_checklist';
   visibilityScope?: 'module' | 'assignees';
   hasPendingApproval: boolean;
+  /** The caller covers this task today for its assignee, who is away. */
+  isCovering?: boolean;
 }
 import { BulkResultSummary } from '../../../shared/ui/bulk-action-result-modal/bulk-action-result-modal.component';
 

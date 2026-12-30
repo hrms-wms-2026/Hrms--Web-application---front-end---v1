@@ -61,28 +61,41 @@
           <ul class="divide-y divide-[var(--color-border)]" data-testid="my-tasks-overdue-list">
             @for (task of overdueTasks(); track task.taskId) {
               <li>
-                <a
-                  [routerLink]="taskLink(task)"
-                  [queryParams]="taskQueryParams(task)"
-                  data-testid="my-tasks-row"
-                  class="py-3 flex items-center justify-between group cursor-pointer"
-                >
-                  <div class="min-w-0 flex-1 pr-2">
-                    <p
-                      class="text-xs font-semibold text-[var(--color-text-primary)] group-hover:text-[var(--color-accent)] transition-colors truncate"
-                    >
-                      {{ task.title }}
-                    </p>
-                    <p class="text-[11px] text-[var(--color-text-muted)] mt-0.5 truncate">
-                      {{ task.projectName }}
-                    </p>
-                  </div>
-                  <span
-                    class="px-2 py-0.5 bg-[var(--color-widget-maroon-soft)] text-[var(--color-widget-maroon)] text-[10px] font-medium rounded border border-[var(--color-widget-maroon-soft)] shrink-0"
+                @if (task.isCovering) {
+                  <button
+                    type="button"
+                    data-testid="my-tasks-cover-row"
+                    class="w-full py-3 flex items-center justify-between group cursor-pointer text-left"
+                    (click)="openedCover.set(task)"
                   >
-                    {{ dueDateLabel(task.dueDate) }}
-                  </span>
-                </a>
+                    <ng-container
+                      [ngTemplateOutlet]="taskText"
+                      [ngTemplateOutletContext]="{ $implicit: task }"
+                    />
+                    <span
+                      class="px-2 py-0.5 bg-[var(--color-widget-maroon-soft)] text-[var(--color-widget-maroon)] text-[10px] font-medium rounded border border-[var(--color-widget-maroon-soft)] shrink-0"
+                    >
+                      {{ dueDateLabel(task.dueDate) }}
+                    </span>
+                  </button>
+                } @else {
+                  <a
+                    [routerLink]="taskLink(task)"
+                    [queryParams]="taskQueryParams(task)"
+                    data-testid="my-tasks-row"
+                    class="py-3 flex items-center justify-between group cursor-pointer"
+                  >
+                    <ng-container
+                      [ngTemplateOutlet]="taskText"
+                      [ngTemplateOutletContext]="{ $implicit: task }"
+                    />
+                    <span
+                      class="px-2 py-0.5 bg-[var(--color-widget-maroon-soft)] text-[var(--color-widget-maroon)] text-[10px] font-medium rounded border border-[var(--color-widget-maroon-soft)] shrink-0"
+                    >
+                      {{ dueDateLabel(task.dueDate) }}
+                    </span>
+                  </a>
+                }
               </li>
             }
           </ul>
@@ -92,28 +105,41 @@
           <ul class="divide-y divide-[var(--color-border)]" data-testid="my-tasks-upcoming-list">
             @for (task of upcomingTasks(); track task.taskId) {
               <li>
-                <a
-                  [routerLink]="taskLink(task)"
-                  [queryParams]="taskQueryParams(task)"
-                  data-testid="my-tasks-row"
-                  class="py-3 flex items-center justify-between group cursor-pointer"
-                >
-                  <div class="min-w-0 flex-1 pr-2">
-                    <p
-                      class="text-xs font-semibold text-[var(--color-text-primary)] group-hover:text-[var(--color-accent)] transition-colors truncate"
-                    >
-                      {{ task.title }}
-                    </p>
-                    <p class="text-[11px] text-[var(--color-text-muted)] mt-0.5 truncate">
-                      {{ task.projectName }}
-                    </p>
-                  </div>
-                  <span
-                    class="px-2 py-0.5 bg-[var(--color-widget-mild)] text-[var(--color-widget-shade-1)] text-[10px] font-medium rounded border border-[var(--color-widget-mild-line)] shrink-0"
+                @if (task.isCovering) {
+                  <button
+                    type="button"
+                    data-testid="my-tasks-cover-row"
+                    class="w-full py-3 flex items-center justify-between group cursor-pointer text-left"
+                    (click)="openedCover.set(task)"
                   >
-                    {{ dueDateLabel(task.dueDate) }}
-                  </span>
-                </a>
+                    <ng-container
+                      [ngTemplateOutlet]="taskText"
+                      [ngTemplateOutletContext]="{ $implicit: task }"
+                    />
+                    <span
+                      class="px-2 py-0.5 bg-[var(--color-widget-mild)] text-[var(--color-widget-shade-1)] text-[10px] font-medium rounded border border-[var(--color-widget-mild-line)] shrink-0"
+                    >
+                      {{ dueDateLabel(task.dueDate) }}
+                    </span>
+                  </button>
+                } @else {
+                  <a
+                    [routerLink]="taskLink(task)"
+                    [queryParams]="taskQueryParams(task)"
+                    data-testid="my-tasks-row"
+                    class="py-3 flex items-center justify-between group cursor-pointer"
+                  >
+                    <ng-container
+                      [ngTemplateOutlet]="taskText"
+                      [ngTemplateOutletContext]="{ $implicit: task }"
+                    />
+                    <span
+                      class="px-2 py-0.5 bg-[var(--color-widget-mild)] text-[var(--color-widget-shade-1)] text-[10px] font-medium rounded border border-[var(--color-widget-mild-line)] shrink-0"
+                    >
+                      {{ dueDateLabel(task.dueDate) }}
+                    </span>
+                  </a>
+                }
               </li>
             }
           </ul>
@@ -122,3 +148,31 @@
     }
   </div>
 </section>
+
+<ng-template #taskText let-task>
+  <div class="min-w-0 flex-1 pr-2">
+    <p
+      class="text-xs font-semibold text-[var(--color-text-primary)] group-hover:text-[var(--color-accent)] transition-colors truncate"
+    >
+      {{ task.title }}
+    </p>
+    <p class="text-[11px] text-[var(--color-text-muted)] mt-0.5 truncate">
+      @if (task.isCovering) {
+        <span class="font-semibold text-[var(--color-accent)]">Covering · </span>
+      }
+      {{ task.projectName }}
+    </p>
+  </div>
+</ng-template>
+
+@if (openedCover(); as task) {
+  <app-task-form-modal
+    [open]="true"
+    mode="edit"
+    [coverOnly]="true"
+    [projectId]="task.projectId"
+    [taskId]="task.taskId"
+    (saved)="refresh()"
+    (closed)="openedCover.set(null)"
+  />
+}

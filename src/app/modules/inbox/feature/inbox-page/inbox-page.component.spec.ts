@@ -225,6 +225,21 @@ describe('InboxPageComponent', () => {
     },
   );
 
+  it('opens the cover picker for your own request instead of running an action', async () => {
+    const { fixture } = await render();
+    const page = fixture.componentInstance as unknown as {
+      store: Record<'runAction', () => unknown>;
+      selectedCase: () => unknown;
+      onCardAction(event: { key: string; body: object }): void;
+      coverTarget(): string | null;
+    };
+    const run = vi.spyOn(page.store, 'runAction');
+    page.selectedCase = () => ({ source: 'leave', kind: 'request', id: 'l1' });
+    page.onCardAction({ key: 'choose_cover', body: {} });
+    expect(page.coverTarget()).toBe('l1');
+    expect(run).not.toHaveBeenCalled();
+  });
+
   it('names the open chat in the breadcrumb; History (from the info panel) replaces the chat until "Back to chats"', async () => {
     const { fixture, el } = await render();
     expect(el.querySelector('app-breadcrumb-header')!.textContent).not.toContain('Person c1');

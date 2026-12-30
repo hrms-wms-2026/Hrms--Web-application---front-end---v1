@@ -8,6 +8,7 @@ import {
 } from './attendance-renderers';
 import { ExceptionEvidenceRendererComponent } from './exception-evidence-renderer.component';
 import { MeetingExceptionRendererComponent } from './meeting-exception-renderer.component';
+import { TaskCoverRendererComponent } from './task-cover-renderer.component';
 
 /**
  * Detail renderers, keyed by the kind descriptor's `detailRenderer`. A renderer is a standalone component with
@@ -31,6 +32,7 @@ export const DEFAULT_INBOX_DETAIL_RENDERERS: Record<string, Type<unknown>> = {
   'attendance-alert': AttendanceAlertRendererComponent,
   'exception-evidence': ExceptionEvidenceRendererComponent,
   'meeting-exception-evidence': MeetingExceptionRendererComponent,
+  'task-cover': TaskCoverRendererComponent,
 };
 
 @Injectable({ providedIn: 'root' })

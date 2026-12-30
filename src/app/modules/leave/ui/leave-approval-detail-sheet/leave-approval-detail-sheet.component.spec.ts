@@ -66,6 +66,25 @@ describe('LeaveApprovalDetailSheetComponent', () => {
     expect(fixture.nativeElement.textContent).toContain('Overlaps a configured blackout period.');
   });
 
+  it('shows the task cover, with a clash as a warning, and nothing without it', () => {
+    fixture.detectChanges();
+    const section = () =>
+      fixture.nativeElement.querySelector('[data-testid="task-cover-facts"]') as HTMLElement | null;
+    expect(section()).toBeNull();
+    fixture.componentRef.setInput('detail', {
+      ...detail,
+      taskCover: [
+        { label: 'Task cover', value: 'Nimal, 1 task: accepted' },
+        { label: 'Is covering', value: 'Arjun, 2 tasks on 7 Jan. No replacement' },
+      ],
+    });
+    fixture.detectChanges();
+    expect(section()!.textContent).toContain('Nimal, 1 task: accepted');
+    expect(
+      [...section()!.querySelectorAll('.lad-warning')].map((e) => e.textContent!.trim()),
+    ).toEqual(['Is covering: Arjun, 2 tasks on 7 Jan. No replacement']);
+  });
+
   it('marks a current warning as NEW when it was not in the submission snapshot', () => {
     fixture.detectChanges();
     expect(

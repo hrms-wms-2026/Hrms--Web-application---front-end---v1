@@ -203,4 +203,20 @@ describe('MyTasksCardComponent', () => {
       expect(getMyTasks).toHaveBeenCalledOnce();
     });
   });
+
+  it('opens a covered task in the popup instead of its project board', async () => {
+    const { fixture } = await setup({ tasks: [makeTask({ taskId: 'c1', isCovering: true })] });
+    const row = fixture.nativeElement.querySelector(
+      '[data-testid="my-tasks-cover-row"]',
+    ) as HTMLElement;
+    expect(row.textContent).toContain('Covering');
+    expect(fixture.nativeElement.querySelector('[data-testid="my-tasks-row"]')).toBeNull();
+    expect(
+      fixture.nativeElement.querySelector('[data-testid="my-tasks-view-all-link"]'),
+    ).toBeNull();
+    row.click();
+    expect(
+      (fixture.componentInstance as unknown as { openedCover(): MyTaskItem }).openedCover().taskId,
+    ).toBe('c1');
+  });
 });

@@ -114,6 +114,7 @@ describe('ActionCenterCardComponent', () => {
   let navigate: ReturnType<typeof vi.fn>;
   let deepLinkNavigate: ReturnType<typeof vi.fn>;
   let decide: ReturnType<typeof vi.fn>;
+  const taskCover = vi.fn();
   const getInformOptions = vi.fn(() => NEVER);
   let notify: { success: ReturnType<typeof vi.fn>; error: ReturnType<typeof vi.fn> };
 
@@ -137,7 +138,7 @@ describe('ActionCenterCardComponent', () => {
       { provide: MyTeamCapabilitiesStore, useValue: { capabilities: () => caps } },
       { provide: Router, useValue: { navigate } },
       { provide: MyTeamDeepLinkService, useValue: { navigate: deepLinkNavigate } },
-      { provide: ActionCenterDecisionService, useValue: { decide } },
+      { provide: ActionCenterDecisionService, useValue: { decide, taskCover } },
       { provide: LeaveApprovalApiService, useValue: { getInformOptions } },
       { provide: NotificationService, useValue: notify },
       { provide: AuthStore, useValue: { employeeId: () => null } },
@@ -163,6 +164,7 @@ describe('ActionCenterCardComponent', () => {
     navigate = vi.fn();
     deepLinkNavigate = vi.fn();
     getInformOptions.mockClear();
+    taskCover.mockReset().mockResolvedValue([]);
     decide = vi.fn(options.decideImpl ?? (() => Promise.resolve({ canInformOthers: false })));
     notify = { success: vi.fn(), error: vi.fn() };
     const actionItemsResult = options.actionItems ?? { legalEntityId: 'le-1', sources: [] };
@@ -560,6 +562,24 @@ describe('ActionCenterCardComponent', () => {
         expect(getInformOptions.mock.calls).toEqual(canInformOthers ? [['l1']] : []);
       },
     );
+
+    it('shows who covers the tasks before time off is approved', async () => {
+      const { fixture, el } = await setup({
+        caps: capabilities({ canReviewPeopleApprovals: true }),
+        actionItems: {
+          legalEntityId: 'le-1',
+          sources: [source({ pendingCount: 1, topItems: [item('leave.approval', 'l1', 2)] })],
+        },
+      });
+      taskCover.mockResolvedValue([{ label: 'No cover yet', value: '1 task: T-4' }]);
+      click(fixture, el, '[data-testid="action-center-approve"]');
+      await fixture.whenStable();
+      fixture.detectChanges();
+      expect(taskCover).toHaveBeenCalledWith('leave.approval', 'l1');
+      expect(el.querySelector('[data-testid="action-center-task-cover"]')?.textContent).toContain(
+        'No cover yet: 1 task: T-4',
+      );
+    });
 
     it('cancels without deciding', async () => {
       const { fixture, el } = await setup({

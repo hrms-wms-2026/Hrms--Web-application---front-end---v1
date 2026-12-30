@@ -48,6 +48,7 @@ import {
   NewGroupChoice,
   NewGroupDialogComponent,
 } from '../../ui/new-group-dialog/new-group-dialog.component';
+import { ChooseCoverDialogComponent } from '../../../leave/ui/choose-cover-dialog/choose-cover-dialog.component';
 import { InformOthersDialogComponent } from '../../../leave/ui/inform-others-dialog/inform-others-dialog.component';
 import {
   ForwardDialogComponent,
@@ -103,6 +104,8 @@ export function faceEvidenceFor(
  */
 /** The approved request's "Inform others" button (LeaveInboxActions.InformOthers). */
 const INFORM_OTHERS = 'inform_others';
+/** Your own request has tasks nobody covers (LeaveInboxActions.ChooseCover). */
+const CHOOSE_COVER = 'choose_cover';
 
 @Component({
   selector: 'app-inbox-page',
@@ -120,6 +123,7 @@ const INFORM_OTHERS = 'inform_others';
     ForwardDialogComponent,
     TabsComponent,
     InformOthersDialogComponent,
+    ChooseCoverDialogComponent,
   ],
   // The open chat: shared by the conversation panel and the details. The open person's history: the details panel.
   providers: [ConversationStore, InboxPersonCasesStore],
@@ -428,6 +432,11 @@ const INFORM_OTHERS = 'inform_others';
       [afterApproval]="informTarget()?.afterApproval ?? false"
       (sent)="onInformed()"
       (closed)="informTarget.set(null)"
+    />
+    <app-choose-cover-dialog
+      [requestId]="coverTarget()"
+      (sent)="onInformed()"
+      (closed)="coverTarget.set(null)"
     />
     <app-approval-delegate-modal [open]="delegateOpen()" (closed)="chats.setDelegateOpen(false)" />
   `,
@@ -813,6 +822,7 @@ export class InboxPageComponent implements OnInit {
   } | null>(null);
   protected readonly groupBusy = signal(false);
   /** The approved time off to tell others about, and whether the popup came by itself after approving it. */
+  protected readonly coverTarget = signal<string | null>(null);
   protected readonly informTarget = signal<{ requestId: string; afterApproval: boolean } | null>(
     null,
   );
@@ -1241,6 +1251,7 @@ export class InboxPageComponent implements OnInit {
     // Telling people is not a decision: it has its own popup and endpoint.
     if (event.key === INFORM_OTHERS)
       this.informTarget.set({ requestId: ref.id, afterApproval: false });
+    else if (event.key === CHOOSE_COVER) this.coverTarget.set(ref.id);
     else void this.runAction(ref, event.key, event.body);
   }
 
@@ -1267,7 +1278,7 @@ export class InboxPageComponent implements OnInit {
     }
   }
 
-  /** The details then show who was told. */
+  /** The details then show who was told, or who was asked to cover. */
   protected onInformed(): void {
     void this.store.refresh();
   }

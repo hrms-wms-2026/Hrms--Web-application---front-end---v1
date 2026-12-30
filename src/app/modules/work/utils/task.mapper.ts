@@ -56,6 +56,7 @@ export function toWorkTask(dto: WorkTaskDto): WorkTask {
     taskKind: dto.taskKind ?? 'standard',
     visibilityScope: dto.visibilityScope ?? 'module',
     hasPendingApproval: dto.hasPendingApproval ?? false,
+    isCovering: dto.isCovering ?? false,
   };
 }
 

@@ -212,6 +212,17 @@ describe('TaskFormModalComponent - edit mode', () => {
     await flush(fixture);
   });
 
+  it('covering a task saves its status only, and says so', async () => {
+    fixture.componentRef.setInput('coverOnly', true);
+    fixture.detectChanges();
+    expect(fixture.componentInstance.primaryLabel()).toBe('Save status');
+    fixture.componentInstance.title.set('Renamed');
+    fixture.componentInstance.statusId.set('s2');
+    await fixture.componentInstance.submit();
+    expect(api['moveTaskStatus']).toHaveBeenCalledWith('t1', 's2');
+    expect(api['editTask']).not.toHaveBeenCalled();
+  });
+
   it('warns (without blocking) when the assignee cannot finish their work by the due date', async () => {
     const monitor = TestBed.inject(ProjectMonitorApiService);
     const checkTask = vi.spyOn(monitor, 'checkTask').mockReturnValue(

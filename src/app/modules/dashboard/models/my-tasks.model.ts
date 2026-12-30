@@ -8,6 +8,8 @@ export interface MyTaskItem {
   projectName: string;
   objectiveId: string;
   priority: string;
+  /** Covered today for a colleague who is away. */
+  isCovering?: boolean;
 }
 
 export interface MyTasksResponse {

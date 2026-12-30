@@ -36,6 +36,10 @@ import {
 import { LeaveTypeResponse } from '../../models/leave-type.model';
 import { toLeaveSubmitDateTimes } from '../../utils/leave-request-datetime';
 import { formatHours as hoursLabel } from '../../utils/leave-amount';
+import {
+  TaskCoverPickerComponent,
+  TaskCoverSelection,
+} from '../task-cover-picker/task-cover-picker.component';
 import { LeaveTypeIconComponent } from '../leave-type-icon/leave-type-icon.component';
 import { dateRange, validationMessage } from '../../../../shared/utils/validators';
 import { requestGoesToText } from '../../utils/leave-approver-text.util';
@@ -93,6 +97,7 @@ function emptyDraft(): LeaveRequestDraft {
   imports: [
     CommonModule,
     LeaveTypeIconComponent,
+    TaskCoverPickerComponent,
     ModalComponent,
     DatePickerComponent,
     TimePickerComponent,
@@ -164,6 +169,8 @@ export class NewLeaveRequestWizardComponent implements OnChanges, OnInit {
   readonly half = signal<LeaveHalf>('first');
   readonly employeeId = signal<string | null>(null);
   readonly pickerOpen = signal(false);
+  /** Who covers the tasks due in these days; HR sending it for someone picks nobody. */
+  readonly cover = signal<TaskCoverSelection>({ choice: null, ready: true });
   /** "24 h" for the over-balance warning. */
   readonly hoursLabel = hoursLabel;
 
@@ -385,6 +392,7 @@ export class NewLeaveRequestWizardComponent implements OnChanges, OnInit {
     if (!d.leaveTypeId || (this.onBehalf && this.employeeId() === null)) return false;
     if (this.toSubmitPayload() === null || this.dateRangeHint() !== null) return false;
     if (this.documentRequired() && this.uploadedDocuments.length === 0) return false;
+    if (!this.onBehalf && !this.cover().ready) return false;
     return !this.submitting && !this.uploadingDocument && !this.previewing && !this.previewError;
   }
 
@@ -397,8 +405,14 @@ export class NewLeaveRequestWizardComponent implements OnChanges, OnInit {
       if (!employeeId) return;
       this.submitRequested.emit({ ...request, employeeId } as SubmitLeaveRequestOnBehalfRequest);
     } else {
-      this.submitRequested.emit(request);
+      const cover = this.cover().choice;
+      this.submitRequested.emit(cover ? { ...request, cover } : request);
     }
+  }
+
+  /** The period to look up tasks for: null until the dates make a valid one. */
+  coverPeriod(edge: 'startAt' | 'endAt'): string | null {
+    return this.dateRangeHint() === null ? (this.toSubmitPayload()?.[edge] ?? null) : null;
   }
 
   onClose(): void {

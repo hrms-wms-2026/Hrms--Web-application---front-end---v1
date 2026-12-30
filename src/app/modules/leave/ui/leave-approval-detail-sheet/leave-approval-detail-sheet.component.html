@@ -88,6 +88,17 @@
         </ol>
       </section>
 
+      @if (detail.taskCover?.length) {
+        <section class="lad-section" data-testid="task-cover-facts">
+          <h4>Task cover</h4>
+          @for (fact of detail.taskCover; track $index) {
+            <p [class]="isCoverWarning(fact) ? 'lad-warning' : 'lad-cover'">
+              <strong>{{ fact.label }}:</strong> {{ fact.value }}
+            </p>
+          }
+        </section>
+      }
+
       <section class="lad-section">
         <h4>Checks</h4>
         @if (hasNoChecks()) {

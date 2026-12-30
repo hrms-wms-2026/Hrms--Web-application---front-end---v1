@@ -3,12 +3,16 @@ import {
   Component,
   OnInit,
   computed,
+  effect,
   inject,
   input,
   output,
   signal,
+  untracked,
 } from '@angular/core';
+import { firstValueFrom } from 'rxjs';
 import { SelectComponent, SelectOption } from '../../../../shared/ui/select/select.component';
+import { LeaveRequestApiService } from '../../../leave/data-access/leave-request-api.service';
 import { SubmitLeaveRequestRequest } from '../../../leave/models/leave-request.model';
 import { LeaveBalanceStore } from '../../../leave/state/leave-balance.store';
 import { LeaveRequestStore } from '../../../leave/state/leave-request.store';
@@ -75,6 +79,11 @@ export interface TimeOffDraft {
           This time off needs a supporting document. Use More options to attach it.
         </p>
       }
+      @if (needsCover()) {
+        <p data-testid="time-off-cover-note" class="text-xs text-[var(--color-warning-text)]">
+          You have tasks to cover on this day. Use More options to pick who looks after them.
+        </p>
+      }
       @if (requests.submitError(); as error) {
         <p class="text-xs text-[var(--color-danger-text)]">{{ error }}</p>
       }
@@ -107,6 +116,7 @@ export class TimeOffTabComponent implements OnInit {
   readonly requests = inject(LeaveRequestStore);
   private readonly types = inject(LeaveTypeStore);
   private readonly balances = inject(LeaveBalanceStore);
+  private readonly leaveApi = inject(LeaveRequestApiService);
 
   readonly slot = input.required<CreateSlot>();
   readonly submitted = output<void>();
@@ -115,6 +125,8 @@ export class TimeOffTabComponent implements OnInit {
   readonly leaveTypeId = signal('');
   readonly reason = signal<string | null>(null);
   private readonly sending = signal(false);
+  /** Tasks due then, or covers agreed to: the full form is where someone is picked. */
+  readonly needsCover = signal(false);
 
   readonly activeTypes = computed(() => this.types.items().filter((t) => t.isActive));
   readonly typeOptions = computed<SelectOption[]>(() =>
@@ -154,16 +166,35 @@ export class TimeOffTabComponent implements OnInit {
     () =>
       !!this.leaveTypeId() &&
       !this.needsDocument() &&
+      !this.needsCover() &&
       !this.sending() &&
       !this.requests.submitting() &&
       !this.requests.previewing() &&
       !this.requests.previewError(),
   );
 
+  constructor() {
+    effect(() => {
+      const { startIso, endIso } = this.slot();
+      untracked(() => void this.checkCover(startIso, endIso));
+    });
+  }
+
   ngOnInit(): void {
     this.requests.clearPreview();
     if (this.types.items().length === 0) void this.types.load();
     void this.balances.loadMy(Number(this.slot().date.slice(0, 4)));
+  }
+
+  private async checkCover(startAt: string, endAt: string): Promise<void> {
+    this.needsCover.set(false);
+    try {
+      const options = await firstValueFrom(this.leaveApi.coverOptions({ startAt, endAt }));
+      if (this.slot().startIso !== startAt || this.slot().endIso !== endAt) return;
+      this.needsCover.set(options.tasks.length > 0 || options.covering.some((c) => c.accepted));
+    } catch {
+      // The server still checks it when the request is sent.
+    }
   }
 
   typeLabel(id: string, name: string): string {

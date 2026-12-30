@@ -216,6 +216,14 @@
       </div>
     }
 
+    @if (!onBehalf) {
+      <app-task-cover-picker
+        [startAt]="coverPeriod('startAt')"
+        [endAt]="coverPeriod('endAt')"
+        (changed)="cover.set($event)"
+      />
+    }
+
     <div class="nlw-field">
       <app-input
         label="Reason"
