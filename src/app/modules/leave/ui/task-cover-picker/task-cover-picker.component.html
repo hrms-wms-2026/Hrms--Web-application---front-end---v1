@@ -1,0 +1,138 @@
+@if (failed()) {
+  <p class="tcp-note" role="alert" data-testid="cover-failed">
+    Your tasks for these days could not be checked.
+    <button type="button" class="tcp-link" (click)="retry()">Try again</button>
+  </p>
+}
+
+@if (tasks().length > 0 || accepted().length > 0) {
+  <section class="tcp" data-testid="task-cover">
+    @if (tasks().length > 0) {
+      <div class="tcp-head">
+        <span class="ui-field-label"
+          >Who covers your tasks?<span class="ui-field-required" aria-hidden="true">*</span></span
+        >
+        <small
+          >{{ tasks().length }} {{ tasks().length === 1 ? 'task is' : 'tasks are' }} due while you
+          are away. The person you pick can accept or decline.</small
+        >
+      </div>
+      @if (!without()) {
+        @if (!perTask()) {
+          <button
+            type="button"
+            class="tcp-pick"
+            data-testid="cover-pick-all"
+            (click)="target.set({ kind: 'all' })"
+          >
+            {{ everyone()?.name ?? 'Choose a person' }}
+          </button>
+        }
+        <ul class="tcp-list">
+          @for (task of tasks(); track task.taskId) {
+            <li class="tcp-row" data-testid="cover-task">
+              <span class="tcp-row__text">
+                <strong>{{ task.title }}</strong>
+                <small
+                  >{{ task.shortId }} · {{ task.projectName }} · due
+                  {{ task.dueDate | date: 'd MMM' }}</small
+                >
+              </span>
+              @if (perTask()) {
+                <button
+                  type="button"
+                  class="tcp-pick tcp-pick--small"
+                  data-testid="cover-pick-task"
+                  [attr.aria-label]="'Choose who covers ' + task.title"
+                  (click)="target.set({ kind: 'task', id: task.taskId })"
+                >
+                  {{ personFor(task.taskId)?.name ?? 'Choose a person' }}
+                </button>
+              }
+            </li>
+          }
+        </ul>
+        @if (tasks().length > 1) {
+          <label class="tcp-check">
+            <input
+              type="checkbox"
+              data-testid="cover-per-task"
+              [checked]="perTask()"
+              (change)="setPerTask($any($event.target).checked)"
+            />
+            Pick a different person for each task
+          </label>
+        }
+      }
+    }
+
+    @for (cover of accepted(); track cover.coverId) {
+      <div class="tcp-clash" data-testid="cover-clash">
+        <span class="tcp-row__text">
+          <strong>You're covering {{ taskCount(cover) }} for {{ cover.employeeName }}</strong>
+          <small
+            >You're both away {{ cover.fromDate | date: 'd MMM'
+            }}{{ cover.toDate === cover.fromDate ? '' : ' – ' + (cover.toDate | date: 'd MMM') }}.
+            Pick someone to take over. They have to accept too.</small
+          >
+        </span>
+        @if (!without()) {
+          <button
+            type="button"
+            class="tcp-pick tcp-pick--small"
+            data-testid="cover-pick-replacement"
+            [attr.aria-label]="'Choose who takes over for ' + cover.employeeName"
+            (click)="target.set({ kind: 'replace', id: cover.coverId })"
+          >
+            {{ byCover()[cover.coverId]?.name ?? 'Choose a person' }}
+          </button>
+        }
+      </div>
+    }
+
+    @if (!requestId()) {
+      <label class="tcp-check">
+        <input
+          type="checkbox"
+          data-testid="cover-without"
+          [checked]="without()"
+          (change)="without.set($any($event.target).checked)"
+        />
+        Send without cover
+      </label>
+      @if (without()) {
+        <app-input
+          data-testid="cover-without-reason"
+          label="Why is there no cover?"
+          placeholder="e.g. I'm sick and can't arrange it now"
+          [required]="true"
+          [maxlength]="reasonMax"
+          [value]="reason()"
+          (valueChange)="reason.set($any($event) ?? '')"
+        />
+        <p class="tcp-note">The people who approve your time off see this.</p>
+      }
+    }
+  </section>
+}
+
+@for (cover of unanswered(); track cover.coverId) {
+  <p class="tcp-note" data-testid="cover-unanswered">
+    {{ cover.employeeName }} asked you to cover {{ taskCount(cover) }} on these days. Requesting
+    this time off answers with no, and they will be told.
+  </p>
+}
+
+<app-person-picker-dialog
+  [open]="target() !== null"
+  title="Who can cover?"
+  subtitle="They see the tasks and the days, never the kind of time off or the reason"
+  icon="user"
+  [multiple]="false"
+  [search]="search"
+  [disabledPeople]="away()"
+  disabledLabel="Away on these days"
+  [hiddenIds]="hidden()"
+  (confirmed)="onPicked($event[0])"
+  (closed)="target.set(null)"
+/>

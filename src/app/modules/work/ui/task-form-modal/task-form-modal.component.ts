@@ -587,6 +587,12 @@ const TASK_CATEGORY_MEETING = 'meeting';
 
               <!-- Level 1: Task Title & Description -->
               <div class="tfm-level1">
+                @if (coverOnly()) {
+                  <p class="tfm-cover-note" data-testid="tfm-cover-note">
+                    You're covering this task. You can change its status, track time and comment;
+                    other changes are not saved.
+                  </p>
+                }
                 <div class="tfm-title-block">
                   <input
                     #taskTitleInput
@@ -4116,6 +4122,14 @@ const TASK_CATEGORY_MEETING = 'meeting';
         flex-direction: column;
         gap: 14px;
       }
+      .tfm-cover-note {
+        margin: 0 0 0.75rem;
+        padding: 0.6rem 0.85rem;
+        border-radius: 10px;
+        background: var(--color-accent-subtle);
+        color: var(--color-text-primary);
+        font-size: 0.8rem;
+      }
       .tfm-title-block {
         display: flex;
         flex-direction: column;
@@ -4695,6 +4709,8 @@ export class TaskFormModalComponent {
   readonly mode = input<TaskFormMode>('create');
   readonly projectId = input.required<string>();
   readonly taskId = input<string>('');
+  /** Covering for someone who is away, maybe from outside the project: status, time and comments only. */
+  readonly coverOnly = input(false);
   readonly prefillModuleId = input<string>('');
   readonly prefillSprintId = input<string>('');
   /** Set when the task is an action item raised from a meeting occurrence (meetings-as-tasks spec 5.4); null otherwise. */
@@ -5093,6 +5109,7 @@ export class TaskFormModalComponent {
   primaryLabel = computed(() => {
     if (this.currentEffectiveMode() === 'create')
       return this.selectedModuleIsOwner() ? 'Create work item' : 'Create request';
+    if (this.coverOnly()) return 'Save status';
     return this.canEditTaskDirectly() ? 'Save changes' : 'Request changes';
   });
 
@@ -5115,7 +5132,7 @@ export class TaskFormModalComponent {
   });
   isAssignee = computed(() => {
     const t = this.task();
-    return !!t && t.assigneeEmployeeIds.includes(this.currentEmployeeId());
+    return !!t && (!!t.isCovering || t.assigneeEmployeeIds.includes(this.currentEmployeeId()));
   });
   // The current assignee may sit in a milestone outside what the viewer's assignableMembers()
   // scope reaches (e.g. assigned by someone with broader access), so the picker's option list
@@ -5438,7 +5455,10 @@ export class TaskFormModalComponent {
         firstValueFrom(this.taskApi.getTaskById(taskId)),
         firstValueFrom(this.taskApi.getStatuses(this.projectId())),
         firstValueFrom(this.taskApi.getCategories(this.projectId())),
-        firstValueFrom(this.sprintApi.getByProject(this.projectId())),
+        // Sprints and members are for project members only.
+        this.coverOnly()
+          ? Promise.resolve([])
+          : firstValueFrom(this.sprintApi.getByProject(this.projectId())),
         firstValueFrom(this.taskApi.getTaskHistory(taskId)),
       ]);
       const t = toWorkTask(taskDto);
@@ -5470,7 +5490,7 @@ export class TaskFormModalComponent {
       this.sprints.set(sprintDtos.map(toSprint));
       this.history.set(historyEntries);
       this.seedForm(t);
-      await this.loadMembers();
+      if (!this.coverOnly()) await this.loadMembers();
     } catch {
       this.loadError.set('Failed to load this task.');
     } finally {
@@ -6367,6 +6387,13 @@ export class TaskFormModalComponent {
     try {
       if (newStatusId && newStatusId !== this.task()?.statusId) {
         await firstValueFrom(this.taskApi.moveTaskStatus(taskId, newStatusId));
+      }
+      if (this.coverOnly()) {
+        if (newStatusId && newStatusId !== this.task()?.statusId)
+          this.notificationService.success('Status updated.');
+        this.saved.emit();
+        this.closed.emit();
+        return;
       }
       // Always the normal endpoint: the backend's approval engine decides whether the edit
       // applies now (200) or goes out for approval (202).

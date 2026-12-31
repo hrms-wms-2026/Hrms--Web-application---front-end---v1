@@ -13,6 +13,7 @@ import {
   LeaveApprovalDetailResponse,
   parseSubmissionConflictSnapshot,
 } from '../../models/leave-approval.model';
+import { isTaskCoverWarning } from '../../utils/task-cover-facts.util';
 import { waitingForText } from '../../utils/leave-approver-text.util';
 import { COMPANY_BLACKOUT_WARNING } from '../../models/leave-blackout.model';
 
@@ -49,6 +50,7 @@ type ActionPanel = 'approve' | 'reject' | 'change' | null;
 export class LeaveApprovalDetailSheetComponent {
   /** MTG-12: the company blackout warning gets its own tag. */
   readonly blackoutWarning = COMPANY_BLACKOUT_WARNING;
+  readonly isCoverWarning = isTaskCoverWarning;
   @Input({ required: true }) open = false;
   @Input({ required: true }) detail: LeaveApprovalDetailResponse | null = null;
   @Input({ required: true }) canApprove = false;

@@ -1,6 +1,7 @@
 import { openSelect } from '../../../../shared/ui/select/select.testing';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { Component, input, output } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
 import { ModalComponent } from '../../../../shared/ui/modal/modal.component';
@@ -8,9 +9,21 @@ import { LeaveBalanceResponse } from '../../models/leave-balance.model';
 import { LeaveRequestResponse } from '../../models/leave-request.model';
 import { LeaveTypeResponse } from '../../models/leave-type.model';
 import {
+  TaskCoverPickerComponent,
+  TaskCoverSelection,
+} from '../task-cover-picker/task-cover-picker.component';
+import {
   NewLeaveRequestWizardComponent,
   halfDayWindows,
 } from './new-leave-request-wizard.component';
+
+/** The picker has its own spec; by default nothing needs cover. */
+@Component({ selector: 'app-task-cover-picker', standalone: true, template: '' })
+class CoverPickerStub {
+  startAt = input<string | null>(null);
+  endAt = input<string | null>(null);
+  changed = output<TaskCoverSelection>();
+}
 
 describe('NewLeaveRequestWizardComponent', () => {
   let fixture: ComponentFixture<NewLeaveRequestWizardComponent>;
@@ -84,7 +97,12 @@ describe('NewLeaveRequestWizardComponent', () => {
     await TestBed.configureTestingModule({
       imports: [NewLeaveRequestWizardComponent],
       providers: [provideHttpClient(), provideHttpClientTesting()],
-    }).compileComponents();
+    })
+      .overrideComponent(NewLeaveRequestWizardComponent, {
+        remove: { imports: [TaskCoverPickerComponent] },
+        add: { imports: [CoverPickerStub] },
+      })
+      .compileComponents();
     fixture = TestBed.createComponent(NewLeaveRequestWizardComponent);
     fixture.componentRef.setInput('open', true);
     fixture.componentRef.setInput('leaveTypes', leaveTypes);
@@ -92,6 +110,27 @@ describe('NewLeaveRequestWizardComponent', () => {
     fixture.componentRef.setInput('workStartTime', '09:00');
     fixture.componentRef.setInput('workEndTime', '18:00');
     fixture.componentRef.setInput('timezone', 'UTC');
+  });
+
+  it('looks up tasks for the chosen days, waits for cover and sends it with the request', () => {
+    fixture.componentInstance.draft.update((d) => ({ ...d, leaveTypeId: 'type-1' }));
+    fixture.componentInstance.onStartDateChange('2026-09-10');
+    fixture.detectChanges();
+    const picker = fixture.debugElement.query(By.directive(CoverPickerStub))
+      .componentInstance as CoverPickerStub;
+    expect(picker.startAt()).toContain('2026-09-10T09:00');
+    expect(picker.endAt()).toContain('2026-09-10T18:00');
+
+    picker.changed.emit({ choice: null, ready: false });
+    fixture.detectChanges();
+    expect(submitButton().disabled).toBe(true);
+
+    const sent = vi.fn();
+    fixture.componentInstance.submitRequested.subscribe(sent);
+    const choice = { picks: [], replacements: [], withoutCoverReason: 'Sick' };
+    picker.changed.emit({ choice, ready: true });
+    fixture.componentInstance.onSubmit();
+    expect(sent).toHaveBeenCalledWith(expect.objectContaining({ cover: choice }));
   });
 
   it('shows every field on one screen, with no steps', () => {

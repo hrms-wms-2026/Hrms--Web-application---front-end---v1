@@ -12,7 +12,7 @@ export function toTaskStatusColumn(dto: TaskStatusDto): TaskStatusColumn {
     marksTaskComplete: dto.marksTaskComplete,
     visibility: dto.visibility,
     category: dto.category,
-    color: dto.color
+    color: dto.color,
   };
 }
 
@@ -32,15 +32,21 @@ export function toWorkTask(dto: WorkTaskDto): WorkTask {
     completedHours: dto.completedHours,
     progressPercent: dto.progressPercent,
     sprintId: dto.sprintId,
-        assigneeEmployeeIds: dto.assigneeEmployeeIds ?? [],
+    assigneeEmployeeIds: dto.assigneeEmployeeIds ?? [],
     openClockSessionEmployeeId: dto.openClockSessionEmployeeId,
-    openClockSessionClockInAt: dto.openClockSessionClockInAt ? new Date(dto.openClockSessionClockInAt) : null,
+    openClockSessionClockInAt: dto.openClockSessionClockInAt
+      ? new Date(dto.openClockSessionClockInAt)
+      : null,
     totalLoggedMinutes: dto.totalLoggedMinutes,
-    attachments: (dto.attachments ?? []).map((a) => ({ fileId: a.fileId, name: a.fileName, sizeBytes: a.fileSizeBytes })),
+    attachments: (dto.attachments ?? []).map((a) => ({
+      fileId: a.fileId,
+      name: a.fileName,
+      sizeBytes: a.fileSizeBytes,
+    })),
     assignees: (dto.assignees ?? []).map((a) => ({
       employeeId: a.employeeId,
       name: a.name,
-      avatarUrl: a.avatarFileId ? buildFileUrl(a.avatarFileId) : (a.avatarUrl ?? null)
+      avatarUrl: a.avatarFileId ? buildFileUrl(a.avatarFileId) : (a.avatarUrl ?? null),
     })),
     parentTaskId: dto.parentTaskId ?? null,
     subtaskTotalCount: dto.subtaskTotalCount ?? 0,
@@ -49,7 +55,8 @@ export function toWorkTask(dto: WorkTaskDto): WorkTask {
     createdAt: new Date(dto.createdAt),
     taskKind: dto.taskKind ?? 'standard',
     visibilityScope: dto.visibilityScope ?? 'module',
-    hasPendingApproval: dto.hasPendingApproval ?? false
+    hasPendingApproval: dto.hasPendingApproval ?? false,
+    isCovering: dto.isCovering ?? false,
   };
 }
 
@@ -59,7 +66,10 @@ export function toWorkTask(dto: WorkTaskDto): WorkTask {
  * attachment). Build the request from the task's current values so a caller only needs to
  * specify what it's actually changing (e.g. sprintId) without risking data loss on the rest.
  */
-export function toEditTaskRequest(task: WorkTask, overrides: Partial<EditTaskRequestDto> = {}): EditTaskRequestDto {
+export function toEditTaskRequest(
+  task: WorkTask,
+  overrides: Partial<EditTaskRequestDto> = {},
+): EditTaskRequestDto {
   return {
     title: task.title,
     description: task.description || undefined,
@@ -70,6 +80,6 @@ export function toEditTaskRequest(task: WorkTask, overrides: Partial<EditTaskReq
     progressPercent: task.progressPercent,
     sprintId: task.sprintId,
     attachmentFileIds: task.attachments.map((a) => a.fileId),
-    ...overrides
+    ...overrides,
   };
 }

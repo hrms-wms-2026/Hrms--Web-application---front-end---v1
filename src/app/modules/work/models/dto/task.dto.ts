@@ -52,7 +52,7 @@ export interface WorkTaskDto {
   completedHours: number;
   progressPercent: number;
   sprintId: string | null;
-    assigneeEmployeeIds: string[];
+  assigneeEmployeeIds: string[];
   openClockSessionEmployeeId: string | null;
   openClockSessionClockInAt: string | null;
   totalLoggedMinutes: number;
@@ -66,6 +66,8 @@ export interface WorkTaskDto {
   taskKind?: 'standard' | 'employee_checklist';
   visibilityScope?: 'module' | 'assignees';
   hasPendingApproval?: boolean;
+  /** The caller covers this task today for its assignee, who is away. */
+  isCovering?: boolean;
 }
 
 export interface CreateTaskRequestDto {

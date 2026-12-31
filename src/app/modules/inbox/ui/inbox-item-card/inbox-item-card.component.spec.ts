@@ -129,6 +129,29 @@ describe('InboxItemCardComponent', () => {
     expect(el.textContent).not.toContain('Severity');
   });
 
+  it('hands "Pick cover" to the page when its button is clicked', () => {
+    const { el, actions } = render(
+      detail(
+        {},
+        {
+          source: 'leave',
+          kind: 'request',
+          availableActions: [
+            {
+              key: 'choose_cover',
+              label: 'Pick cover',
+              tone: 'neutral',
+              needsComment: false,
+              needsPayload: true,
+            },
+          ],
+        },
+      ),
+    );
+    [...el.querySelectorAll('button')].find((b) => b.textContent?.includes('Pick cover'))!.click();
+    expect(actions).toEqual([{ key: 'choose_cover', body: {} }]);
+  });
+
   it('shows a loading state and an error', () => {
     expect(render(null, { loading: true }).el.textContent).toContain('Loading');
     TestBed.resetTestingModule();

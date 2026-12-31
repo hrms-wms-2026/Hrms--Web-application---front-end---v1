@@ -290,6 +290,19 @@
                   "
                   data-testid="action-center-decision-form"
                 >
+                  @for (fact of taskCover(); track $index) {
+                    <p
+                      [class]="
+                        'mb-1.5 text-[11px] ' +
+                        (isCoverWarning(fact)
+                          ? 'text-[var(--color-warning-text)]'
+                          : 'text-[var(--color-text-secondary)]')
+                      "
+                      data-testid="action-center-task-cover"
+                    >
+                      <strong>{{ fact.label }}:</strong> {{ fact.value }}
+                    </p>
+                  }
                   <label
                     class="mb-1 block text-[11px] font-semibold text-[var(--color-text-secondary)]"
                     [attr.for]="'ac-comment-' + item.key"

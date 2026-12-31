@@ -1,3 +1,4 @@
+import { TaskCoverFact } from '../utils/task-cover-facts.util';
 import type { ApiSchema } from '../../../shared/api-types/api-schema';
 import type { LeavePolicyApprovalMode } from './leave-policy.model';
 import { LeaveRequestConflictSnapshotResponse } from './leave-request.model';
@@ -76,6 +77,8 @@ export interface LeaveApprovalDetailResponse {
   canInformOthers?: boolean;
   /** How several approvers decide, so the sheet can say who the request waits for. */
   approvalMode?: LeavePolicyApprovalMode | null;
+  /** Who covers their tasks, and whether they cover for someone else on these days. */
+  taskCover?: TaskCoverFact[] | null;
 }
 
 export interface InformPersonResponse {

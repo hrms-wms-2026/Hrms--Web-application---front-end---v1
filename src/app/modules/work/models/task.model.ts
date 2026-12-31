@@ -42,7 +42,7 @@ export interface WorkTask {
   completedHours: number;
   progressPercent: number;
   sprintId: string | null;
-    assigneeEmployeeIds: string[];
+  assigneeEmployeeIds: string[];
   openClockSessionEmployeeId: string | null;
   openClockSessionClockInAt: Date | null;
   totalLoggedMinutes: number;
@@ -56,9 +56,10 @@ export interface WorkTask {
   taskKind?: 'standard' | 'employee_checklist';
   visibilityScope?: 'module' | 'assignees';
   hasPendingApproval: boolean;
+  /** The caller covers this task today for its assignee, who is away. */
+  isCovering?: boolean;
 }
 import { BulkResultSummary } from '../../../shared/ui/bulk-action-result-modal/bulk-action-result-modal.component';
-
 
 export interface BulkTaskActionItem {
   readonly taskId: string;
@@ -79,10 +80,10 @@ export function toBulkResultSummary(response: BulkTaskActionResponse): BulkResul
     items: response.items.map((item) => ({
       id: item.taskId,
       outcome: item.outcome,
-      reason: item.reason
+      reason: item.reason,
     })),
     succeeded: response.succeeded,
     pendingApproval: response.pendingApproval ?? 0,
-    failed: response.failed
+    failed: response.failed,
   };
 }

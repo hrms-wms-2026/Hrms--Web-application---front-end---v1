@@ -1,10 +1,11 @@
 import { Injectable, inject } from '@angular/core';
-import { Observable, firstValueFrom, map } from 'rxjs';
+import { Observable, catchError, firstValueFrom, map, of } from 'rxjs';
 import { DeviceChangeRequestApiService } from '../../attendance/data-access/device-change-request-api.service';
 import { LocationChangeRequestApiService } from '../../attendance/data-access/location-change-request-api.service';
 import { TimeTrackingApiService } from '../../attendance/data-access/time-tracking-api.service';
 import { LeaveApprovalApiService } from '../../leave/data-access/leave-approval-api.service';
 import { LeaveApprovalDecisionResponse } from '../../leave/models/leave-approval.model';
+import { TaskCoverFact } from '../../leave/utils/task-cover-facts.util';
 import { WorkApprovalsApiService } from '../../work/data-access/work-approvals-api.service';
 
 export type ApprovalDecision = 'approve' | 'reject';
@@ -55,6 +56,17 @@ export class ActionCenterDecisionService {
   private readonly device = inject(DeviceChangeRequestApiService);
   private readonly location = inject(LocationChangeRequestApiService);
   private readonly work = inject(WorkApprovalsApiService);
+
+  /** Who covers the tasks during a time off request, to read before deciding. Never holds up the decision. */
+  taskCover(sourceKey: string, entityId: string): Promise<TaskCoverFact[]> {
+    if (sourceKey !== 'leave.approval') return Promise.resolve([]);
+    return firstValueFrom(
+      this.leave.getDetail(entityId).pipe(
+        map((detail) => detail.taskCover ?? []),
+        catchError(() => of([])),
+      ),
+    );
+  }
 
   /** `comment` is the optional approve comment or the reject reason. */
   decide(

@@ -1,6 +1,8 @@
 import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
+import { of } from 'rxjs';
 import { vi } from 'vitest';
+import { LeaveRequestApiService } from '../../../leave/data-access/leave-request-api.service';
 import { LeaveBalanceStore } from '../../../leave/state/leave-balance.store';
 import { LeaveRequestStore } from '../../../leave/state/leave-request.store';
 import { LeaveTypeStore } from '../../../leave/state/leave-type.store';
@@ -39,6 +41,11 @@ describe('TimeOffTabComponent', () => {
     },
   ];
 
+  const coverOptions = vi.fn();
+  beforeEach(() =>
+    coverOptions.mockReturnValue(of({ tasks: [], covering: [], away: [], hiddenEmployeeIds: [] })),
+  );
+
   function setup() {
     const requests = {
       preview: vi.fn(async () => undefined),
@@ -70,6 +77,7 @@ describe('TimeOffTabComponent', () => {
           },
         },
         { provide: LeaveRequestStore, useValue: requests },
+        { provide: LeaveRequestApiService, useValue: { coverOptions } },
       ],
     });
     const fixture = TestBed.createComponent(TimeOffTabComponent);
@@ -187,5 +195,19 @@ describe('TimeOffTabComponent', () => {
       endIso: slot.endIso,
       reason: null,
     });
+  });
+
+  it('sends tasks that need cover to the full form', async () => {
+    coverOptions.mockReturnValue(
+      of({ tasks: [{ taskId: 't1' }], covering: [], away: [], hiddenEmployeeIds: [] }),
+    );
+    const { fixture } = setup();
+    fixture.componentInstance.chooseType('annual');
+    await fixture.whenStable();
+    fixture.detectChanges();
+    expect(
+      fixture.nativeElement.querySelector('[data-testid="time-off-cover-note"]'),
+    ).not.toBeNull();
+    expect(fixture.componentInstance.canSubmit()).toBe(false);
   });
 });

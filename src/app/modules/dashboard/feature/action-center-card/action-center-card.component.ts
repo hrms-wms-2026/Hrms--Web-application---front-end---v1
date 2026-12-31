@@ -26,6 +26,7 @@ import {
   canDecideInline,
   rejectReasonRequired,
 } from '../../data-access/action-center-decision.service';
+import { TaskCoverFact, isTaskCoverWarning } from '../../../leave/utils/task-cover-facts.util';
 import { InformOthersDialogComponent } from '../../../leave/ui/inform-others-dialog/inform-others-dialog.component';
 import { MyTeamDeepLinkService } from '../../data-access/my-team-deep-link.service';
 import { EmployeeDirectoryStore } from '../../../work/state/employee-directory.store';
@@ -244,6 +245,9 @@ export class ActionCenterCardComponent implements OnInit {
   protected readonly commentMax = DECISION_COMMENT_MAX;
   protected readonly form = signal<DecisionForm | null>(null);
   protected readonly comment = signal('');
+  /** Who covers the tasks of the time off being decided. */
+  protected readonly taskCover = signal<TaskCoverFact[]>([]);
+  protected readonly isCoverWarning = isTaskCoverWarning;
   protected readonly formError = signal<string | null>(null);
   protected readonly busyKey = signal<string | null>(null);
   protected readonly rowErrors = signal<Readonly<Record<string, string>>>({});
@@ -265,6 +269,10 @@ export class ActionCenterCardComponent implements OnInit {
     this.form.set({ key: item.key, mode });
     this.comment.set('');
     this.formError.set(null);
+    this.taskCover.set([]);
+    void this.decisions.taskCover(item.sourceKey, item.entityId).then((facts) => {
+      if (this.form()?.key === item.key) this.taskCover.set(facts);
+    });
   }
 
   cancelDecision(event: Event): void {

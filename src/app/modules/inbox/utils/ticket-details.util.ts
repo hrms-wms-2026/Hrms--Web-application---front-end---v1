@@ -1,3 +1,4 @@
+import { isTaskCoverFact, isTaskCoverWarning } from '../../leave/utils/task-cover-facts.util';
 import { InboxChangeDto, InboxItemDetailDto } from '../models/inbox.dto';
 import { isAlert } from './inbox-item.util';
 
@@ -160,6 +161,14 @@ function leaveSections(detail: InboxItemDetailDto): TicketSections {
   }
   const told = detail.facts?.find((f) => f.label === 'People told');
   if (told) rows.push({ key: 'people_told', label: told.label, value: told.value, icon: 'info' });
+  for (const [index, fact] of (detail.facts ?? []).filter(isTaskCoverFact).entries())
+    rows.push({
+      key: `task_cover_${index}`,
+      label: fact.label,
+      value: fact.value,
+      icon: 'info',
+      tone: isTaskCoverWarning(fact) ? 'warning' : undefined,
+    });
   const reason = row('reason')?.after;
   return {
     title: 'Request details',
