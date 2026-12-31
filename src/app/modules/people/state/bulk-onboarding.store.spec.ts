@@ -1,7 +1,11 @@
 import { TestBed } from '@angular/core/testing';
 import { of, throwError } from 'rxjs';
 import { vi } from 'vitest';
-import { BulkOnboardingStore, POLL_TIMEOUT_MESSAGE, POLL_TIMEOUT_MS } from './bulk-onboarding.store';
+import {
+  BulkOnboardingStore,
+  POLL_TIMEOUT_MESSAGE,
+  POLL_TIMEOUT_MS,
+} from './bulk-onboarding.store';
 import { BulkOnboardingApiService } from '../data-access/bulk-onboarding-api.service';
 import { BulkOnboardingBatchResponse } from '../models/bulk-onboarding.model';
 
@@ -21,7 +25,7 @@ describe('BulkOnboardingStore', () => {
     legalEntityId: 'le-1',
     defaultWorkModeId: null,
     defaultEmploymentType: null,
-    defaultChecklistTemplateId: null
+    defaultChecklistTemplateId: null,
   };
 
   const mappingPendingBatch: BulkOnboardingBatchResponse = {
@@ -31,7 +35,7 @@ describe('BulkOnboardingStore', () => {
     validRows: null,
     invalidRows: null,
     detectedColumns: ['Email'],
-    suggestedMapping: { workEmail: 'Email' }
+    suggestedMapping: { workEmail: 'Email' },
   };
 
   beforeEach(() => {
@@ -41,11 +45,11 @@ describe('BulkOnboardingStore', () => {
       validate: vi.fn(),
       requestCreateDrafts: vi.fn(),
       getBatch: vi.fn(),
-      requestFinalize: vi.fn()
+      requestFinalize: vi.fn(),
     };
 
     TestBed.configureTestingModule({
-      providers: [BulkOnboardingStore, { provide: BulkOnboardingApiService, useValue: apiMock }]
+      providers: [BulkOnboardingStore, { provide: BulkOnboardingApiService, useValue: apiMock }],
     });
     store = TestBed.inject(BulkOnboardingStore);
   });
@@ -73,13 +77,16 @@ describe('BulkOnboardingStore', () => {
     apiMock.upload.mockReturnValue(of(mappingPendingBatch));
     await store.upload(emptyFilePayload);
 
-    apiMock.validate.mockReturnValue(of({
-      validRows: 1, invalidRows: 1,
-      rows: [
-        { rowNumber: 1, status: 'valid', errorMessage: null },
-        { rowNumber: 2, status: 'invalid', errorMessage: 'Last name is required.' }
-      ]
-    }));
+    apiMock.validate.mockReturnValue(
+      of({
+        validRows: 1,
+        invalidRows: 1,
+        rows: [
+          { rowNumber: 1, status: 'valid', errorMessage: null },
+          { rowNumber: 2, status: 'invalid', errorMessage: 'Last name is required.' },
+        ],
+      }),
+    );
 
     await store.validate();
 

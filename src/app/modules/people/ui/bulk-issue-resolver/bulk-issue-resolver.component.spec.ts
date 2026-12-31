@@ -18,10 +18,17 @@ describe('BulkIssueResolverComponent', () => {
         {
           provide: DepartmentApiService,
           useValue: {
-            listFlat: vi.fn().mockReturnValue(
-              of({ items: [{ id: 'dept-1', name: 'People', code: 'PEO' }], totalCount: 1, page: 1, pageSize: 100 })
-            )
-          }
+            listFlat: vi
+              .fn()
+              .mockReturnValue(
+                of({
+                  items: [{ id: 'dept-1', name: 'People', code: 'PEO' }],
+                  totalCount: 1,
+                  page: 1,
+                  pageSize: 100,
+                }),
+              ),
+          },
         },
         {
           provide: PositionApiService,
@@ -42,7 +49,7 @@ describe('BulkIssueResolverComponent', () => {
                     reportsToPositionId: null,
                     isActive: true,
                     createdAt: '',
-                    updatedAt: null
+                    updatedAt: null,
                   },
                   {
                     id: 'pos-open',
@@ -57,30 +64,42 @@ describe('BulkIssueResolverComponent', () => {
                     reportsToPositionId: null,
                     isActive: true,
                     createdAt: '',
-                    updatedAt: null
-                  }
+                    updatedAt: null,
+                  },
                 ],
                 totalCount: 2,
                 page: 1,
                 pageSize: 100,
-                totalPages: 1
-              })
-            )
-          }
+                totalPages: 1,
+              }),
+            ),
+          },
         },
         {
           provide: ChecklistApiService,
-          useValue: { getOnboardingMatches: vi.fn().mockReturnValue(of([{ id: 't1', name: 'Onboarding' }])) }
+          useValue: {
+            getOnboardingMatches: vi.fn().mockReturnValue(of([{ id: 't1', name: 'Onboarding' }])),
+          },
         },
         {
           provide: PeopleApiService,
           useValue: {
-            getActiveHolders: vi.fn().mockReturnValue(
-              of([{ employeeId: 'e1', firstName: 'Ada', lastName: 'Lovelace', workEmail: 'ada@x.com', avatarFileId: null }])
-            )
-          }
-        }
-      ]
+            getActiveHolders: vi
+              .fn()
+              .mockReturnValue(
+                of([
+                  {
+                    employeeId: 'e1',
+                    firstName: 'Ada',
+                    lastName: 'Lovelace',
+                    workEmail: 'ada@x.com',
+                    avatarFileId: null,
+                  },
+                ]),
+              ),
+          },
+        },
+      ],
     }).compileComponents();
 
     fixture = TestBed.createComponent(BulkIssueResolverComponent);
@@ -101,7 +120,17 @@ describe('BulkIssueResolverComponent', () => {
       affectedRowCount: 1,
       suggestions: [],
       allowedActions: ['map_existing'],
-      context: { positionId: null, positionName: null, departmentId: 'dept-1', departmentName: 'Engineering', maxOccupancy: null, currentPrimaryAssignments: null, availableSeats: null, requiredSeatsInBatch: null, canIncreaseCapacity: false }
+      context: {
+        positionId: null,
+        positionName: null,
+        departmentId: 'dept-1',
+        departmentName: 'Engineering',
+        maxOccupancy: null,
+        currentPrimaryAssignments: null,
+        availableSeats: null,
+        requiredSeatsInBatch: null,
+        canIncreaseCapacity: false,
+      },
     });
     fixture.componentRef.setInput('open', true);
     fixture.detectChanges();
@@ -110,7 +139,9 @@ describe('BulkIssueResolverComponent', () => {
 
     const labels = component.selectorOptions().map((o) => o.label);
     expect(labels.length).toBeGreaterThan(0);
-    expect(labels.some((l) => l.includes('Project Manager') && l.includes('No vacancy'))).toBe(true);
+    expect(labels.some((l) => l.includes('Project Manager') && l.includes('No vacancy'))).toBe(
+      true,
+    );
     expect(labels.some((l) => l.includes('Engineer') && l.includes('seats available'))).toBe(true);
   });
 
@@ -129,7 +160,7 @@ describe('BulkIssueResolverComponent', () => {
       affectedRowCount: 1,
       suggestions: [],
       allowedActions: ['create_position'],
-      context: null
+      context: null,
     });
     fixture.detectChanges();
 
@@ -160,7 +191,7 @@ describe('BulkIssueResolverComponent', () => {
       affectedRowNumbers: [1, 2],
       affectedRowCount: 2,
       suggestions: [],
-      allowedActions: ['map_existing']
+      allowedActions: ['map_existing'],
     });
     fixture.detectChanges();
     component.selectedTargetId.set('1');
@@ -170,7 +201,7 @@ describe('BulkIssueResolverComponent', () => {
       issueKey: 'work_mode_not_found:Hybrd',
       action: 'map_existing',
       targetId: '1',
-      applyToRowNumbers: [1]
+      applyToRowNumbers: [1],
     });
   });
 
@@ -199,8 +230,8 @@ describe('BulkIssueResolverComponent', () => {
         currentPrimaryAssignments: null,
         availableSeats: null,
         requiredSeatsInBatch: null,
-        canIncreaseCapacity: false
-      }
+        canIncreaseCapacity: false,
+      },
     });
     fixture.detectChanges();
     await fixture.whenStable();
@@ -211,7 +242,7 @@ describe('BulkIssueResolverComponent', () => {
       issueKey: 'reporting_manager_required',
       action: 'edit_imported_value',
       newValue: 'ada@x.com',
-      applyToRowNumbers: [3]
+      applyToRowNumbers: [3],
     });
   });
 });

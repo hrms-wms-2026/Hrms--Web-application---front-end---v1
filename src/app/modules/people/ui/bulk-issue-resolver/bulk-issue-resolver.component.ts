@@ -7,7 +7,7 @@ import {
   inject,
   input,
   output,
-  signal
+  signal,
 } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import { toSafeErrorMessage } from '../../../../core/services/error-handler.service';
@@ -23,7 +23,7 @@ import { PeopleApiService } from '../../data-access/people-api.service';
 import {
   BulkOnboardingGroupedIssue,
   BulkOnboardingIssueAction,
-  ResolveBulkOnboardingIssuesPayload
+  ResolveBulkOnboardingIssuesPayload,
 } from '../../models/bulk-onboarding.model';
 import { ActiveHolder } from '../../models/onboarding-draft.model';
 
@@ -32,13 +32,15 @@ export type BulkIssueResolverAction = BulkOnboardingIssueAction | 'choose_manage
 const EMPLOYMENT_TYPE_OPTIONS: readonly SelectOption[] = SELECTABLE_EMPLOYMENT_TYPE_OPTIONS;
 
 function availableSeats(position: PositionListItemResponse): number {
-  const assigned = (position.assignedCount ?? position.currentOccupancy ?? 0) + (position.reservedCount ?? 0);
+  const assigned =
+    (position.assignedCount ?? position.currentOccupancy ?? 0) + (position.reservedCount ?? 0);
   return Math.max(0, position.maxOccupancy - assigned);
 }
 
 function positionOptionLabel(position: PositionListItemResponse): string {
   const seats = availableSeats(position);
-  const vacancy = seats <= 0 ? 'No vacancy' : seats === 1 ? '1 seat available' : `${seats} seats available`;
+  const vacancy =
+    seats <= 0 ? 'No vacancy' : seats === 1 ? '1 seat available' : `${seats} seats available`;
   const dept = position.departmentName ? ` · ${position.departmentName}` : '';
   const code = position.code ? ` (${position.code})` : '';
   return `${position.name}${code}${dept} · ${vacancy}`;
@@ -53,7 +55,9 @@ function positionOptionLabel(position: PositionListItemResponse): string {
     <app-modal [open]="open()" [title]="modalTitle()" size="lg" (closed)="onClose()">
       <div class="flex flex-col gap-4 text-sm text-[var(--color-text-primary)]">
         @if (issue(); as currentIssue) {
-          <div class="rounded-lg border border-[var(--color-border)] bg-[var(--color-surface-muted,transparent)] p-3">
+          <div
+            class="rounded-lg border border-[var(--color-border)] bg-[var(--color-surface-muted,transparent)] p-3"
+          >
             <p class="font-medium">{{ explanation() }}</p>
             @if (currentIssue.importedValue) {
               <p class="mt-1 text-[var(--color-text-secondary)]">
@@ -61,8 +65,10 @@ function positionOptionLabel(position: PositionListItemResponse): string {
               </p>
             }
             <p class="mt-1 text-[var(--color-text-secondary)]">
-              Applies to {{ selectedRowNumbers().length }} of {{ currentIssue.affectedRowCount }} affected
-              row{{ currentIssue.affectedRowCount === 1 ? '' : 's' }}.
+              Applies to {{ selectedRowNumbers().length }} of
+              {{ currentIssue.affectedRowCount }} affected row{{
+                currentIssue.affectedRowCount === 1 ? '' : 's'
+              }}.
             </p>
             @if (capacitySummary(); as capacity) {
               <p class="mt-2 text-[var(--color-text-secondary)]">{{ capacity }}</p>
@@ -109,7 +115,11 @@ function positionOptionLabel(position: PositionListItemResponse): string {
                 You do not have permission to create departments.
               </p>
             } @else {
-              <app-input label="Department name" [value]="createName()" (valueChange)="createName.set($event)" />
+              <app-input
+                label="Department name"
+                [value]="createName()"
+                (valueChange)="createName.set($event)"
+              />
               <app-input
                 label="Code (optional)"
                 [value]="createCode()"
@@ -137,7 +147,11 @@ function positionOptionLabel(position: PositionListItemResponse): string {
                 [value]="createDepartmentId()"
                 (valueChange)="createDepartmentId.set($event)"
               />
-              <app-input label="Position name" [value]="createName()" (valueChange)="createName.set($event)" />
+              <app-input
+                label="Position name"
+                [value]="createName()"
+                (valueChange)="createName.set($event)"
+              />
               <app-input
                 label="Code"
                 [value]="createCode()"
@@ -208,7 +222,9 @@ function positionOptionLabel(position: PositionListItemResponse): string {
 
         @if (showRowPicker()) {
           <div class="flex flex-col gap-2">
-            <span class="text-xs font-medium text-[var(--color-text-secondary)]">Affected rows</span>
+            <span class="text-xs font-medium text-[var(--color-text-secondary)]"
+              >Affected rows</span
+            >
             <div class="flex flex-wrap gap-2">
               @for (rowNumber of issue()?.affectedRowNumbers ?? []; track rowNumber) {
                 <label class="inline-flex items-center gap-1 text-xs">
@@ -222,10 +238,18 @@ function positionOptionLabel(position: PositionListItemResponse): string {
               }
             </div>
             <div class="flex gap-2">
-              <button type="button" class="text-xs text-[var(--color-accent)]" (click)="selectAllRows()">
+              <button
+                type="button"
+                class="text-xs text-[var(--color-accent)]"
+                (click)="selectAllRows()"
+              >
                 Select all
               </button>
-              <button type="button" class="text-xs text-[var(--color-accent)]" (click)="clearRowSelection()">
+              <button
+                type="button"
+                class="text-xs text-[var(--color-accent)]"
+                (click)="clearRowSelection()"
+              >
                 Clear
               </button>
             </div>
@@ -233,7 +257,9 @@ function positionOptionLabel(position: PositionListItemResponse): string {
         }
 
         <div class="flex justify-end gap-2 pt-2">
-          <app-button variant="secondary" [disabled]="submitting()" (pressed)="onClose()">Cancel</app-button>
+          <app-button variant="secondary" [disabled]="submitting()" (pressed)="onClose()"
+            >Cancel</app-button
+          >
           <app-button
             [loading]="submitting()"
             [disabled]="!canSubmit() || submitting()"
@@ -244,7 +270,7 @@ function positionOptionLabel(position: PositionListItemResponse): string {
         </div>
       </div>
     </app-modal>
-  `
+  `,
 })
 export class BulkIssueResolverComponent {
   private readonly departmentApi = inject(DepartmentApiService);
@@ -269,7 +295,9 @@ export class BulkIssueResolverComponent {
   readonly formError = signal<string | null>(null);
   readonly departmentOptions = signal<readonly SelectOption[]>([]);
   readonly selectorOptions = signal<readonly SelectOption[]>([]);
-  readonly reportsToPositionOptions = signal<readonly SelectOption[]>([{ value: '', label: 'None' }]);
+  readonly reportsToPositionOptions = signal<readonly SelectOption[]>([
+    { value: '', label: 'None' },
+  ]);
   readonly managerOptions = signal<readonly SelectOption[]>([]);
   readonly selectedTargetId = signal('');
   readonly selectedDepartmentId = signal('');
@@ -342,14 +370,15 @@ export class BulkIssueResolverComponent {
 
   readonly departmentOptionsWithEmpty = computed(() => [
     { value: '', label: 'None' },
-    ...this.departmentOptions()
+    ...this.departmentOptions(),
   ]);
 
   readonly needsDepartmentFirst = computed(() => {
     const issue = this.issue();
     return (
       this.action() === 'map_existing' &&
-      (issue?.issueType === 'position_not_found' || issue?.issueType === 'position_capacity_exceeded') &&
+      (issue?.issueType === 'position_not_found' ||
+        issue?.issueType === 'position_capacity_exceeded') &&
       !issue.context?.departmentId
     );
   });
@@ -404,7 +433,7 @@ export class BulkIssueResolverComponent {
 
     const needed = Math.max(
       issue.context?.requiredSeatsInBatch ?? 1,
-      (issue.context?.currentPrimaryAssignments ?? 0) + (issue.affectedRowCount ?? 1)
+      (issue.context?.currentPrimaryAssignments ?? 0) + (issue.affectedRowCount ?? 1),
     );
     this.newCapacity.set(String(Math.max(issue.context?.maxOccupancy ?? 1, needed)));
 
@@ -433,13 +462,20 @@ export class BulkIssueResolverComponent {
       if (issue.field === 'department') {
         this.selectorOptions.set(this.departmentOptions());
       } else if (issue.field === 'position' || issue.issueType === 'position_capacity_exceeded') {
-        await this.loadPositions(legalEntityId, this.selectedDepartmentId() || issue.context?.departmentId || undefined);
+        await this.loadPositions(
+          legalEntityId,
+          this.selectedDepartmentId() || issue.context?.departmentId || undefined,
+        );
       } else if (issue.field === 'workMode') {
         this.selectorOptions.set(this.workModeOptions());
       } else if (issue.field === 'employmentType') {
         this.selectorOptions.set(this.employmentTypeOptions);
       } else if (issue.field === 'checklistTemplate') {
-        await this.loadChecklists(legalEntityId, issue.context?.departmentId, issue.context?.positionId);
+        await this.loadChecklists(
+          legalEntityId,
+          issue.context?.departmentId,
+          issue.context?.positionId,
+        );
       }
     }
 
@@ -453,12 +489,14 @@ export class BulkIssueResolverComponent {
         this.loadError.set('Resolve the position first, then choose a reporting manager.');
         return;
       }
-      const holders = await firstValueFrom(this.peopleApi.getActiveHolders(legalEntityId, reportsToPositionId));
+      const holders = await firstValueFrom(
+        this.peopleApi.getActiveHolders(legalEntityId, reportsToPositionId),
+      );
       this.managerOptions.set(
         holders.map((holder: ActiveHolder) => ({
           value: holder.workEmail,
-          label: `${holder.firstName} ${holder.lastName}`.trim() || holder.workEmail
-        }))
+          label: `${holder.firstName} ${holder.lastName}`.trim() || holder.workEmail,
+        })),
       );
     }
   }
@@ -466,32 +504,32 @@ export class BulkIssueResolverComponent {
   private async ensureDepartmentsLoaded(legalEntityId: string): Promise<void> {
     if (this.departmentOptions().length > 0) return;
     const page = await firstValueFrom(
-      this.departmentApi.listFlat(legalEntityId, { pageSize: 100, includeInactive: false })
+      this.departmentApi.listFlat(legalEntityId, { pageSize: 100, includeInactive: false }),
     );
     this.departmentOptions.set(
       (page.items ?? []).map((d) => ({
         value: d.id,
-        label: d.code ? `${d.name} (${d.code})` : d.name
-      }))
+        label: d.code ? `${d.name} (${d.code})` : d.name,
+      })),
     );
   }
 
   private async loadPositions(
     legalEntityId: string,
     departmentId?: string,
-    forReportsTo = false
+    forReportsTo = false,
   ): Promise<void> {
     const page = await firstValueFrom(
       this.positionApi.listFlat(legalEntityId, {
         pageSize: 100,
         includeInactive: false,
-        departmentId
-      })
+        departmentId,
+      }),
     );
     this.positionsCache.set(page.items ?? []);
     const options = (page.items ?? []).map((p) => ({
       value: p.id,
-      label: positionOptionLabel(p)
+      label: positionOptionLabel(p),
     }));
     if (forReportsTo) {
       this.reportsToPositionOptions.set([{ value: '', label: 'None' }, ...options]);
@@ -503,14 +541,14 @@ export class BulkIssueResolverComponent {
   private async loadChecklists(
     legalEntityId: string,
     departmentId?: string | null,
-    positionId?: string | null
+    positionId?: string | null,
   ): Promise<void> {
     const matches = await firstValueFrom(
       this.checklistApi.getOnboardingMatches({
         legalEntityId,
         departmentId: departmentId || undefined,
-        positionId: positionId || undefined
-      })
+        positionId: positionId || undefined,
+      }),
     );
     this.selectorOptions.set(matches.map((m) => ({ value: m.id, label: m.name })));
   }
@@ -532,7 +570,9 @@ export class BulkIssueResolverComponent {
   toggleRow(rowNumber: number): void {
     const current = this.selectedRowNumbers();
     this.selectedRowNumbers.set(
-      current.includes(rowNumber) ? current.filter((n) => n !== rowNumber) : [...current, rowNumber]
+      current.includes(rowNumber)
+        ? current.filter((n) => n !== rowNumber)
+        : [...current, rowNumber],
     );
   }
 
@@ -602,7 +642,7 @@ export class BulkIssueResolverComponent {
         issueKey: issue.issueKey,
         action: 'edit_imported_value',
         newValue: this.selectedManagerEmail(),
-        applyToRowNumbers
+        applyToRowNumbers,
       });
       return;
     }
@@ -612,7 +652,7 @@ export class BulkIssueResolverComponent {
         issueKey: issue.issueKey,
         action: 'map_existing',
         targetId: this.selectedTargetId(),
-        applyToRowNumbers
+        applyToRowNumbers,
       });
       return;
     }
@@ -622,7 +662,7 @@ export class BulkIssueResolverComponent {
         issueKey: issue.issueKey,
         action: 'edit_imported_value',
         newValue: this.editedValue().trim(),
-        applyToRowNumbers
+        applyToRowNumbers,
       });
       return;
     }
@@ -635,8 +675,8 @@ export class BulkIssueResolverComponent {
         create: {
           name: this.createName().trim(),
           code: this.createCode().trim() || null,
-          parentDepartmentId: this.createParentDepartmentId() || null
-        }
+          parentDepartmentId: this.createParentDepartmentId() || null,
+        },
       });
       return;
     }
@@ -651,8 +691,8 @@ export class BulkIssueResolverComponent {
           name: this.createName().trim(),
           code: this.createCode().trim(),
           capacity: Number(this.createCapacity()),
-          reportsToPositionId: this.createReportsToPositionId() || null
-        }
+          reportsToPositionId: this.createReportsToPositionId() || null,
+        },
       });
       return;
     }
@@ -663,14 +703,14 @@ export class BulkIssueResolverComponent {
           issueKey: issue.issueKey,
           action: 'set_default',
           newValue: this.selectedEmploymentType(),
-          applyToRowNumbers
+          applyToRowNumbers,
         });
       } else {
         this.apply.emit({
           issueKey: issue.issueKey,
           action: 'set_default',
           workModeId: this.selectedWorkModeId() || null,
-          applyToRowNumbers
+          applyToRowNumbers,
         });
       }
       return;
@@ -682,7 +722,7 @@ export class BulkIssueResolverComponent {
         action: 'increase_capacity',
         targetId: issue.context?.positionId ?? null,
         newValue: String(Number(this.newCapacity())),
-        applyToRowNumbers
+        applyToRowNumbers,
       });
     }
   }
