@@ -1,8 +1,7 @@
 import { signalStore, withState, withMethods, patchState } from '@ngrx/signals';
-import { inject } from '@angular/core';
+import { Injector, inject } from '@angular/core';
 import { HttpErrorResponse } from '@angular/common/http';
 import { firstValueFrom } from 'rxjs';
-import { WebPushService } from '../../notifications/web-push.service';
 import { AuthApiService } from '../data-access/auth-api.service';
 import { LoginRequestDto } from '../models/dto/login-request.dto';
 import { LegalAcceptanceRequestDto } from '../models/dto/legal-acceptance-request.dto';
@@ -60,10 +59,21 @@ function extractErrorMessage(err: unknown, fallback: string): string {
   return safeServerDetail(err) ?? fallback;
 }
 
+/** Loaded on sign-out only, to keep it out of the first download. Never stops the sign-out itself. */
+async function stopPopups(injector: Injector): Promise<void> {
+  try {
+    const { WebPushService } = await import('../../notifications/web-push.service');
+    const webPush = injector.get(WebPushService);
+    if (webPush.supported) await webPush.signOut();
+  } catch {
+    // The server forgets the browser when its next push is refused.
+  }
+}
+
 export const AuthStore = signalStore(
   { providedIn: 'root' },
   withState<AuthState>(initialState),
-  withMethods((store, api = inject(AuthApiService), webPush = inject(WebPushService)) => {
+  withMethods((store, api = inject(AuthApiService), injector = inject(Injector)) => {
     /** Guards against GIS firing the credential callback twice: only one Google request at a time. */
     let googleLoginInFlight = false;
 
@@ -284,7 +294,7 @@ export const AuthStore = signalStore(
       async logout(): Promise<boolean> {
         try {
           // Needs the session, so it goes first.
-          if (webPush.supported) await webPush.signOut();
+          await stopPopups(injector);
           await firstValueFrom(api.logout());
           return true;
         } catch {
