@@ -1,10 +1,18 @@
-import { ChangeDetectionStrategy, Component, effect, inject, input, output, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  effect,
+  inject,
+  input,
+  output,
+  signal,
+} from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ButtonComponent } from '../../../../shared/ui/button/button.component';
 import { InputComponent } from '../../../../shared/ui/input/input.component';
 import { ModalComponent } from '../../../../shared/ui/modal/modal.component';
 import { WorkModeStore } from '../../state/work-mode.store';
-import { UpsertWorkModeRequest } from '../../models/work-mode.model';
+import { UpsertWorkModeRequest, WorkMode } from '../../models/work-mode.model';
 
 function emptyDraft(): UpsertWorkModeRequest {
   return {
@@ -13,8 +21,9 @@ function emptyDraft(): UpsertWorkModeRequest {
     webEnabled: true,
     trayEnabled: false,
     photoRequired: false,
+    clockInRequired: true,
     selfRegistersLocation: false,
-    allowsDailyLocationChoice: false
+    allowsDailyLocationChoice: false,
   };
 }
 
@@ -31,7 +40,7 @@ function emptyDraft(): UpsertWorkModeRequest {
   imports: [FormsModule, ButtonComponent, InputComponent, ModalComponent],
   templateUrl: './work-mode-list.component.html',
   styleUrl: './work-mode-list.component.css',
-  changeDetection: ChangeDetectionStrategy.OnPush
+  changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class WorkModeListComponent {
   readonly legalEntityId = input.required<string>();
@@ -67,6 +76,24 @@ export class WorkModeListComponent {
     this.addingNew.set(false);
   }
 
+  /** What the card shows: nothing is on while clock-in isn't required, but the saved choices are kept for later. */
+  shownOptions(mode: WorkMode) {
+    const on = mode.clockInRequired !== false;
+    return {
+      biometricEnabled: on && mode.biometricEnabled,
+      webEnabled: on && mode.webEnabled,
+      trayEnabled: on && mode.trayEnabled,
+      photoRequired: on && mode.photoRequired,
+      selfRegistersLocation: on && !!mode.selfRegistersLocation,
+      allowsDailyLocationChoice: on && !!mode.allowsDailyLocationChoice,
+    };
+  }
+
+  /** The clock-in options can't be changed while the work mode doesn't need clock-in. */
+  optionsLocked(mode: WorkMode): boolean {
+    return !this.canEdit() || this.store.saving() || mode.clockInRequired === false;
+  }
+
   save(id: string, payload: UpsertWorkModeRequest): void {
     this.store.update(id, payload);
     this.changed.emit();
@@ -81,13 +108,16 @@ export class WorkModeListComponent {
   setLocationBehavior(
     payload: UpsertWorkModeRequest,
     field: 'selfRegistersLocation' | 'allowsDailyLocationChoice',
-    checked: boolean
+    checked: boolean,
   ): UpsertWorkModeRequest {
     return {
       ...payload,
-      selfRegistersLocation: field === 'selfRegistersLocation' ? checked : !checked && payload.selfRegistersLocation,
+      selfRegistersLocation:
+        field === 'selfRegistersLocation' ? checked : !checked && payload.selfRegistersLocation,
       allowsDailyLocationChoice:
-        field === 'allowsDailyLocationChoice' ? checked : !checked && payload.allowsDailyLocationChoice
+        field === 'allowsDailyLocationChoice'
+          ? checked
+          : !checked && payload.allowsDailyLocationChoice,
     };
   }
 

@@ -6,7 +6,8 @@ import { NAV_ITEMS } from './nav-items.config';
 function checker(permissions: string[], modules: string[]): NavAccessChecker {
   return {
     hasAnyModule: (required) => required.some((m) => modules.includes(m)),
-    hasAnyPermission: (required) => permissions.includes('*') || required.some((p) => permissions.includes(p))
+    hasAnyPermission: (required) =>
+      permissions.includes('*') || required.some((p) => permissions.includes(p)),
   };
 }
 
@@ -23,7 +24,12 @@ describe('canAccessNavItem', () => {
   });
 
   it('gates a module-only leaf item on activeModules (any-of)', () => {
-    const item: NavItem = { id: 'people', label: 'People', path: '/people', requiredModules: ['core_hr'] };
+    const item: NavItem = {
+      id: 'people',
+      label: 'People',
+      path: '/people',
+      requiredModules: ['core_hr'],
+    };
     expect(canAccessNavItem(item, checker([], ['core_hr']))).toBe(true);
     expect(canAccessNavItem(item, checker([], ['calendar']))).toBe(false);
   });
@@ -34,7 +40,7 @@ describe('canAccessNavItem', () => {
       label: 'Organization',
       path: '/organization',
       requiredModules: ['org_structure'],
-      requiredPermissions: ['org:read']
+      requiredPermissions: ['org:read'],
     };
     expect(canAccessNavItem(item, checker(['org:read'], ['org_structure']))).toBe(true);
     expect(canAccessNavItem(item, checker(['org:read'], []))).toBe(false);
@@ -47,9 +53,19 @@ describe('canAccessNavItem', () => {
       label: 'Settings',
       path: '/settings',
       children: [
-        { id: 'settings-general', label: 'General Settings', path: '/settings/general', requiredPermissions: ['org:manage'] },
-        { id: 'settings-roles', label: 'Roles & Permissions', path: '/settings/roles', requiredPermissions: ['roles:manage'] }
-      ]
+        {
+          id: 'settings-general',
+          label: 'General Settings',
+          path: '/settings/general',
+          requiredPermissions: ['org:manage'],
+        },
+        {
+          id: 'settings-roles',
+          label: 'Roles & Permissions',
+          path: '/settings/roles',
+          requiredPermissions: ['roles:manage'],
+        },
+      ],
     };
     expect(canAccessNavItem(settings, checker(['roles:manage'], []))).toBe(true);
     expect(canAccessNavItem(settings, checker(['org:manage'], []))).toBe(true);
@@ -64,17 +80,28 @@ describe('canAccessNavItem', () => {
       requiredModules: ['org_structure'],
       requiredPermissions: ['org:read'],
       children: [
-        { id: 'organization-companies', label: 'Companies', path: '/organization/companies', requiredPermissions: ['org:read'] }
-      ]
+        {
+          id: 'organization-companies',
+          label: 'Companies',
+          path: '/organization/companies',
+          requiredPermissions: ['org:read'],
+        },
+      ],
     };
     expect(canAccessNavItem(organization, checker(['org:read'], []))).toBe(false);
   });
 
   it('the wildcard "*" permission unlocks every permission-gated item', () => {
     for (const item of NAV_ITEMS) {
-      expect(canAccessNavItem(item, checker(['*'], ['org_structure', 'core_hr', 'calendar', 'leave', 'time_attendance', 'projects']))).toBe(
-        true
-      );
+      expect(
+        canAccessNavItem(
+          item,
+          checker(
+            ['*'],
+            ['org_structure', 'core_hr', 'calendar', 'leave', 'time_attendance', 'projects'],
+          ),
+        ),
+      ).toBe(true);
     }
   });
 
@@ -105,7 +132,9 @@ describe('canAccessNavItem', () => {
       const organization = NAV_ITEMS.find((item) => item.id === 'organization')!;
       expect(canAccessNavItem(organization, checker(['org:read'], ['org_structure']))).toBe(true);
       expect(canAccessNavItem(organization, checker(['org:read'], ['org']))).toBe(false);
-      expect(canAccessNavItem(organization, checker(['org:manage'], ['org_structure']))).toBe(false);
+      expect(canAccessNavItem(organization, checker(['org:manage'], ['org_structure']))).toBe(
+        false,
+      );
     });
 
     it('gates General Settings on legal_entity:update independently of org:read', () => {
@@ -116,18 +145,44 @@ describe('canAccessNavItem', () => {
       expect(canAccessNavItem(general, checker(['org:read'], ['org_structure']))).toBe(false);
     });
 
-    it('gates Attendance (one page, no sub-sidebar) on time_attendance and any of self-service, read, or approve', () => {
+    it('gates Attendance on time_attendance and any of self-service, read, or approve', () => {
       const attendance = NAV_ITEMS.find((item) => item.id === 'time-attendance')!;
 
       expect(attendance.path).toBe('/attendance');
-      expect(attendance.children).toBeUndefined();
-      expect(canAccessNavItem(attendance, checker(['attendance:read-own'], ['time_attendance']))).toBe(true);
-      expect(canAccessNavItem(attendance, checker(['attendance:write-own'], ['time_attendance']))).toBe(true);
-      expect(canAccessNavItem(attendance, checker(['attendance:read'], ['time_attendance']))).toBe(true);
-      expect(canAccessNavItem(attendance, checker(['attendance:approve'], ['time_attendance']))).toBe(true);
+      expect(
+        canAccessNavItem(attendance, checker(['attendance:read-own'], ['time_attendance'])),
+      ).toBe(true);
+      expect(
+        canAccessNavItem(attendance, checker(['attendance:write-own'], ['time_attendance'])),
+      ).toBe(true);
+      expect(canAccessNavItem(attendance, checker(['attendance:read'], ['time_attendance']))).toBe(
+        true,
+      );
+      expect(
+        canAccessNavItem(attendance, checker(['attendance:approve'], ['time_attendance'])),
+      ).toBe(true);
       expect(canAccessNavItem(attendance, checker([], ['time_attendance']))).toBe(false);
       expect(canAccessNavItem(attendance, checker(['attendance:read-own'], []))).toBe(false);
+    });
 
+    it('shows Shifts to managers and HR only, so an employee has one Attendance page and no submenu', () => {
+      const attendance = NAV_ITEMS.find((item) => item.id === 'time-attendance')!;
+      const childrenFor = (...permissions: string[]) =>
+        attendance
+          .children!.filter((child) =>
+            canAccessNavItem(child, checker(permissions, ['time_attendance'])),
+          )
+          .map((child) => child.path);
+
+      expect(childrenFor('attendance:read-own', 'attendance:write-own')).toEqual(['/attendance']);
+      expect(childrenFor('attendance:read')).toEqual(['/attendance', '/attendance/shifts']);
+      expect(childrenFor('attendance:read', MANAGES_PEOPLE)).toEqual([
+        '/attendance',
+        '/attendance/team',
+        '/attendance/shifts',
+      ]);
+      expect(childrenFor('attendance:read-own', MANAGES_PEOPLE)).toEqual(['/attendance']);
+      expect(childrenFor('employees:write')).toEqual(['/attendance/shifts']);
     });
 
     it('lists Monitoring under Settings, gated on monitoring:read and time_attendance', () => {
@@ -136,17 +191,27 @@ describe('canAccessNavItem', () => {
 
       expect(monitoring.label).toBe('Monitoring');
       expect(monitoring.path).toBe('/settings/monitoring');
-      expect(canAccessNavItem(monitoring, checker(['monitoring:read'], ['time_attendance']))).toBe(true);
-      expect(canAccessNavItem(monitoring, checker(['attendance:read'], ['time_attendance']))).toBe(false);
+      expect(canAccessNavItem(monitoring, checker(['monitoring:read'], ['time_attendance']))).toBe(
+        true,
+      );
+      expect(canAccessNavItem(monitoring, checker(['attendance:read'], ['time_attendance']))).toBe(
+        false,
+      );
       expect(canAccessNavItem(monitoring, checker(['monitoring:read'], []))).toBe(false);
     });
 
     it('hides Attendance from a monitoring:read-only user, who still reaches Settings > Monitoring', () => {
       const attendance = NAV_ITEMS.find((item) => item.id === 'time-attendance')!;
-      const monitoring = NAV_ITEMS.find((item) => item.id === 'settings')!.children!.find((item) => item.id === 'settings-monitoring')!;
+      const monitoring = NAV_ITEMS.find((item) => item.id === 'settings')!.children!.find(
+        (item) => item.id === 'settings-monitoring',
+      )!;
 
-      expect(canAccessNavItem(attendance, checker(['monitoring:read'], ['time_attendance']))).toBe(false);
-      expect(canAccessNavItem(monitoring, checker(['monitoring:read'], ['time_attendance']))).toBe(true);
+      expect(canAccessNavItem(attendance, checker(['monitoring:read'], ['time_attendance']))).toBe(
+        false,
+      );
+      expect(canAccessNavItem(monitoring, checker(['monitoring:read'], ['time_attendance']))).toBe(
+        true,
+      );
     });
 
     it('does not leak Org to a bare Employee through its People section (core_hr module, no employees permission)', () => {
@@ -166,15 +231,22 @@ describe('canAccessNavItem', () => {
     it('lists the Organization section before the People section under Org', () => {
       const org = NAV_ITEMS.find((item) => item.id === 'organization')!;
       expect(org.children!.map((child) => `${child.section}:${child.label}`)).toEqual([
-        'Organization:Departments', 'Organization:Positions', 'People:Employees', 'People:Checklists', 'People:Offboarding'
+        'Organization:Departments',
+        'Organization:Positions',
+        'People:Employees',
+        'People:Checklists',
+        'People:Offboarding',
       ]);
     });
   });
 
   it('settings-bulk-onboarding requires both core_hr module and employees:write permission', () => {
     const item: NavItem = {
-      id: 'settings-bulk-onboarding', label: 'Bulk Onboarding', path: '/settings/bulk-onboarding',
-      requiredModules: ['core_hr'], requiredPermissions: ['employees:write']
+      id: 'settings-bulk-onboarding',
+      label: 'Bulk Onboarding',
+      path: '/settings/bulk-onboarding',
+      requiredModules: ['core_hr'],
+      requiredPermissions: ['employees:write'],
     };
 
     expect(canAccessNavItem(item, checker(['employees:write'], ['core_hr']))).toBe(true);
@@ -182,7 +254,7 @@ describe('canAccessNavItem', () => {
     expect(canAccessNavItem(item, checker([], ['core_hr']))).toBe(false);
   });
 
-    it('settings-clock-in-policy requires time_attendance module and attendance:read', () => {
+  it('settings-clock-in-policy requires time_attendance module and attendance:read', () => {
     const settings = NAV_ITEMS.find((item) => item.id === 'settings')!;
     const clockIn = settings.children!.find((item) => item.id === 'settings-clock-in-policy')!;
 
@@ -203,5 +275,4 @@ describe('canAccessNavItem', () => {
     expect(canAccessNavItem(users, checker(['users:manage'], []))).toBe(true);
     expect(canAccessNavItem(users, checker(['employees:write'], ['core_hr']))).toBe(false);
   });
-
 });

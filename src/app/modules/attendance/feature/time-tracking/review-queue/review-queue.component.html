@@ -1,0 +1,64 @@
+<div class="review-heading">
+  <div>
+    <p class="eyebrow">Review queue</p>
+    <h2>
+      Attendance requests
+      @if (total() > 0) {
+        <span class="review-count" data-testid="review-count">{{ total() }} waiting</span>
+      }
+    </h2>
+  </div>
+  <a
+    class="text-action"
+    data-testid="attendance-inbox-link"
+    routerLink="/inbox"
+    [queryParams]="{ source: 'attendance', tab: 'requests' }"
+    >Open the Inbox</a
+  >
+</div>
+
+@if (error(); as message) {
+  <app-attendance-error-banner [message]="message" (retryRequested)="load(page())" />
+} @else if (!loading() && items().length === 0) {
+  <app-attendance-empty-state
+    [iconPaths]="emptyIconPaths"
+    message="No attendance requests are waiting for you."
+  />
+} @else {
+  <app-data-table
+    [columns]="columns"
+    [rows]="items()"
+    [trackBy]="trackItem"
+    [rowTestId]="rowTestId"
+    [rowClickable]="true"
+    [loading]="loading() && items().length === 0"
+    loadingLabel="Loading requests"
+    caption="Attendance requests waiting for you"
+    minWidth="640px"
+    (rowClicked)="open($event)"
+  >
+    <ng-template appDataTableCell="employee" let-item
+      ><strong class="review-name">{{ item.requestedBy?.name ?? '—' }}</strong></ng-template
+    >
+    <ng-template appDataTableCell="type" let-item>{{ typeLabel(item) }}</ng-template>
+    <ng-template appDataTableCell="details" let-item>{{ item.subtitle ?? '—' }}</ng-template>
+    <ng-template appDataTableCell="requested" let-item>{{
+      item.createdAt | date: 'MMM d, y'
+    }}</ng-template>
+    <ng-template appDataTableCell="actions" let-item
+      ><a
+        class="text-action"
+        [routerLink]="link(item)"
+        [attr.aria-label]="'Review ' + typeLabel(item) + ' from ' + (item.requestedBy?.name ?? '')"
+        >Review</a
+      ></ng-template
+    >
+  </app-data-table>
+  <app-attendance-list-pager
+    [page]="page()"
+    [pageSize]="pageSize"
+    [totalCount]="total()"
+    [busy]="loading()"
+    (pageChanged)="load($event)"
+  />
+}

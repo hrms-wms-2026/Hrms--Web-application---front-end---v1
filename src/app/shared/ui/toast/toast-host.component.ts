@@ -1,10 +1,4 @@
-import {
-  ChangeDetectionStrategy,
-  Component,
-  OnDestroy,
-  effect,
-  inject
-} from '@angular/core';
+import { ChangeDetectionStrategy, Component, OnDestroy, effect, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { Notification, NotificationService } from '../../../core/services/notification.service';
 
@@ -14,7 +8,7 @@ import { Notification, NotificationService } from '../../../core/services/notifi
   imports: [CommonModule],
   templateUrl: './toast-host.component.html',
   styleUrl: './toast-host.component.css',
-  changeDetection: ChangeDetectionStrategy.OnPush
+  changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ToastHostComponent implements OnDestroy {
   readonly notificationService = inject(NotificationService);

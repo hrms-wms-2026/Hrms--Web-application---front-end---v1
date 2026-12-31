@@ -26,6 +26,11 @@ import {
   MenuItem,
 } from '../../../../shared/ui/dropdown-menu/dropdown-menu.component';
 import { DateRangePickerComponent } from '../../../../shared/ui/date-range-picker/date-range-picker.component';
+import {
+  FieldIcon,
+  FieldIconComponent,
+} from '../../../../shared/ui/field-icon/field-icon.component';
+import { ReportPickerComponent, reportIcon } from '../../ui/report-picker/report-picker.component';
 import { EmptyStateComponent } from '../../../../shared/ui/empty-state/empty-state.component';
 import { ErrorStateComponent } from '../../../../shared/ui/error-state/error-state.component';
 import { InputComponent } from '../../../../shared/ui/input/input.component';
@@ -87,7 +92,9 @@ export function formatCell(
     EmptyStateComponent,
     EmployeeColumnPickerComponent,
     ErrorStateComponent,
+    FieldIconComponent,
     InputComponent,
+    ReportPickerComponent,
     SelectComponent,
   ],
   templateUrl: './reports.component.html',
@@ -125,6 +132,42 @@ export function formatCell(
         stroke: currentColor;
         stroke-width: 1.75;
         stroke-linecap: round;
+      }
+      .report-title-row {
+        display: flex;
+        align-items: center;
+        gap: 14px;
+        margin: 4px 0 20px;
+      }
+      .report-title-icon {
+        display: inline-grid;
+        place-items: center;
+        flex: none;
+        width: 48px;
+        height: 48px;
+        border-radius: 12px;
+        background: var(--color-accent-subtle);
+        color: var(--color-accent);
+      }
+      :host ::ng-deep .report-title-icon svg {
+        width: 22px;
+        height: 22px;
+      }
+      .report-filters {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: flex-start;
+        gap: 12px;
+        padding-bottom: 16px;
+        margin-bottom: 8px;
+        border-bottom: 1px solid var(--color-border);
+      }
+      .report-filter {
+        width: 15rem;
+      }
+      .report-search {
+        width: min(100%, 30rem);
+        margin-left: auto;
       }
       /* The totals row is the shared table's last row (it has no footer slot). */
       :host ::ng-deep .report-total-row td {
@@ -268,10 +311,8 @@ export class ReportsComponent implements OnInit {
     { value: '', label: 'All leave types' },
     ...(this.report()?.leaveTypes ?? []).map((t) => ({ value: t.id, label: t.name })),
   ]);
-  /** A project or leave type filter is shown, so the grid gets a fifth column on large screens. */
-  readonly hasExtraFilter = computed(
-    () => this.definition().projectFilter || this.definition().leaveTypeFilter,
-  );
+  /** The tile beside the title: what the report is about. */
+  readonly reportIcon = computed<FieldIcon>(() => reportIcon(this.reportId()));
   readonly canExport = computed(
     () => !this.rangeError() && !this.loading() && (this.report()?.rows.length ?? 0) > 0,
   );

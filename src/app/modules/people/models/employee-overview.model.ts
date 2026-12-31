@@ -5,6 +5,8 @@ export type AttendanceDayStatus =
   | 'leave'
   | 'off'
   | 'absent'
+  /** The work mode needed no clock-in that day. */
+  | 'not_required'
   | 'none';
 
 export interface EmployeeAttendanceDay {
@@ -228,7 +230,8 @@ export interface EmployeeOverviewSignalsResponse {
   readonly signals: readonly EmployeeSignal[];
 }
 
-export type EmployeeSignalItemKind = 'attendance_day' | 'monitoring_alert' | 'exception_case' | 'task' | 'approval';
+export type EmployeeSignalItemKind =
+  'attendance_day' | 'monitoring_alert' | 'exception_case' | 'task' | 'approval';
 
 export interface EmployeeSignalItem {
   readonly kind: EmployeeSignalItemKind;

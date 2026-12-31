@@ -10,7 +10,7 @@ describe('ToastHostComponent', () => {
   beforeEach(async () => {
     await TestBed.configureTestingModule({
       imports: [ToastHostComponent],
-      providers: [NotificationService]
+      providers: [NotificationService],
     }).compileComponents();
 
     fixture = TestBed.createComponent(ToastHostComponent);
