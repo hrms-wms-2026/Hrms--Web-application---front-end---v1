@@ -1,4 +1,5 @@
 import type { ApiSchema } from '../../../shared/api-types/api-schema';
+import type { LeavePolicyApprovalMode } from './leave-policy.model';
 /** Matches ONEVO.Application.Features.Leave.Request.DTOs.Responses.* verbatim. */
 export interface LeaveRequestBalanceImpactResponse {
   currentRemainingHours: number;
@@ -51,6 +52,8 @@ export interface LeaveRequestResponse {
   approvers: LeaveRequestApproverResponse[];
   conflictSnapshot: LeaveRequestConflictSnapshotResponse;
   createdAt: string;
+  /** How several approvers decide; only the preview sends it. */
+  approvalMode?: LeavePolicyApprovalMode | null;
 }
 
 export interface LeaveRequestListItemResponse {
@@ -88,6 +91,46 @@ export type SubmitLeaveRequestRequest =
 /** Generated from the backend contract (`npm run api:types`). */
 export type SubmitLeaveRequestOnBehalfRequest =
   ApiSchema<'ONEVO.Api.Contracts.Leave.Requests.SubmitLeaveRequestOnBehalfRequest'>;
+
+/** Generated from the backend contract (`npm run api:types`). Who covers the tasks due during the time off. */
+export type TaskCoverChoice =
+  ApiSchema<'ONEVO.Application.Features.Leave.Covering.TaskCoverChoice'>;
+
+/** Generated from the backend contract (`npm run api:types`). */
+export type ChooseTaskCoverRequest =
+  ApiSchema<'ONEVO.Api.Contracts.Leave.Requests.ChooseTaskCoverRequest'>;
+
+export interface CoverableTaskResponse {
+  taskId: string;
+  shortId: string;
+  title: string;
+  dueDate: string;
+  projectName: string;
+}
+
+/** A cover you were asked for on days you now want off. */
+export interface CoveringForResponse {
+  coverId: string;
+  employeeId: string;
+  employeeName: string;
+  /** The days still to hand over. */
+  fromDate: string;
+  toDate: string;
+  taskCount: number;
+  accepted: boolean;
+  /** Away on those days, so they can't take over. */
+  away: { employeeId: string; name: string }[];
+}
+
+/** Matches ONEVO.Application.Features.Leave.Covering.TaskCoverOptionsResponse. */
+export interface TaskCoverOptionsResponse {
+  tasks: CoverableTaskResponse[];
+  covering: CoveringForResponse[];
+  /** Listed as away, can't be picked. */
+  away: { employeeId: string; name: string }[];
+  /** Never listed: you, and anyone whose tasks you cover on these days. */
+  hiddenEmployeeIds: string[];
+}
 
 export interface LeaveRequestListFilter {
   status?: string;

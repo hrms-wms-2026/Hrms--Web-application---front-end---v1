@@ -1,16 +1,41 @@
 /** Quiet Operations Desk: HR's org-wide read-only ledger of every leave request. */
-import { ChangeDetectionStrategy, Component, computed, EventEmitter, input, Input, Output } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  EventEmitter,
+  input,
+  Input,
+  Output,
+} from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { DataTableCellDirective, DataTableColumn, DataTableColumnFilters, DataTableComponent, DataTableFilterValues, withColumnFilters } from '../../../../shared/ui/data-table/data-table.component';
+import {
+  DataTableCellDirective,
+  DataTableColumn,
+  DataTableColumnFilters,
+  DataTableComponent,
+  DataTableFilterValues,
+  withColumnFilters,
+} from '../../../../shared/ui/data-table/data-table.component';
 import { LeaveRequestAllListItemResponse } from '../../models/leave-approval.model';
+import { canCancelLeaveRequest } from '../../utils/leave-hub.util';
 
-@Component({ selector: 'app-leave-request-all-table', standalone: true, imports: [CommonModule, DataTableComponent, DataTableCellDirective], templateUrl: './leave-request-all-table.component.html', styleUrl: './leave-request-all-table.component.css', changeDetection: ChangeDetectionStrategy.OnPush })
+@Component({
+  selector: 'app-leave-request-all-table',
+  standalone: true,
+  imports: [CommonModule, DataTableComponent, DataTableCellDirective],
+  templateUrl: './leave-request-all-table.component.html',
+  styleUrl: './leave-request-all-table.component.css',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+})
 export class LeaveRequestAllTableComponent {
   /** Header-menu filters keyed by column key - each mirrors one of the page's filters. */
   readonly columnFilters = input<DataTableColumnFilters>({});
   readonly filterValues = input<DataTableFilterValues>({});
   @Output() filterChanged = new EventEmitter<{ key: string; values: string[] }>();
-  protected readonly tableColumns = computed(() => withColumnFilters(this.columns, this.columnFilters()));
+  protected readonly tableColumns = computed(() =>
+    withColumnFilters(this.columns, this.columnFilters()),
+  );
 
   protected readonly columns: readonly DataTableColumn[] = [
     { key: 'name', label: 'Name' },
@@ -21,9 +46,10 @@ export class LeaveRequestAllTableComponent {
     { key: 'hours', label: 'Hours' },
     { key: 'approver', label: 'Approver' },
     { key: 'status', label: 'Status' },
-    { key: 'actions', label: 'Actions', interactive: true, shrink: true, align: 'end' as const }
+    { key: 'actions', label: 'Actions', interactive: true, shrink: true, align: 'end' as const },
   ];
-  protected readonly trackByRequest = (row: LeaveRequestAllListItemResponse): string => row.requestId;
+  protected readonly trackByRequest = (row: LeaveRequestAllListItemResponse): string =>
+    row.requestId;
   protected readonly rowTestId = (): string => 'all-request-row';
 
   @Input({ required: true }) rows: readonly LeaveRequestAllListItemResponse[] = [];
@@ -35,7 +61,7 @@ export class LeaveRequestAllTableComponent {
   }
 
   canCancel(row: LeaveRequestAllListItemResponse): boolean {
-    return row.status === 'pending' || row.status === 'approved';
+    return canCancelLeaveRequest(row);
   }
 
   initials(name: string): string {

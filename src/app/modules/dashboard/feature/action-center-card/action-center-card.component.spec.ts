@@ -1,10 +1,11 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { Router } from '@angular/router';
-import { Observable, of, Subject, throwError } from 'rxjs';
+import { NEVER, Observable, of, Subject, throwError } from 'rxjs';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { AuthStore } from '../../../../core/auth/state/auth.store';
 import { NotificationService } from '../../../../core/services/notification.service';
+import { LeaveApprovalApiService } from '../../../leave/data-access/leave-approval-api.service';
 import { ActionCenterDecisionService } from '../../data-access/action-center-decision.service';
 import { MyTeamActionItemsApiService } from '../../data-access/my-team-action-items-api.service';
 import { MyTeamDeepLinkService } from '../../data-access/my-team-deep-link.service';
@@ -113,6 +114,8 @@ describe('ActionCenterCardComponent', () => {
   let navigate: ReturnType<typeof vi.fn>;
   let deepLinkNavigate: ReturnType<typeof vi.fn>;
   let decide: ReturnType<typeof vi.fn>;
+  const taskCover = vi.fn();
+  const getInformOptions = vi.fn(() => NEVER);
   let notify: { success: ReturnType<typeof vi.fn>; error: ReturnType<typeof vi.fn> };
 
   afterEach(() => {
@@ -135,7 +138,8 @@ describe('ActionCenterCardComponent', () => {
       { provide: MyTeamCapabilitiesStore, useValue: { capabilities: () => caps } },
       { provide: Router, useValue: { navigate } },
       { provide: MyTeamDeepLinkService, useValue: { navigate: deepLinkNavigate } },
-      { provide: ActionCenterDecisionService, useValue: { decide } },
+      { provide: ActionCenterDecisionService, useValue: { decide, taskCover } },
+      { provide: LeaveApprovalApiService, useValue: { getInformOptions } },
       { provide: NotificationService, useValue: notify },
       { provide: AuthStore, useValue: { employeeId: () => null } },
       ...(initialReady
@@ -149,7 +153,7 @@ describe('ActionCenterCardComponent', () => {
       caps?: MyTeamCapabilitiesResponse;
       actionItems?: TeamActionItemsResponse | 'error' | Observable<TeamActionItemsResponse>;
       ledProgress?: LedWorkProgressResponse;
-      decideImpl?: () => Promise<void>;
+      decideImpl?: () => Promise<{ canInformOthers: boolean }>;
       initialReady?: DashboardWidgetInitialReadyRef;
     } = {},
   ): Promise<{
@@ -159,7 +163,9 @@ describe('ActionCenterCardComponent', () => {
   }> {
     navigate = vi.fn();
     deepLinkNavigate = vi.fn();
-    decide = vi.fn(options.decideImpl ?? (() => Promise.resolve()));
+    getInformOptions.mockClear();
+    taskCover.mockReset().mockResolvedValue([]);
+    decide = vi.fn(options.decideImpl ?? (() => Promise.resolve({ canInformOthers: false })));
     notify = { success: vi.fn(), error: vi.fn() };
     const actionItemsResult = options.actionItems ?? { legalEntityId: 'le-1', sources: [] };
     const getActionItems = vi.fn(() => {
@@ -285,11 +291,11 @@ describe('ActionCenterCardComponent', () => {
         actionItems: MIXED,
         ledProgress: MIXED_PROGRESS,
       });
-      expect(tags(el)).toEqual(['Overdue', 'Objective', 'Task creation', 'Leave']);
+      expect(tags(el)).toEqual(['Overdue', 'Objective', 'Task creation', 'Time off']);
       expect(rows(el)[0]).toContain('7d late');
       expect(rows(el)[1]).toContain('6d ago');
       click(fixture, el, '[data-testid="action-center-show-more"]');
-      expect(tags(el)).toEqual(['Overdue', 'Objective', 'Task creation', 'Leave', 'Alert']);
+      expect(tags(el)).toEqual(['Overdue', 'Objective', 'Task creation', 'Time off', 'Alert']);
     });
 
     it('counts each filter from the real pending totals, and shows each type separately', async () => {
@@ -304,7 +310,7 @@ describe('ActionCenterCardComponent', () => {
       expect(chipText(el, 'overdue')).toBe('Overdue 1');
 
       click(fixture, el, '[data-testid="action-center-filter-approval"]');
-      expect(tags(el)).toEqual(['Objective', 'Task creation', 'Leave']);
+      expect(tags(el)).toEqual(['Objective', 'Task creation', 'Time off']);
       click(fixture, el, '[data-testid="action-center-filter-overdue"]');
       expect(tags(el)).toEqual(['Overdue']);
       expect(
@@ -534,6 +540,45 @@ describe('ActionCenterCardComponent', () => {
       );
       expect(notify.error).toHaveBeenCalledWith('Already decided by Ravi.');
       expect(tags(el)).toContain('Objective');
+    });
+
+    it.each([true, false])(
+      'after approving time off, asks to let others know only when that is allowed (%s)',
+      async (canInformOthers) => {
+        const { fixture, el } = await setup({
+          caps: capabilities({ canReviewPeopleApprovals: true }),
+          actionItems: {
+            legalEntityId: 'le-1',
+            sources: [source({ pendingCount: 1, topItems: [item('leave.approval', 'l1', 2)] })],
+          },
+          decideImpl: () => Promise.resolve({ canInformOthers }),
+        });
+        click(fixture, el, '[data-testid="action-center-approve"]');
+        click(fixture, el, '[data-testid="action-center-decision-confirm"]');
+        await fixture.whenStable();
+        fixture.detectChanges();
+
+        expect(decide).toHaveBeenCalledWith('leave.approval', 'l1', 'approve', null);
+        expect(getInformOptions.mock.calls).toEqual(canInformOthers ? [['l1']] : []);
+      },
+    );
+
+    it('shows who covers the tasks before time off is approved', async () => {
+      const { fixture, el } = await setup({
+        caps: capabilities({ canReviewPeopleApprovals: true }),
+        actionItems: {
+          legalEntityId: 'le-1',
+          sources: [source({ pendingCount: 1, topItems: [item('leave.approval', 'l1', 2)] })],
+        },
+      });
+      taskCover.mockResolvedValue([{ label: 'No cover yet', value: '1 task: T-4' }]);
+      click(fixture, el, '[data-testid="action-center-approve"]');
+      await fixture.whenStable();
+      fixture.detectChanges();
+      expect(taskCover).toHaveBeenCalledWith('leave.approval', 'l1');
+      expect(el.querySelector('[data-testid="action-center-task-cover"]')?.textContent).toContain(
+        'No cover yet: 1 task: T-4',
+      );
     });
 
     it('cancels without deciding', async () => {

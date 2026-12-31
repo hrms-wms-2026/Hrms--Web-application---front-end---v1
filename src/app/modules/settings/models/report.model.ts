@@ -95,7 +95,7 @@ export const ATTENDANCE_SUMMARY_COLUMNS: readonly ReportColumn[] = [
   { key: 'presentDays', label: 'Present', format: 'number' },
   { key: 'lateDays', label: 'Late', format: 'number' },
   { key: 'absentDays', label: 'Absent', format: 'number' },
-  { key: 'leaveDays', label: 'Leave', format: 'number' },
+  { key: 'leaveDays', label: 'Time off', format: 'number' },
   { key: 'pendingDays', label: 'Not yet recorded', format: 'number' },
   { key: 'notRequiredDays', label: 'Clock-in not required', format: 'number' },
   { key: 'attendanceRate', label: 'Attendance %', format: 'percent' },
@@ -155,7 +155,7 @@ export const DAILY_REGISTER_STATUSES: readonly ReportStatusOption[] = [
   { value: 'present', label: 'Present' },
   { value: 'late', label: 'Late' },
   { value: 'absent', label: 'Absent' },
-  { value: 'leave', label: 'Leave' },
+  { value: 'leave', label: 'Time off' },
   { value: 'pending', label: 'Not yet recorded' },
   { value: 'not_required', label: 'Not required' },
 ];
@@ -165,7 +165,7 @@ export const LEAVE_TAKEN_COLUMNS: readonly ReportColumn[] = [
   { key: 'employeeNumber', label: 'Employee no', locked: true, format: 'code' },
   { key: 'name', label: 'Name', locked: true },
   { key: 'department', label: 'Department' },
-  { key: 'leaveType', label: 'Leave type' },
+  { key: 'leaveType', label: 'Time off type' },
   { key: 'paid', label: 'Paid' },
   { key: 'startDate', label: 'From', format: 'date' },
   { key: 'endDate', label: 'To', format: 'date' },
@@ -238,7 +238,7 @@ export const LEAVE_BALANCE_COLUMNS: readonly ReportColumn[] = [
   { key: 'name', label: 'Name', locked: true },
   { key: 'department', label: 'Department' },
   { key: 'legalEntity', label: 'Legal entity' },
-  { key: 'leaveType', label: 'Leave type' },
+  { key: 'leaveType', label: 'Time off type' },
   { key: 'entitledHours', label: 'Entitled (hours)', format: 'hours' },
   { key: 'carriedForwardHours', label: 'Carried forward (hours)', format: 'hours' },
   { key: 'usedHours', label: 'Used (hours)', format: 'hours' },
@@ -266,7 +266,7 @@ export const OVERTIME_COLUMNS: readonly ReportColumn[] = [
   { key: 'shortDays', label: 'Short days', format: 'number' },
   { key: 'daysOffWorkedHours', label: 'Weekend/holiday hours', format: 'hours' },
   { key: 'absentDays', label: 'Absent days', format: 'number' },
-  { key: 'leaveDays', label: 'Leave days', format: 'number' },
+  { key: 'leaveDays', label: 'Time off days', format: 'number' },
   { key: 'missingClockOutDays', label: 'Days missing clock-out', format: 'number' },
 ];
 
@@ -499,7 +499,7 @@ export const ATTENDANCE_ALERTS_COLUMNS: readonly ReportColumn[] = [
   { key: 'resolvedBy', label: 'Resolved by' },
   { key: 'resolvedOn', label: 'Resolved' },
   { key: 'note', label: 'Note' },
-  { key: 'deductedHours', label: 'Leave deducted (h)', format: 'hours' },
+  { key: 'deductedHours', label: 'Time off deducted (h)', format: 'hours' },
   { key: 'deductionStatus', label: 'Deduction' },
   { key: 'leaveType', label: 'Deducted from' },
   { key: 'detectedOn', label: 'Raised' },
@@ -525,7 +525,9 @@ export const ATTENDANCE_ALERTS_STATES: readonly ReportStatusOption[] = [
   { value: 'open', label: 'Open' },
   { value: 'excused', label: 'Excused' },
   { value: 'confirmed', label: 'Confirmed' },
-  { value: 'converted_to_leave', label: 'Converted to leave' },
+  { value: 'converted_to_leave', label: 'Converted to time off' },
+  { value: 'time_off_returned', label: 'Time off given back' },
+  { value: 'time_off_kept', label: 'Kept as time off' },
   { value: 'with_deduction', label: 'With a deduction' },
 ];
 
@@ -579,7 +581,7 @@ export const LEAVE_APPROVALS_COLUMNS: readonly ReportColumn[] = [
   { key: 'employeeNumber', label: 'Employee no', locked: true, format: 'code' },
   { key: 'name', label: 'Name', locked: true },
   { key: 'department', label: 'Department' },
-  { key: 'leaveType', label: 'Leave type' },
+  { key: 'leaveType', label: 'Time off type' },
   { key: 'startDate', label: 'From', format: 'date' },
   { key: 'endDate', label: 'To', format: 'date' },
   { key: 'hours', label: 'Hours', format: 'hours' },
@@ -674,7 +676,7 @@ export const REPORTS: readonly ReportDefinition[] = [
   {
     id: 'attendance-summary',
     label: 'Attendance summary',
-    description: 'Working, present, late, absent and leave days per employee for a date range.',
+    description: 'Working, present, late, absent and time off days per employee for a date range.',
     permissions: ['attendance:read'],
     modules: ['time_attendance'],
     columns: ATTENDANCE_SUMMARY_COLUMNS,
@@ -690,7 +692,7 @@ export const REPORTS: readonly ReportDefinition[] = [
     negativeFilter: false,
     rowNoun: ['employee', 'employees'],
     footnote:
-      'Present includes late days. Attendance is present ÷ (present + absent); leave and days without required clock-in are not counted against it.',
+      'Present includes late days. Attendance is present ÷ (present + absent); time off and days without required clock-in are not counted against it.',
   },
   {
     id: 'checklist-progress',
@@ -790,15 +792,15 @@ export const REPORTS: readonly ReportDefinition[] = [
   },
   {
     id: 'leave-balance',
-    label: 'Leave balance',
+    label: 'Time off balance',
     description:
-      'Each employee and leave type for a year: entitled, carried forward, used, pending and remaining hours.',
+      'Each employee and time off type for a year: entitled, carried forward, used, pending and remaining hours.',
     permissions: ['leave:read'],
     modules: ['leave'],
     columns: LEAVE_BALANCE_COLUMNS,
     defaultColumns: DEFAULT_LEAVE_BALANCE_COLUMNS,
     columnsStorageKey: 'crownus.reports.leaveBalance.columns',
-    searchPlaceholder: 'Name, employee no. or leave type',
+    searchPlaceholder: 'Name, employee no. or time off type',
     projectFilter: false,
     leaveTypeFilter: true,
     statusOptions: [],
@@ -808,19 +810,19 @@ export const REPORTS: readonly ReportDefinition[] = [
     negativeFilter: true,
     rowNoun: ['balance', 'balances'],
     footnote:
-      'Hours as on Leave → Entitlements. Remaining is entitled + carried forward − used − pending; below zero is shown in red. A leave type someone has no entitlement for is not listed.',
+      'Hours as on Settings → Time Off → Entitlements. Remaining is entitled + carried forward − used − pending; below zero is shown in red. A time off type someone has no entitlement for is not listed.',
   },
   {
     id: 'leave-taken',
-    label: 'Leave taken',
+    label: 'Time off taken',
     description:
-      'Each leave request in the date range: type, dates, days and paid/unpaid hours, status and approver.',
+      'Each time off request in the date range: type, dates, days and paid/unpaid hours, status and approver.',
     permissions: ['leave:read'],
     modules: ['leave'],
     columns: LEAVE_TAKEN_COLUMNS,
     defaultColumns: DEFAULT_LEAVE_TAKEN_COLUMNS,
     columnsStorageKey: 'crownus.reports.leaveTaken.columns',
-    searchPlaceholder: 'Name, employee no. or leave type',
+    searchPlaceholder: 'Name, employee no. or time off type',
     projectFilter: false,
     leaveTypeFilter: true,
     statusOptions: LEAVE_TAKEN_STATUSES,
@@ -830,19 +832,19 @@ export const REPORTS: readonly ReportDefinition[] = [
     negativeFilter: false,
     rowNoun: ['request', 'requests'],
     footnote:
-      'Days and hours are what is booked now, after partial cancels or date changes. "In range" counts only the days between the chosen dates, so a leave that crosses the start or end still shows its full dates.',
+      'Days and hours are what is booked now, after partial cancels or date changes. "In range" counts only the days between the chosen dates, so time off that crosses the start or end still shows its full dates.',
   },
   {
     id: 'leave-approvals',
-    label: 'Leave approvals',
+    label: 'Time off approvals',
     description:
-      'Each leave request submitted in the date range: who approves it, who decided, how long it took and what is still waiting.',
+      'Each time off request submitted in the date range: who approves it, who decided, how long it took and what is still waiting.',
     permissions: ['leave:read'],
     modules: ['leave'],
     columns: LEAVE_APPROVALS_COLUMNS,
     defaultColumns: DEFAULT_LEAVE_APPROVALS_COLUMNS,
     columnsStorageKey: 'crownus.reports.leaveApprovals.columns',
-    searchPlaceholder: 'Name, employee no., leave type or approver',
+    searchPlaceholder: 'Name, employee no., time off type or approver',
     projectFilter: false,
     leaveTypeFilter: true,
     statusOptions: LEAVE_APPROVALS_STATUSES,
@@ -875,7 +877,7 @@ export const REPORTS: readonly ReportDefinition[] = [
     negativeFilter: false,
     rowNoun: ['employee', 'employees'],
     footnote:
-      'Each day is measured on its own, so an overtime day does not cancel a short one. Required hours leave out the break; all time worked on a weekend or holiday is overtime. Absent and leave days are counted, not measured, and days missing a clock-out are left out of the hours.',
+      'Each day is measured on its own, so an overtime day does not cancel a short one. Required hours leave out the break; all time worked on a weekend or holiday is overtime. Absent and time off days are counted, not measured, and days missing a clock-out are left out of the hours.',
   },
   {
     id: 'productivity',
@@ -903,7 +905,7 @@ export const REPORTS: readonly ReportDefinition[] = [
     id: 'attendance-alerts',
     label: 'Attendance alerts',
     description:
-      'Every attendance alert raised (late, absent, missing clock-out and more), what the reviewer decided and any leave deducted.',
+      'Every attendance alert raised (late, absent, missing clock-out and more), what the reviewer decided and any time off deducted.',
     permissions: ['attendance:read'],
     modules: ['time_attendance'],
     columns: ATTENDANCE_ALERTS_COLUMNS,
@@ -920,7 +922,7 @@ export const REPORTS: readonly ReportDefinition[] = [
     negativeFilter: false,
     rowNoun: ['alert', 'alerts'],
     footnote:
-      'Rows follow the work date. Times are in the company\'s timezone. Leave deducted counts charged and pending deductions; refunded ones are listed but not counted. "With a deduction" keeps only alerts that take leave.',
+      'Rows follow the work date. Times are in the company\'s timezone. Time off deducted counts charged and pending deductions; refunded ones are listed but not counted. "With a deduction" keeps only alerts that take time off.',
   },
   {
     id: 'milestone-progress',
@@ -1589,6 +1591,8 @@ export interface AttendanceAlertsReport {
     excused: number;
     confirmed: number;
     convertedToLeave: number;
+    timeOffReturned?: number;
+    timeOffKept?: number;
     deductedHours: number;
   };
   generatedAt: string;

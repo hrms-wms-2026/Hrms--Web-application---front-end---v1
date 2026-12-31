@@ -36,8 +36,13 @@ import {
 import { LeaveTypeResponse } from '../../models/leave-type.model';
 import { toLeaveSubmitDateTimes } from '../../utils/leave-request-datetime';
 import { formatHours as hoursLabel } from '../../utils/leave-amount';
+import {
+  TaskCoverPickerComponent,
+  TaskCoverSelection,
+} from '../task-cover-picker/task-cover-picker.component';
 import { LeaveTypeIconComponent } from '../leave-type-icon/leave-type-icon.component';
 import { dateRange, validationMessage } from '../../../../shared/utils/validators';
+import { requestGoesToText } from '../../utils/leave-approver-text.util';
 import { LEAVE_REQUEST_LIMITS } from '../../utils/leave-limits';
 import { LeaveBlackoutStore, blackoutDays } from '../../state/leave-blackout.store';
 
@@ -92,6 +97,7 @@ function emptyDraft(): LeaveRequestDraft {
   imports: [
     CommonModule,
     LeaveTypeIconComponent,
+    TaskCoverPickerComponent,
     ModalComponent,
     DatePickerComponent,
     TimePickerComponent,
@@ -163,6 +169,8 @@ export class NewLeaveRequestWizardComponent implements OnChanges, OnInit {
   readonly half = signal<LeaveHalf>('first');
   readonly employeeId = signal<string | null>(null);
   readonly pickerOpen = signal(false);
+  /** Who covers the tasks due in these days; HR sending it for someone picks nobody. */
+  readonly cover = signal<TaskCoverSelection>({ choice: null, ready: true });
   /** "24 h" for the over-balance warning. */
   readonly hoursLabel = hoursLabel;
 
@@ -297,14 +305,9 @@ export class NewLeaveRequestWizardComponent implements OnChanges, OnInit {
     }
   }
 
-  /** Who decides: the first approver from the preview, once known. */
+  /** Who decides, from the preview once it is known. */
   approverNote(): string {
-    const first =
-      this.previewResult?.approvers.find((approver) => approver.sequenceOrder === 1) ??
-      this.previewResult?.approvers[0];
-    return first
-      ? `This request will be sent to ${first.approverName} for approval.`
-      : 'This request will be sent to your manager for approval.';
+    return requestGoesToText(this.previewResult?.approvers ?? [], this.previewResult?.approvalMode);
   }
 
   onDurationChange(mode: LeaveDurationMode): void {
@@ -363,8 +366,8 @@ export class NewLeaveRequestWizardComponent implements OnChanges, OnInit {
   dateRangeHint(): string | null {
     const d = this.draft();
     if (this.workWindowMissing()) return null;
-    if (!d.startDate) return 'Choose the date your leave starts.';
-    if (!d.endDate) return 'Choose the date your leave ends.';
+    if (!d.startDate) return 'Choose the date your time off starts.';
+    if (!d.endDate) return 'Choose the date your time off ends.';
     const rangeError = dateRange(d.startDate, d.endDate);
     if (rangeError) return validationMessage(rangeError, 'Dates');
     const payload = this.toSubmitPayload();
@@ -389,6 +392,7 @@ export class NewLeaveRequestWizardComponent implements OnChanges, OnInit {
     if (!d.leaveTypeId || (this.onBehalf && this.employeeId() === null)) return false;
     if (this.toSubmitPayload() === null || this.dateRangeHint() !== null) return false;
     if (this.documentRequired() && this.uploadedDocuments.length === 0) return false;
+    if (!this.onBehalf && !this.cover().ready) return false;
     return !this.submitting && !this.uploadingDocument && !this.previewing && !this.previewError;
   }
 
@@ -401,8 +405,14 @@ export class NewLeaveRequestWizardComponent implements OnChanges, OnInit {
       if (!employeeId) return;
       this.submitRequested.emit({ ...request, employeeId } as SubmitLeaveRequestOnBehalfRequest);
     } else {
-      this.submitRequested.emit(request);
+      const cover = this.cover().choice;
+      this.submitRequested.emit(cover ? { ...request, cover } : request);
     }
+  }
+
+  /** The period to look up tasks for: null until the dates make a valid one. */
+  coverPeriod(edge: 'startAt' | 'endAt'): string | null {
+    return this.dateRangeHint() === null ? (this.toSubmitPayload()?.[edge] ?? null) : null;
   }
 
   onClose(): void {

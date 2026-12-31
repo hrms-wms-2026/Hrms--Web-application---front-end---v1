@@ -50,6 +50,8 @@ export interface EmployeeListItemResponse {
   readonly positionPending?: boolean;
   /** Their tray app is connected right now. */
   readonly isOnline?: boolean;
+  /** Last day (yyyy-MM-dd) of the time off they are on right now. The kind of time off is never sent here. */
+  readonly timeOffUntil?: string | null;
 }
 
 /**

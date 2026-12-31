@@ -94,7 +94,7 @@
   @if (definition().leaveTypeFilter) {
     <app-select
       class="report-filter"
-      ariaLabel="Leave type"
+      ariaLabel="Time off type"
       icon="tag"
       data-testid="report-filter-leave-type"
       [options]="leaveTypeOptions()"
@@ -189,14 +189,14 @@
         definition().id === 'timesheet' || definition().id === 'project-hours'
           ? 'No time clocked for these filters.'
           : definition().id === 'leave-taken'
-            ? 'No leave for these filters.'
+            ? 'No time off for these filters.'
             : definition().id === 'leave-balance'
-              ? 'No leave balances for these filters.'
+              ? 'No time off balances for these filters.'
               : 'Nobody to show for these filters.'
       "
       [description]="
         definition().yearFilter
-          ? 'Try a different year, department, leave type or search. Balances appear once entitlements are generated in Leave → Entitlements.'
+          ? 'Try a different year, department, time off type or search. Balances appear once entitlements are generated in Settings → Time Off → Entitlements.'
           : definition().asOfToday
             ? 'Try a different department, ' +
               (definition().statusHeading ?? 'status').toLowerCase() +
@@ -204,7 +204,7 @@
             : definition().projectFilter
               ? 'Try a different date range, department, project or search.'
               : definition().leaveTypeFilter
-                ? 'Try a different date range, department, leave type, status or search.'
+                ? 'Try a different date range, department, time off type, status or search.'
                 : definition().statusOptions.length > 0
                   ? 'Try a different date range, department, status or search.'
                   : 'Try a different date range, department or search.'

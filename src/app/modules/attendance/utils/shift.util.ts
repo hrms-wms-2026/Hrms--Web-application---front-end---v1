@@ -60,7 +60,7 @@ export function cellTitle(cell: ShiftCell): string {
     case 'holiday':
       return 'Holiday';
     case 'leave':
-      return 'Leave';
+      return 'Time off';
     case 'off':
       return 'Off';
     case 'none':

@@ -26,8 +26,13 @@ export const PEOPLE_SEARCH_MIN_LENGTH = 2;
 
 /** A person from the employee list as a Quick Search result that opens their profile. */
 export function personCommand(
-  employee: { id: string; fullName: string; positionName: string | null; departmentName: string | null },
-  avatarUrl: string | null
+  employee: {
+    id: string;
+    fullName: string;
+    positionName: string | null;
+    departmentName: string | null;
+  },
+  avatarUrl: string | null,
 ): QuickSearchCommand {
   return {
     id: `person-${employee.id}`,
@@ -35,7 +40,7 @@ export function personCommand(
     group: 'People',
     hint: employee.positionName ?? employee.departmentName ?? undefined,
     route: `/people/employees/${employee.id}`,
-    person: { name: employee.fullName, avatarUrl }
+    person: { name: employee.fullName, avatarUrl },
   };
 }
 
@@ -53,14 +58,14 @@ const EXTRA_KEYWORDS: Record<string, string | undefined> = {
   home: 'dashboard my work start',
   inbox: 'messages chats requests approvals',
   calendar: 'planner schedule events meetings',
-  'time-off': 'leave holiday vacation absence pto',
+  'time-off': 'leaves leave holiday vacation absence pto',
   'time-attendance': 'clock in clock out timesheet hours',
   'people-employees': 'staff people team directory',
   'settings-roles': 'permissions access',
   'settings-users': 'accounts invite',
   'settings-time-off': 'leave types policies entitlements holidays',
   'settings-clock-in-policy': 'attendance geofence location',
-  'settings-support': 'help ticket'
+  'settings-support': 'help ticket',
 };
 
 /**
@@ -74,7 +79,15 @@ export function buildQuickSearchCommands(access: QuickSearchAccess): QuickSearch
     if (children.length === 0) {
       pages.push(page(item, item.icon));
       if (item.id === 'home') {
-        pages.push({ id: 'my-team', label: 'My Team', group: 'Pages', hint: 'Home', icon: 'home', keywords: 'team dashboard', route: '/dashboard/my-team' });
+        pages.push({
+          id: 'my-team',
+          label: 'My Team',
+          group: 'Pages',
+          hint: 'Home',
+          icon: 'home',
+          keywords: 'team dashboard',
+          route: '/dashboard/my-team',
+        });
       }
       continue;
     }
@@ -85,10 +98,25 @@ export function buildQuickSearchCommands(access: QuickSearchAccess): QuickSearch
 
   const actions: QuickSearchCommand[] = [];
   if (access.visibleItems.some((item) => item.id === 'time-off')) {
-    actions.push({ id: 'action-request-time-off', label: 'Request time off', group: 'Actions', icon: 'time-off', keywords: 'new leave holiday vacation apply', run: 'request-time-off' });
+    actions.push({
+      id: 'action-request-time-off',
+      label: 'Request time off',
+      group: 'Actions',
+      icon: 'time-off',
+      keywords: 'new leave holiday vacation apply',
+      run: 'request-time-off',
+    });
   }
   if (access.hasModule('core_hr') && access.hasPermission('employees:write')) {
-    actions.push({ id: 'action-add-employee', label: 'Add employee', group: 'Actions', icon: 'organization', keywords: 'new hire onboard create person', route: '/people/employees', queryParams: { addEmployee: 'true' } });
+    actions.push({
+      id: 'action-add-employee',
+      label: 'Add employee',
+      group: 'Actions',
+      icon: 'organization',
+      keywords: 'new hire onboard create person',
+      route: '/people/employees',
+      queryParams: { addEmployee: 'true' },
+    });
   }
   return [...pages, ...actions];
 }
@@ -101,7 +129,7 @@ function page(item: NavItem, icon: NavIconName | undefined, hint?: string): Quic
     hint,
     icon,
     keywords: [item.description, EXTRA_KEYWORDS[item.id]].filter(Boolean).join(' '),
-    route: item.path
+    route: item.path,
   };
 }
 
@@ -109,7 +137,10 @@ function page(item: NavItem, icon: NavIconName | undefined, hint?: string): Quic
  * The commands matching the query, best first. Every word typed must match somewhere (label, hint or keywords);
  * a label that starts with the query beats one with a word starting with it, which beats a keyword-only match.
  */
-export function filterQuickSearchCommands(commands: readonly QuickSearchCommand[], query: string): QuickSearchCommand[] {
+export function filterQuickSearchCommands(
+  commands: readonly QuickSearchCommand[],
+  query: string,
+): QuickSearchCommand[] {
   const words = query.toLowerCase().trim().split(/\s+/).filter(Boolean);
   if (words.length === 0) return [...commands];
   const q = words.join(' ');

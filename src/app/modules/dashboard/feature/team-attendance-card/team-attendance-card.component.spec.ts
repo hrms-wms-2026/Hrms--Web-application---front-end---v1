@@ -192,7 +192,7 @@ describe('TeamAttendanceCardComponent', () => {
     expect(el.querySelector('app-donut-key')).toBeTruthy();
     expect(el.querySelectorAll('app-dashboard-summary-card').length).toBe(4);
     expect(el.textContent).toContain('Attendance rate');
-    expect(el.textContent).toContain('On leave today');
+    expect(el.textContent).toContain('On time off today');
   });
 
   it('loads the attention ranking only once its summary card is shown', () => {
@@ -388,7 +388,7 @@ describe('TeamAttendanceCardComponent', () => {
       parts(r),
     );
 
-    expect(legend).toEqual(['Present 92% 23', 'Absent 4% 1', 'Late 4% 1', 'On leave 0% 0']);
+    expect(legend).toEqual(['Present 92% 23', 'Absent 4% 1', 'Late 4% 1', 'On time off 0% 0']);
   });
 
   it('an empty team shows the empty state', () => {
@@ -442,7 +442,7 @@ describe('TeamAttendanceCardComponent', () => {
         (t) => t.textContent?.trim(),
       );
     expect(q(el, 'ta-tiles')).toBeNull();
-    expect(titles()).toEqual(['By department', 'On leave today']);
+    expect(titles()).toEqual(['By department', 'On time off today']);
 
     // Without the ranking on the card, its attention card comes in and loads its own ranking.
     el = resize(560, 636);
@@ -503,13 +503,13 @@ describe('TeamAttendanceCardComponent', () => {
     expect(title(q(el, 'ta-summary-row'))).toEqual([
       'By department',
       'Needs attention',
-      'On leave today',
+      'On time off today',
     ]);
 
     // Taller, the trend shows the attendance rate itself, so the hero takes the next card.
     el = resize(760, 636);
     expect(title(q(el, 'ta-hero-card'))).toEqual(['By department']);
-    expect(title(q(el, 'ta-summary-row'))).toEqual(['Needs attention', 'On leave today']);
+    expect(title(q(el, 'ta-summary-row'))).toEqual(['Needs attention', 'On time off today']);
 
     // Clicking it opens the popup at its section.
     (q(el, 'ta-hero-card')?.querySelector('[role=button], button') as HTMLElement).click();
@@ -544,7 +544,7 @@ describe('TeamAttendanceCardComponent', () => {
       'Present 92% 23',
       'Absent 4% 1',
       'Late 4% 1',
-      'On leave 0% 0',
+      'On time off 0% 0',
     ]);
 
     // Taller, the legend gets a row per status.
@@ -561,7 +561,7 @@ describe('TeamAttendanceCardComponent', () => {
     // 1296 x 528 (full width, 5 rows): two ranked people fit under the cards row. The ranking stands in for the
     // popup's ranking section, so the row leaves out its Needs attention card.
     const el = resize(1296, 528);
-    expect(title(q(el, 'ta-summary-row'))).toEqual(['By department', 'On leave today']);
+    expect(title(q(el, 'ta-summary-row'))).toEqual(['By department', 'On time off today']);
     expect(q(el, 'ta-extra-row')).toBeNull();
     expect([...el.querySelectorAll('[data-testid=ta-rank-row]')].length).toBe(2);
     expect(getEmployees).toHaveBeenLastCalledWith(expect.objectContaining({ sort: 'rate' }));

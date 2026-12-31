@@ -1,8 +1,20 @@
 /** Screen 8: employee info, dates, balance impact, conflicts, and the three decision actions. */
-import { ChangeDetectionStrategy, Component, EventEmitter, Input, Output, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  EventEmitter,
+  Input,
+  Output,
+  signal,
+} from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ModalComponent } from '../../../../shared/ui/modal/modal.component';
-import { LeaveApprovalApproverResponse, LeaveApprovalDetailResponse, parseSubmissionConflictSnapshot } from '../../models/leave-approval.model';
+import {
+  LeaveApprovalDetailResponse,
+  parseSubmissionConflictSnapshot,
+} from '../../models/leave-approval.model';
+import { isTaskCoverWarning } from '../../utils/task-cover-facts.util';
+import { waitingForText } from '../../utils/leave-approver-text.util';
 import { COMPANY_BLACKOUT_WARNING } from '../../models/leave-blackout.model';
 
 export type LeaveApprovalDecisionRequest =
@@ -14,10 +26,14 @@ export type LeaveApprovalDecisionRequest =
 /** Success toast text for a decision, shared by every page that hosts the sheet. */
 export function decisionMessage(event: LeaveApprovalDecisionRequest): string {
   switch (event.kind) {
-    case 'approve': return 'Request approved.';
-    case 'reject': return 'Request rejected.';
-    case 'change-to-reject': return 'Decision changed to rejected.';
-    case 'change-to-approve': return 'Decision changed to approved.';
+    case 'approve':
+      return 'Request approved.';
+    case 'reject':
+      return 'Request rejected.';
+    case 'change-to-reject':
+      return 'Decision changed to rejected.';
+    case 'change-to-approve':
+      return 'Decision changed to approved.';
   }
 }
 
@@ -29,11 +45,12 @@ type ActionPanel = 'approve' | 'reject' | 'change' | null;
   imports: [CommonModule, ModalComponent],
   templateUrl: './leave-approval-detail-sheet.component.html',
   styleUrl: './leave-approval-detail-sheet.component.css',
-  changeDetection: ChangeDetectionStrategy.OnPush
+  changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class LeaveApprovalDetailSheetComponent {
   /** MTG-12: the company blackout warning gets its own tag. */
   readonly blackoutWarning = COMPANY_BLACKOUT_WARNING;
+  readonly isCoverWarning = isTaskCoverWarning;
   @Input({ required: true }) open = false;
   @Input({ required: true }) detail: LeaveApprovalDetailResponse | null = null;
   @Input({ required: true }) canApprove = false;
@@ -42,6 +59,7 @@ export class LeaveApprovalDetailSheetComponent {
   @Input() loading = false;
   @Input() loadError: string | null = null;
   @Output() decisionRequested = new EventEmitter<LeaveApprovalDecisionRequest>();
+  @Output() informRequested = new EventEmitter<string>();
   @Output() closed = new EventEmitter<void>();
 
   readonly activeAction = signal<ActionPanel>(null);
@@ -52,18 +70,19 @@ export class LeaveApprovalDetailSheetComponent {
   // Plain methods, not computed(): `detail` is a plain @Input, so a computed() would cache the
   // first (empty) value and never see the loaded request.
   submissionSnapshot() {
-    return this.detail ? parseSubmissionConflictSnapshot(this.detail.submissionConflictSnapshotJson) : null;
-  }
-
-  currentApprover(): LeaveApprovalApproverResponse | null {
-    return this.detail?.approvers.find((a) => a.status === 'pending') ?? null;
+    return this.detail
+      ? parseSubmissionConflictSnapshot(this.detail.submissionConflictSnapshotJson)
+      : null;
   }
 
   currentApproverState(): string {
     const detail = this.detail;
     if (!detail) return '';
-    const approver = this.currentApprover();
-    if (approver) return `Waiting for ${approver.approverName || 'approver ' + approver.sequenceOrder}`;
+    const waiting = waitingForText(
+      detail.approvers.filter((a) => a.status === 'pending'),
+      detail.approvalMode,
+    );
+    if (waiting) return waiting;
     if (detail.status === 'approved') return 'Approved';
     if (detail.status === 'rejected') return 'Rejected';
     if (detail.status === 'cancelled') return 'Cancelled';
@@ -92,7 +111,9 @@ export class LeaveApprovalDetailSheetComponent {
 
   isSameDay(): boolean {
     if (!this.detail) return false;
-    return new Date(this.detail.startAt).toDateString() === new Date(this.detail.endAt).toDateString();
+    return (
+      new Date(this.detail.startAt).toDateString() === new Date(this.detail.endAt).toDateString()
+    );
   }
 
   hasNoChecks(): boolean {
@@ -145,9 +166,12 @@ export class LeaveApprovalDetailSheetComponent {
 
   approverStatusLabel(status: string): string {
     switch (status) {
-      case 'pending': return 'Waiting';
-      case 'skipped': return 'Not needed';
-      default: return status.charAt(0).toUpperCase() + status.slice(1);
+      case 'pending':
+        return 'Waiting';
+      case 'skipped':
+        return 'Not needed';
+      default:
+        return status.charAt(0).toUpperCase() + status.slice(1);
     }
   }
 

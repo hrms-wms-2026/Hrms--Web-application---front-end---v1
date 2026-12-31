@@ -995,7 +995,7 @@ describe('ReportsComponent', () => {
       'Present',
       'Late',
       'Absent',
-      'Leave',
+      'Time off',
       'Attendance %',
     ]);
   });
@@ -1395,7 +1395,7 @@ describe('ReportsComponent', () => {
     ).toBeNull();
   });
 
-  it('runs leave taken with approved chips on, a leave type filter and its totals', async () => {
+  it('runs time off taken with approved chips on, a time off type filter and its totals', async () => {
     await setup();
     component.onReportChange('leave-taken');
     fixture.detectChanges();
@@ -1412,7 +1412,7 @@ describe('ReportsComponent', () => {
       'Employee no',
       'Name',
       'Department',
-      'Leave type',
+      'Time off type',
       'Paid',
       'From',
       'To',
@@ -1432,7 +1432,7 @@ describe('ReportsComponent', () => {
       element.querySelector('[data-testid="report-status-approved"]')!.getAttribute('aria-pressed'),
     ).toBe('true');
     expect(component.leaveTypeOptions().map((o) => o.label)).toEqual([
-      'All leave types',
+      'All time off types',
       'Annual leave',
     ]);
 
@@ -1448,7 +1448,7 @@ describe('ReportsComponent', () => {
     );
   });
 
-  it('resets status chips and the leave type when switching reports', async () => {
+  it('resets status chips and the time off type when switching reports', async () => {
     await setup();
     component.onReportChange('leave-taken');
     component.onLeaveTypeChange('t1');
@@ -1460,7 +1460,7 @@ describe('ReportsComponent', () => {
     );
   });
 
-  it('offers leave taken only with the leave module', async () => {
+  it('offers time off taken only with the time off module', async () => {
     modules = ['time_attendance', 'work_management'];
     await setup();
     expect(component['reportOptions'].map((o) => o.value)).not.toContain('leave-taken');
@@ -1524,7 +1524,7 @@ describe('ReportsComponent', () => {
     expect(component['reportOptions'].map((o) => o.value)).not.toContain('productivity');
   });
 
-  it('runs leave balance for a year, with negative balances in red and a negative-only box', async () => {
+  it('runs time off balance for a year, with negative balances in red and a negative-only box', async () => {
     await setup();
     component.onReportChange('leave-balance');
     fixture.detectChanges();
@@ -1540,7 +1540,7 @@ describe('ReportsComponent', () => {
       'Employee no',
       'Name',
       'Department',
-      'Leave type',
+      'Time off type',
       'Entitled (hours)',
       'Carried forward (hours)',
       'Used (hours)',
@@ -1553,7 +1553,7 @@ describe('ReportsComponent', () => {
     );
     expect(red).toEqual(['-8.00']);
     expect(element.textContent).toContain('2 balances');
-    expect(element.textContent).toContain('Leave balance for 2026');
+    expect(element.textContent).toContain('Time off balance for 2026');
 
     element.querySelector<HTMLInputElement>('[data-testid="report-negative-only"]')!.click();
     expect(api.run).toHaveBeenLastCalledWith(
@@ -1803,7 +1803,7 @@ describe('ReportsComponent', () => {
       'Issue',
       'State',
       'Resolved by',
-      'Leave deducted (h)',
+      'Time off deducted (h)',
       'Deducted from',
       'Days open',
     ]);
@@ -1814,7 +1814,7 @@ describe('ReportsComponent', () => {
     );
     expect(red).toEqual(['4']);
     expect(element.querySelector('[data-testid="report-summary"]')?.textContent?.trim()).toBe(
-      '2 alerts · 1 open · 0.50 h leave deducted',
+      '2 alerts · 1 open · 0.50 h time off deducted',
     );
 
     element
@@ -1924,7 +1924,7 @@ describe('ReportsComponent', () => {
     ).not.toBeNull();
   });
 
-  it('runs leave approvals with Pending ticked, red long waits and the summary line', async () => {
+  it('runs time off approvals with Pending ticked, red long waits and the summary line', async () => {
     modules = ['leave'];
     await setup();
     expect(component['reportOptions'].map((o) => o.value)).toContain('leave-approvals');
@@ -1940,7 +1940,7 @@ describe('ReportsComponent', () => {
       'Employee no',
       'Name',
       'Department',
-      'Leave type',
+      'Time off type',
       'From',
       'To',
       'Hours',
@@ -2073,7 +2073,7 @@ describe('ReportsComponent', () => {
     expect(component['reportOptions'].map((o) => o.value)).not.toContain('checklist-progress');
   });
 
-  it('offers leave balance only with the leave module', async () => {
+  it('offers time off balance only with the time off module', async () => {
     modules = ['time_attendance'];
     await setup();
     expect(component['reportOptions'].map((o) => o.value)).not.toContain('leave-balance');

@@ -22775,6 +22775,11 @@ export interface components {
       replaceConflicts: boolean;
       rules: components['schemas']['ONEVO.Api.Contracts.Leave.Policies.LeavePolicyRulesRequest'];
     };
+    'ONEVO.Api.Contracts.Leave.Policies.LeavePolicyApproverRequest': {
+      /** Format: uuid */
+      employeeId: string | null;
+      kind: string | null;
+    };
     'ONEVO.Api.Contracts.Leave.Policies.LeavePolicyAssignmentRequest': {
       /** Format: uuid */
       targetId: string;
@@ -22792,6 +22797,9 @@ export interface components {
       amountHours: number;
       amountPeriod: string | null;
       approvalMode: string | null;
+      approvers:
+        | components['schemas']['ONEVO.Api.Contracts.Leave.Policies.LeavePolicyApproverRequest'][]
+        | null;
       blackouts:
         | components['schemas']['ONEVO.Api.Contracts.Leave.Policies.LeavePolicyBlackoutRequest'][]
         | null;
@@ -22831,7 +22839,15 @@ export interface components {
       expectedVersion: string | null;
       reason: string | null;
     };
+    'ONEVO.Api.Contracts.Leave.Requests.ChooseTaskCoverRequest': {
+      picks:
+        components['schemas']['ONEVO.Application.Features.Leave.Covering.TaskCoverPick'][] | null;
+      replacements:
+        | components['schemas']['ONEVO.Application.Features.Leave.Covering.TaskCoverReplacement'][]
+        | null;
+    };
     'ONEVO.Api.Contracts.Leave.Requests.SubmitLeaveRequestOnBehalfRequest': {
+      cover?: components['schemas']['ONEVO.Application.Features.Leave.Covering.TaskCoverChoice'];
       /** Format: uuid */
       employeeId: string;
       /** Format: date-time */
@@ -22844,6 +22860,7 @@ export interface components {
       startAt: string;
     };
     'ONEVO.Api.Contracts.Leave.Requests.SubmitLeaveRequestRequest': {
+      cover?: components['schemas']['ONEVO.Application.Features.Leave.Covering.TaskCoverChoice'];
       /** Format: date-time */
       endAt: string;
       fileRecordIds: string[] | null;
@@ -23565,6 +23582,25 @@ export interface components {
       estimatedHours: number | null;
       /** Format: uuid */
       taskId: string | null;
+    };
+    'ONEVO.Application.Features.Leave.Covering.TaskCoverChoice': {
+      picks:
+        components['schemas']['ONEVO.Application.Features.Leave.Covering.TaskCoverPick'][] | null;
+      replacements:
+        | components['schemas']['ONEVO.Application.Features.Leave.Covering.TaskCoverReplacement'][]
+        | null;
+      withoutCoverReason: string | null;
+    };
+    'ONEVO.Application.Features.Leave.Covering.TaskCoverPick': {
+      /** Format: uuid */
+      coverEmployeeId: string;
+      taskIds: string[] | null;
+    };
+    'ONEVO.Application.Features.Leave.Covering.TaskCoverReplacement': {
+      /** Format: uuid */
+      coverId: string;
+      /** Format: uuid */
+      employeeId: string;
     };
     'ONEVO.Application.Features.Auth.Roles.DTOs.Requests.AssignRolePermissionsRequest': {
       permissionIds: string[] | null;

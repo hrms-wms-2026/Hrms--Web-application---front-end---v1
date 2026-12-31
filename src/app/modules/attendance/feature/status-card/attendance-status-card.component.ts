@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
 import { ButtonComponent } from '../../../../shared/ui/button/button.component';
+import { ClockInConfirmComponent } from '../../ui/clock-in-confirm/clock-in-confirm.component';
 import { ClockOutConfirmComponent } from '../../ui/clock-out-confirm/clock-out-confirm.component';
 import { TimeTrackingAction, TimeTrackingStore } from '../../state/time-tracking.store';
 import {
@@ -13,7 +14,7 @@ import {
 @Component({
   selector: 'app-attendance-status-card',
   standalone: true,
-  imports: [ButtonComponent, ClockOutConfirmComponent],
+  imports: [ButtonComponent, ClockInConfirmComponent, ClockOutConfirmComponent],
   templateUrl: './attendance-status-card.component.html',
   styleUrl: './attendance-status-card.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,

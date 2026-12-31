@@ -4,10 +4,11 @@ import {
   AttendanceCorrectionRendererComponent,
   DeviceChangeRendererComponent,
   LocationChangeRendererComponent,
-  WorkModeChangeRendererComponent
+  WorkModeChangeRendererComponent,
 } from './attendance-renderers';
 import { ExceptionEvidenceRendererComponent } from './exception-evidence-renderer.component';
 import { MeetingExceptionRendererComponent } from './meeting-exception-renderer.component';
+import { TaskCoverRendererComponent } from './task-cover-renderer.component';
 
 /**
  * Detail renderers, keyed by the kind descriptor's `detailRenderer`. A renderer is a standalone component with
@@ -15,10 +16,13 @@ import { MeetingExceptionRendererComponent } from './meeting-exception-renderer.
  * add theirs to this map from `modules/inbox/renderers/*` (FL/FA/FX/FC). A key with no entry falls back to the
  * default explanation + change-set view.
  */
-export const INBOX_DETAIL_RENDERERS = new InjectionToken<Record<string, Type<unknown>>>('INBOX_DETAIL_RENDERERS', {
-  providedIn: 'root',
-  factory: () => DEFAULT_INBOX_DETAIL_RENDERERS
-});
+export const INBOX_DETAIL_RENDERERS = new InjectionToken<Record<string, Type<unknown>>>(
+  'INBOX_DETAIL_RENDERERS',
+  {
+    providedIn: 'root',
+    factory: () => DEFAULT_INBOX_DETAIL_RENDERERS,
+  },
+);
 
 export const DEFAULT_INBOX_DETAIL_RENDERERS: Record<string, Type<unknown>> = {
   'attendance-correction': AttendanceCorrectionRendererComponent,
@@ -27,7 +31,8 @@ export const DEFAULT_INBOX_DETAIL_RENDERERS: Record<string, Type<unknown>> = {
   'device-change': DeviceChangeRendererComponent,
   'attendance-alert': AttendanceAlertRendererComponent,
   'exception-evidence': ExceptionEvidenceRendererComponent,
-  'meeting-exception-evidence': MeetingExceptionRendererComponent
+  'meeting-exception-evidence': MeetingExceptionRendererComponent,
+  'task-cover': TaskCoverRendererComponent,
 };
 
 @Injectable({ providedIn: 'root' })
@@ -35,7 +40,7 @@ export class InboxDetailRendererRegistry {
   private readonly renderers = inject(INBOX_DETAIL_RENDERERS);
 
   resolve(key: string | null | undefined): Type<unknown> | null {
-    return key ? this.renderers[key] ?? null : null;
+    return key ? (this.renderers[key] ?? null) : null;
   }
 }
 
@@ -44,7 +49,7 @@ export function parseExtra(json: string | null | undefined): Record<string, unkn
   if (!json) return null;
   try {
     const value = JSON.parse(json);
-    return value && typeof value === 'object' ? value as Record<string, unknown> : null;
+    return value && typeof value === 'object' ? (value as Record<string, unknown>) : null;
   } catch {
     return null;
   }

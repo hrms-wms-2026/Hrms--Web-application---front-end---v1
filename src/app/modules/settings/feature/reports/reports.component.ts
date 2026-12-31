@@ -308,7 +308,7 @@ export class ReportsComponent implements OnInit {
     ...(this.report()?.projects ?? []).map((p) => ({ value: p.id, label: p.name })),
   ]);
   readonly leaveTypeOptions = computed<readonly SelectOption[]>(() => [
-    { value: '', label: 'All leave types' },
+    { value: '', label: 'All time off types' },
     ...(this.report()?.leaveTypes ?? []).map((t) => ({ value: t.id, label: t.name })),
   ]);
   /** The tile beside the title: what the report is about. */

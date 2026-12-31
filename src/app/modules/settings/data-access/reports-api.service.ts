@@ -278,10 +278,10 @@ export class ReportsApiService {
           fileName:
             fileNameFrom(response.headers.get('Content-Disposition')) ??
             (reportId === 'leave-balance'
-              ? `leave-balance-${filters.year}.${format}`
+              ? `time-off-balance-${filters.year}.${format}`
               : reportId === 'employee-directory' || reportId === 'checklist-progress'
                 ? `${reportId}.${format}`
-                : `${reportId}-${filters.from}-to-${filters.to}.${format}`),
+                : `${reportId.replace(/^leave-/, 'time-off-')}-${filters.from}-to-${filters.to}.${format}`),
         })),
       );
   }
@@ -642,7 +642,7 @@ export function attendanceAlertsView(report: AttendanceAlertsReport): ReportView
     departments: report.departments,
     projects: [],
     leaveTypes: [],
-    summary: `${t.alerts} ${t.alerts === 1 ? 'alert' : 'alerts'} · ${t.open} open · ${t.deductedHours.toFixed(2)} h leave deducted`,
+    summary: `${t.alerts} ${t.alerts === 1 ? 'alert' : 'alerts'} · ${t.open} open · ${t.deductedHours.toFixed(2)} h time off deducted`,
   };
 }
 

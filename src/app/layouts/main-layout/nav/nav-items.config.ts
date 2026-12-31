@@ -42,7 +42,7 @@ export const NAV_ITEMS: readonly NavItem[] = [
   {
     id: 'time-off',
     label: 'Time Off',
-    description: 'Leaves, holidays and time off.',
+    description: 'Time off requests, balances and holidays.',
     icon: 'time-off',
     path: '/time-off',
     requiredModules: ['leave'],
@@ -211,7 +211,7 @@ export const NAV_ITEMS: readonly NavItem[] = [
       {
         id: 'settings-time-off',
         label: 'Time Off',
-        description: 'Leave types, policies, entitlements and holidays.',
+        description: 'Time off types, policies, entitlements and holidays.',
         path: '/settings/time-off',
         requiredModules: ['leave'],
         requiredPermissions: ['leave:read', 'leave:manage'],
