@@ -18,16 +18,14 @@ describe('BulkIssueResolverComponent', () => {
         {
           provide: DepartmentApiService,
           useValue: {
-            listFlat: vi
-              .fn()
-              .mockReturnValue(
-                of({
-                  items: [{ id: 'dept-1', name: 'People', code: 'PEO' }],
-                  totalCount: 1,
-                  page: 1,
-                  pageSize: 100,
-                }),
-              ),
+            listFlat: vi.fn().mockReturnValue(
+              of({
+                items: [{ id: 'dept-1', name: 'People', code: 'PEO' }],
+                totalCount: 1,
+                page: 1,
+                pageSize: 100,
+              }),
+            ),
           },
         },
         {
@@ -84,19 +82,17 @@ describe('BulkIssueResolverComponent', () => {
         {
           provide: PeopleApiService,
           useValue: {
-            getActiveHolders: vi
-              .fn()
-              .mockReturnValue(
-                of([
-                  {
-                    employeeId: 'e1',
-                    firstName: 'Ada',
-                    lastName: 'Lovelace',
-                    workEmail: 'ada@x.com',
-                    avatarFileId: null,
-                  },
-                ]),
-              ),
+            getActiveHolders: vi.fn().mockReturnValue(
+              of([
+                {
+                  employeeId: 'e1',
+                  firstName: 'Ada',
+                  lastName: 'Lovelace',
+                  workEmail: 'ada@x.com',
+                  avatarFileId: null,
+                },
+              ]),
+            ),
           },
         },
       ],
@@ -174,6 +170,44 @@ describe('BulkIssueResolverComponent', () => {
     component.createCode.set('LEAD');
     component.createCapacity.set('2');
     expect(component.canSubmit()).toBe(true);
+  });
+
+  it('lists a department created since the dialog was last opened', async () => {
+    const listFlat = TestBed.inject(DepartmentApiService).listFlat as unknown as ReturnType<
+      typeof vi.fn
+    >;
+    const people = { id: 'dept-1', name: 'People', code: 'PEO' };
+    const issue = (value: string) => ({
+      issueKey: `position_not_found:${value}`,
+      issueType: 'position_not_found',
+      field: 'position',
+      importedValue: value,
+      affectedRowNumbers: [1],
+      affectedRowCount: 1,
+      suggestions: [],
+      allowedActions: ['create_position'],
+      context: null,
+    });
+    fixture.componentRef.setInput('legalEntityId', 'le-1');
+    fixture.componentRef.setInput('canManageOrg', true);
+    fixture.componentRef.setInput('action', 'create_position');
+    fixture.componentRef.setInput('issue', issue('Lead'));
+    fixture.componentRef.setInput('open', true);
+    fixture.detectChanges();
+    await fixture.whenStable();
+    expect(component.departmentOptions().map((o) => o.value)).toEqual(['dept-1']);
+
+    listFlat.mockReturnValue(
+      of({ items: [people, { id: 'dept-2', name: 'Engineering', code: null }] }),
+    );
+    fixture.componentRef.setInput('open', false);
+    fixture.detectChanges();
+    fixture.componentRef.setInput('issue', issue('Software Engineer'));
+    fixture.componentRef.setInput('open', true);
+    fixture.detectChanges();
+    await fixture.whenStable();
+
+    expect(component.departmentOptions().map((o) => o.value)).toEqual(['dept-1', 'dept-2']);
   });
 
   it('emits map_existing payload with selected rows', () => {

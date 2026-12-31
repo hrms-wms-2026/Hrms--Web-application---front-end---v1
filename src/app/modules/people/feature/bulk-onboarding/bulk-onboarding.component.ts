@@ -1,6 +1,6 @@
 import { Component, OnDestroy, OnInit, computed, inject, signal } from '@angular/core';
 import { SELECTABLE_EMPLOYMENT_TYPE_OPTIONS } from '../../models/employment-type-options';
-import { Router, RouterLink } from '@angular/router';
+import { Router } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 import { PermissionService } from '../../../../core/auth/state/permission.service';
 import { BreadcrumbHeaderComponent } from '../../../../shared/ui/breadcrumb-header/breadcrumb-header.component';
@@ -117,7 +117,6 @@ const BULK_ROW_STATUS_LABELS: Record<BulkOnboardingRowStatus, string> = {
     ButtonComponent,
     EmptyStateComponent,
     SelectComponent,
-    RouterLink,
     BulkIssueResolverComponent,
     ConfirmModalComponent,
     StepperComponent,

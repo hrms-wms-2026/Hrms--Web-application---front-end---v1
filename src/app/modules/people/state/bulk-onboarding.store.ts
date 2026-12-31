@@ -3,6 +3,7 @@ import { inject } from '@angular/core';
 import { patchState, signalStore, withMethods, withState } from '@ngrx/signals';
 import { firstValueFrom } from 'rxjs';
 import { toSafeErrorMessage } from '../../../core/services/error-handler.service';
+import { DraftsStore } from '../../../shared/state/drafts.store';
 import { BulkOnboardingApiService } from '../data-access/bulk-onboarding-api.service';
 import {
   BulkOnboardingBatchDetailResponse,
@@ -32,7 +33,7 @@ const POLL_INTERVAL_MS = 2000;
 /** A 200-row batch finishes well inside this; past it we stop waiting and say the job is still running. */
 export const POLL_TIMEOUT_MS = 5 * 60_000;
 export const POLL_TIMEOUT_MESSAGE =
-  'This is taking longer than expected. The import keeps running in the background. Check Employees → Onboarding drafts later.';
+  'This is taking longer than expected. The import keeps running in the background. Check the drafts bar at the bottom of the page later.';
 
 const initialState: BulkOnboardingState = {
   batch: null,
@@ -53,6 +54,7 @@ export const BulkOnboardingStore = signalStore(
     // Bumped by every new poll and by reset(), so a loop left over from an earlier run or a
     // destroyed page stops at its next check instead of writing into fresh state.
     let pollRun = 0;
+    const draftsStore = inject(DraftsStore);
 
     return {
       async upload(payload: UploadBulkOnboardingBatchPayload): Promise<void> {
@@ -189,7 +191,11 @@ export const BulkOnboardingStore = signalStore(
             const detail = await firstValueFrom(api.getBatch(batchId));
             if (run !== pollRun) return;
             patchState(store, { detail });
-            if (TERMINAL_STATUSES.has(detail.status)) return;
+            if (TERMINAL_STATUSES.has(detail.status)) {
+              // Drafts were just created or finalized, so the drafts bar is out of date.
+              void draftsStore.load();
+              return;
+            }
             if (Date.now() >= deadline) {
               patchState(store, { error: POLL_TIMEOUT_MESSAGE });
               return;

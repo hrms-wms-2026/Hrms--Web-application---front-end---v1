@@ -455,7 +455,7 @@ export class BulkIssueResolverComponent {
       action === 'create_department' ||
       action === 'create_position'
     ) {
-      await this.ensureDepartmentsLoaded(legalEntityId);
+      await this.loadDepartments(legalEntityId);
     }
 
     if (action === 'map_existing') {
@@ -501,8 +501,8 @@ export class BulkIssueResolverComponent {
     }
   }
 
-  private async ensureDepartmentsLoaded(legalEntityId: string): Promise<void> {
-    if (this.departmentOptions().length > 0) return;
+  /** Loaded on every open: an earlier fix in this same import may have just created a department. */
+  private async loadDepartments(legalEntityId: string): Promise<void> {
     const page = await firstValueFrom(
       this.departmentApi.listFlat(legalEntityId, { pageSize: 100, includeInactive: false }),
     );
