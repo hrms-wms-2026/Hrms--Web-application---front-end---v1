@@ -1,7 +1,12 @@
 import { TestBed } from '@angular/core/testing';
 import { of, throwError } from 'rxjs';
 import { vi } from 'vitest';
-import { BulkOnboardingStore, POLL_TIMEOUT_MESSAGE, POLL_TIMEOUT_MS } from './bulk-onboarding.store';
+import {
+  BulkOnboardingStore,
+  POLL_TIMEOUT_MESSAGE,
+  POLL_TIMEOUT_MS,
+} from './bulk-onboarding.store';
+import { DraftsStore } from '../../../shared/state/drafts.store';
 import { BulkOnboardingApiService } from '../data-access/bulk-onboarding-api.service';
 import { BulkOnboardingBatchResponse } from '../models/bulk-onboarding.model';
 
@@ -16,12 +21,14 @@ describe('BulkOnboardingStore', () => {
     requestFinalize: ReturnType<typeof vi.fn>;
   };
 
+  const draftsStoreMock = { load: vi.fn(async () => {}) };
+
   const emptyFilePayload = {
     file: new File([], 'x.csv'),
     legalEntityId: 'le-1',
     defaultWorkModeId: null,
     defaultEmploymentType: null,
-    defaultChecklistTemplateId: null
+    defaultChecklistTemplateId: null,
   };
 
   const mappingPendingBatch: BulkOnboardingBatchResponse = {
@@ -31,21 +38,26 @@ describe('BulkOnboardingStore', () => {
     validRows: null,
     invalidRows: null,
     detectedColumns: ['Email'],
-    suggestedMapping: { workEmail: 'Email' }
+    suggestedMapping: { workEmail: 'Email' },
   };
 
   beforeEach(() => {
+    draftsStoreMock.load.mockClear();
     apiMock = {
       upload: vi.fn(),
       preview: vi.fn().mockReturnValue(of(null)),
       validate: vi.fn(),
       requestCreateDrafts: vi.fn(),
       getBatch: vi.fn(),
-      requestFinalize: vi.fn()
+      requestFinalize: vi.fn(),
     };
 
     TestBed.configureTestingModule({
-      providers: [BulkOnboardingStore, { provide: BulkOnboardingApiService, useValue: apiMock }]
+      providers: [
+        BulkOnboardingStore,
+        { provide: BulkOnboardingApiService, useValue: apiMock },
+        { provide: DraftsStore, useValue: draftsStoreMock },
+      ],
     });
     store = TestBed.inject(BulkOnboardingStore);
   });
@@ -73,13 +85,16 @@ describe('BulkOnboardingStore', () => {
     apiMock.upload.mockReturnValue(of(mappingPendingBatch));
     await store.upload(emptyFilePayload);
 
-    apiMock.validate.mockReturnValue(of({
-      validRows: 1, invalidRows: 1,
-      rows: [
-        { rowNumber: 1, status: 'valid', errorMessage: null },
-        { rowNumber: 2, status: 'invalid', errorMessage: 'Last name is required.' }
-      ]
-    }));
+    apiMock.validate.mockReturnValue(
+      of({
+        validRows: 1,
+        invalidRows: 1,
+        rows: [
+          { rowNumber: 1, status: 'valid', errorMessage: null },
+          { rowNumber: 2, status: 'invalid', errorMessage: 'Last name is required.' },
+        ],
+      }),
+    );
 
     await store.validate();
 
@@ -119,6 +134,7 @@ describe('BulkOnboardingStore', () => {
       await vi.advanceTimersByTimeAsync(2000);
 
       expect(store.detail()?.status).toBe('drafts_created');
+      expect(draftsStoreMock.load).toHaveBeenCalledTimes(1);
       expect(store.polling()).toBe(false);
       expect(store.loading()).toBe(false);
     });
