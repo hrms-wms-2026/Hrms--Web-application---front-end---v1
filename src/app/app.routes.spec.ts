@@ -20,9 +20,13 @@ describe('app routes - Settings', () => {
         { provide: AuthStore, useValue: { checkSession: () => Promise.resolve(true) } },
         {
           provide: PermissionService,
-          useValue: { hasAnyPermission: () => true, hasAnyModule: () => true, hasPermission: () => true }
-        }
-      ]
+          useValue: {
+            hasAnyPermission: () => true,
+            hasAnyModule: () => true,
+            hasPermission: () => true,
+          },
+        },
+      ],
     }).compileComponents();
     router = TestBed.inject(Router);
   });
@@ -38,7 +42,7 @@ describe('app routes - Settings', () => {
     expect(router.url).toBe('/settings/general');
   });
 
-  it('resolves /settings/bulk-onboarding to BulkOnboardingComponent', async () => {
+  it('resolves /settings/bulk-onboarding to the import list', async () => {
     const success = await router.navigateByUrl('/settings/bulk-onboarding');
     expect(success).toBe(true);
     expect(router.url).toBe('/settings/bulk-onboarding');
@@ -49,7 +53,7 @@ describe('app routes - Settings', () => {
       (route) =>
         route.path === '' &&
         route.canActivate?.includes(authGuard) &&
-        Array.isArray(route.children)
+        Array.isArray(route.children),
     );
     expect(authenticatedShell).toBeTruthy();
 
@@ -63,7 +67,7 @@ describe('app routes - Settings', () => {
       'attendance:read-own',
       'attendance:write-own',
       'attendance:read',
-      'attendance:approve'
+      'attendance:approve',
     ]);
 
     const legacyRoute = shellChildren.find((route) => route.path === 'time-attendance');
@@ -73,7 +77,10 @@ describe('app routes - Settings', () => {
 
   it('lets any Time Off child permission through the parent /time-off gate', () => {
     const authenticatedShell = routes.find(
-      (route) => route.path === '' && route.canActivate?.includes(authGuard) && Array.isArray(route.children)
+      (route) =>
+        route.path === '' &&
+        route.canActivate?.includes(authGuard) &&
+        Array.isArray(route.children),
     );
     const timeOff = authenticatedShell?.children?.find((route) => route.path === 'time-off');
     expect(timeOff?.canActivate).toContain(permissionGuard);
@@ -83,12 +90,12 @@ describe('app routes - Settings', () => {
       'leave:read',
       'leave:manage',
       'leave:approve',
-      'calendar:read'
+      'calendar:read',
     ]);
   });
 });
 
-describe('app routes - Settings redirect respects the viewer\'s actual permissions', () => {
+describe("app routes - Settings redirect respects the viewer's actual permissions", () => {
   let router: Router;
 
   async function setUp(permissions: string[], modules: string[]) {
@@ -103,10 +110,10 @@ describe('app routes - Settings redirect respects the viewer\'s actual permissio
           useValue: {
             hasAnyPermission: (required: string[]) => required.some((p) => permissions.includes(p)),
             hasAnyModule: (required: string[]) => required.some((m) => modules.includes(m)),
-            hasPermission: (p: string) => permissions.includes(p)
-          }
-        }
-      ]
+            hasPermission: (p: string) => permissions.includes(p),
+          },
+        },
+      ],
     }).compileComponents();
     router = TestBed.inject(Router);
   }
@@ -155,9 +162,13 @@ describe('app routes - already-authenticated tabs skip the login form', () => {
         { provide: AuthStore, useValue: { checkSession: () => Promise.resolve(authenticated) } },
         {
           provide: PermissionService,
-          useValue: { hasAnyPermission: () => true, hasAnyModule: () => true, hasPermission: () => true }
-        }
-      ]
+          useValue: {
+            hasAnyPermission: () => true,
+            hasAnyModule: () => true,
+            hasPermission: () => true,
+          },
+        },
+      ],
     }).compileComponents();
     router = TestBed.inject(Router);
   }
@@ -188,7 +199,12 @@ describe('app routes - already-authenticated tabs skip the login form', () => {
   });
 
   it('serves the calendar page at /planner as well as /calendar, under the same gate (Planner = Calendar)', () => {
-    const shell = routes.find((route) => route.path === '' && route.canActivate?.includes(authGuard) && Array.isArray(route.children));
+    const shell = routes.find(
+      (route) =>
+        route.path === '' &&
+        route.canActivate?.includes(authGuard) &&
+        Array.isArray(route.children),
+    );
     const children = shell?.children ?? [];
     const calendar = children.find((route) => route.path === 'calendar');
     const planner = children.find((route) => route.path === 'planner');

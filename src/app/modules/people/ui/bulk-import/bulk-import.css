@@ -1,0 +1,153 @@
+/* Shared by the bulk import screens and dialogs. Tables, tiles, fields and dialogs come from shared/ui. */
+.spacer {
+  flex: 1;
+}
+.hint {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  color: var(--color-text-secondary);
+  font-size: 0.75rem;
+}
+.muted {
+  color: var(--color-text-secondary);
+}
+.with-icon {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+.ok {
+  color: var(--color-success-text);
+}
+.link-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.35rem 0.5rem;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--color-text-secondary);
+  font: inherit;
+  font-size: 0.8125rem;
+  cursor: pointer;
+}
+.link-btn:hover {
+  background: var(--color-surface-secondary);
+  color: var(--color-text-primary);
+}
+.link-btn:focus-visible {
+  outline: 2px solid var(--color-focus-ring);
+}
+.kebab {
+  display: inline-flex;
+  width: 28px;
+  height: 28px;
+  align-items: center;
+  justify-content: center;
+  border-radius: 7px;
+  color: var(--color-text-secondary);
+  font-size: 1.1rem;
+  line-height: 1;
+}
+.kebab:hover {
+  background: var(--color-surface-secondary);
+}
+.row-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.35rem;
+}
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.6rem;
+}
+.card {
+  padding: 1rem;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-content);
+  background: var(--color-content-bg);
+}
+.card h2,
+.section-title {
+  margin: 0;
+  color: var(--color-text-primary);
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+.tag {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.15rem 0.45rem;
+  border-radius: 6px;
+  background: var(--color-surface-secondary);
+  color: var(--color-text-secondary);
+  font-size: 0.75rem;
+  font-weight: 500;
+  white-space: nowrap;
+}
+.tag--accent {
+  background: var(--color-accent-subtle);
+  color: var(--color-accent);
+}
+.tag--warning {
+  background: var(--color-warning-chip);
+  color: var(--color-warning-text);
+}
+
+/* Dialog bodies */
+.dialog {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+.dialog app-kpi-tiles ::ng-deep .kpi-tiles,
+app-kpi-tiles.flush ::ng-deep .kpi-tiles {
+  margin-bottom: 0;
+}
+.dialog__foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  padding-top: 0.9rem;
+  border-top: 1px solid var(--color-border);
+}
+.grid-2 {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.85rem;
+}
+.span-2 {
+  grid-column: 1 / -1;
+}
+.check {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.55rem;
+  color: var(--color-text-primary);
+  font-size: 0.8125rem;
+  cursor: pointer;
+}
+.check input {
+  width: 16px;
+  height: 16px;
+  flex-shrink: 0;
+  margin: 1px 0 0;
+  accent-color: var(--color-accent);
+}
+.small {
+  margin: 0;
+  color: var(--color-text-secondary);
+  font-size: 0.75rem;
+  line-height: 1.45;
+}
+@media (max-width: 640px) {
+  .grid-2 {
+    grid-template-columns: 1fr;
+  }
+}

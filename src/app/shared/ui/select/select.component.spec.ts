@@ -1,10 +1,16 @@
 import { TestBed } from '@angular/core/testing';
 import { SelectComponent, SelectOption } from './select.component';
-import { openSelect, openSelectOptions, pickSelectOption, selectDisplayText, selectTrigger } from './select.testing';
+import {
+  openSelect,
+  openSelectOptions,
+  pickSelectOption,
+  selectDisplayText,
+  selectTrigger,
+} from './select.testing';
 
 const COUNTRIES: SelectOption[] = [
   { value: 'us', label: 'United States' },
-  { value: 'in', label: 'India' }
+  { value: 'in', label: 'India' },
 ];
 
 function create(inputs: Record<string, unknown>) {
@@ -15,7 +21,9 @@ function create(inputs: Record<string, unknown>) {
 }
 
 describe('SelectComponent', () => {
-  afterEach(() => document.querySelectorAll('.cdk-overlay-container').forEach((el) => el.replaceChildren()));
+  afterEach(() =>
+    document.querySelectorAll('.cdk-overlay-container').forEach((el) => el.replaceChildren()),
+  );
 
   it('shows the bound value label on the trigger and lists every option when opened', () => {
     const fixture = create({ options: COUNTRIES, value: 'in' });
@@ -44,16 +52,22 @@ describe('SelectComponent', () => {
   });
 
   it('renders the leading icon', () => {
-    const fixture = create({ options: [{ value: 'all', label: 'All modules' }], value: 'all', icon: 'module' });
-    expect(fixture.nativeElement.querySelector('[data-testid="select-leading-icon"]')).not.toBeNull();
+    const fixture = create({
+      options: [{ value: 'all', label: 'All modules' }],
+      value: 'all',
+      icon: 'module',
+    });
+    expect(
+      fixture.nativeElement.querySelector('[data-testid="select-leading-icon"]'),
+    ).not.toBeNull();
   });
 
   it('renders disabled options as disabled and ignores clicks on them', () => {
     const fixture = create({
       options: [
         { value: 'open', label: 'Software Engineer' },
-        { value: 'full', label: 'Project Manager', disabled: true }
-      ]
+        { value: 'full', label: 'Project Manager', disabled: true },
+      ],
     });
     let emitted: string | undefined;
     fixture.componentInstance.valueChange.subscribe((value) => (emitted = value));
@@ -82,8 +96,11 @@ describe('SelectComponent', () => {
 
   it('shows vacancy markers as badges only when vacancyBadges is on', () => {
     const fixture = create({
-      options: [{ value: 'eng', label: 'Engineer [3]' }, { value: 'pm', label: 'PM [No vacancy]' }],
-      vacancyBadges: true
+      options: [
+        { value: 'eng', label: 'Engineer [3]' },
+        { value: 'pm', label: 'PM [No vacancy]' },
+      ],
+      vacancyBadges: true,
     });
     const options = openSelect(fixture.nativeElement, () => fixture.detectChanges());
     expect(options[0].textContent).toContain('Engineer');
@@ -103,7 +120,7 @@ describe('SelectComponent', () => {
       options: COUNTRIES,
       value: 'in',
       panelActionLabel: '+ Add another level',
-      searchable: false
+      searchable: false,
     });
     let actionCount = 0;
     let emittedValue: string | undefined;
@@ -121,5 +138,32 @@ describe('SelectComponent', () => {
     expect(emittedValue).toBeUndefined();
     expect(fixture.componentInstance.open()).toBe(true);
     expect(selectDisplayText(fixture.nativeElement)).toBe('India');
+  });
+
+  it('heads each group once and finds options by group or detail', () => {
+    const fixture = create({
+      searchable: true,
+      options: [
+        { value: 'none', label: 'Do not import' },
+        { value: 'first', label: 'First name', group: 'Personal', detail: 'Text' },
+        { value: 'born', label: 'Date of birth', group: 'Personal', detail: 'Date' },
+        { value: 'mail', label: 'Work email', group: 'Contact', detail: 'Email' },
+      ],
+    });
+    const typed: string[] = [];
+    fixture.componentInstance.searchChange.subscribe((text) => typed.push(text));
+    openSelect(fixture.nativeElement, () => fixture.detectChanges());
+    const headings = (): (string | undefined)[] =>
+      [...document.querySelectorAll('[data-testid="select-group"]')].map((e) =>
+        e.textContent?.trim(),
+      );
+    expect(headings()).toEqual(['Personal', 'Contact']);
+
+    const search = document.querySelector<HTMLInputElement>('.cdk-overlay-container input')!;
+    search.value = 'contact';
+    search.dispatchEvent(new Event('input'));
+    fixture.detectChanges();
+    expect(headings()).toEqual(['Contact']);
+    expect(typed).toEqual(['contact']);
   });
 });
