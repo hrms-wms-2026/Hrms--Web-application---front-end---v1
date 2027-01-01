@@ -1,6 +1,7 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { CdkDragDrop } from '@angular/cdk/drag-drop';
+import { CdkConnectedOverlay } from '@angular/cdk/overlay';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { ActivatedRoute, Router, provideRouter } from '@angular/router';
 import { of } from 'rxjs';
@@ -35,7 +36,7 @@ describe('ChecklistBuilderComponent', () => {
     timeZone: 'UTC',
     isPrimary: true,
     isActive: true,
-    logoFileId: null
+    logoFileId: null,
   };
 
   const emptyPage = { items: [], totalCount: 0, page: 1, pageSize: 25 };
@@ -43,7 +44,7 @@ describe('ChecklistBuilderComponent', () => {
     items: [{ id: 'pos-hr', name: 'HR Manager', departmentId: 'dept-hr' }],
     totalCount: 1,
     page: 1,
-    pageSize: 25
+    pageSize: 25,
   };
 
   function flushInitialRequests(): void {
@@ -55,13 +56,13 @@ describe('ChecklistBuilderComponent', () => {
     deptReq.forEach((req) => req.flush(emptyPage));
 
     const assigneePosReq = httpMock.match(
-      (r) => r.url.includes('/positions') && !r.url.includes('departmentId')
+      (r) => r.url.includes('/positions') && !r.url.includes('departmentId'),
     );
     expect(assigneePosReq.length).toBe(1);
     assigneePosReq.forEach((req) => req.flush(assigneePositionPage));
 
     const scopePosReq = httpMock.match(
-      (r) => r.url.includes('/positions') && r.url.includes('departmentId')
+      (r) => r.url.includes('/positions') && r.url.includes('departmentId'),
     );
     scopePosReq.forEach((req) => req.flush(emptyPage));
   }
@@ -81,10 +82,10 @@ describe('ChecklistBuilderComponent', () => {
           provide: ActivatedRoute,
           useValue: {
             snapshot: { paramMap: { get: () => null } },
-            paramMap: of({ get: () => null })
-          }
-        }
-      ]
+            paramMap: of({ get: () => null }),
+          },
+        },
+      ],
     }).compileComponents();
 
     legalEntityStore = TestBed.inject(LegalEntityStore);
@@ -140,7 +141,9 @@ describe('ChecklistBuilderComponent', () => {
     expect(text).not.toContain('Due after');
     expect(text).not.toContain('days from employee start date');
     expect(text).not.toContain('days after start date');
-    expect(text).not.toContain('Required tasks must be completed before onboarding/offboarding is finished.');
+    expect(text).not.toContain(
+      'Required tasks must be completed before onboarding/offboarding is finished.',
+    );
     expect(text).not.toContain('Selecting a person by position is not available yet.');
     expect(text).toContain('+ Assign');
   });
@@ -176,7 +179,9 @@ describe('ChecklistBuilderComponent', () => {
     fixture.detectChanges();
 
     // The picker renders in the CDK overlay container (outside the fixture) so it isn't clipped.
-    expect(document.querySelector('.cdk-overlay-container')?.textContent).toContain('Select position');
+    expect(document.querySelector('.cdk-overlay-container')?.textContent).toContain(
+      'Select position',
+    );
   });
 
   it('allows an optional employee picker in the template builder after position selection', async () => {
@@ -202,17 +207,31 @@ describe('ChecklistBuilderComponent', () => {
     const errorSpy = vi.spyOn(TestBed.inject(NotificationService), 'error');
     component.form.patchValue({ name: 'Default Onboarding Checklist', templateType: 'onboarding' });
     component.setScopeLevel('company');
-    component.tasksArray.at(0).patchValue({ title: 'Collect signed contract', assignmentType: 'employee', dueOffsetDays: 0, isRequired: true });
+    component.tasksArray.at(0).patchValue({
+      title: 'Collect signed contract',
+      assignmentType: 'employee',
+      dueOffsetDays: 0,
+      isRequired: true,
+    });
 
     const submitPromise = component.onSubmit();
     httpMock
-      .expectOne((r) => r.method === 'POST' && r.url === `${environment.apiUrl}/people/checklist-templates`)
-      .flush({ errors: { Name: ['A checklist with this name already exists.'] } }, { status: 400, statusText: 'Bad Request' });
+      .expectOne(
+        (r) => r.method === 'POST' && r.url === `${environment.apiUrl}/people/checklist-templates`,
+      )
+      .flush(
+        { errors: { Name: ['A checklist with this name already exists.'] } },
+        { status: 400, statusText: 'Bad Request' },
+      );
     await submitPromise;
     fixture.detectChanges();
 
-    expect(component.form.controls.name.errors?.['server']).toEqual({ message: 'A checklist with this name already exists.' });
-    expect(fixture.nativeElement.textContent).toContain('A checklist with this name already exists.');
+    expect(component.form.controls.name.errors?.['server']).toEqual({
+      message: 'A checklist with this name already exists.',
+    });
+    expect(fixture.nativeElement.textContent).toContain(
+      'A checklist with this name already exists.',
+    );
     expect(errorSpy).not.toHaveBeenCalled();
   });
 
@@ -220,12 +239,22 @@ describe('ChecklistBuilderComponent', () => {
     const errorSpy = vi.spyOn(TestBed.inject(NotificationService), 'error');
     component.form.patchValue({ name: 'Default Onboarding Checklist', templateType: 'onboarding' });
     component.setScopeLevel('company');
-    component.tasksArray.at(0).patchValue({ title: 'Collect signed contract', assignmentType: 'employee', dueOffsetDays: 0, isRequired: true });
+    component.tasksArray.at(0).patchValue({
+      title: 'Collect signed contract',
+      assignmentType: 'employee',
+      dueOffsetDays: 0,
+      isRequired: true,
+    });
 
     const submitPromise = component.onSubmit();
     httpMock
-      .expectOne((r) => r.method === 'POST' && r.url === `${environment.apiUrl}/people/checklist-templates`)
-      .flush({ errors: { 'Tasks[0].Title': ['Task title must be 200 characters or fewer.'] } }, { status: 400, statusText: 'Bad Request' });
+      .expectOne(
+        (r) => r.method === 'POST' && r.url === `${environment.apiUrl}/people/checklist-templates`,
+      )
+      .flush(
+        { errors: { 'Tasks[0].Title': ['Task title must be 200 characters or fewer.'] } },
+        { status: 400, statusText: 'Bad Request' },
+      );
     await submitPromise;
 
     expect(errorSpy).toHaveBeenCalledTimes(1);
@@ -237,7 +266,7 @@ describe('ChecklistBuilderComponent', () => {
 
     component.form.patchValue({
       name: 'Default Onboarding Checklist',
-      templateType: 'onboarding'
+      templateType: 'onboarding',
     });
     component.setScopeLevel('company');
 
@@ -245,11 +274,13 @@ describe('ChecklistBuilderComponent', () => {
       title: 'Collect signed contract',
       assignmentType: 'employee',
       dueOffsetDays: 0,
-      isRequired: true
+      isRequired: true,
     });
 
     const submitPromise = component.onSubmit();
-    const req = httpMock.expectOne((r) => r.method === 'POST' && r.url === `${environment.apiUrl}/people/checklist-templates`);
+    const req = httpMock.expectOne(
+      (r) => r.method === 'POST' && r.url === `${environment.apiUrl}/people/checklist-templates`,
+    );
     expect(req.request.body.departmentId).toBeNull();
     expect(req.request.body.positionId).toBeNull();
     req.flush({ id: 'tmpl-101', ...req.request.body, isActive: true });
@@ -263,7 +294,7 @@ describe('ChecklistBuilderComponent', () => {
 
     component.form.patchValue({
       name: 'Engineering Checklist',
-      templateType: 'onboarding'
+      templateType: 'onboarding',
     });
     component.setScopeLevel('department');
 
@@ -275,7 +306,9 @@ describe('ChecklistBuilderComponent', () => {
     component.tasksArray.at(0).patchValue({ assignmentType: 'employee' });
 
     const submitPromise = component.onSubmit();
-    const req = httpMock.expectOne((r) => r.method === 'POST' && r.url === `${environment.apiUrl}/people/checklist-templates`);
+    const req = httpMock.expectOne(
+      (r) => r.method === 'POST' && r.url === `${environment.apiUrl}/people/checklist-templates`,
+    );
     expect(req.request.body.departmentId).toBe('dept-99');
     expect(req.request.body.positionId).toBeNull();
     req.flush({ id: 'tmpl-102', ...req.request.body, isActive: true });
@@ -289,14 +322,18 @@ describe('ChecklistBuilderComponent', () => {
 
     component.form.patchValue({
       name: 'DevOps Lead Checklist',
-      templateType: 'onboarding'
+      templateType: 'onboarding',
     });
     component.setScopeLevel('position');
     component.form.patchValue({ departmentId: 'dept-99', positionId: 'pos-88' });
-    component.tasksArray.at(0).patchValue({ title: 'Review infrastructure access', assignmentType: 'employee' });
+    component.tasksArray
+      .at(0)
+      .patchValue({ title: 'Review infrastructure access', assignmentType: 'employee' });
 
     const submitPromise = component.onSubmit();
-    const req = httpMock.expectOne((r) => r.method === 'POST' && r.url === `${environment.apiUrl}/people/checklist-templates`);
+    const req = httpMock.expectOne(
+      (r) => r.method === 'POST' && r.url === `${environment.apiUrl}/people/checklist-templates`,
+    );
     expect(req.request.body.departmentId).toBe('dept-99');
     expect(req.request.body.positionId).toBe('pos-88');
     req.flush({ id: 'tmpl-103', ...req.request.body, isActive: true });
@@ -310,19 +347,19 @@ describe('ChecklistBuilderComponent', () => {
 
     component.form.patchValue({
       name: 'Employee Assignment Checklist',
-      templateType: 'onboarding'
+      templateType: 'onboarding',
     });
     component.setScopeLevel('company');
     component.tasksArray.at(0).patchValue({
       title: 'Collect signed contract',
       assignmentType: 'employee',
       dueOffsetDays: 0,
-      isRequired: true
+      isRequired: true,
     });
 
     const submitPromise = component.onSubmit();
     const req = httpMock.expectOne(
-      (r) => r.method === 'POST' && r.url === `${environment.apiUrl}/people/checklist-templates`
+      (r) => r.method === 'POST' && r.url === `${environment.apiUrl}/people/checklist-templates`,
     );
 
     expect(req.request.body.tasks[0]).toEqual({
@@ -338,7 +375,7 @@ describe('ChecklistBuilderComponent', () => {
       category: null,
       description: null,
       priority: 'medium',
-      attachmentFileIds: []
+      attachmentFileIds: [],
     });
 
     req.flush({ id: 'tmpl-104', ...req.request.body, isActive: true });
@@ -350,7 +387,7 @@ describe('ChecklistBuilderComponent', () => {
 
     component.form.patchValue({
       name: 'Position Assignment Checklist',
-      templateType: 'onboarding'
+      templateType: 'onboarding',
     });
     component.setScopeLevel('company');
     component.tasksArray.at(0).patchValue({
@@ -358,12 +395,12 @@ describe('ChecklistBuilderComponent', () => {
       assignmentType: 'company_position',
       assigneePositionId: 'pos-hr',
       dueOffsetDays: 2,
-      isRequired: true
+      isRequired: true,
     });
 
     const submitPromise = component.onSubmit();
     const req = httpMock.expectOne(
-      (r) => r.method === 'POST' && r.url === `${environment.apiUrl}/people/checklist-templates`
+      (r) => r.method === 'POST' && r.url === `${environment.apiUrl}/people/checklist-templates`,
     );
 
     expect(req.request.body.tasks[0]).toEqual({
@@ -379,7 +416,7 @@ describe('ChecklistBuilderComponent', () => {
       category: null,
       description: null,
       priority: 'medium',
-      attachmentFileIds: []
+      attachmentFileIds: [],
     });
 
     req.flush({ id: 'tmpl-105', ...req.request.body, isActive: true });
@@ -409,11 +446,13 @@ describe('ChecklistBuilderComponent', () => {
     vi.spyOn(router, 'navigate').mockResolvedValue(true);
 
     component.form.patchValue({ name: 'Zero Due Checklist', templateType: 'onboarding' });
-    component.tasksArray.at(0).patchValue({ title: 'Start day task', dueOffsetDays: 0, assignmentType: 'employee' });
+    component.tasksArray
+      .at(0)
+      .patchValue({ title: 'Start day task', dueOffsetDays: 0, assignmentType: 'employee' });
 
     const submitPromise = component.onSubmit();
     const req = httpMock.expectOne(
-      (r) => r.method === 'POST' && r.url === `${environment.apiUrl}/people/checklist-templates`
+      (r) => r.method === 'POST' && r.url === `${environment.apiUrl}/people/checklist-templates`,
     );
     expect(req.request.body.tasks[0].dueOffsetDays).toBe(0);
     req.flush({ id: 'tmpl-zero', ...req.request.body, isActive: true });
@@ -467,9 +506,9 @@ describe('ChecklistBuilderComponent', () => {
         isRequired: true,
         isBypassable: false,
         bypassPenaltyDescription: '',
-        category: ''
+        category: '',
       },
-      0
+      0,
     );
     expect(employeePayload.ownerType).toBe('employee');
     expect(employeePayload.assignedToId).toBeNull();
@@ -485,9 +524,9 @@ describe('ChecklistBuilderComponent', () => {
         isRequired: false,
         isBypassable: false,
         bypassPenaltyDescription: '',
-        category: ''
+        category: '',
       },
-      1
+      1,
     );
     expect(positionPayload.ownerType).toBe('custom_user');
     expect(positionPayload.assignedToId).toBeNull();
@@ -509,9 +548,15 @@ describe('ChecklistBuilderComponent', () => {
   it('mapTaskFormToRequest carries isBypassable/bypassPenaltyDescription/category through', () => {
     component.form.controls.templateType.setValue('offboarding');
     const value = {
-      title: 'Return laptop', assignmentType: 'employee' as const, assigneePositionId: '',
+      title: 'Return laptop',
+      assignmentType: 'employee' as const,
+      assigneePositionId: '',
       selectedAssigneeUserId: '',
-      dueOffsetDays: 1, isRequired: true, isBypassable: true, bypassPenaltyDescription: 'Deduct from settlement', category: 'asset_return' as const
+      dueOffsetDays: 1,
+      isRequired: true,
+      isBypassable: true,
+      bypassPenaltyDescription: 'Deduct from settlement',
+      category: 'asset_return' as const,
     };
     const request = component.mapTaskFormToRequest(value, 0);
     expect(request.isBypassable).toBe(true);
@@ -522,12 +567,21 @@ describe('ChecklistBuilderComponent', () => {
   it('mapTaskFormToRequest sends description, priority and attachment ids from task details', () => {
     const request = component.mapTaskFormToRequest(
       {
-        title: 'Return laptop', assignmentType: 'employee', assigneePositionId: '', selectedAssigneeUserId: '',
-        dueOffsetDays: 1, isRequired: true, isBypassable: false, bypassPenaltyDescription: '', category: '',
-        description: '<p>Bring the charger</p>', priority: 'high',
-        attachments: [{ fileId: 'file-1', name: 'policy.pdf', sizeBytes: 10 }], pendingFileIds: ['file-1']
+        title: 'Return laptop',
+        assignmentType: 'employee',
+        assigneePositionId: '',
+        selectedAssigneeUserId: '',
+        dueOffsetDays: 1,
+        isRequired: true,
+        isBypassable: false,
+        bypassPenaltyDescription: '',
+        category: '',
+        description: '<p>Bring the charger</p>',
+        priority: 'high',
+        attachments: [{ fileId: 'file-1', name: 'policy.pdf', sizeBytes: 10 }],
+        pendingFileIds: ['file-1'],
       },
-      0
+      0,
     );
     expect(request.description).toBe('<p>Bring the charger</p>');
     expect(request.priority).toBe('high');
@@ -538,12 +592,16 @@ describe('ChecklistBuilderComponent', () => {
     component.tasksArray.at(0).patchValue({ title: 'Collect contract' });
     fixture.detectChanges();
 
-    (fixture.nativeElement.querySelector('[data-testid="task-0-details"]') as HTMLButtonElement).click();
+    (
+      fixture.nativeElement.querySelector('[data-testid="task-0-details"]') as HTMLButtonElement
+    ).click();
     fixture.detectChanges();
 
     expect(component.openTaskDetailIndex()).toBe(0);
     expect(document.querySelector('.ctd')).not.toBeNull();
-    expect((document.querySelector('.ctd-title-input') as HTMLInputElement).value).toBe('Collect contract');
+    expect((document.querySelector('.ctd-title-input') as HTMLInputElement).value).toBe(
+      'Collect contract',
+    );
 
     component.closeTaskDetail();
     fixture.detectChanges();
@@ -556,7 +614,9 @@ describe('ChecklistBuilderComponent', () => {
     component.openTaskDetail(0);
     fixture.detectChanges();
 
-    const detailsButton = fixture.nativeElement.querySelector('[data-testid="task-0-details"]') as HTMLButtonElement;
+    const detailsButton = fixture.nativeElement.querySelector(
+      '[data-testid="task-0-details"]',
+    ) as HTMLButtonElement;
     detailsButton.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
     component.onBackdrop();
     fixture.detectChanges();
@@ -564,7 +624,9 @@ describe('ChecklistBuilderComponent', () => {
     expect(closedSpy).not.toHaveBeenCalled();
     expect(component.openTaskDetailIndex()).toBe(0);
 
-    (document.querySelector('.ctd') as HTMLElement).dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    (document.querySelector('.ctd') as HTMLElement).dispatchEvent(
+      new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }),
+    );
     fixture.detectChanges();
     expect(component.openTaskDetailIndex()).toBeNull();
     expect(closedSpy).not.toHaveBeenCalled();
@@ -573,7 +635,7 @@ describe('ChecklistBuilderComponent', () => {
   it('adds a new task row when Enter is pressed on the last row with a non-empty title', () => {
     expect(component.tasksArray.length).toBe(1);
     component.tasksArray.at(0).get('title')?.setValue('First Task');
-    
+
     component.onTaskTitleEnter(0);
     expect(component.tasksArray.length).toBe(2);
   });
@@ -581,7 +643,7 @@ describe('ChecklistBuilderComponent', () => {
   it('does not add a new task row when Enter is pressed on a row with an empty title', () => {
     expect(component.tasksArray.length).toBe(1);
     component.tasksArray.at(0).get('title')?.setValue('   ');
-    
+
     component.onTaskTitleEnter(0);
     expect(component.tasksArray.length).toBe(1);
   });
@@ -694,7 +756,7 @@ describe('ChecklistBuilderComponent (Edit Mode)', () => {
     timeZone: 'UTC',
     isPrimary: true,
     isActive: true,
-    logoFileId: null
+    logoFileId: null,
   };
 
   const mockDetail: ChecklistTemplateDetailResponse = {
@@ -717,9 +779,9 @@ describe('ChecklistBuilderComponent (Edit Mode)', () => {
         isRequired: true,
         isBypassable: false,
         bypassPenaltyDescription: null,
-        category: null
-      }
-    ]
+        category: null,
+      },
+    ],
   };
 
   const emptyPage = { items: [], totalCount: 0, page: 1, pageSize: 25 };
@@ -739,10 +801,10 @@ describe('ChecklistBuilderComponent (Edit Mode)', () => {
           provide: ActivatedRoute,
           useValue: {
             snapshot: { paramMap: { get: (key: string) => (key === 'id' ? 'tmpl-999' : null) } },
-            paramMap: of({ get: (key: string) => (key === 'id' ? 'tmpl-999' : null) })
-          }
-        }
-      ]
+            paramMap: of({ get: (key: string) => (key === 'id' ? 'tmpl-999' : null) }),
+          },
+        },
+      ],
     }).compileComponents();
 
     checklistStore = TestBed.inject(ChecklistTemplateStore);
@@ -763,7 +825,9 @@ describe('ChecklistBuilderComponent (Edit Mode)', () => {
   it('loads existing checklist detail in edit mode, populates form, and saves via updateTemplate', async () => {
     fixture.detectChanges();
 
-    const detailReq = httpMock.expectOne(`${environment.apiUrl}/people/checklist-templates/tmpl-999`);
+    const detailReq = httpMock.expectOne(
+      `${environment.apiUrl}/people/checklist-templates/tmpl-999`,
+    );
     expect(detailReq.request.method).toBe('GET');
     detailReq.flush(mockDetail);
 
@@ -810,9 +874,9 @@ describe('ChecklistBuilderComponent (Edit Mode)', () => {
           category: null,
           description: null,
           priority: 'medium',
-          attachmentFileIds: []
-        }
-      ]
+          attachmentFileIds: [],
+        },
+      ],
     });
     expect(navigateSpy).toHaveBeenCalledWith(['/people/checklists']);
   });
@@ -830,14 +894,16 @@ describe('ChecklistBuilderComponent (Edit Mode)', () => {
           isRequired: true,
           isBypassable: false,
           bypassPenaltyDescription: null,
-          category: null
-        }
-      ]
+          category: null,
+        },
+      ],
     };
 
     fixture.detectChanges();
 
-    const detailReq = httpMock.expectOne(`${environment.apiUrl}/people/checklist-templates/tmpl-999`);
+    const detailReq = httpMock.expectOne(
+      `${environment.apiUrl}/people/checklist-templates/tmpl-999`,
+    );
     detailReq.flush(detailWithPositionTask);
 
     await Promise.resolve();
@@ -870,13 +936,15 @@ describe('ChecklistBuilderComponent (Edit Mode)', () => {
           isRequired: true,
           isBypassable: false,
           bypassPenaltyDescription: null,
-          category: null
-        }
-      ]
+          category: null,
+        },
+      ],
     };
 
     fixture.detectChanges();
-    httpMock.expectOne(`${environment.apiUrl}/people/checklist-templates/tmpl-999`).flush(detailWithPositionTask);
+    httpMock
+      .expectOne(`${environment.apiUrl}/people/checklist-templates/tmpl-999`)
+      .flush(detailWithPositionTask);
     await Promise.resolve();
     await Promise.resolve();
     await Promise.resolve();
@@ -899,10 +967,10 @@ describe('ChecklistBuilderComponent (Edit Mode)', () => {
           expect.objectContaining({
             ownerType: 'custom_user',
             assignedToId: 'user-99',
-            assigneePositionId: null
-          })
-        ]
-      })
+            assigneePositionId: null,
+          }),
+        ],
+      }),
     );
   });
 
@@ -919,13 +987,15 @@ describe('ChecklistBuilderComponent (Edit Mode)', () => {
           isRequired: true,
           isBypassable: false,
           bypassPenaltyDescription: null,
-          category: null
-        }
-      ]
+          category: null,
+        },
+      ],
     };
 
     fixture.detectChanges();
-    httpMock.expectOne(`${environment.apiUrl}/people/checklist-templates/tmpl-999`).flush(detailWithPositionTask);
+    httpMock
+      .expectOne(`${environment.apiUrl}/people/checklist-templates/tmpl-999`)
+      .flush(detailWithPositionTask);
     await Promise.resolve();
     await Promise.resolve();
     await Promise.resolve();
@@ -934,7 +1004,9 @@ describe('ChecklistBuilderComponent (Edit Mode)', () => {
     await Promise.resolve();
     fixture.detectChanges();
 
-    component.tasksArray.at(0).patchValue({ assigneePositionId: 'pos-new', selectedAssigneeUserId: '' });
+    component.tasksArray
+      .at(0)
+      .patchValue({ assigneePositionId: 'pos-new', selectedAssigneeUserId: '' });
 
     const updateSpy = vi.spyOn(checklistStore, 'updateTemplate').mockResolvedValue(true);
     await component.onSubmit();
@@ -946,17 +1018,82 @@ describe('ChecklistBuilderComponent (Edit Mode)', () => {
           expect.objectContaining({
             ownerType: 'custom_user',
             assignedToId: null,
-            assigneePositionId: 'pos-new'
-          })
-        ]
-      })
+            assigneePositionId: 'pos-new',
+          }),
+        ],
+      }),
     );
   });
 
   it('limits the checklist name to the backend 100 characters', () => {
     component.form.controls.name.setValue('a'.repeat(101));
-    expect(component.form.controls.name.errors).toEqual({ maxlength: { requiredLength: 100, actualLength: 101 } });
+    expect(component.form.controls.name.errors).toEqual({
+      maxlength: { requiredLength: 100, actualLength: 101 },
+    });
     component.form.controls.name.setValue('a'.repeat(100));
     expect(component.form.controls.name.errors).toBeNull();
+  });
+  describe('task picker positioning', () => {
+    const originalResizeObserver = globalThis.ResizeObserver;
+    let resizeCallback: (() => void) | null;
+    let observed: Element[];
+    let disconnect: ReturnType<typeof vi.fn<() => void>>;
+
+    beforeEach(() => {
+      resizeCallback = null;
+      observed = [];
+      disconnect = vi.fn<() => void>();
+      globalThis.ResizeObserver = class {
+        constructor(callback: () => void) {
+          resizeCallback = callback;
+        }
+        observe(target: Element) {
+          observed.push(target);
+        }
+        unobserve() {}
+        disconnect() {
+          disconnect();
+        }
+      } as unknown as typeof ResizeObserver;
+    });
+
+    afterEach(() => {
+      globalThis.ResizeObserver = originalResizeObserver;
+    });
+
+    function fakeOverlay() {
+      const overlayElement = document.createElement('div');
+      const updatePosition = vi.fn();
+      const overlay = {
+        overlayRef: { overlayElement, updatePosition },
+      } as unknown as CdkConnectedOverlay;
+      return { overlay, overlayElement, updatePosition };
+    }
+
+    it('re-positions the open picker when it grows, so it flips or moves on screen instead of being cut off', () => {
+      const { overlay, overlayElement, updatePosition } = fakeOverlay();
+
+      component.watchTaskPickerSize(overlay);
+      expect(observed).toEqual([overlayElement]);
+
+      resizeCallback?.();
+      expect(updatePosition).toHaveBeenCalledTimes(1);
+    });
+
+    it('stops watching when the picker closes and when a new picker opens', () => {
+      const first = fakeOverlay();
+      component.watchTaskPickerSize(first.overlay);
+      component.watchTaskPickerSize(fakeOverlay().overlay);
+      expect(disconnect).toHaveBeenCalledTimes(1);
+
+      component.stopWatchingTaskPickerSize();
+      expect(disconnect).toHaveBeenCalledTimes(2);
+    });
+
+    it('stops watching when the builder is destroyed', () => {
+      component.watchTaskPickerSize(fakeOverlay().overlay);
+      fixture.destroy();
+      expect(disconnect).toHaveBeenCalledTimes(1);
+    });
   });
 });

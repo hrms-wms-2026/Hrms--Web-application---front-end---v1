@@ -2,6 +2,7 @@ import {
   ChangeDetectionStrategy,
   ChangeDetectorRef,
   Component,
+  DestroyRef,
   ElementRef,
   computed,
   effect,
@@ -9,7 +10,7 @@ import {
   input,
   linkedSignal,
   output,
-  signal
+  signal,
 } from '@angular/core';
 import {
   AbstractControl,
@@ -18,14 +19,18 @@ import {
   FormGroup,
   ReactiveFormsModule,
   ValidationErrors,
-  Validators
+  Validators,
 } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { firstValueFrom } from 'rxjs';
 
 import { CdkDrag, CdkDragDrop, CdkDragHandle, CdkDropList } from '@angular/cdk/drag-drop';
-import { CdkConnectedOverlay, CdkOverlayOrigin, ConnectionPositionPair } from '@angular/cdk/overlay';
+import {
+  CdkConnectedOverlay,
+  CdkOverlayOrigin,
+  ConnectionPositionPair,
+} from '@angular/cdk/overlay';
 import { NotificationService } from '../../../../core/services/notification.service';
 import { ButtonComponent } from '../../../../shared/ui/button/button.component';
 import { InputComponent } from '../../../../shared/ui/input/input.component';
@@ -45,7 +50,7 @@ import {
   ChecklistTemplateTaskRequest,
   ChecklistTemplateType,
   CreateChecklistTemplateRequest,
-  UpdateChecklistTemplateRequest
+  UpdateChecklistTemplateRequest,
 } from '../../models/checklist-template.model';
 import { ChecklistTaskCategory } from '../../models/offboarding.model';
 import { ChecklistTemplateStore } from '../../state/checklist-template.store';
@@ -54,7 +59,12 @@ import { TaskApiService } from '../../../work/data-access/task-api.service';
 import { AttachmentPill } from '../../../work/ui/task-attachment-list/task-attachment-list.component';
 import { StopClickPropagationDirective } from '../../../../shared/directives/stop-click-propagation.directive';
 import { TEXT_LIMITS } from '../../../../shared/constants/text-limits';
-import { AppValidators, applyServerFieldErrors, failedSaveToast, validationMessage } from '../../../../shared/utils/validators';
+import {
+  AppValidators,
+  applyServerFieldErrors,
+  failedSaveToast,
+  validationMessage,
+} from '../../../../shared/utils/validators';
 import { CHECKLIST_LIMITS } from '../../utils/people-limits';
 
 const TASK_PLACEHOLDERS: readonly string[] = [
@@ -62,7 +72,7 @@ const TASK_PLACEHOLDERS: readonly string[] = [
   'Prepare company laptop',
   'Review company policies',
   'Schedule team orientation',
-  'Set up system access & email'
+  'Set up system access & email',
 ];
 
 /** Backend ownerType for position-resolved non-employee tasks (see ChecklistTemplateTaskInputResolver). */
@@ -102,7 +112,8 @@ export interface ChecklistTaskFormValue {
   selector: 'app-checklist-builder',
   host: { '[animate.leave]': "open() ? 'ui-popup-leave' : ''" },
   standalone: true,
-  imports: [StopClickPropagationDirective, 
+  imports: [
+    StopClickPropagationDirective,
     ReactiveFormsModule,
     ButtonComponent,
     InputComponent,
@@ -113,11 +124,11 @@ export interface ChecklistTaskFormValue {
     CdkDragHandle,
     CdkConnectedOverlay,
     CdkOverlayOrigin,
-    ChecklistTaskDetailDialogComponent
+    ChecklistTaskDetailDialogComponent,
   ],
   templateUrl: './checklist-builder.component.html',
   styleUrl: './checklist-builder.component.css',
-  changeDetection: ChangeDetectionStrategy.OnPush
+  changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ChecklistBuilderComponent {
   protected readonly validationMessage = validationMessage;
@@ -129,7 +140,7 @@ export class ChecklistBuilderComponent {
     { value: 'document_handover', label: 'Document Handover' },
     { value: 'final_settlement', label: 'Final Settlement' },
     { value: 'knowledge_handover', label: 'Knowledge Handover' },
-    { value: 'other', label: 'Other' }
+    { value: 'other', label: 'Other' },
   ];
 
   readonly open = input<boolean>(true);
@@ -145,6 +156,7 @@ export class ChecklistBuilderComponent {
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
   private readonly cdr = inject(ChangeDetectorRef);
+  private pickerResizeObserver: ResizeObserver | null = null;
   private readonly elRef = inject(ElementRef);
   private readonly legalEntityStore = inject(LegalEntityStore);
   private readonly departmentApi = inject(DepartmentApiService);
@@ -163,7 +175,7 @@ export class ChecklistBuilderComponent {
     { originX: 'start', originY: 'bottom', overlayX: 'start', overlayY: 'top', offsetY: 6 },
     { originX: 'start', originY: 'top', overlayX: 'start', overlayY: 'bottom', offsetY: -6 },
     { originX: 'end', originY: 'bottom', overlayX: 'end', overlayY: 'top', offsetY: 6 },
-    { originX: 'end', originY: 'top', overlayX: 'end', overlayY: 'bottom', offsetY: -6 }
+    { originX: 'end', originY: 'top', overlayX: 'end', overlayY: 'bottom', offsetY: -6 },
   ];
   readonly openTaskDetailIndex = signal<number | null>(null);
   readonly openAssignmentPickerIndex = signal<number | null>(null);
@@ -208,7 +220,7 @@ export class ChecklistBuilderComponent {
       return assignees;
     }
     return assignees.filter((person) =>
-      `${person.displayName} ${person.workEmail}`.toLowerCase().includes(term)
+      `${person.displayName} ${person.workEmail}`.toLowerCase().includes(term),
     );
   });
 
@@ -218,7 +230,7 @@ export class ChecklistBuilderComponent {
     scopeLevel: ['company' as ChecklistTemplateScopeLevel, Validators.required],
     departmentId: [''],
     positionId: [''],
-    tasks: this.fb.array<FormGroup>([])
+    tasks: this.fb.array<FormGroup>([]),
   });
 
   get tasksArray(): FormArray<FormGroup> {
@@ -226,6 +238,8 @@ export class ChecklistBuilderComponent {
   }
 
   constructor() {
+    inject(DestroyRef).onDestroy(() => this.stopWatchingTaskPickerSize());
+
     this.form.controls.templateType.valueChanges.pipe(takeUntilDestroyed()).subscribe(() => {
       this.cdr.markForCheck();
     });
@@ -270,7 +284,7 @@ export class ChecklistBuilderComponent {
       templateType: 'onboarding',
       scopeLevel: 'company',
       departmentId: '',
-      positionId: ''
+      positionId: '',
     });
     this.scopeLevel.set('company');
     this.applyScopeValidators('company');
@@ -306,7 +320,7 @@ export class ChecklistBuilderComponent {
         templateType: detail.templateType,
         scopeLevel: scope,
         departmentId: detail.departmentId ?? '',
-        positionId: detail.positionId ?? ''
+        positionId: detail.positionId ?? '',
       });
 
       this.tasksArray.clear();
@@ -323,8 +337,8 @@ export class ChecklistBuilderComponent {
             category: t.category ?? '',
             description: t.description ?? '',
             priority: t.priority ?? 'medium',
-            attachments: t.attachments ?? []
-          })
+            attachments: t.attachments ?? [],
+          }),
         );
       } else {
         this.addTask();
@@ -417,7 +431,7 @@ export class ChecklistBuilderComponent {
       ownerType?: ChecklistTaskOwnerType;
       category?: ChecklistTaskCategory | '' | null;
       attachments?: ChecklistTemplateTaskAttachment[] | null;
-    }
+    },
   ): void {
     let assignmentType: ChecklistTaskAssignmentType = 'unassigned';
     let assigneePositionId = '';
@@ -441,7 +455,7 @@ export class ChecklistBuilderComponent {
       originalAssignedToId: [originalAssignedToId],
       dueOffsetDays: [
         existing?.dueOffsetDays ?? 0,
-        [Validators.required, nonNegativeIntegerValidator]
+        [Validators.required, nonNegativeIntegerValidator],
       ],
       isRequired: [existing?.isRequired ?? true],
       isBypassable: [existing?.isBypassable ?? false],
@@ -450,11 +464,13 @@ export class ChecklistBuilderComponent {
       description: [existing?.description ?? ''],
       priority: [(existing?.priority ?? 'medium') as ChecklistTaskPriority],
       attachments: [
-        (existing?.attachments ?? []).map(
-          (file): AttachmentPill => ({ fileId: file.fileId, name: file.fileName, sizeBytes: file.fileSizeBytes })
-        )
+        (existing?.attachments ?? []).map((file): AttachmentPill => ({
+          fileId: file.fileId,
+          name: file.fileName,
+          sizeBytes: file.fileSizeBytes,
+        })),
       ],
-      pendingFileIds: [[] as string[]]
+      pendingFileIds: [[] as string[]],
     });
 
     this.tasksArray.push(taskForm);
@@ -463,7 +479,8 @@ export class ChecklistBuilderComponent {
 
   removeTask(index: number): void {
     if (this.tasksArray.length > 1) {
-      for (const fileId of (this.tasksArray.at(index).value as Partial<ChecklistTaskFormValue>).pendingFileIds ?? []) {
+      for (const fileId of (this.tasksArray.at(index).value as Partial<ChecklistTaskFormValue>)
+        .pendingFileIds ?? []) {
         firstValueFrom(this.taskApi.deletePendingFile(fileId)).catch(() => undefined);
       }
       this.tasksArray.removeAt(index);
@@ -489,7 +506,9 @@ export class ChecklistBuilderComponent {
     if (type === 'employee') return 'New employee';
     if (type !== 'company_position') return '';
     const position = this.assignmentPositionLabel(taskGroup);
-    const hasEmployee = !!(taskGroup.value.selectedAssigneeUserId || taskGroup.value.originalAssignedToId);
+    const hasEmployee = !!(
+      taskGroup.value.selectedAssigneeUserId || taskGroup.value.originalAssignedToId
+    );
     return hasEmployee ? `${position} · ${this.assignmentEmployeeLabel(taskGroup)}` : position;
   }
 
@@ -538,7 +557,9 @@ export class ChecklistBuilderComponent {
 
   focusTaskTitle(index: number): void {
     const el = this.elRef.nativeElement as HTMLElement;
-    const inputs = el.querySelectorAll<HTMLInputElement>('.cb-task-row .cb-task-list__col-title input');
+    const inputs = el.querySelectorAll<HTMLInputElement>(
+      '.cb-task-row .cb-task-list__col-title input',
+    );
     if (inputs && inputs[index]) {
       inputs[index].focus();
     }
@@ -612,11 +633,11 @@ export class ChecklistBuilderComponent {
     const val = this.form.value;
     const scope = this.scopeLevel();
 
-    const deptId = scope === 'department' || scope === 'position' ? (val.departmentId || null) : null;
-    const posId = scope === 'position' ? (val.positionId || null) : null;
+    const deptId = scope === 'department' || scope === 'position' ? val.departmentId || null : null;
+    const posId = scope === 'position' ? val.positionId || null : null;
 
     const tasksPayload: ChecklistTemplateTaskRequest[] = this.tasksArray.controls.map((grp, idx) =>
-      this.mapTaskFormToRequest(grp.value as ChecklistTaskFormValue, idx)
+      this.mapTaskFormToRequest(grp.value as ChecklistTaskFormValue, idx),
     );
 
     let success: boolean;
@@ -625,7 +646,7 @@ export class ChecklistBuilderComponent {
         name: val.name!,
         departmentId: deptId,
         positionId: posId,
-        tasks: tasksPayload
+        tasks: tasksPayload,
       };
       success = await this.store.updateTemplate(this.templateId()!, updatePayload);
       if (success) {
@@ -640,7 +661,7 @@ export class ChecklistBuilderComponent {
         legalEntityId: company.id,
         departmentId: deptId,
         positionId: posId,
-        tasks: tasksPayload
+        tasks: tasksPayload,
       };
       success = await this.store.createTemplate(createPayload);
       if (success) {
@@ -710,13 +731,13 @@ export class ChecklistBuilderComponent {
   }
 
   private taskDetailsPayload(
-    value: ChecklistTaskFormValue
+    value: ChecklistTaskFormValue,
   ): Pick<ChecklistTemplateTaskRequest, 'description' | 'priority' | 'attachmentFileIds'> {
     const description = value.description?.trim() ? value.description : null;
     return {
       description,
       priority: value.priority || 'medium',
-      attachmentFileIds: (value.attachments ?? []).map((file) => file.fileId)
+      attachmentFileIds: (value.attachments ?? []).map((file) => file.fileId),
     };
   }
 
@@ -728,14 +749,20 @@ export class ChecklistBuilderComponent {
       const originalAssignedToId = grp.get('originalAssignedToId')?.value;
       const missingAssignment = assignmentType === 'unassigned';
       const missingAssignee =
-        assignmentType === 'company_position' && !assigneePositionId?.value && !originalAssignedToId;
+        assignmentType === 'company_position' &&
+        !assigneePositionId?.value &&
+        !originalAssignedToId;
 
       if (missingAssignment || missingAssignee) {
         assigneePositionId?.setErrors({ required: true });
       } else if (assigneePositionId?.hasError('required')) {
         assigneePositionId.setErrors(null);
       }
-      if (assignmentType === 'company_position' && assigneePositionId?.value && !selectedAssigneeUserId) {
+      if (
+        assignmentType === 'company_position' &&
+        assigneePositionId?.value &&
+        !selectedAssigneeUserId
+      ) {
         grp.get('selectedAssigneeUserId')?.setErrors(null);
       }
     }
@@ -753,8 +780,32 @@ export class ChecklistBuilderComponent {
     return (
       this.openAssignmentPickerIndex() === index ||
       this.openPositionPickerIndex() === index ||
-      (this.openEmployeePickerIndex() === index && !!this.tasksArray.at(index)?.value.assigneePositionId)
+      (this.openEmployeePickerIndex() === index &&
+        !!this.tasksArray.at(index)?.value.assigneePositionId)
     );
+  }
+
+  /**
+   * The task picker stays in one overlay while it moves from "Assign task to" to the taller
+   * position and employee lists, and those lists load after it opens. CDK only picks a position
+   * when the overlay attaches, so a picker placed below a row near the bottom of the screen would
+   * grow past the viewport. Re-run the positioning whenever the panel changes size so it flips
+   * above the row or is pushed back on screen instead of being cut off.
+   */
+  watchTaskPickerSize(overlay: CdkConnectedOverlay): void {
+    this.stopWatchingTaskPickerSize();
+    if (typeof ResizeObserver === 'undefined') {
+      return;
+    }
+    const overlayRef = overlay.overlayRef;
+    const observer = new ResizeObserver(() => overlayRef.updatePosition());
+    observer.observe(overlayRef.overlayElement);
+    this.pickerResizeObserver = observer;
+  }
+
+  stopWatchingTaskPickerSize(): void {
+    this.pickerResizeObserver?.disconnect();
+    this.pickerResizeObserver = null;
   }
 
   closeTaskPickers(): void {
@@ -837,16 +888,22 @@ export class ChecklistBuilderComponent {
     if (!positionId) {
       return '';
     }
-    return this.assigneePositions().find((pos) => pos.value === positionId)?.label ?? 'Selected position';
+    return (
+      this.assigneePositions().find((pos) => pos.value === positionId)?.label ?? 'Selected position'
+    );
   }
 
   assignmentEmployeeLabel(taskGroup: FormGroup): string {
-    const userId = taskGroup.get('selectedAssigneeUserId')?.value || taskGroup.get('originalAssignedToId')?.value;
+    const userId =
+      taskGroup.get('selectedAssigneeUserId')?.value ||
+      taskGroup.get('originalAssignedToId')?.value;
     const positionId = taskGroup.get('assigneePositionId')?.value;
     if (!userId) {
       return '';
     }
-    const match = positionId ? (this.assigneesByPosition()[positionId] ?? []).find((person) => person.userId === userId) : null;
+    const match = positionId
+      ? (this.assigneesByPosition()[positionId] ?? []).find((person) => person.userId === userId)
+      : null;
     return match?.displayName ?? 'Selected employee';
   }
 
@@ -876,13 +933,20 @@ export class ChecklistBuilderComponent {
 
   private async ensureAssigneesLoaded(positionId: string): Promise<void> {
     const companyId = this.selectedCompanyId();
-    if (!companyId || !positionId || this.assigneesByPosition()[positionId] || this.isLoadingAssignees(positionId)) {
+    if (
+      !companyId ||
+      !positionId ||
+      this.assigneesByPosition()[positionId] ||
+      this.isLoadingAssignees(positionId)
+    ) {
       return;
     }
     this.loadingAssigneesByPosition.update((state) => ({ ...state, [positionId]: true }));
     this.cdr.markForCheck();
     try {
-      const assignees = await firstValueFrom(this.peopleApi.getChecklistAssignees(companyId, positionId));
+      const assignees = await firstValueFrom(
+        this.peopleApi.getChecklistAssignees(companyId, positionId),
+      );
       this.assigneesByPosition.update((state) => ({ ...state, [positionId]: assignees }));
     } catch {
       this.assigneesByPosition.update((state) => ({ ...state, [positionId]: [] }));
@@ -913,7 +977,9 @@ export class ChecklistBuilderComponent {
     this.loadingDepartments.set(true);
     this.cdr.markForCheck();
     try {
-      const page = await firstValueFrom(this.departmentApi.listFlat(companyId, { includeInactive: false }));
+      const page = await firstValueFrom(
+        this.departmentApi.listFlat(companyId, { includeInactive: false }),
+      );
       this.departments.set(page.items.map((d) => ({ value: d.id, label: d.name })));
     } catch {
       this.departments.set([]);
@@ -928,7 +994,7 @@ export class ChecklistBuilderComponent {
     this.cdr.markForCheck();
     try {
       const page = await firstValueFrom(
-        this.positionApi.listFlat(companyId, { departmentId, includeInactive: false })
+        this.positionApi.listFlat(companyId, { departmentId, includeInactive: false }),
       );
       this.positions.set(page.items.map((p) => ({ value: p.id, label: p.name })));
     } catch {
@@ -944,7 +1010,7 @@ export class ChecklistBuilderComponent {
     this.cdr.markForCheck();
     try {
       const page = await firstValueFrom(
-        this.positionApi.listFlat(companyId, { includeInactive: false })
+        this.positionApi.listFlat(companyId, { includeInactive: false }),
       );
       this.assigneePositions.set(page.items.map((p) => ({ value: p.id, label: p.name })));
     } catch {
