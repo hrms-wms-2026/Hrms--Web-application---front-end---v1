@@ -1,6 +1,7 @@
 import { Component, OnDestroy, effect, inject, signal, untracked } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { Observable, firstValueFrom, merge } from 'rxjs';
+import { Router } from '@angular/router';
+import { merge } from 'rxjs';
 import { AuthStore } from '../../../../core/auth/state/auth.store';
 import { ClockService } from '../../../../core/clock/clock.service';
 import { PermissionService } from '../../../../core/auth/state/permission.service';
@@ -12,12 +13,7 @@ import { NotificationItem } from '../../../../core/services/notification-api.ser
 import { NotificationNavigationService } from '../../../../core/services/notification-navigation.service';
 import { InitialRouteReadyService } from '../../../../core/startup/initial-route-ready.service';
 import { PopoverComponent } from '../../../../shared/ui/popover/popover.component';
-import { WorkApprovalsApiService } from '../../../../modules/work/data-access/work-approvals-api.service';
-import {
-  NotificationDecisionState,
-  NotificationDropdownComponent,
-  isInvitationNotification,
-} from './notification-dropdown/notification-dropdown.component';
+import { NotificationDropdownComponent } from './notification-dropdown/notification-dropdown.component';
 
 /** Unread-count poll while the live connection is down: the only way new notifications show up. */
 export const BELL_POLL_OFFLINE_MS = 60_000;
@@ -29,7 +25,13 @@ export const BELL_POLL_LIVE_MS = 5 * 60_000;
   standalone: true,
   imports: [PopoverComponent, NotificationDropdownComponent],
   template: `
-    <app-popover [open]="isOpen()" ariaLabel="Notifications" (closed)="close()">
+    <app-popover
+      [open]="isOpen()"
+      [flush]="true"
+      ariaLabel="Notifications"
+      panelRole="dialog"
+      (closed)="close()"
+    >
       <button
         type="button"
         popover-trigger
@@ -66,12 +68,11 @@ export const BELL_POLL_LIVE_MS = 5 * 60_000;
       <div popover-panel>
         <app-notification-dropdown
           [items]="store.items()"
-          [pendingIds]="pendingDecisionIds()"
-          [decisions]="decisions()"
           (itemClicked)="onItemClicked($event)"
-          (approveClicked)="onApprove($event)"
-          (rejectClicked)="onReject($event)"
           (markAllRead)="onMarkAllRead()"
+          (closeRequested)="close()"
+          (settingsRequested)="onSettingsRequested()"
+          (viewAllRequested)="onViewAllRequested()"
         />
       </div>
     </app-popover>
@@ -124,12 +125,10 @@ export class NotificationBellComponent implements OnDestroy {
   private readonly permissionService = inject(PermissionService);
   private readonly trayPresence = inject(TrayPresenceStore);
   private readonly authStore = inject(AuthStore);
-  private readonly workApprovalsApi = inject(WorkApprovalsApiService);
+  private readonly router = inject(Router);
   private readonly initialRouteReady = inject(InitialRouteReadyService);
 
   protected readonly isOpen = signal(false);
-  protected readonly pendingDecisionIds = signal<ReadonlySet<string>>(new Set());
-  protected readonly decisions = signal<ReadonlyMap<string, NotificationDecisionState>>(new Map());
   private readonly clock = inject(ClockService);
   private readonly realtime = inject(InboxRealtimeService);
   private stopPoll: (() => void) | null = null;
@@ -187,15 +186,8 @@ export class NotificationBellComponent implements OnDestroy {
       if (tenantWorkspaceReady(this.authStore, this.permissionService, this.trayPresence)) {
         this.startPolling();
       }
-      void this.openAndClear();
+      void this.store.loadMine();
     }
-  }
-
-  // Opening the panel is the "I've seen these" signal - clear the unread badge
-  // right away instead of waiting for a separate "Mark all read" click.
-  private async openAndClear(): Promise<void> {
-    await this.store.loadMine();
-    await this.store.markAllRead();
   }
 
   close(): void {
@@ -212,41 +204,13 @@ export class NotificationBellComponent implements OnDestroy {
     await this.store.markAllRead();
   }
 
-  async onApprove(item: NotificationItem): Promise<void> {
-    const call = isInvitationNotification(item)
-      ? () => this.workApprovalsApi.acceptObjectiveInvitation(item.relatedEntityId!)
-      : () => this.workApprovalsApi.approveWorkApproval(item.relatedEntityId!);
-    await this.decide(item, call, 'approved');
+  async onSettingsRequested(): Promise<void> {
+    this.close();
+    await this.router.navigate(['/settings/notifications']);
   }
 
-  async onReject(item: NotificationItem): Promise<void> {
-    const call = isInvitationNotification(item)
-      ? () => this.workApprovalsApi.rejectObjectiveInvitation(item.relatedEntityId!)
-      : () => this.workApprovalsApi.rejectWorkApproval(item.relatedEntityId!);
-    await this.decide(item, call, 'rejected');
-  }
-
-  private async decide(
-    item: NotificationItem,
-    call: () => Observable<unknown>,
-    successState: NotificationDecisionState,
-  ): Promise<void> {
-    if (!item.relatedEntityId || this.pendingDecisionIds().has(item.id)) return;
-
-    this.pendingDecisionIds.update((ids) => new Set(ids).add(item.id));
-    try {
-      await firstValueFrom(call());
-      this.decisions.update((map) => new Map(map).set(item.id, successState));
-      if (!item.isRead) await this.store.markRead(item.id);
-    } catch {
-      // Already decided/cancelled by someone else, or no longer the approver - surface it inline.
-      this.decisions.update((map) => new Map(map).set(item.id, 'error'));
-    } finally {
-      this.pendingDecisionIds.update((ids) => {
-        const next = new Set(ids);
-        next.delete(item.id);
-        return next;
-      });
-    }
+  async onViewAllRequested(): Promise<void> {
+    this.close();
+    await this.router.navigate(['/inbox']);
   }
 }

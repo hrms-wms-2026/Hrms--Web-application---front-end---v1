@@ -107,7 +107,7 @@
     max-height: calc(100dvh - 5rem);
     overflow-y: auto;
   }
-  :host ::ng-deep .top-navbar__right :is(.help-menu__panel, .notification-dropdown) {
+  :host ::ng-deep .top-navbar__right :is(.help-menu__panel, .notification-drawer) {
     width: auto;
     max-width: none;
   }
