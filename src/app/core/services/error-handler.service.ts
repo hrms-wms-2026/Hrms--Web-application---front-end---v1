@@ -320,7 +320,8 @@ export class ErrorHandlerService {
     return toSafeErrorMessage(err, fallbackMessage);
   }
 
-  handle(error: HttpErrorResponse): void {
+  /** `reference`: the request's correlation id; shown on the banner so the user can quote it to support. */
+  handle(error: HttpErrorResponse, reference?: string): void {
     const key = error.status === 0 ? 0 : error.status;
     const action = ERROR_TAXONOMY[key] ?? DEFAULT_ACTION;
     const apiError = toApiError(error, action.userMessage);
@@ -335,10 +336,11 @@ export class ErrorHandlerService {
     if (action.behaviour !== 'banner') return;
     // The offline banner already explains a failed request; a toast per poll would only add noise.
     if (apiError.kind === 'network' && !this.network.online()) return;
-    this.notify.error(this.toastText(apiError));
+    this.notify.error(this.toastText(apiError, reference), reference);
   }
 
-  private toastText(apiError: ReturnType<typeof toApiError>): string {
+  /** `reference`: shown on the toast on its own (with a copy button), so it is not repeated in the text. */
+  private toastText(apiError: ReturnType<typeof toApiError>, reference?: string): string {
     if (apiError.kind === 'rate-limited' && apiError.retryAfterSeconds !== null) {
       const seconds = apiError.retryAfterSeconds;
       const wait =
@@ -348,7 +350,7 @@ export class ErrorHandlerService {
       return `Too many requests. Please wait ${wait} and try again.`;
     }
     // Server errors carry the request's correlation id so support can find it in the backend logs.
-    if (apiError.kind === 'server' && apiError.correlationId) {
+    if (!reference && apiError.kind === 'server' && apiError.correlationId) {
       return `${apiError.message} Reference: ${apiError.correlationId}`;
     }
     return apiError.message;
