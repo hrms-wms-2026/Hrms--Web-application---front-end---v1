@@ -1,6 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 import { of } from 'rxjs';
-import { vi } from 'vitest';
+import { Mock, MockInstance, vi } from 'vitest';
 import { PeopleApiService } from '../../../people/data-access/people-api.service';
 import { CalendarEventResponse } from '../../models/calendar-event.model';
 import {
@@ -8,6 +8,7 @@ import {
   PlannerWorkWindow,
 } from '../../../work/planner/models/planner.models';
 import { PlannerDragService } from '../../state/planner-drag.service';
+import { NotificationService } from '../../../../core/services/notification.service';
 import { CalendarHourGridComponent } from './calendar-hour-grid.component';
 
 /** Planner = Calendar (2026-10-27 design, sections 4.3-4.5): blocks, bands, overlap and pointer drag in the hour grid. */
@@ -307,6 +308,151 @@ describe('CalendarHourGridComponent planner layer', () => {
       date: TODAY,
       startMinutes: 600,
       endMinutes: 660,
+    });
+  });
+
+  describe('while a block is dragged', () => {
+    const TOMORROW = '2026-11-03';
+    let move: Mock<
+      (e: { blockId: string; date: string; startMinutes: number; endMinutes: number }) => void
+    >;
+    let warning: MockInstance<(message: string) => void>;
+
+    beforeEach(() => {
+      move = vi.fn();
+      fixture.componentInstance.blockMove.subscribe(move);
+      warning = vi.spyOn(TestBed.inject(NotificationService), 'warning');
+      fixture.componentRef.setInput('days', [PAST, TODAY, TOMORROW]);
+      fixture.componentRef.setInput('editableDates', new Set([TODAY, TOMORROW]));
+    });
+
+    function press(x: number, y: number): void {
+      q('[data-testid="planner-block"]')!.dispatchEvent(ptr('pointerdown', x, y));
+    }
+    function dragTo(x: number, y: number): void {
+      document.dispatchEvent(ptr('pointermove', x, y));
+      fixture.detectChanges();
+    }
+
+    it('the block follows the pointer and the landing box shows its new time', () => {
+      render({ [TODAY]: [block('a', TODAY, '09:00', '10:00')] });
+
+      press(150, 560);
+      dragTo(255, 622);
+
+      const el = q('[data-testid="planner-block"]')!;
+      expect(el.getAttribute('data-lifted')).toBe('true');
+      expect(el.style.transform).toBe('translate(105px, 62px)');
+      expect(
+        q(`[data-date="${TOMORROW}"] [data-testid="planner-drop-times"]`)!.textContent!.trim(),
+      ).toBe('10:00–11:00');
+
+      document.dispatchEvent(ptr('pointerup', 255, 622));
+      fixture.detectChanges();
+      expect(q('[data-testid="planner-block"]')!.style.transform).toBe('');
+      expect(q('[data-testid="planner-drop-times"]')).toBeNull();
+      expect(move).toHaveBeenCalledWith({
+        blockId: 'a',
+        date: TOMORROW,
+        startMinutes: 600,
+        endMinutes: 660,
+      });
+    });
+
+    it('a tiny wobble does not lift the block', () => {
+      render({ [TODAY]: [block('a', TODAY, '09:00', '10:00')] });
+
+      press(150, 560);
+      dragTo(152, 561);
+
+      expect(q('[data-lifted]')).toBeNull();
+      document.dispatchEvent(ptr('pointerup', 152, 561));
+    });
+
+    it('Escape cancels a move, and the release after it does nothing', () => {
+      const behind = vi.fn();
+      document.addEventListener('keydown', behind);
+      render({ [TODAY]: [block('a', TODAY, '09:00', '10:00')] });
+
+      press(150, 560);
+      dragTo(150, 620);
+      document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+      fixture.detectChanges();
+      expect(q('[data-lifted]')).toBeNull();
+      expect(q('[data-testid="planner-drop-preview"]')).toBeNull();
+      dragTo(150, 700);
+      document.dispatchEvent(ptr('pointerup', 150, 700));
+      document.removeEventListener('keydown', behind);
+
+      expect(move).not.toHaveBeenCalled();
+      expect(warning).not.toHaveBeenCalled();
+      expect(behind).not.toHaveBeenCalled();
+    });
+
+    it('Escape cancels a resize', () => {
+      render({ [TODAY]: [block('a', TODAY, '09:00', '10:00')] });
+
+      q('[data-testid="planner-block-resize"]')!.dispatchEvent(ptr('pointerdown', 150, 600));
+      dragTo(150, 660);
+      expect(q('[data-testid="planner-drop-times"]')!.textContent!.trim()).toBe('09:00–11:00');
+      document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+      document.dispatchEvent(ptr('pointerup', 150, 660));
+
+      expect(move).not.toHaveBeenCalled();
+    });
+
+    it('a drop on another block is refused and says which one', () => {
+      render({
+        [TODAY]: [block('a', TODAY, '09:00', '10:00'), block('b', TODAY, '13:00', '14:00')],
+      });
+
+      press(150, 560);
+      dragTo(150, 800);
+      expect(q('[data-testid="planner-drop-times"]')!.textContent).toContain('Taken');
+      document.dispatchEvent(ptr('pointerup', 150, 800));
+
+      expect(move).not.toHaveBeenCalled();
+      expect(warning).toHaveBeenCalledWith('“Block b” is already planned at 13:00–14:00.');
+    });
+
+    it('brought back to where it was, it saves nothing', () => {
+      render({ [TODAY]: [block('a', TODAY, '09:00', '10:00')] });
+
+      press(150, 560);
+      dragTo(150, 700);
+      dragTo(150, 560);
+      document.dispatchEvent(ptr('pointerup', 150, 560));
+
+      expect(move).not.toHaveBeenCalled();
+      expect(warning).not.toHaveBeenCalled();
+    });
+
+    describe('onto a day that cannot be planned', () => {
+      beforeEach(() => {
+        vi.useFakeTimers({ toFake: ['Date'] });
+        vi.setSystemTime(new Date(`${TODAY}T10:00:00Z`));
+        fixture.destroy();
+        fixture = TestBed.createComponent(CalendarHourGridComponent);
+        fixture.componentInstance.blockMove.subscribe(move);
+        fixture.componentRef.setInput('days', [PAST, TODAY, TOMORROW]);
+        fixture.componentRef.setInput('timezone', 'UTC');
+        fixture.componentRef.setInput('editableDates', new Set([TODAY]));
+      });
+      afterEach(() => vi.useRealTimers());
+
+      it.each([
+        [50, "Past days can't be changed."],
+        [250, 'You can plan up to 28 days ahead.'],
+      ])('at x %i it says: %s', (x, message) => {
+        render({ [TODAY]: [block('a', TODAY, '09:00', '10:00')] });
+
+        press(150, 560);
+        dragTo(x, 620);
+        document.dispatchEvent(ptr('pointerup', x, 620));
+
+        expect(move).not.toHaveBeenCalled();
+        expect(warning).toHaveBeenCalledWith(message);
+      });
     });
   });
 
