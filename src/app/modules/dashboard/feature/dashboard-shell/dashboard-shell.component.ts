@@ -401,7 +401,9 @@ export class DashboardShellComponent implements OnInit {
       const signature = `${acceptedLoadRevision}:${[...requiredIds].sort().join('|')}`;
       if (signature === this.preparedRevealSignature) return;
 
-      const nextGeneration = this.initialReveal.prepare(requiredIds);
+      // Coming back with remembered data: show those cards now instead of waiting for the slowest one.
+      const hasContentAlready = widgets.some((widget) => widget.dataState.cached);
+      const nextGeneration = this.initialReveal.prepare(requiredIds, !hasContentAlready);
       void this.componentLoader.preload(widgets.map((widget) => widget.widgetKey));
       this.preparedRevealSignature = signature;
       this.initialRevealGeneration.set(nextGeneration);

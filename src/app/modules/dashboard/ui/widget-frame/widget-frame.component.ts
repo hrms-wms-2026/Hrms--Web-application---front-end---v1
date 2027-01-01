@@ -99,6 +99,23 @@ import { WidgetLazySkeletonComponent } from '../widget-lazy-skeleton/widget-lazy
               <app-unsupported-widget [title]="widget().title" />
             </div>
           }
+          @if (cachedNotice(); as notice) {
+            <div
+              class="dash-cached-notice"
+              [class.dash-cached-notice--updating]="notice === 'updating'"
+              role="status"
+              data-testid="widget-cached-notice"
+            >
+              @if (notice === 'updating') {
+                Updating…
+              } @else {
+                Couldn't update.
+                <button type="button" data-testid="widget-cached-retry" (click)="retryCached()">
+                  Retry
+                </button>
+              }
+            </div>
+          }
           @if (showInitialSkeleton()) {
             <div
               class="dash-initial-skeleton h-full w-full"
@@ -232,6 +249,13 @@ export class WidgetFrameComponent {
     () => this.coordinatedRevealActive() || this.widget().dataState.status !== 'loading',
   );
 
+  /** What to say over a card that is showing a remembered copy; null once the server has answered. */
+  protected readonly cachedNotice = computed<'updating' | 'failed' | null>(() => {
+    const state = this.dataStore.state();
+    if (!state.cached || this.editing() || this.hideLiveContent()) return null;
+    return state.status === 'error' ? 'failed' : 'updating';
+  });
+
   /** Coordinated first reveal, or the legacy per-frame lazy/data skeleton when the switch is off. */
   protected readonly showInitialSkeleton = computed(() => {
     if (this.coordinatedRevealActive()) return this.coordinatedSkeletonVisible();
@@ -259,6 +283,10 @@ export class WidgetFrameComponent {
     return e !== null && this.failedEntry() === e;
   });
 
+  protected retryCached(): void {
+    this.dataStore.refresh();
+  }
+
   private boundId: string | null = null;
   private boundState: unknown = null;
   private boundData: unknown = null;
@@ -281,7 +309,9 @@ export class WidgetFrameComponent {
       if (
         entry.initialReadiness === 'frame' &&
         this.component() !== null &&
-        (widget.dataState.status === 'success' || widget.dataState.status === 'error')
+        (widget.dataState.status === 'success' ||
+          widget.dataState.status === 'error' ||
+          widget.dataState.cached)
       ) {
         this.initialReady.settle();
       }

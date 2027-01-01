@@ -75,6 +75,55 @@ describe('WidgetFrameComponent', () => {
     vi.useRealTimers();
   });
 
+  describe('with a remembered copy', () => {
+    const notice = (el: HTMLElement) => el.querySelector('[data-testid="widget-cached-notice"]');
+    const cached = (status: 'loading' | 'error') =>
+      widget({ dataState: { status, fetchedAt: null, error: null, cached: true } });
+
+    it('says the card is updating while the server is asked again', async () => {
+      registry['fake'] = { load: fake };
+      const fixture = await setup(cached('loading'));
+      expect(notice(fixture.nativeElement)?.textContent).toContain('Updating');
+    });
+
+    it('says the update failed and Retry fetches the card again', async () => {
+      registry['fake'] = { load: fake };
+      const fixture = await setup(cached('error'));
+      const el = fixture.nativeElement as HTMLElement;
+      const answer = new Subject<WidgetDataResponse>();
+      const api = TestBed.inject(DashboardLayoutApiService);
+      vi.mocked(api.widgetData).mockReturnValue(answer);
+      expect(notice(el)?.textContent).toContain("Couldn't update");
+
+      el.querySelector<HTMLButtonElement>('[data-testid="widget-cached-retry"]')!.click();
+      fixture.detectChanges();
+      expect(notice(el)?.textContent).toContain('Updating');
+
+      answer.next({ instanceId: 'w1', status: 'success', fetchedAt: 'now', payload: 'new' });
+      fixture.detectChanges();
+      expect(notice(el)).toBeNull();
+    });
+
+    it('still says so when Retry is answered with an error status', async () => {
+      registry['fake'] = { load: fake };
+      const fixture = await setup(cached('error'));
+      const el = fixture.nativeElement as HTMLElement;
+      const answer = new Subject<WidgetDataResponse>();
+      vi.mocked(TestBed.inject(DashboardLayoutApiService).widgetData).mockReturnValue(answer);
+
+      el.querySelector<HTMLButtonElement>('[data-testid="widget-cached-retry"]')!.click();
+      answer.next({ instanceId: 'w1', status: 'error', fetchedAt: null, payload: null });
+      fixture.detectChanges();
+      expect(notice(el)?.textContent).toContain("Couldn't update");
+    });
+
+    it('says nothing about data that came from the server', async () => {
+      registry['fake'] = { load: fake };
+      const fixture = await setup(widget());
+      expect(notice(fixture.nativeElement)).toBeNull();
+    });
+  });
+
   it('renders_registered_component_with_inputs', async () => {
     registry['fake'] = { load: fake, inputs: { flag: true } };
     const fixture = await setup(widget());

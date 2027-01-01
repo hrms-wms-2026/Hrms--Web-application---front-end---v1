@@ -37,6 +37,17 @@ describe('DashboardInitialRevealCoordinator', () => {
     vi.unstubAllGlobals();
   });
 
+  it('shows each card as soon as it is ready when it is not a joint reveal', () => {
+    const generation = coordinator.prepare(['remembered', 'slow'], false);
+    coordinator.settle('remembered', generation);
+    coordinator.begin(generation);
+
+    expect(coordinator.isSkeletonVisible('remembered', generation)).toBe(false);
+    expect(coordinator.isSkeletonVisible('slow', generation)).toBe(true);
+    coordinator.settle('slow', generation);
+    expect(coordinator.isSkeletonVisible('slow', generation)).toBe(false);
+  });
+
   it('marks preparation and an immediate all-settled release', () => {
     const mark = vi.fn();
     const measure = vi.fn();

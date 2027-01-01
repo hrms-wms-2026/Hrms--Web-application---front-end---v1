@@ -10,6 +10,7 @@ import { authInterceptor } from './core/interceptors/auth.interceptor';
 import { correlationInterceptor } from './core/interceptors/correlation.interceptor';
 import { csrfInterceptor } from './core/interceptors/csrf.interceptor';
 import { errorInterceptor } from './core/interceptors/error.interceptor';
+import { serverChangesInterceptor } from './core/interceptors/server-changes.interceptor';
 
 export const appConfig: ApplicationConfig = {
   providers: [
@@ -19,14 +20,21 @@ export const appConfig: ApplicationConfig = {
     provideRouter(
       routes,
       withInMemoryScrolling({ scrollPositionRestoration: 'enabled', anchorScrolling: 'enabled' }),
-      withRouterConfig({ paramsInheritanceStrategy: 'always' })
+      withRouterConfig({ paramsInheritanceStrategy: 'always' }),
     ),
     provideHttpClient(
-      withInterceptors([tenantHeaderInterceptor, authInterceptor, correlationInterceptor, csrfInterceptor, errorInterceptor])
+      withInterceptors([
+        serverChangesInterceptor,
+        tenantHeaderInterceptor,
+        authInterceptor,
+        correlationInterceptor,
+        csrfInterceptor,
+        errorInterceptor,
+      ]),
     ),
     {
       provide: APP_RUNTIME_CONFIG,
       useValue: appRuntimeConfig,
-    }
-  ]
+    },
+  ],
 };

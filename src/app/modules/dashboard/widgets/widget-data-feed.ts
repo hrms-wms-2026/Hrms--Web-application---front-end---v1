@@ -12,7 +12,8 @@ export interface WidgetDataFeedHandlers<T> {
 }
 
 export interface WidgetDataFeed {
-  /** First load: takes the bootstrap payload when the frame has a successful one, else fetch(). */
+  /** First load: takes the dashboard's payload when the frame has one, waits for it while the dashboard is still
+   * loading it (asking again here would fetch the same data twice), else fetch(). */
   start(): void;
   /** Later loads (polls, visibility, retry): through ctx.refresh() when the first load came from the
    * bootstrap, else fetch(). A failed refresh falls back to fetch(), reproducing today's error handling. */
@@ -33,18 +34,32 @@ export function injectWidgetDataFeed<T>(handlers: WidgetDataFeedHandlers<T>): Wi
       if (!awaitingRefresh || state.status === 'loading') return;
       untracked(() => {
         awaitingRefresh = false;
-        if (state.status === 'success' && data != null) handlers.apply(data);
-        else handlers.fetch();
+        if (state.status === 'success' && data != null) {
+          viaContext = true;
+          handlers.apply(data);
+        } else if (state.cached && data != null) {
+          // The refresh of a remembered copy failed. The frame says so and offers Retry; keep listening for it.
+          awaitingRefresh = true;
+          handlers.apply(data);
+        } else {
+          handlers.fetch();
+        }
       });
     });
   }
 
   return {
     start(): void {
+      const state = ctx?.state();
       const data = ctx?.data();
-      if (ctx && ctx.state().status === 'success' && data != null) {
+      if (state?.status === 'success' && data != null) {
         viaContext = true;
         handlers.apply(data);
+      } else if (state?.status === 'loading' || (state?.cached && data != null)) {
+        viaContext = true;
+        awaitingRefresh = true;
+        if (data != null) handlers.apply(data);
+        if (state.status === 'loading') handlers.refreshing?.();
       } else {
         handlers.fetch();
       }
@@ -57,6 +72,6 @@ export function injectWidgetDataFeed<T>(handlers: WidgetDataFeedHandlers<T>): Wi
       awaitingRefresh = true;
       handlers.refreshing?.();
       ctx.refresh();
-    }
+    },
   };
 }

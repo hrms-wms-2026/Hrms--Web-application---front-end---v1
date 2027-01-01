@@ -21,6 +21,9 @@ export interface WidgetDataState {
   status: 'success' | 'error' | 'not_loaded' | 'client' | 'loading';
   fetchedAt: string | null;
   error: string | null;
+  /** The data beside this state is a remembered copy the server has not confirmed yet ('loading' while it is being
+   * refreshed, 'error' when that refresh failed). Absent on anything that came from the server. */
+  cached?: true;
 }
 
 export interface GridSpec {

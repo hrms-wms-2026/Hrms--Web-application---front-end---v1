@@ -30,6 +30,7 @@ export class DashboardInitialRevealCoordinator {
   private readonly _generation = signal(0);
   private readonly _unresolvedIds = signal<ReadonlySet<string>>(new Set());
   private requiredIds = new Set<string>();
+  private revealTogether = true;
   private deadline: ReturnType<typeof setTimeout> | null = null;
   private cancelRelease: (() => void) | null = null;
   private readonly scheduleFrame = inject(DASHBOARD_REVEAL_FRAME_SCHEDULER);
@@ -42,12 +43,17 @@ export class DashboardInitialRevealCoordinator {
     inject(DestroyRef).onDestroy(() => this.clearTimers());
   }
 
-  prepare(requiredIds: readonly string[]): number {
+  /**
+   * `together` (the normal first load) holds every card back until all are ready or the time limit passes. When some
+   * cards already have content to show (coming back to the dashboard), each card appears as soon as it is ready.
+   */
+  prepare(requiredIds: readonly string[], together = true): number {
     this.clearDeadline();
     this.clearRelease();
     const generation = this._generation() + 1;
     this._generation.set(generation);
     this.requiredIds = new Set(requiredIds);
+    this.revealTogether = together;
     this._unresolvedIds.set(new Set(this.requiredIds));
     this._phase.set('prepared');
     markDashboard(DashboardPerformanceMarks.revealPrepared);
@@ -62,6 +68,11 @@ export class DashboardInitialRevealCoordinator {
     if (this._unresolvedIds().size === 0) {
       this._phase.set('waiting');
       this.scheduleRelease(generation);
+      return;
+    }
+    if (!this.revealTogether) {
+      this._phase.set('timedOut');
+      this.markReleased();
       return;
     }
     this._phase.set('waiting');
