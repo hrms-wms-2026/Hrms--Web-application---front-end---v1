@@ -51,12 +51,14 @@ export function loadResource<P, T>(options: {
     });
   });
 
+  // Read by itself, so that whoever shows the answer is not told of a reload that brought nothing new.
+  const value = computed(() => state().value);
   return {
-    value: computed(() => state().value),
+    value,
     error: computed(() => state().error),
     isLoading: computed(() => state().loading),
     hasValue(): this is LoadResource<Exclude<T | undefined, undefined>> {
-      return state().value !== undefined;
+      return value() !== undefined;
     },
     reload: () => reloads.update((n) => n + 1),
   };

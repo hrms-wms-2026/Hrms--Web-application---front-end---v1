@@ -100,6 +100,35 @@ export function savedChoices(differences: readonly ImportDifference[]): Differen
   );
 }
 
+/**
+ * The choices after the differences were loaded again: what the server has, and what was chosen here
+ * for values that are still the same. Anybody else's change has to be decided anew.
+ */
+export function carriedChoices(
+  before: readonly ImportDifference[],
+  now: readonly ImportDifference[],
+  chosen: DifferenceChoices,
+): DifferenceChoices {
+  const seen = new Map(before.map((d) => [d.fieldKey, d]));
+  const unchanged = now.filter((d) => {
+    const old = seen.get(d.fieldKey);
+    return (
+      d.canApply &&
+      old?.currentDisplay === d.currentDisplay &&
+      old.proposedDisplay === d.proposedDisplay
+    );
+  });
+  return {
+    ...savedChoices(now),
+    ...Object.fromEntries(
+      unchanged.flatMap((d) => {
+        const choice = chosen[d.fieldKey];
+        return choice ? [[d.fieldKey, choice] as const] : [];
+      }),
+    ),
+  };
+}
+
 export function choiceSummary(
   differences: readonly ImportDifference[],
   choices: DifferenceChoices,

@@ -162,7 +162,7 @@ export class BulkImportApiService {
   }
 
   deleteMappingTemplate(templateId: string, legalEntityId: string): Observable<unknown> {
-    return this.http.delete(`${this.baseUrl}/mapping-templates/${templateId}`, {
+    return this.http.delete(this.url('mapping-templates', templateId), {
       params: toHttpParams({ legalEntityId }),
     });
   }
@@ -323,7 +323,7 @@ export class BulkImportApiService {
   }
 
   private url(...parts: readonly string[]): string {
-    return [this.baseUrl, ...parts].join('/');
+    return [this.baseUrl, ...parts.map(encodeURIComponent)].join('/');
   }
 }
 

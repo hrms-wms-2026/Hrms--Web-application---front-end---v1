@@ -28,7 +28,7 @@ import {
   DifferenceChoices,
   DifferenceTableComponent,
   choiceSummary,
-  savedChoices,
+  carriedChoices,
 } from '../../../ui/bulk-import/difference-table.component';
 import { ImportPageComponent } from '../../../ui/bulk-import/import-page.component';
 import {
@@ -257,13 +257,14 @@ export class ChangesStepComponent {
     effect(() => {
       if (!this.list.hasValue()) return;
       const people = this.list.value();
-      this.latest.set(people);
+      const before = new Map(untracked(this.people).map((p) => [p.record.id, p.differences]));
       const mine = untracked(this.choices);
+      this.latest.set(people);
       this.choices.set(
         Object.fromEntries(
           people.map((p) => [
             p.record.id,
-            { ...savedChoices(p.differences), ...mine[p.record.id] },
+            carriedChoices(before.get(p.record.id) ?? [], p.differences, mine[p.record.id] ?? {}),
           ]),
         ),
       );

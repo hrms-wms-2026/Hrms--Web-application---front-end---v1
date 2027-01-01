@@ -1,5 +1,6 @@
 import {
   ImportTestServer,
+  RUN_ID,
   aCounts,
   aRecord,
   aRecordList,
@@ -51,7 +52,7 @@ describe('ValidateStepComponent', () => {
     expect(textOf(fixture)).toContain('Unchanged');
     expect(textOf(fixture)).toContain('No employee data changed yet');
     buttonOf(fixture, 'review-changes').click();
-    expect(visited).toEqual(['/settings/bulk-onboarding/run-1/changes']);
+    expect(visited).toEqual([`/settings/bulk-onboarding/${RUN_ID}/changes`]);
   });
 
   it('no longer says nothing changed once the file was confirmed', async () => {

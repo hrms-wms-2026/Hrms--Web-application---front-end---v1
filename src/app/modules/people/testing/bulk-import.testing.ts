@@ -18,7 +18,7 @@ import {
 } from '../models/bulk-import.model';
 import { BulkImportRunStore } from '../state/bulk-import-run.store';
 
-export const RUN_ID = 'run-1';
+export const RUN_ID = '5b0c3f0e-1111-4222-8333-abcdefabcdef';
 const AT = '2026-01-10T08:00:00Z';
 
 export function aCounts(over: Partial<ImportCounts> = {}): ImportCounts {

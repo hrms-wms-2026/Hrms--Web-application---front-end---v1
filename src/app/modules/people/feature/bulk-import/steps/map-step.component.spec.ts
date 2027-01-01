@@ -1,6 +1,7 @@
 import { ImportColumn, ImportField, ImportMapping } from '../../../models/bulk-import.model';
 import {
   ImportTestServer,
+  RUN_ID,
   aRevision,
   aRun,
   buttonOf,
@@ -97,7 +98,7 @@ describe('MapStepComponent', () => {
     await settle(fixture);
     server.request('GET').flush(aRun());
     await settle(fixture);
-    expect(visited).toEqual(['/settings/bulk-onboarding/run-1/validate']);
+    expect(visited).toEqual([`/settings/bulk-onboarding/${RUN_ID}/validate`]);
   });
 
   it('asks a corrected file for one column only', async () => {
@@ -107,5 +108,19 @@ describe('MapStepComponent', () => {
       run,
     );
     expect(textOf(fixture)).toContain('Still needed: at least one field');
+  });
+
+  it('shows the mapping somebody else saved instead of saving over it', async () => {
+    const fixture = await create(mapping());
+    server.refuse(server.request('PUT', 'mapping'), 409, 'Changed.');
+    await settle(fixture);
+    server.request('GET').flush(aRun({ editVersion: 9 }));
+    await settle(fixture);
+    const theirs = { ...column(0, 'First', null), fieldKey: 'workMode' };
+    server.request('GET', 'mapping').flush(mapping({ saved: true, columns: [theirs] }));
+    await settle(fixture);
+    expect(server.waiting('PUT', 'mapping')).toBe(0);
+    expect(textOf(fixture)).toContain('Still needed: First name');
+    expect(textOf(fixture)).toContain('Someone else changed this mapping.');
   });
 });

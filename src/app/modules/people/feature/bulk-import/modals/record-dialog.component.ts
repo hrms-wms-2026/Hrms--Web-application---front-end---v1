@@ -41,6 +41,7 @@ import {
   DifferenceChoices,
   DifferenceTableComponent,
   choiceSummary,
+  carriedChoices,
   savedChoices,
 } from '../../../ui/bulk-import/difference-table.component';
 import { ImportFieldInputComponent } from '../../../ui/bulk-import/import-field-input.component';
@@ -458,6 +459,9 @@ export class RecordDialogComponent {
     effect(() => {
       if (!this.resource.hasValue()) return;
       const value = this.resource.value();
+      const before = untracked(this.detail)?.differences ?? [];
+      const chosen = untracked(this.choices);
+      this.choices.set(carriedChoices(before, value.detail.differences, chosen));
       this.latest.set(value);
       if (!first) return;
       first = false;
@@ -556,13 +560,12 @@ export class RecordDialogComponent {
   protected async saveDecisions(): Promise<void> {
     if (!this.allDecided() || this.store.busy()) return;
     this.error.set('');
-    const decisions = Object.entries(this.choices())
-      .filter((entry): entry is [string, ImportChoice] => entry[1] !== undefined)
-      .map(([fieldKey, choice]): ImportDecision => ({
-        recordId: this.recordId(),
-        fieldKey,
-        choice,
-      }));
+    const decisions = (this.detail()?.differences ?? []).flatMap((d): ImportDecision[] => {
+      const choice = this.choices()[d.fieldKey];
+      return d.canApply && choice
+        ? [{ recordId: this.recordId(), fieldKey: d.fieldKey, choice }]
+        : [];
+    });
     const outcome = await this.store.attempt((id, version) =>
       this.api.decide(id, decisions, version),
     );

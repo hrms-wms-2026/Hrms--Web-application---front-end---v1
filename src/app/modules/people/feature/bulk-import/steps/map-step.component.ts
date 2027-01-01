@@ -282,6 +282,8 @@ export class MapStepComponent {
     defaultChecklistTemplateId: null,
   });
   private readonly savedState = signal('');
+  /** Somebody else changed the mapping: nothing is saved until their version is on screen. */
+  private outdated = false;
   private saves: Promise<void> = Promise.resolve();
 
   private readonly fields = computed(
@@ -439,15 +441,30 @@ export class MapStepComponent {
     this.validating.set(true);
     this.error.set('');
     await this.saves;
+    if (this.outdated) {
+      this.validating.set(false);
+      this.showNewest();
+      return;
+    }
     const outcome = await this.store.attempt((id, version) =>
       this.api.saveMapping(id, this.asList(), this.options(), true, version),
     );
     this.validating.set(false);
     if (outcome.ok) this.go('validate');
-    else this.error.set(outcome.error);
+    else {
+      this.error.set(outcome.error);
+      if (outcome.conflict) this.showNewest();
+    }
+  }
+
+  private showNewest(): void {
+    this.outdated = true;
+    this.source.reload();
+    this.error.set('Someone else changed this mapping. Check the newest version below.');
   }
 
   private show(file: ImportMapping): void {
+    this.outdated = false;
     this.file.set(file);
     this.page.set(1);
     this.options.set(file.options);
@@ -467,7 +484,7 @@ export class MapStepComponent {
   private save(): void {
     this.saves = this.saves.then(async () => {
       const state = this.state();
-      if (state === this.savedState()) return;
+      if (this.outdated || state === this.savedState()) return;
       this.saving.set(true);
       const outcome = await this.store.attempt((id, version) =>
         this.api.saveMapping(id, this.asList(), this.options(), false, version),
@@ -475,6 +492,7 @@ export class MapStepComponent {
       this.saving.set(false);
       this.error.set(outcome.ok ? '' : outcome.error);
       if (outcome.ok) this.savedState.set(state);
+      else if (outcome.conflict) this.showNewest();
     });
   }
 }

@@ -1,6 +1,7 @@
 import { ImportDifference } from '../../../models/bulk-import.model';
 import {
   ImportTestServer,
+  RUN_ID,
   aRecord,
   aRun,
   buttonOf,
@@ -64,7 +65,7 @@ describe('ChangesStepComponent', () => {
     await settle(fixture);
     server.request('GET').flush(aRun({ revisionNumber: 2 }));
     await settle(fixture);
-    expect(visited).toEqual(['/settings/bulk-onboarding/run-1/hierarchy']);
+    expect(visited).toEqual([`/settings/bulk-onboarding/${RUN_ID}/hierarchy`]);
   });
 
   it('can keep every current value at once', async () => {
@@ -73,5 +74,24 @@ describe('ChangesStepComponent', () => {
     await settle(fixture);
     expect(textOf(fixture)).toContain('1 of 1 employee reviewed');
     expect(buttonOf(fixture, 'save-decisions').disabled).toBe(false);
+  });
+
+  it('asks again when the value changed after it was chosen', async () => {
+    const fixture = await create([difference(), difference({ fieldKey: 'lastName' })]);
+    press(fixture, 'Use all file values');
+    await settle(fixture);
+    buttonOf(fixture, 'save-decisions').click();
+    server.refuse(server.request('POST', 'decisions'), 409, 'Changed.');
+    await settle(fixture);
+    server.request('GET').flush(aRun({ revisionNumber: 2, editVersion: 9 }));
+    await settle(fixture);
+    const differences = [
+      difference({ proposedDisplay: '+1 3' }),
+      difference({ fieldKey: 'lastName' }),
+    ];
+    server.request('GET', 'differences').flush([{ record: aRecord(), differences }]);
+    await settle(fixture);
+    expect(textOf(fixture)).toContain('1 to decide');
+    expect(buttonOf(fixture, 'save-decisions').disabled).toBe(true);
   });
 });

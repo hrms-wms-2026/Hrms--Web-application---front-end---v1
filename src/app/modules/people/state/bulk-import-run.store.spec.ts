@@ -1,5 +1,7 @@
+import { TestBed } from '@angular/core/testing';
 import { of } from 'rxjs';
-import { ImportTestServer, aRevision, aRun, settle } from '../testing/bulk-import.testing';
+import { ImportTestServer, RUN_ID, aRevision, aRun, settle } from '../testing/bulk-import.testing';
+import { BulkImportRunStore } from './bulk-import-run.store';
 
 describe('BulkImportRunStore', () => {
   let server: ImportTestServer;
@@ -26,7 +28,7 @@ describe('BulkImportRunStore', () => {
     await settle();
     server.request('GET').flush(aRun({ editVersion: 5 }));
     expect(await outcome).toEqual({ ok: true, value: 'saved' });
-    expect(send).toHaveBeenCalledWith('run-1', 4);
+    expect(send).toHaveBeenCalledWith(RUN_ID, 4);
     expect(store.run()?.editVersion).toBe(5);
     expect(store.changes()).toBe(1);
     expect(store.busy()).toBe(false);
@@ -61,5 +63,11 @@ describe('BulkImportRunStore', () => {
     server.refuse(server.request('POST', 'restore'), 400, 'Not archived.');
     expect(await result).toBeNull();
     expect(server.errors).toEqual(['Not archived.']);
+  });
+
+  it('asks the server nothing for an address that is no import id', async () => {
+    const store = TestBed.inject(BulkImportRunStore);
+    await store.open('../../employees');
+    expect(store.loadError()).toBe('This import does not exist.');
   });
 });

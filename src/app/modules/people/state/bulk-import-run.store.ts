@@ -5,6 +5,9 @@ import { NotificationService } from '../../../core/services/notification.service
 import { BulkImportApiService } from '../data-access/bulk-import-api.service';
 import { ImportRun } from '../models/bulk-import.model';
 
+/** The id comes from the address bar; anything else must not end up in a request path. */
+const RUN_ID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
+
 export type ImportOutcome<T> =
   | { readonly ok: true; readonly value: T }
   | { readonly ok: false; readonly error: string; readonly conflict: boolean };
@@ -41,6 +44,11 @@ export class BulkImportRunStore {
 
   async open(runId: string): Promise<void> {
     if (this.runId !== runId) this.runState.set(null);
+    if (!RUN_ID.test(runId)) {
+      this.runId = null;
+      this.errorState.set('This import does not exist.');
+      return;
+    }
     this.runId = runId;
     await this.refresh();
   }
