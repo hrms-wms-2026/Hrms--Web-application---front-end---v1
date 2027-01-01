@@ -3,6 +3,7 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { Subject, of, throwError } from 'rxjs';
 import { getState } from '@ngrx/signals';
 import { AuthStore } from './auth.store';
+import { WebPushService } from '../../notifications/web-push.service';
 import { AuthApiService } from '../data-access/auth-api.service';
 import { AuthResponseDto } from '../models/dto/auth-response.dto';
 import { WorkspaceSelectionRequiredDto } from '../models/dto/workspace-selection.dto';
@@ -327,6 +328,22 @@ describe('AuthStore', () => {
     expect(localStorage.getItem('crownus.selected_legal_entity_id')).toBeNull();
     expect(localStorage.getItem('crownus.color.mode')).toBe('dark');
     localStorage.clear();
+  });
+
+  it('logout stops popups in this browser while the session still works', async () => {
+    const calls: string[] = [];
+    const signOut = vi.fn(() => Promise.resolve(void calls.push('popups')));
+    TestBed.overrideProvider(WebPushService, { useValue: { supported: true, signOut } });
+    const store = setup({
+      logout: () => {
+        calls.push('logout');
+        return of(undefined);
+      },
+    } as Partial<AuthApiService>);
+
+    await store.logout();
+
+    expect(calls).toEqual(['popups', 'logout']);
   });
 
   describe('Google sign-in and workspace selection', () => {

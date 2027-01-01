@@ -1,22 +1,53 @@
-import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, input, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  DestroyRef,
+  computed,
+  inject,
+  input,
+  signal,
+} from '@angular/core';
 import { AuthStore } from '../../../../core/auth/state/auth.store';
 import { LoginPageNavigator } from '../../../../core/auth/data-access/login-page-navigator.service';
 import { NotificationService } from '../../../../core/services/notification.service';
 import { PopoverComponent } from '../../../../shared/ui/popover/popover.component';
 import { AvatarComponent } from '../../../../shared/ui/avatar/avatar.component';
 import { ModalSize, PopupIcon } from '../../../../shared/ui/modal/modal.component';
-import { PreferencesModalComponent, PreferenceTab } from '../../../../shared/ui/preferences-modal/preferences-modal.component';
+import {
+  PreferencesModalComponent,
+  PreferenceTab,
+} from '../../../../shared/ui/preferences-modal/preferences-modal.component';
 import { AppearancePanelComponent } from '../../../../shared/ui/appearance-panel/appearance-panel.component';
 import { ProfileTabComponent } from '@modules/profile/feature/profile-tab/profile-tab.component';
-import { PROFILE_SUB_TABS, ProfileSubTabId, isProfileSubTabId } from '@modules/profile/models/profile-subtab.model';
+import { MyNotificationPreferencesComponent } from '@modules/settings/feature/my-notification-preferences/my-notification-preferences.component';
+import {
+  PROFILE_SUB_TABS,
+  ProfileSubTabId,
+  isProfileSubTabId,
+} from '@modules/profile/models/profile-subtab.model';
+
+type PreferenceMode = 'appearance' | 'profile' | 'notifications';
+
+const PREFERENCE_TITLES: Record<PreferenceMode, string> = {
+  appearance: 'Appearance',
+  profile: 'Profile',
+  notifications: 'Notification preferences',
+};
 
 @Component({
   selector: 'app-profile-menu',
   standalone: true,
-  imports: [PopoverComponent, AvatarComponent, PreferencesModalComponent, AppearancePanelComponent, ProfileTabComponent],
+  imports: [
+    PopoverComponent,
+    AvatarComponent,
+    PreferencesModalComponent,
+    AppearancePanelComponent,
+    ProfileTabComponent,
+    MyNotificationPreferencesComponent,
+  ],
   templateUrl: './profile-menu.component.html',
   styleUrl: './profile-menu.component.css',
-  changeDetection: ChangeDetectionStrategy.OnPush
+  changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ProfileMenuComponent {
   private readonly authStore = inject(AuthStore);
@@ -45,7 +76,7 @@ export class ProfileMenuComponent {
       window.removeEventListener('offline', sync);
     });
   }
-  readonly activeMode = signal<'appearance' | 'profile'>('appearance');
+  readonly activeMode = signal<PreferenceMode>('appearance');
   readonly activeProfileSubTab = signal<ProfileSubTabId>('personal');
 
   readonly activeTabId = computed(() => this.activeMode());
@@ -56,11 +87,11 @@ export class ProfileMenuComponent {
     { id: 'job', label: 'Job information', icon: 'briefcase' },
     { id: 'documents', label: 'My documents', icon: 'folder' },
     { id: 'payroll', label: 'Payroll & statutory', icon: 'credit-card' },
-    { id: 'security', label: 'Security settings', icon: 'shield' }
+    { id: 'security', label: 'Security settings', icon: 'shield' },
   ];
 
   readonly appearancePreferenceTabs: readonly PreferenceTab[] = [
-    { id: 'appearance', label: 'Appearance', icon: 'palette' }
+    { id: 'appearance', label: 'Appearance', icon: 'palette' },
   ];
 
   readonly activePreferenceTabs = computed<readonly PreferenceTab[]>(() => {
@@ -75,17 +106,20 @@ export class ProfileMenuComponent {
   });
 
   readonly currentActiveSidebarTabId = computed<string>(() => {
-    return this.activeMode() === 'profile' ? this.activeProfileSubTab() : 'appearance';
+    const mode = this.activeMode();
+    return mode === 'profile' ? this.activeProfileSubTab() : mode;
   });
 
   readonly preferencesTitle = computed(() => {
-    return this.activeMode() === 'profile' ? 'Profile' : 'Appearance';
+    return PREFERENCE_TITLES[this.activeMode()];
   });
 
-  readonly preferencesIcon = computed<PopupIcon | ''>(() => (this.activeMode() === 'profile' ? 'user' : ''));
+  readonly preferencesIcon = computed<PopupIcon | ''>(() =>
+    this.activeMode() === 'profile' ? 'user' : '',
+  );
 
   readonly preferencesSubtitle = computed(() =>
-    this.activeMode() === 'profile' ? 'Manage your personal and employment information.' : ''
+    this.activeMode() === 'profile' ? 'Manage your personal and employment information.' : '',
   );
 
   readonly profileSubTabs = PROFILE_SUB_TABS;
@@ -113,7 +147,7 @@ export class ProfileMenuComponent {
     this.isOpen.set(false);
   }
 
-  openPreferences(tabId: 'appearance' | 'profile' = 'appearance'): void {
+  openPreferences(tabId: PreferenceMode = 'appearance'): void {
     this.close();
     this.activeMode.set(tabId);
     if (tabId === 'profile') {

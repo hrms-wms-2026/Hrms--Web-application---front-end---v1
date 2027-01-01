@@ -48,6 +48,13 @@ export const routes: Routes = [
 
     children: [
       {
+        path: 'notifications/open',
+        loadChildren: () =>
+          import('./core/notifications/open-notification.routes').then(
+            (module) => module.OPEN_NOTIFICATION_ROUTES,
+          ),
+      },
+      {
         path: 'dashboard',
         loadComponent: () =>
           import('./modules/dashboard/feature/dashboard-home/dashboard-home.component').then(

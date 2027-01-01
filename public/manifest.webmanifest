@@ -1,0 +1,8 @@
+{
+  "name": "CROWNUS HRMS",
+  "short_name": "CROWNUS",
+  "start_url": "/dashboard",
+  "scope": "/",
+  "display": "browser",
+  "icons": [{ "src": "/assets/brand/crownus-mark.png", "type": "image/png", "sizes": "any" }]
+}

@@ -1,13 +1,19 @@
 /** Wire shapes of NotificationSettingsController (api/v1/settings/notifications). */
 
-export type NotificationChannel = 'in_app' | 'email' | 'tray';
+export type NotificationChannel = 'in_app' | 'email' | 'tray' | 'web_push';
 
-export const NOTIFICATION_CHANNELS: readonly NotificationChannel[] = ['in_app', 'email', 'tray'];
+export const NOTIFICATION_CHANNELS: readonly NotificationChannel[] = [
+  'in_app',
+  'email',
+  'tray',
+  'web_push',
+];
 
 export const CHANNEL_LABELS: Record<NotificationChannel, string> = {
   in_app: 'In-app',
   email: 'Email',
   tray: 'Tray',
+  web_push: 'Browser',
 };
 
 export const MODULE_LABELS: Record<string, string> = {
