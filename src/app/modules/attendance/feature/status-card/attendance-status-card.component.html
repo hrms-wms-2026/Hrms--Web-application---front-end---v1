@@ -98,7 +98,7 @@
         </div>
         <div class="status-card-stat">
           <strong class="status-card-stat__value">{{
-            today.breakRemainingMinutes !== null ? formatMinutes(today.breakRemainingMinutes) : '—'
+            today.breakRemainingMinutes != null ? formatMinutes(today.breakRemainingMinutes) : '—'
           }}</strong>
           <span class="status-card-stat__label">Break remaining</span>
         </div>
@@ -147,14 +147,14 @@
             breakOverageLabel(today.breakOverageMinutes)
           }}</span>
           <span class="status-card-meta__item status-card-meta__item--muted">
-            @if (today.breakAllowanceMinutes === null) {
+            @if (today.breakAllowanceMinutes == null) {
               {{ formatMinutes(today.breakUsedMinutes) }} used · No allowance configured
             } @else {
               {{ formatMinutes(today.breakAllowanceMinutes) }} allowance ·
               {{ formatMinutes(today.breakUsedMinutes) }} used
             }
           </span>
-        } @else if (today.breakRemainingMinutes !== null) {
+        } @else if (today.breakRemainingMinutes != null) {
           @if (layout() === 'session') {
             <!-- 'summary' layout already shows this exact number as its own stat tile above;
                  repeating it here would just be the duplication this card exists to avoid. -->

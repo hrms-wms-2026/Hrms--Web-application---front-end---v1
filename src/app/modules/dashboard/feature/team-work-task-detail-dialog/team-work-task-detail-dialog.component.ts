@@ -20,7 +20,10 @@ import { TeamWorkTaskStore } from '../../state/team-work-task.store';
 import { WorkTaskDayChartComponent } from '../../ui/work-task-day-chart/work-task-day-chart.component';
 import { DASHBOARD_DONUT_PX } from '../../../../shared/ui/charts/utils/dashboard-donut.util';
 import { DashboardBarChip } from '../../../../shared/ui/charts/dashboard-bar-chart/dashboard-bar-chart.component';
-import { DashboardDonutComponent, DashboardDonutSlice } from '../../../../shared/ui/charts/dashboard-donut/dashboard-donut.component';
+import {
+  DashboardDonutComponent,
+  DashboardDonutSlice,
+} from '../../../../shared/ui/charts/dashboard-donut/dashboard-donut.component';
 import { DonutKeyComponent } from '../../../../shared/ui/charts/dashboard-donut/donut-key.component';
 import {
   TEAM_WORK_TASK_COLORS,
@@ -176,7 +179,7 @@ export class TeamWorkTaskDetailDialogComponent {
         value: utilizationText(t.utilization),
         hint: delta?.text ?? 'no earlier figure to compare',
         icon: 'layers',
-        tone: t.utilization !== null && t.utilization < 50 ? 'warning' : 'success',
+        tone: t.utilization != null && t.utilization < 50 ? 'warning' : 'success',
         testId: 'wtd-tile-utilization',
       },
       {
@@ -217,7 +220,9 @@ export class TeamWorkTaskDetailDialogComponent {
       color: s.color,
     })),
   );
-  protected readonly totalMinutes = computed(() => this.slices().reduce((sum, s) => sum + s.minutes, 0));
+  protected readonly totalMinutes = computed(() =>
+    this.slices().reduce((sum, s) => sum + s.minutes, 0),
+  );
   /** The slice the pie lights (hovered there or on a key row). */
   protected readonly hovered = signal<string | null>(null);
   /** The popup's pie: the dashboard donut size. */
@@ -284,7 +289,7 @@ export class TeamWorkTaskDetailDialogComponent {
   }
 
   protected barWidth(value: number | null): number {
-    return value === null ? 0 : Math.min(100, Math.max(0, value));
+    return value == null ? 0 : Math.min(100, Math.max(0, value));
   }
 
   /** The shown rows (search and sort applied) as CSV, hours in decimals, with spreadsheet-formula escaping. */
@@ -305,7 +310,7 @@ export class TeamWorkTaskDetailDialogComponent {
       'Task share %',
     ];
     const lines = this.rows().map((r) => [
-      r.rank === null ? '' : String(r.rank),
+      r.rank == null ? '' : String(r.rank),
       r.name,
       r.department ?? '',
       h(r.workedMinutes),
@@ -314,7 +319,7 @@ export class TeamWorkTaskDetailDialogComponent {
       h(gapMinutes(r)),
       String(r.completedTasks),
       String(r.unestimatedTasks),
-      r.utilization === null ? '' : String(r.utilization),
+      r.utilization == null ? '' : String(r.utilization),
     ]);
     this.downloadFile(
       `work-vs-task-${data.rangeStart}_${data.rangeEnd}.csv`,

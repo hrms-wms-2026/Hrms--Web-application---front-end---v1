@@ -1,4 +1,13 @@
-import { ChangeDetectionStrategy, Component, DestroyRef, OnInit, computed, inject, linkedSignal, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  DestroyRef,
+  OnInit,
+  computed,
+  inject,
+  linkedSignal,
+  signal,
+} from '@angular/core';
 import { NgTemplateOutlet } from '@angular/common';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { KeyboardClickDirective } from '../../../../shared/directives/keyboard-click.directive';
@@ -6,13 +15,19 @@ import { StopClickPropagationDirective } from '../../../../shared/directives/sto
 import { KpiTilesComponent } from '../../../../shared/ui/kpi-tiles/kpi-tiles.component';
 import { PopoutHeaderActionsComponent } from '../../../../shared/ui/popout-header-actions/popout-header-actions.component';
 import { WidgetEmptyComponent } from '../../../../shared/ui/widget-empty/widget-empty.component';
-import { WidgetCardComponent, WidgetState } from '../../../../shared/ui/widget-card/widget-card.component';
+import {
+  WidgetCardComponent,
+  WidgetState,
+} from '../../../../shared/ui/widget-card/widget-card.component';
 import { WeeklyWorkProgressApiService } from '../../data-access/weekly-work-progress-api.service';
 import { WeekProgress, WeeklyWorkProgressResponse } from '../../models/weekly-work-progress.model';
 import { WeeklyHoursChartComponent } from '../../ui/weekly-hours-chart/weekly-hours-chart.component';
 import { weeklyHoursPlan } from '../../utils/weekly-hours-columns.util';
 import { dashboardDonutPx } from '../../../../shared/ui/charts/utils/dashboard-donut.util';
-import { DashboardDonutComponent, DashboardDonutSlice } from '../../../../shared/ui/charts/dashboard-donut/dashboard-donut.component';
+import {
+  DashboardDonutComponent,
+  DashboardDonutSlice,
+} from '../../../../shared/ui/charts/dashboard-donut/dashboard-donut.component';
 import { injectHostSize } from '../../utils/host-size.util';
 import { progressDeltaPoints } from '../../utils/weekly-work-progress-insights.util';
 import { WIDGET } from '../../../../shared/utils/widget-palette';
@@ -20,7 +35,7 @@ import {
   WEEKLY_PROGRESS_CARD_CHROME,
   WeeklyProgressView,
   planWeeklyProgressSections,
-  resolveWeeklyProgressView
+  resolveWeeklyProgressView,
 } from '../../utils/weekly-work-progress-layout.util';
 import {
   WEEKLY_STATUS_LABELS,
@@ -29,7 +44,7 @@ import {
   deltaOf,
   formatWeekHours,
   mondayBefore,
-  weeklyTiles
+  weeklyTiles,
 } from '../../utils/weekly-work-progress-format.util';
 import { injectWidgetDataFeed } from '../../widgets/widget-data-feed';
 import { WeeklyWorkProgressDetailDialogComponent } from '../weekly-work-progress-detail-dialog/weekly-work-progress-detail-dialog.component';
@@ -56,12 +71,12 @@ import { WeeklyWorkProgressDetailDialogComponent } from '../weekly-work-progress
     WeeklyHoursChartComponent,
     KeyboardClickDirective,
     StopClickPropagationDirective,
-    WeeklyWorkProgressDetailDialogComponent
+    WeeklyWorkProgressDetailDialogComponent,
   ],
   templateUrl: './weekly-progress-card.component.html',
   styleUrl: './weekly-progress-card.component.css',
   host: { class: 'block h-full' },
-  changeDetection: ChangeDetectionStrategy.OnPush
+  changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class WeeklyProgressCardComponent implements OnInit {
   private readonly api = inject(WeeklyWorkProgressApiService);
@@ -70,7 +85,7 @@ export class WeeklyProgressCardComponent implements OnInit {
   private readonly feed = injectWidgetDataFeed<WeeklyWorkProgressResponse>({
     apply: (data) => this.apply(data),
     fetch: () => this.fetch(),
-    refreshing: () => this.loading.set(true)
+    refreshing: () => this.loading.set(true),
   });
 
   protected readonly current = signal<WeeklyWorkProgressResponse | null>(null);
@@ -84,14 +99,15 @@ export class WeeklyProgressCardComponent implements OnInit {
    * first measurement. Derived (not set from an effect) so a resize re-renders the card straight away. */
   readonly view = linkedSignal<{ width: number; height: number }, WeeklyProgressView>({
     source: this.size,
-    computation: (size, previous) => resolveWeeklyProgressView(size.width, size.height, previous?.value ?? null)
+    computation: (size, previous) =>
+      resolveWeeklyProgressView(size.width, size.height, previous?.value ?? null),
   });
   protected readonly sections = computed(() => {
     const { width, height } = this.size();
     return planWeeklyProgressSections(
       this.view(),
       width - WEEKLY_PROGRESS_CARD_CHROME.width,
-      height - WEEKLY_PROGRESS_CARD_CHROME.height
+      height - WEEKLY_PROGRESS_CARD_CHROME.height,
     );
   });
 
@@ -101,7 +117,9 @@ export class WeeklyProgressCardComponent implements OnInit {
   protected readonly formatMinutes = formatWeekHours;
 
   /** The week on show: this week, or last week once picked and loaded. */
-  protected readonly shown = computed(() => (this.selectedWeek() === 'last' ? this.previous() : this.current()));
+  protected readonly shown = computed(() =>
+    this.selectedWeek() === 'last' ? this.previous() : this.current(),
+  );
 
   protected readonly widgetState = computed<WidgetState>(() => {
     if (this.shown()) return 'ready';
@@ -122,14 +140,20 @@ export class WeeklyProgressCardComponent implements OnInit {
   });
 
   /** mini-wide: three tiles beside the bars (Expected, Scheduled or Remaining without the planner, Worked). */
-  protected readonly miniTiles = computed(() => this.tiles().filter((t) => t.key !== 'remaining').slice(0, 3));
+  protected readonly miniTiles = computed(() =>
+    this.tiles()
+      .filter((t) => t.key !== 'remaining')
+      .slice(0, 3),
+  );
 
-  protected readonly stackedTiles = computed(() => this.tiles().slice(0, this.sections().stackedTiles));
+  protected readonly stackedTiles = computed(() =>
+    this.tiles().slice(0, this.sections().stackedTiles),
+  );
 
   protected readonly delta = computed<WeeklyDelta | null>(() => {
     const data = this.shown();
     const points = data ? progressDeltaPoints(data) : null;
-    if (points === null) return null;
+    if (points == null) return null;
     return deltaOf(Math.round(points));
   });
 
@@ -140,11 +164,15 @@ export class WeeklyProgressCardComponent implements OnInit {
 
   protected readonly scheduledChange = computed(() => {
     const data = this.shown();
-    return data ? changeAgainst(data.thisWeek.scheduledMinutes, data.lastWeek.scheduledMinutes) : null;
+    return data
+      ? changeAgainst(data.thisWeek.scheduledMinutes, data.lastWeek.scheduledMinutes)
+      : null;
   });
 
   /** Arc length of the progress ring out of 100; a week at or past its target closes the ring. */
-  protected readonly ring = computed(() => Math.min(100, Math.max(0, this.shown()?.thisWeek.progressPercent ?? 0)));
+  protected readonly ring = computed(() =>
+    Math.min(100, Math.max(0, this.shown()?.thisWeek.progressPercent ?? 0)),
+  );
 
   /** The ring as the shared donut's two slices: worked, then what is left of the week's expected hours. */
   protected readonly ringSlices = computed<DashboardDonutSlice[]>(() => {
@@ -153,13 +181,29 @@ export class WeeklyProgressCardComponent implements OnInit {
     const ring = this.ring();
     const left = Math.max(0, week.expectedMinutes - week.workedMinutes);
     return [
-      { key: 'worked', label: 'Worked', value: week.workedMinutes, valueText: formatWeekHours(week.workedMinutes), percentText: `${Math.round(ring)}%`, color: WIDGET.shade1 },
-      { key: 'left', label: 'Left', value: left, valueText: formatWeekHours(left), percentText: `${Math.round(100 - ring)}%`, color: 'transparent' }
+      {
+        key: 'worked',
+        label: 'Worked',
+        value: week.workedMinutes,
+        valueText: formatWeekHours(week.workedMinutes),
+        percentText: `${Math.round(ring)}%`,
+        color: WIDGET.shade1,
+      },
+      {
+        key: 'left',
+        label: 'Left',
+        value: left,
+        valueText: formatWeekHours(left),
+        percentText: `${Math.round(100 - ring)}%`,
+        color: 'transparent',
+      },
     ];
   });
   protected readonly ringLabel = computed(() => {
     const week = this.shown()?.thisWeek;
-    return week ? `This week: ${formatWeekHours(week.workedMinutes)} worked of ${formatWeekHours(week.expectedMinutes)} expected` : '';
+    return week
+      ? `This week: ${formatWeekHours(week.workedMinutes)} worked of ${formatWeekHours(week.expectedMinutes)} expected`
+      : '';
   });
   /** The slice the ring lights while hovered. */
   protected readonly hovered = signal<string | null>(null);
@@ -219,7 +263,7 @@ export class WeeklyProgressCardComponent implements OnInit {
         error: () => {
           this.failed.set(true);
           this.loading.set(false);
-        }
+        },
       });
   }
 
@@ -238,7 +282,7 @@ export class WeeklyProgressCardComponent implements OnInit {
         error: () => {
           this.failed.set(true);
           this.loading.set(false);
-        }
+        },
       });
   }
 

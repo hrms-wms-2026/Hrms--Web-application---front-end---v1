@@ -9,7 +9,7 @@ const TONE = {
   days: WIDGET.shade2b,
   gap: WIDGET.shade3,
   done: WIDGET.shade1,
-  break: WIDGET.shade3b
+  break: WIDGET.shade3b,
 } as const;
 /** Chip tones: a big gap is maroon, a small one the mild chip. */
 const RED = WIDGET.maroon;
@@ -20,7 +20,11 @@ export const TEAM_WORK_TASK_CARD_COLORS = { ...TONE, red: RED, amber: AMBER } as
 const GAP_RED_HOURS = 8;
 
 const hours = (minutes: number): number => Math.round(minutes / 60);
-const VERSUS: Record<TeamWorkTaskPeriod, string> = { day: 'vs yesterday', week: 'vs last week', month: 'vs last month' };
+const VERSUS: Record<TeamWorkTaskPeriod, string> = {
+  day: 'vs yesterday',
+  week: 'vs last week',
+  month: 'vs last month',
+};
 
 /**
  * Work vs task hours's summary cards (design 2026-11-07), all from the one work-vs-task response the card already
@@ -38,7 +42,12 @@ export function teamWorkTaskSummaryCards(data: TeamWorkTaskHoursResponse): Summa
     .filter((x) => x.gap > 0)
     .sort((a, b) => b.gap - a.gap)
     .slice(0, SUMMARY_CARD_ROWS)
-    .map(({ e, gap }) => ({ id: e.employeeId, name: e.name, avatarFileId: e.avatarFileId, chips: [{ text: `+${gap} h`, tone: gap >= GAP_RED_HOURS ? RED : AMBER }] }));
+    .map(({ e, gap }) => ({
+      id: e.employeeId,
+      name: e.name,
+      avatarFileId: e.avatarFileId,
+      chips: [{ text: `+${gap} h`, tone: gap >= GAP_RED_HOURS ? RED : AMBER }],
+    }));
 
   return [
     {
@@ -50,10 +59,13 @@ export function teamWorkTaskSummaryCards(data: TeamWorkTaskHoursResponse): Summa
       state: 'ready',
       body: {
         kind: 'spark',
-        figure: share === null ? '—' : `${Math.round(share)}%`,
-        delta: share === null || p.utilization === null ? null : summaryDelta(share - p.utilization, 'pp', true, versus),
-        points: data.trend.map((d) => d.utilization)
-      }
+        figure: share == null ? '—' : `${Math.round(share)}%`,
+        delta:
+          share == null || p.utilization == null
+            ? null
+            : summaryDelta(share - p.utilization, 'pp', true, versus),
+        points: data.trend.map((d) => d.utilization),
+      },
     },
     {
       id: 'wt-days',
@@ -66,10 +78,13 @@ export function teamWorkTaskSummaryCards(data: TeamWorkTaskHoursResponse): Summa
         kind: 'pair',
         figure: `${hours(t.workedMinutes)} / ${hours(t.taskMinutes)} h`,
         // Only worth a line when some worked time went elsewhere.
-        delta: t.workedMinutes > t.taskMinutes ? summaryDelta(hours(t.workedMinutes - t.taskMinutes), 'h', false, 'not on tasks') : null,
+        delta:
+          t.workedMinutes > t.taskMinutes
+            ? summaryDelta(hours(t.workedMinutes - t.taskMinutes), 'h', false, 'not on tasks')
+            : null,
         pairs: data.trend.map((d) => [hours(d.workedMinutes), hours(d.taskMinutes)] as const),
-        legend: ['Worked', 'Task']
-      }
+        legend: ['Worked', 'Task'],
+      },
     },
     {
       id: 'wt-gap',
@@ -78,7 +93,7 @@ export function teamWorkTaskSummaryCards(data: TeamWorkTaskHoursResponse): Summa
       tone: TONE.gap,
       section: 'employees',
       state: 'ready',
-      body: { kind: 'rank', count: null, countLabel: '', rows: gaps, empty: 'No gaps' }
+      body: { kind: 'rank', count: null, countLabel: '', rows: gaps, empty: 'No gaps' },
     },
     {
       id: 'wt-done',
@@ -91,8 +106,8 @@ export function teamWorkTaskSummaryCards(data: TeamWorkTaskHoursResponse): Summa
         kind: 'bars',
         figure: t.completedTasks.toLocaleString('en-US'),
         delta: summaryDelta(t.completedTasks - p.completedTasks, '', true, versus),
-        values: data.trend.map((d) => d.completedTasks)
-      }
+        values: data.trend.map((d) => d.completedTasks),
+      },
     },
     {
       // Fifth: only taller views use it (the 2-row strip shows four), in place of the Break tile.
@@ -106,8 +121,8 @@ export function teamWorkTaskSummaryCards(data: TeamWorkTaskHoursResponse): Summa
         kind: 'bars',
         figure: `${hours(t.breakMinutes)} h`,
         delta: summaryDelta(hours(t.breakMinutes - p.breakMinutes), 'h', false, versus),
-        values: data.trend.map((d) => hours(d.breakMinutes))
-      }
-    }
+        values: data.trend.map((d) => hours(d.breakMinutes)),
+      },
+    },
   ];
 }

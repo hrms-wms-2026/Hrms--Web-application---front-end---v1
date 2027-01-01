@@ -114,7 +114,7 @@
                       [style.width.%]="d.width"
                       [style.background]="d.color"
                     ></span>
-                    @if (data.periodRate !== null) {
+                    @if (data.periodRate != null) {
                       <span class="tad-dept-avg" [style.left.%]="data.periodRate"></span>
                     }
                   </span>
@@ -124,7 +124,7 @@
                 </li>
               }
             </ul>
-            @if (data.periodRate !== null) {
+            @if (data.periodRate != null) {
               <p class="tad-dept-note">
                 <span class="tad-dept-avg-key" aria-hidden="true"></span>Team
                 {{ percentText(data.periodRate) }}
@@ -194,7 +194,7 @@
                       <span class="tad-person">
                         <span
                           class="tad-rank"
-                          [class.tad-rank--top]="r.rank !== null && r.rank <= 3"
+                          [class.tad-rank--top]="r.rank != null && r.rank <= 3"
                           data-testid="tad-rank"
                           >{{ r.rank ?? '—' }}</span
                         >

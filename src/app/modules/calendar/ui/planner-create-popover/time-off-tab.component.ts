@@ -141,7 +141,7 @@ export class TimeOffTabComponent implements OnInit {
     const type = this.activeTypes().find((t) => t.id === this.leaveTypeId());
     if (!type?.requiresDocument) return false;
     return (
-      type.documentRequiredAfterHours === null || this.hours() > type.documentRequiredAfterHours
+      type.documentRequiredAfterHours == null || this.hours() > type.documentRequiredAfterHours
     );
   });
   readonly overBalance = computed(

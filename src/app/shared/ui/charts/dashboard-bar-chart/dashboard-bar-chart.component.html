@@ -24,7 +24,9 @@
       }
       @if (alertLine()) {
         <!-- Kept whenever a bar has an alert, so the plot never jumps; it reads only for a hovered alert bar. -->
-        <p class="bc-alert" [title]="h.alert ?? ''" data-testid="bar-chart-alert">{{ h.alert ?? '' }}</p>
+        <p class="bc-alert" [title]="h.alert ?? ''" data-testid="bar-chart-alert">
+          {{ h.alert ?? '' }}
+        </p>
       }
     </div>
   }
@@ -58,7 +60,7 @@
         class="bc-col"
         [class.bc-col--active]="active() === i"
         [class.bc-col--dim]="col.bar.dim"
-        [class.bc-col--pair]="col.pair !== null"
+        [class.bc-col--pair]="col.pair != null"
         [class.bc-col--alert]="!!col.bar.alert"
         [title]="col.bar.tooltip"
         data-testid="bar-chart-col"
@@ -114,7 +116,7 @@
               </div>
             }
           </div>
-          @if (col.marker !== null) {
+          @if (col.marker != null) {
             <span
               class="bc-marker"
               [style.bottom.%]="col.marker"

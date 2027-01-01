@@ -105,7 +105,9 @@
           (cardOpened)="openSection($event)"
         >
           <p class="wt-donut-center">
-            <span class="wt-donut-value wt-donut-value--rate" data-testid="wt-utilization">{{ util(data.totals.utilization) }}</span>
+            <span class="wt-donut-value wt-donut-value--rate" data-testid="wt-utilization">{{
+              util(data.totals.utilization)
+            }}</span>
             <span class="wt-donut-of">on tasks</span>
           </p>
         </app-dashboard-summary-strip>
@@ -162,7 +164,11 @@
 
           @if (plan().tiles && rowCards().length > 0) {
             <!-- Taller views: summary cards of what the card is not already showing, in the tiles' place. -->
-            <app-dashboard-summary-row data-testid="wt-summary-row" [cards]="rowCards()" (cardOpened)="openSection($event)" />
+            <app-dashboard-summary-row
+              data-testid="wt-summary-row"
+              [cards]="rowCards()"
+              (cardOpened)="openSection($event)"
+            />
           } @else if (plan().tiles) {
             <ul
               class="wt-tiles"
@@ -219,7 +225,7 @@
                   >
                     <span
                       class="wt-rank"
-                      [class.wt-rank--top]="row.rank !== null && row.rank <= 3"
+                      [class.wt-rank--top]="row.rank != null && row.rank <= 3"
                       >{{ row.rank ?? '—' }}</span
                     >
                     <app-avatar
@@ -245,4 +251,8 @@
   }
 </app-widget-card>
 
-<app-team-work-task-detail-dialog [open]="detailOpen()" [focusSection]="detailSection()" (closed)="closeDetail()" />
+<app-team-work-task-detail-dialog
+  [open]="detailOpen()"
+  [focusSection]="detailSection()"
+  (closed)="closeDetail()"
+/>

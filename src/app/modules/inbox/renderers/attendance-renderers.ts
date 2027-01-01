@@ -186,7 +186,7 @@ export class WorkModeChangeRendererComponent {
             <span class="rnd__key">Distance</span><span class="rnd__value">{{ d }}</span>
           </div>
         }
-        @if (accuracy() !== null) {
+        @if (accuracy() != null) {
           <div class="rnd__row">
             <span class="rnd__key">GPS accuracy</span
             ><span class="rnd__value">± {{ accuracy() }} m</span>
@@ -203,7 +203,7 @@ export class LocationChangeRendererComponent {
   private readonly row = (field: string) => rowOf(this.detail(), field);
 
   private map(lat: number | null, lon: number | null): string | null {
-    return lat === null || lon === null
+    return lat == null || lon == null
       ? null
       : `https://www.openstreetmap.org/?mlat=${lat}&mlon=${lon}#map=17/${lat}/${lon}`;
   }
@@ -220,7 +220,7 @@ export class LocationChangeRendererComponent {
   protected readonly accuracy = computed(() => pick<number>(this.extra(), 'accuracyMeters'));
   protected readonly distance = computed(() => {
     const m = pick<number>(this.extra(), 'distanceMeters');
-    return m === null ? null : m >= 1000 ? `${(m / 1000).toFixed(1)} km` : `${Math.round(m)} m`;
+    return m == null ? null : m >= 1000 ? `${(m / 1000).toFixed(1)} km` : `${Math.round(m)} m`;
   });
 }
 

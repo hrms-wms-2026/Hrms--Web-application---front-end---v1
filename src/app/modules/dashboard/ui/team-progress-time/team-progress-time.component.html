@@ -19,7 +19,12 @@
           }
         </p>
         @if (chartData(); as c) {
-          <app-planned-actual-week-chart class="tpt-chart-plot" [days]="c.days" [labels]="c.labels" [today]="c.today" />
+          <app-planned-actual-week-chart
+            class="tpt-chart-plot"
+            [days]="c.days"
+            [labels]="c.labels"
+            [today]="c.today"
+          />
         }
       </section>
     } @else if (band()) {
@@ -64,7 +69,11 @@
       </section>
     }
     @if (callout() && unscheduledMinutes() > 0) {
-      <section class="tpt-callout" data-testid="tpt-callout" title="Worked without a matching Planner slot.">
+      <section
+        class="tpt-callout"
+        data-testid="tpt-callout"
+        title="Worked without a matching Planner slot."
+      >
         <p class="tpt-callout-title">
           Unscheduled work · {{ minutes(unscheduledMinutes()) }} · {{ t.peopleWithUnscheduledWork }}
           {{ t.peopleWithUnscheduledWork === 1 ? 'person' : 'people' }}
@@ -72,7 +81,9 @@
         @for (u of unscheduledTop(); track u.row.employeeId) {
           <p class="tpt-unscheduled-row" data-testid="tpt-unscheduled-row">
             <span class="tpt-name">{{ u.row.displayName }}</span>
-            <span class="tpt-row-bar tpt-row-bar--red" aria-hidden="true"><span [style.width.%]="u.share"></span></span>
+            <span class="tpt-row-bar tpt-row-bar--red" aria-hidden="true"
+              ><span [style.width.%]="u.share"></span
+            ></span>
             <span class="tpt-hours">{{ minutes(u.row.unscheduledMinutes) }}</span>
           </p>
         }
@@ -102,9 +113,9 @@
               </span>
               <span
                 class="tpt-util"
-                [class.tpt-util--over]="w.utilizationPercent !== null && w.utilizationPercent > 100"
+                [class.tpt-util--over]="w.utilizationPercent != null && w.utilizationPercent > 100"
                 [attr.title]="
-                  w.expectedMinutes === null
+                  w.expectedMinutes == null
                     ? 'No working hours set for their legal entity'
                     : 'Planned of ' + minutes(w.expectedMinutes) + ' expected'
                 "

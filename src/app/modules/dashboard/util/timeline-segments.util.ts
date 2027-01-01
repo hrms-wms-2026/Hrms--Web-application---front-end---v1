@@ -11,7 +11,7 @@ export const SEGMENT_LABELS: Record<TimelineSegment['type'], string> = {
   working: 'Working',
   break: 'Break',
   focus: 'Focus work',
-  idle: 'Idle time'
+  idle: 'Idle time',
 };
 
 /** Single source of truth for timeline segment colors, shared by the compact Today at a
@@ -20,14 +20,14 @@ export const SEGMENT_COLORS: Record<TimelineSegment['type'], string> = {
   working: WIDGET.shade1,
   break: WIDGET.shade3,
   focus: WIDGET.shade2,
-  idle: WIDGET.shade4
+  idle: WIDGET.shade4,
 };
 
 export const SEGMENT_OPACITY: Record<TimelineSegment['type'], number> = {
   working: 1,
   break: 1,
   focus: 1,
-  idle: 0.4
+  idle: 0.4,
 };
 
 interface Interval {
@@ -41,7 +41,7 @@ export function buildTimelineSegments(
   start: number,
   end: number,
   breaks: BreakInterval[],
-  activity: ActivityTimelineSegment[]
+  activity: ActivityTimelineSegment[],
 ): TimelineSegment[] {
   const totalMs = end - start;
   if (totalMs <= 0) {
@@ -49,33 +49,35 @@ export function buildTimelineSegments(
   }
 
   return applyMinimumVisibleWidth(
-    rawTimelineSegments(start, end, breaks, activity).map((s) => ({ type: s.type, widthPercent: ((s.end - s.start) / totalMs) * 100 }))
+    rawTimelineSegments(start, end, breaks, activity).map((s) => ({
+      type: s.type,
+      widthPercent: ((s.end - s.start) / totalMs) * 100,
+    })),
   );
 }
-
 
 function rawTimelineSegments(
   start: number,
   end: number,
   breaks: BreakInterval[],
-  activity: ActivityTimelineSegment[]
+  activity: ActivityTimelineSegment[],
 ): { type: TimelineSegment['type']; start: number; end: number }[] {
   const breakIntervals = clip(
     breaks.map((b) => ({
       start: new Date(b.startedAt).getTime(),
-      end: b.endedAt ? new Date(b.endedAt).getTime() : end
+      end: b.endedAt ? new Date(b.endedAt).getTime() : end,
     })),
     start,
-    end
+    end,
   );
   const activityIntervals = clip(
     activity.map((a) => ({
       start: new Date(a.startedAt).getTime(),
       end: new Date(a.endedAt).getTime(),
-      type: a.type
+      type: a.type,
     })),
     start,
-    end
+    end,
   );
 
   const segments: { type: TimelineSegment['type']; start: number; end: number }[] = [];
@@ -104,9 +106,11 @@ const MIN_VISIBLE_WIDTH_PERCENT = 1.5;
 /** Bumps every non-zero-duration segment up to `MIN_VISIBLE_WIDTH_PERCENT`, taking the extra
  * width proportionally from segments that have width to spare so the row still sums to 100%. */
 function applyMinimumVisibleWidth(
-  segments: { type: TimelineSegment['type']; widthPercent: number }[]
+  segments: { type: TimelineSegment['type']; widthPercent: number }[],
 ): TimelineSegment[] {
-  const tooThin = segments.filter((s) => s.widthPercent > 0 && s.widthPercent < MIN_VISIBLE_WIDTH_PERCENT);
+  const tooThin = segments.filter(
+    (s) => s.widthPercent > 0 && s.widthPercent < MIN_VISIBLE_WIDTH_PERCENT,
+  );
   if (tooThin.length === 0) {
     return segments;
   }
@@ -128,7 +132,10 @@ function applyMinimumVisibleWidth(
       return { type: s.type, widthPercent: MIN_VISIBLE_WIDTH_PERCENT };
     }
     if (s.widthPercent >= MIN_VISIBLE_WIDTH_PERCENT) {
-      return { type: s.type, widthPercent: s.widthPercent - deficit * (s.widthPercent / donorPool) };
+      return {
+        type: s.type,
+        widthPercent: s.widthPercent - deficit * (s.widthPercent / donorPool),
+      };
     }
     return s;
   });
@@ -138,7 +145,7 @@ function applyMinimumVisibleWidth(
 function subdivideWorking(
   rangeStart: number,
   rangeEnd: number,
-  activity: (Interval & { type: 'focus' | 'idle' })[]
+  activity: (Interval & { type: 'focus' | 'idle' })[],
 ): { type: TimelineSegment['type']; start: number; end: number }[] {
   const clipped = clip(activity, rangeStart, rangeEnd);
   const result: { type: TimelineSegment['type']; start: number; end: number }[] = [];
@@ -170,7 +177,7 @@ export function formatTime(date: Date): string | null {
 }
 
 export function formatMinutes(value: number | null): string {
-  if (value === null || value < 0) {
+  if (value == null || value < 0) {
     return '—';
   }
   const hours = Math.floor(value / 60);

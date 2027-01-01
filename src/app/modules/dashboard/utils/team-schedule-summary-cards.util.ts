@@ -95,9 +95,9 @@ export function teamScheduleSummaryCards(
       body: week
         ? {
             kind: 'meter',
-            figure: coverage === null ? '—' : `${Math.round(coverage)}%`,
+            figure: coverage == null ? '—' : `${Math.round(coverage)}%`,
             delta:
-              coverage === null || previousCoverage === null
+              coverage == null || previousCoverage == null
                 ? null
                 : summaryDelta(coverage - previousCoverage, 'pp', true, 'vs last week'),
             percent: coverage,
