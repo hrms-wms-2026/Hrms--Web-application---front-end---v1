@@ -20,7 +20,16 @@ async function setup(overrides: { logoutResult?: boolean } = {}) {
   await TestBed.configureTestingModule({
     imports: [ProfileMenuComponent],
     providers: [
-      { provide: ThemeStore, useValue: { preset: presetSignal, setPreset, mode: signal('light'), resolvedMode: signal('light'), setMode: vi.fn() } },
+      {
+        provide: ThemeStore,
+        useValue: {
+          preset: presetSignal,
+          setPreset,
+          mode: signal('light'),
+          resolvedMode: signal('light'),
+          setMode: vi.fn(),
+        },
+      },
       { provide: AuthStore, useValue: { logout: logoutMock } },
       { provide: LoginPageNavigator, useValue: { goToLogin: navigateMock } },
       { provide: NotificationService, useValue: { error: notificationErrorMock } },
@@ -32,10 +41,10 @@ async function setup(overrides: { logoutResult?: boolean } = {}) {
           error: signal(null),
           saving: signal(false),
           saveError: signal(null),
-          loadProfile: vi.fn()
-        }
-      }
-    ]
+          loadProfile: vi.fn(),
+        },
+      },
+    ],
   }).compileComponents();
 
   const fixture = TestBed.createComponent(ProfileMenuComponent);
@@ -49,7 +58,9 @@ async function setup(overrides: { logoutResult?: boolean } = {}) {
 describe('ProfileMenuComponent', () => {
   it('renders the avatar button as a closed, accessible menu trigger', async () => {
     const { fixture } = await setup();
-    const trigger = fixture.nativeElement.querySelector('.profile-menu-trigger') as HTMLButtonElement;
+    const trigger = fixture.nativeElement.querySelector(
+      '.profile-menu-trigger',
+    ) as HTMLButtonElement;
 
     expect(trigger).toBeTruthy();
     expect(trigger.getAttribute('aria-haspopup')).toBe('menu');
@@ -77,7 +88,9 @@ describe('ProfileMenuComponent', () => {
 
   it('keeps the closed profile trigger flat and the avatar-to-chevron spacing compact', async () => {
     const { fixture } = await setup();
-    const trigger = fixture.nativeElement.querySelector('.profile-menu-trigger') as HTMLButtonElement;
+    const trigger = fixture.nativeElement.querySelector(
+      '.profile-menu-trigger',
+    ) as HTMLButtonElement;
     const chevron = trigger.querySelector('.profile-menu-chevron') as SVGElement;
     const styles = getComputedStyle(trigger);
 
@@ -121,22 +134,25 @@ describe('ProfileMenuComponent', () => {
     expect(userEmail.textContent?.trim()).toBe('asha@onevo.test');
   });
 
-  it('renders My Profile, Appearance, and Log out action buttons with a divider before logout', async () => {
+  it('renders My Profile, Appearance, Notification preferences, and Log out action buttons with a divider before logout', async () => {
     const { fixture } = await setup();
     fixture.debugElement.query(By.css('.profile-menu-trigger')).nativeElement.click();
     fixture.detectChanges();
 
     const actionBtns = fixture.nativeElement.querySelectorAll('.profile-action-btn');
-    expect(actionBtns.length).toBe(3);
+    expect(actionBtns.length).toBe(4);
 
     expect(actionBtns[0].textContent).toContain('My Profile');
     expect(actionBtns[1].textContent).toContain('Appearance');
-    expect(actionBtns[2].textContent).toContain('Log out');
+    expect(actionBtns[2].textContent).toContain('Notification preferences');
+    expect(actionBtns[3].textContent).toContain('Log out');
 
-    const logoutIcon = actionBtns[2].querySelector('.action-icon');
+    const logoutIcon = actionBtns[3].querySelector('.action-icon');
     expect(logoutIcon).toBeTruthy();
 
-    const divider = fixture.nativeElement.querySelector('.profile-actions-section .profile-popover-divider');
+    const divider = fixture.nativeElement.querySelector(
+      '.profile-actions-section .profile-popover-divider',
+    );
     expect(divider).toBeTruthy();
   });
 
@@ -167,7 +183,7 @@ describe('ProfileMenuComponent', () => {
 
     const actionBtns = fixture.nativeElement.querySelectorAll('.profile-action-btn');
     const appearanceBtn = Array.from(actionBtns).find((btn) =>
-      (btn as HTMLElement).textContent?.includes('Appearance')
+      (btn as HTMLElement).textContent?.includes('Appearance'),
     ) as HTMLElement;
     appearanceBtn.click();
     fixture.detectChanges();
@@ -185,16 +201,18 @@ describe('ProfileMenuComponent', () => {
 
     const actionBtns = fixture.nativeElement.querySelectorAll('.profile-action-btn');
     const appearanceBtn = Array.from(actionBtns).find((btn) =>
-      (btn as HTMLElement).textContent?.includes('Appearance')
+      (btn as HTMLElement).textContent?.includes('Appearance'),
     ) as HTMLElement;
     appearanceBtn.click();
     fixture.detectChanges();
 
-    const options = fixture.nativeElement.querySelectorAll('[aria-label="Theme Presets"] [role="radio"]');
+    const options = fixture.nativeElement.querySelectorAll(
+      '[aria-label="Theme Presets"] [role="radio"]',
+    );
     expect(options.length).toBe(THEME_PRESETS.length);
 
     const emeraldOption = Array.from(options).find((el) =>
-      (el as HTMLElement).textContent?.includes('Emerald')
+      (el as HTMLElement).textContent?.includes('Emerald'),
     ) as HTMLElement;
     emeraldOption.click();
 
@@ -202,12 +220,16 @@ describe('ProfileMenuComponent', () => {
   });
 
   it('calls AuthStore.logout and loads the login page fresh on successful logout', async () => {
-    const { fixture, logoutMock, navigateMock, notificationErrorMock } = await setup({ logoutResult: true });
+    const { fixture, logoutMock, navigateMock, notificationErrorMock } = await setup({
+      logoutResult: true,
+    });
 
     fixture.debugElement.query(By.css('.profile-menu-trigger')).nativeElement.click();
     fixture.detectChanges();
 
-    const logoutBtn = fixture.nativeElement.querySelector('.profile-action-btn--logout') as HTMLButtonElement;
+    const logoutBtn = fixture.nativeElement.querySelector(
+      '.profile-action-btn--logout',
+    ) as HTMLButtonElement;
     expect(logoutBtn).toBeTruthy();
 
     logoutBtn.click();
@@ -223,12 +245,16 @@ describe('ProfileMenuComponent', () => {
   });
 
   it('displays safe notification toast "Could not log out. Try again." and does not navigate when logout fails', async () => {
-    const { fixture, logoutMock, navigateMock, notificationErrorMock } = await setup({ logoutResult: false });
+    const { fixture, logoutMock, navigateMock, notificationErrorMock } = await setup({
+      logoutResult: false,
+    });
 
     fixture.debugElement.query(By.css('.profile-menu-trigger')).nativeElement.click();
     fixture.detectChanges();
 
-    const logoutBtn = fixture.nativeElement.querySelector('.profile-action-btn--logout') as HTMLButtonElement;
+    const logoutBtn = fixture.nativeElement.querySelector(
+      '.profile-action-btn--logout',
+    ) as HTMLButtonElement;
     logoutBtn.click();
     fixture.detectChanges();
 

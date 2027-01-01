@@ -17,6 +17,7 @@ import {
 import { Observable, catchError, firstValueFrom, map, of } from 'rxjs';
 import { InboxChatsApiService } from '../../data-access/inbox-chats-api.service';
 import { AuthStore } from '../../../../core/auth/state/auth.store';
+import { OpenConversationService } from '../../../../core/notifications/open-conversation.service';
 import { injectNow } from '../../../../core/clock/clock.service';
 import { FileApiService, buildFileUrl } from '../../../../shared/data-access/file-api.service';
 import { AvatarComponent } from '../../../../shared/ui/avatar/avatar.component';
@@ -1658,6 +1659,7 @@ export class ConversationPanelComponent implements AfterViewChecked {
   private readonly imageCache = inject(ChatImageCache);
   private readonly auth = inject(AuthStore);
   private readonly conversations = inject(ConversationsApiService);
+  private readonly openConversation = inject(OpenConversationService);
 
   /** The chat's subject: ("direct", "direct", pairId), ("group", "group", id) or a case group's item. */
   itemRef = input.required<InboxItemRef>();
@@ -1894,6 +1896,9 @@ export class ConversationPanelComponent implements AfterViewChecked {
     );
 
   constructor() {
+    // Messages of the chat on screen do not alert.
+    effect(() => this.openConversation.set(this.store.conversationId()));
+    this.destroyRef.onDestroy(() => this.openConversation.set(null));
     effect(() => {
       const ref = this.itemRef();
       const key = this.refKey();

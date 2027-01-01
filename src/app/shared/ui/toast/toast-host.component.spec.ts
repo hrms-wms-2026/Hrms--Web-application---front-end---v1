@@ -10,7 +10,7 @@ describe('ToastHostComponent', () => {
   beforeEach(async () => {
     await TestBed.configureTestingModule({
       imports: [ToastHostComponent],
-      providers: [NotificationService]
+      providers: [NotificationService],
     }).compileComponents();
 
     fixture = TestBed.createComponent(ToastHostComponent);
@@ -25,6 +25,22 @@ describe('ToastHostComponent', () => {
   it('renders no toasts initially when notifications list is empty', () => {
     const toastItems = fixture.debugElement.queryAll(By.css('.toast-item'));
     expect(toastItems.length).toBe(0);
+  });
+
+  it('opens an alert toast on click and dismisses it, and replaces one with the same key', () => {
+    const open = vi.fn();
+    notificationService.alert({ key: 'c-1', title: 'Bala', message: 'Hello', open });
+    notificationService.alert({ key: 'c-1', title: 'Bala', message: 'Newer', open });
+    fixture.detectChanges();
+
+    const buttons = fixture.debugElement.queryAll(By.css('[data-testid="toast-open"]'));
+    expect(buttons.length).toBe(1);
+    const button = buttons[0].nativeElement as HTMLButtonElement;
+    expect(button.textContent).toContain('Newer');
+    button.click();
+    fixture.detectChanges();
+    expect(open).toHaveBeenCalledTimes(1);
+    expect(notificationService.notifications()).toEqual([]);
   });
 
   it('renders success, error, info, and warning toast variants visibly with proper accessibility attributes', () => {

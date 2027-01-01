@@ -1,7 +1,9 @@
 import {
   ChangeDetectionStrategy,
   Component,
+  DestroyRef,
   HostListener,
+  Injector,
   afterNextRender,
   computed,
   inject,
@@ -34,6 +36,7 @@ import { OwnerSetupGuideComponent } from './owner-setup-guide/owner-setup-guide.
 import { QuickSearchDialogComponent } from './quick-search/quick-search-dialog.component';
 import { QuickSearchService } from './quick-search/quick-search.service';
 import { NewLeaveRequestHostComponent } from '@modules/leave/ui/new-leave-request-host/new-leave-request-host.component';
+import { NotificationAlertService } from '../../core/notifications/notification-alert.service';
 import { InitialRouteReadyService } from '../../core/startup/initial-route-ready.service';
 
 @Component({
@@ -74,6 +77,8 @@ export class MainLayoutComponent {
   private readonly plannerAvailability = inject(PlannerAvailabilityService);
   private readonly initialRouteReady = inject(InitialRouteReadyService);
   private readonly router = inject(Router);
+  private readonly injector = inject(Injector);
+  private readonly destroyRef = inject(DestroyRef);
 
   readonly email = this.authStore.email;
   readonly announcementMessage = signal('');
@@ -99,6 +104,8 @@ export class MainLayoutComponent {
     this.initialRouteReady.runNonCritical(() => {
       this.profileStore.loadProfile();
       void this.plannerAvailability.probe();
+      // This runs late: the layout may be gone already (signed out).
+      if (!this.destroyRef.destroyed) this.injector.get(NotificationAlertService).start();
     });
     afterNextRender(() => {
       if (!this.router.url.startsWith('/dashboard')) this.initialRouteReady.markReady();
