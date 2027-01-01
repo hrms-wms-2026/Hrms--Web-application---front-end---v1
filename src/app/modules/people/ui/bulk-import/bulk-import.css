@@ -151,3 +151,8 @@ app-kpi-tiles.flush ::ng-deep .kpi-tiles {
     grid-template-columns: 1fr;
   }
 }
+
+/* A long email or name in a message breaks instead of running into the next column. */
+.long {
+  overflow-wrap: anywhere;
+}

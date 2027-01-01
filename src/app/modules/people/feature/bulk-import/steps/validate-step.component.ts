@@ -157,9 +157,9 @@ const CORRECTED_FILE_TABS: readonly {
                     [detail]="subtitleOf(row)"
                   />
                 </ng-template>
-                <ng-template appDataTableCell="issues" let-row>{{
-                  reasonOf(row) || detailOf(row)
-                }}</ng-template>
+                <ng-template appDataTableCell="issues" let-row
+                  ><span class="long">{{ reasonOf(row) || detailOf(row) }}</span></ng-template
+                >
                 <ng-template appDataTableCell="matched" let-row>{{
                   row.status === 'existing' || row.status === 'onboarded'
                     ? 'Existing employee'
@@ -233,7 +233,7 @@ const CORRECTED_FILE_TABS: readonly {
   styles: `
     .split {
       display: grid;
-      grid-template-columns: 17rem minmax(0, 1fr);
+      grid-template-columns: 15rem minmax(0, 1fr);
       align-items: start;
       gap: 1rem;
     }
@@ -368,17 +368,17 @@ export class ValidateStepComponent {
       : 'Review hierarchy',
   );
   protected readonly columns = computed<readonly DataTableColumn[]>(() => [
-    { key: 'employee', label: 'Employee', width: this.corrected() ? '220px' : '250px' },
+    { key: 'employee', label: 'Employee', width: this.corrected() ? '200px' : '220px' },
     ...(this.corrected()
-      ? [{ key: 'matched', label: 'Matched as', width: '140px', wrap: true }]
+      ? [{ key: 'matched', label: 'Matched as', width: '100px', wrap: true }]
       : []),
     {
       key: 'issues',
       label: this.corrected() ? 'Details' : 'Validation issues',
       wrap: true,
     },
-    { key: 'status', label: this.corrected() ? 'Classification' : 'Status', width: '168px' },
-    { key: 'action', label: 'Action', interactive: true, hideLabel: true, width: '104px' },
+    { key: 'status', label: this.corrected() ? 'Classification' : 'Status', width: '160px' },
+    { key: 'action', label: 'Action', interactive: true, hideLabel: true, width: '84px' },
   ]);
   protected readonly trackById = (row: ImportRecord): string => row.id;
 

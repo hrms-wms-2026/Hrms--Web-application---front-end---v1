@@ -243,7 +243,9 @@ const REVISION_CHIPS: Record<ImportRevision['status'], ImportChip> = {
                 [detail]="subtitleOf(row)"
               />
             </ng-template>
-            <ng-template appDataTableCell="reason" let-row>{{ reasonOf(row) || '—' }}</ng-template>
+            <ng-template appDataTableCell="reason" let-row
+              ><span class="long">{{ reasonOf(row) || '—' }}</span></ng-template
+            >
             <ng-template appDataTableCell="status" let-row
               ><app-import-chip [chip]="chipOf(row)"
             /></ng-template>

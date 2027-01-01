@@ -212,7 +212,6 @@ const ARCHIVE: MenuItem = {
                     </app-button>
                   }
                   <app-dropdown-menu
-                    [floating]="true"
                     [items]="menuFor(row)"
                     [ariaLabel]="'Actions for ' + row.fileName"
                     (selected)="runAction($event, row)"
@@ -308,29 +307,29 @@ export class ImportListComponent {
 
   protected readonly columns = computed<readonly DataTableColumn[]>(() => {
     const counts: DataTableColumn[] = [
-      { key: 'total', label: 'Total', width: '68px' },
-      { key: 'onboarded', label: 'Onboarded', width: '96px' },
-      { key: 'unresolved', label: 'Unresolved', width: '96px' },
+      { key: 'total', label: 'Total', width: '60px' },
+      { key: 'onboarded', label: 'Onboarded', width: '92px' },
+      { key: 'unresolved', label: 'Unresolved', width: '92px' },
     ];
     const actions: DataTableColumn = {
       key: 'actions',
       label: 'Actions',
       interactive: true,
       hideLabel: true,
-      width: this.archivedTab() ? '150px' : '64px',
+      width: this.archivedTab() ? '148px' : '56px',
     };
     return this.archivedTab()
       ? [
-          { key: 'file', label: 'Import file', width: '220px' },
+          { key: 'file', label: 'Import file', width: '180px' },
           ...counts,
-          { key: 'status', label: 'Status when archived', width: '172px' },
-          { key: 'archivedAt', label: 'Archived date', width: '128px' },
-          { key: 'archivedBy', label: 'Archived by', width: '140px' },
+          { key: 'status', label: 'Status when archived', width: '160px' },
+          { key: 'archivedAt', label: 'Archived date', width: '112px' },
+          { key: 'archivedBy', label: 'Archived by', width: '110px' },
           actions,
         ]
       : [
-          { key: 'file', label: 'Import file', width: '220px' },
-          { key: 'createdBy', label: 'Created by', width: '160px' },
+          { key: 'file', label: 'Import file', width: '200px' },
+          { key: 'createdBy', label: 'Created by', width: '150px' },
           ...counts,
           { key: 'status', label: 'Status', width: '172px' },
           { key: 'activity', label: 'Last activity', width: '128px' },
