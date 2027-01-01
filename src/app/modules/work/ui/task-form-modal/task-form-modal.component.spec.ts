@@ -2020,8 +2020,8 @@ describe('TaskFormModalComponent - subtasks section', () => {
     const popover = document.body.querySelector('.dp-popover');
     expect(popover).not.toBeNull();
 
-    // Select date
-    fixture.componentInstance.newSubtaskDueDate.set('2026-09-17');
+    // Select date; the year is only shown for another year than this one
+    fixture.componentInstance.newSubtaskDueDate.set(`${new Date().getFullYear()}-09-17`);
     fixture.detectChanges();
 
     // Button now shows formatted date text instead of just an icon

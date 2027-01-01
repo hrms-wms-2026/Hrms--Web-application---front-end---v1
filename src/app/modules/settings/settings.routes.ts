@@ -58,10 +58,8 @@ export const SETTINGS_ROUTES: Routes = [
   },
   {
     path: 'bulk-onboarding',
-    loadComponent: () =>
-      import('../people/feature/bulk-onboarding/bulk-onboarding.component').then(
-        (m) => m.BulkOnboardingComponent,
-      ),
+    loadChildren: () =>
+      import('../people/feature/bulk-import/bulk-import.routes').then((m) => m.BULK_IMPORT_ROUTES),
     canActivate: [permissionGuard],
     data: { title: 'Bulk Onboarding', permissions: ['employees:write'] },
   },

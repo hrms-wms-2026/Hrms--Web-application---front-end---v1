@@ -16,6 +16,10 @@ export interface SelectOption {
   value: string;
   label: string;
   disabled?: boolean;
+  /** Heading shown above the first option of each run of options that share it. */
+  group?: string;
+  /** Short muted text at the end of the row, such as a type or a count. */
+  detail?: string;
 }
 
 /** Below the trigger first, flipping above when there isn't room. */
@@ -154,7 +158,7 @@ interface DisplayOption extends SelectOption {
               [placeholder]="searchPlaceholder()"
               aria-label="Search options"
               [value]="query()"
-              (input)="query.set($any($event.target).value)"
+              (input)="onSearchInput($any($event.target).value)"
               (keydown)="onSearchKeydown($event)"
             />
           </div>
@@ -164,7 +168,16 @@ interface DisplayOption extends SelectOption {
           class="flex max-h-64 flex-col gap-0.5 overflow-y-auto p-1 scroll-fade"
           [attr.aria-labelledby]="label() ? selectId : null"
         >
-          @for (option of filteredOptions(); track option.value) {
+          @for (option of filteredOptions(); track option.value; let i = $index) {
+            @if (option.group && option.group !== filteredOptions()[i - 1]?.group) {
+              <li
+                role="presentation"
+                data-testid="select-group"
+                class="px-2.5 pb-1 pt-2 text-[0.6875rem] font-semibold uppercase tracking-wide text-[var(--color-text-secondary)]"
+              >
+                {{ option.group }}
+              </li>
+            }
             <li role="none">
               <button
                 type="button"
@@ -188,6 +201,11 @@ interface DisplayOption extends SelectOption {
                     [class.text-[var(--color-accent)]]="option.badgeType === 'available'"
                     >{{ option.badge }}</span
                   >
+                }
+                @if (option.detail) {
+                  <span class="shrink-0 text-xs font-normal text-[var(--color-text-secondary)]">{{
+                    option.detail
+                  }}</span>
                 }
               </button>
             </li>
@@ -240,6 +258,8 @@ export class SelectComponent {
   panelActionLabel = input('');
 
   valueChange = output<string>();
+  /** What is typed in the search box, for a host that looks its options up on the server. */
+  searchChange = output<string>();
   panelAction = output<void>();
   /** Fires whenever the open list closes - by picking, Escape, or a click outside. */
   closed = output<void>();
@@ -275,9 +295,18 @@ export class SelectComponent {
     const q = this.query().trim().toLowerCase();
     if (!q) return this.displayOptions();
     return this.displayOptions().filter(
-      (o) => o.text.toLowerCase().includes(q) || (o.badge?.toLowerCase().includes(q) ?? false),
+      (o) =>
+        o.text.toLowerCase().includes(q) ||
+        (o.badge?.toLowerCase().includes(q) ?? false) ||
+        (o.group?.toLowerCase().includes(q) ?? false) ||
+        (o.detail?.toLowerCase().includes(q) ?? false),
     );
   });
+
+  onSearchInput(text: string): void {
+    this.query.set(text);
+    this.searchChange.emit(text);
+  }
 
   toggle(): void {
     if (this.open()) this.close();

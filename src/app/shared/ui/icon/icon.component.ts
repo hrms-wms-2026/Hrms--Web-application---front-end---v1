@@ -24,7 +24,29 @@ export type IconName =
   | 'trending-down'
   | 'arrow-up-right'
   | 'calendar'
-  | 'play';
+  | 'play'
+  | 'upload'
+  | 'download'
+  | 'file-sheet'
+  | 'columns'
+  | 'check'
+  | 'refresh'
+  | 'edit'
+  | 'hierarchy'
+  | 'eye'
+  | 'archive'
+  | 'restore'
+  | 'lock'
+  | 'info'
+  | 'search'
+  | 'arrow-right'
+  | 'chevron-left'
+  | 'settings'
+  | 'save'
+  | 'plus'
+  | 'x'
+  | 'expand'
+  | 'list';
 
 /**
  * Hand-authored inline SVGs (no icon library dependency), mirroring app-nav-icon's pattern.
@@ -36,8 +58,8 @@ export type IconName =
   template: `
     <svg
       viewBox="0 0 24 24"
-      width="18"
-      height="18"
+      [attr.width]="size()"
+      [attr.height]="size()"
       fill="none"
       stroke="currentColor"
       stroke-width="2"
@@ -104,7 +126,9 @@ export type IconName =
           <path d="M3 21h18" />
         }
         @case ('folder') {
-          <path d="M3.5 7a2 2 0 0 1 2-2h4l2 2.5h7a2 2 0 0 1 2 2V17a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2z" />
+          <path
+            d="M3.5 7a2 2 0 0 1 2-2h4l2 2.5h7a2 2 0 0 1 2 2V17a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2z"
+          />
         }
         @case ('bar-chart') {
           <path d="M4 20h16" />
@@ -148,11 +172,98 @@ export type IconName =
         @case ('play') {
           <path d="M7 4.5v15l12-7.5z" stroke-linejoin="round" />
         }
+        @case ('upload') {
+          <path d="M12 15V4M7.5 8.5 12 4l4.5 4.5" />
+          <path d="M4 15v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3" />
+        }
+        @case ('download') {
+          <path d="M12 4v11M7.5 10.5 12 15l4.5-4.5" />
+          <path d="M4 15v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3" />
+        }
+        @case ('file-sheet') {
+          <path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z" />
+          <path d="M14 3v5h5" />
+          <path d="M8.5 12.5h7v5h-7zM12 12.5v5M8.5 15h7" />
+        }
+        @case ('columns') {
+          <rect x="3.5" y="4.5" width="17" height="15" rx="2" />
+          <path d="M9.2 4.5v15M14.8 4.5v15" />
+        }
+        @case ('check') {
+          <path d="m5 12.5 4.5 4.5L19 7.5" />
+        }
+        @case ('refresh') {
+          <path d="M20 11a8 8 0 0 0-14-4.5L4 8.5M4 4v4.5h4.5" />
+          <path d="M4 13a8 8 0 0 0 14 4.5l2-2M20 20v-4.5h-4.5" />
+        }
+        @case ('edit') {
+          <path d="M4 20h4L19 9a2.1 2.1 0 0 0-4-4L4 16z" />
+          <path d="m13.5 6.5 4 4" />
+        }
+        @case ('hierarchy') {
+          <rect x="9" y="3.5" width="6" height="5" rx="1" />
+          <rect x="3" y="15.5" width="6" height="5" rx="1" />
+          <rect x="15" y="15.5" width="6" height="5" rx="1" />
+          <path d="M12 8.5V12M6 15.5V12h12v3.5" />
+        }
+        @case ('eye') {
+          <path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z" />
+          <circle cx="12" cy="12" r="2.8" />
+        }
+        @case ('archive') {
+          <rect x="3" y="4" width="18" height="5" rx="1" />
+          <path d="M5 9v9a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V9M10 13h4" />
+        }
+        @case ('restore') {
+          <path d="M3.5 12a8.5 8.5 0 1 0 2.6-6.1L3.5 8.5M3.5 4v4.5H8" />
+          <path d="M12 7.5V12l3 2" />
+        }
+        @case ('lock') {
+          <rect x="5" y="10.5" width="14" height="10" rx="2" />
+          <path d="M8 10.5V8a4 4 0 0 1 8 0v2.5" />
+        }
+        @case ('info') {
+          <circle cx="12" cy="12" r="9" />
+          <path d="M12 11v5M12 7.8h.01" />
+        }
+        @case ('search') {
+          <circle cx="11" cy="11" r="7" />
+          <path d="m20 20-4-4" />
+        }
+        @case ('arrow-right') {
+          <path d="M5 12h14M13 6l6 6-6 6" />
+        }
+        @case ('chevron-left') {
+          <path d="m14.5 6-6 6 6 6" />
+        }
+        @case ('settings') {
+          <path d="M4 7h9M17 7h3M4 17h3M11 17h9" />
+          <circle cx="15" cy="7" r="2" />
+          <circle cx="9" cy="17" r="2" />
+        }
+        @case ('save') {
+          <path d="M5 4h11l3 3v11a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2z" />
+          <path d="M8 4v5h7V4M8 20v-6h8v6" />
+        }
+        @case ('plus') {
+          <path d="M12 5v14M5 12h14" />
+        }
+        @case ('x') {
+          <path d="M6 6l12 12M18 6 6 18" />
+        }
+        @case ('expand') {
+          <path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" />
+        }
+        @case ('list') {
+          <path d="M9 6h11M9 12h11M9 18h11M4.5 6h.01M4.5 12h.01M4.5 18h.01" />
+        }
       }
     </svg>
   `,
-  host: { class: 'inline-flex' }
+  host: { class: 'inline-flex' },
 })
 export class IconComponent {
   readonly name = input.required<IconName>();
+  /** Width and height in pixels. */
+  readonly size = input(18);
 }
